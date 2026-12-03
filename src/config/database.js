@@ -1,30 +1,18 @@
-const mongoose = require('mongoose');
-const logger = require('../utils/logger');
+const { createClient } = require('@supabase/supabase-js');
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('Supabase URL yoki KEY topilmadi (.env faylni tekshiring)');
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 const connectDB = async () => {
-  try {
-    const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/movaqqat';
-    
-    const conn = await mongoose.connect(mongoUri, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    
-    logger.success(`MongoDB ulandi: ${conn.connection.host}`);
-    return conn;
-  } catch (error) {
-    logger.error(`Database xatosi: ${error.message}`);
-    process.exit(1);
-  }
+  // Supabase REST orqali ishlaydi, doimiy ochiq ulanish talab qilmaydi.
+  // Bog‘lanishni tekshirib ko‘ramiz:
+  return supabase;
 };
 
-const disconnectDB = async () => {
-  try {
-    await mongoose.disconnect();
-    logger.success('MongoDB uzildi');
-  } catch (error) {
-    logger.error(`Disconnect xatosi: ${error.message}`);
-  }
-};
-
-module.exports = { connectDB, disconnectDB };
+module.exports = { supabase, connectDB };

@@ -1,52 +1,72 @@
-const Lesson = require('../../models/Lesson');
+const { supabase } = require('../../config/database');
 const { bot } = require('../../bot');
 const logger = require('../../utils/logger');
 const { formatDateTime } = require('../../utils/helpers');
 
+const esc = (s) => String(s ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;');
+
+/**
+ * Har 5 daqiqada ishlaydi. Boshlanishiga 10–15 daqiqa qolgan darslar
+ * uchun o'quvchilarga eslatma yuboradi — har bir dars aynan bitta
+ * oynaga tushadi, shuning uchun eslatma bir marta boradi.
+ * Onlayn darsda havola ham yuboriladi.
+ */
 const sendReminders = async () => {
   try {
-    const now = new Date();
-    const nextHour = new Date(now.getTime() + 60 * 60 * 1000);
-    
-    // 1 soat ichida dars bo'lsa reminder yubor
-    const lessons = await Lesson.find({
-      scheduledTime: { $gte: now, $lte: nextHour },
-      status: 'scheduled'
-    }).populate('studentIds', 'telegramId name');
-    
-    if (lessons.length === 0) {
-      logger.info('Eslatma yuboradigan dars yo\'q');
-      return;
-    }
-    
+    const now = Date.now();
+    const from = new Date(now + 10 * 60 * 1000).toISOString();
+    const to = new Date(now + 15 * 60 * 1000).toISOString();
+
+    const { data: lessons, error } = await supabase
+      .from('lessons')
+      .select('id, title, scheduled_time, duration_minutes, student_ids, is_online, meeting_link')
+      .gt('scheduled_time', from)
+      .lte('scheduled_time', to)
+      .eq('status', 'scheduled');
+
+    if (error) throw error;
+    if (!lessons || lessons.length === 0) return;
+
     let sentCount = 0;
-    
+
     for (const lesson of lessons) {
-      const time = formatDateTime(lesson.scheduledTime);
-      const text = `🔔 *DARS ESLATMASI*\n\n` +
-        `📚 *${lesson.title}*\n` +
-        `👨‍🏫 *Ustoz:* ${lesson.teacherId.name}\n` +
-        `⏰ *Vaqti:* ${time}\n` +
-        `📝 *Turi:* ${lesson.type}\n` +
-        `⏱ *Davomiyligi:* ${lesson.durationMinutes} daqiqa\n\n` +
-        `*Tayyor bo\'ling!*`;
-      
-      for (const student of lesson.studentIds) {
-        if (student.telegramId) {
-          try {
-            await bot.telegram.sendMessage(student.telegramId, text, {
-              parse_mode: 'Markdown'
-            });
-            sentCount++;
-            logger.success(`✅ Eslatma yuborildi: ${student.name}`);
-          } catch (err) {
-            logger.warn(`Telegram yuborish xatosi (${student.name}): ${err.message}`);
-          }
+      const ids = Array.isArray(lesson.student_ids) ? lesson.student_ids : [];
+
+      // Bo'sh ro'yxat = guruhdagi hamma o'quvchi
+      let query = supabase.from('students').select('id, name, telegram_id');
+      if (ids.length > 0) query = query.in('id', ids);
+      const { data: students, error: studentsError } = await query;
+
+      if (studentsError) {
+        logger.warn(`O'quvchilarni olish xatosi: ${studentsError.message}`);
+        continue;
+      }
+
+      let text =
+        `🔔 <b>DARS 15 DAQIQADAN KEYIN!</b>\n\n` +
+        `📚 <b>${esc(lesson.title)}</b>\n` +
+        `⏰ ${formatDateTime(lesson.scheduled_time)}\n` +
+        `⏱ ${lesson.duration_minutes || 60} daqiqa\n\n`;
+
+      text += lesson.is_online && lesson.meeting_link
+        ? `💻 Darsga kirish: ${esc(lesson.meeting_link)}`
+        : `🏫 Tayyor bo'ling!`;
+
+      for (const student of students || []) {
+        if (!student.telegram_id) continue;
+        try {
+          await bot.telegram.sendMessage(student.telegram_id, text, { parse_mode: 'HTML' });
+          sentCount++;
+        } catch (telegramError) {
+          logger.warn(`Telegram yuborish xatosi (${student.name}): ${telegramError.message}`);
         }
       }
     }
-    
-    logger.info(`✅ ${sentCount} ta eslatma yuborildi`);
+
+    logger.info(`✅ ${sentCount} ta dars eslatmasi yuborildi`);
   } catch (error) {
     logger.error(`Reminder xatosi: ${error.message}`);
   }

@@ -1,6 +1,7 @@
 const formatDate = (date) => {
   if (!date) return '—';
   return new Date(date).toLocaleDateString('uz-UZ', {
+    timeZone: 'Asia/Tashkent',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -10,6 +11,7 @@ const formatDate = (date) => {
 const formatTime = (date) => {
   if (!date) return '—';
   return new Date(date).toLocaleTimeString('uz-UZ', {
+    timeZone: 'Asia/Tashkent',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit'

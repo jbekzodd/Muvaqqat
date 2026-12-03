@@ -1,0 +1,625 @@
+const { Markup } = require('telegraf');
+const logger = require('../../utils/logger');
+const { supabase } = require('../../config/database');
+
+const Student = require('../../models/Student');
+const Lesson = require('../../models/Lesson');
+const Homework = require('../../models/Homework');
+
+/**
+ * MOVAQQAT — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
+ * statistika va admin uchun dars/vazifa qo'shish.
+ * Xabarlar HTML formatda — foydalanuvchi yozgan matndagi belgilar
+ * (_ * [ ]) Markdown'ni buzmasligi uchun.
+ */
+
+const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
+const TZ = 'Asia/Tashkent';
+
+// Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
+const pending = new Map();
+
+const isAdmin = (ctx) => ctx.from?.username === ADMIN_USERNAME;
+
+const esc = (s) => String(s ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;');
+
+const fmt = (date) => {
+  if (!date) return '—';
+  return new Date(date).toLocaleString('uz-UZ', {
+    timeZone: TZ,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+const backBtn = (to = 'btn_back', label = '◀️ Orqaga') =>
+  [Markup.button.callback(label, to)];
+
+// Callback tugmasidan kelsa — xabarni tahrirlaydi, aks holda yangi xabar
+const show = async (ctx, text, rows) => {
+  const extra = { parse_mode: 'HTML', ...Markup.inlineKeyboard(rows) };
+  if (ctx.callbackQuery) {
+    try {
+      return await ctx.editMessageText(text, extra);
+    } catch (e) {
+      if (String(e.description || e.message).includes('not modified')) return;
+    }
+  }
+  return ctx.reply(text, extra);
+};
+
+const answer = async (ctx, text) => {
+  if (ctx.callbackQuery) {
+    try { await ctx.answerCbQuery(text); } catch (_) { /* eski tugma */ }
+  }
+};
+
+// "10.12 18:00" yoki "10.12.2026 18:00" -> Date (Toshkent vaqti)
+const parseDateTime = (text) => {
+  const m = text.trim().match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?\s+(\d{1,2})[:.](\d{2})$/);
+  if (!m) return null;
+  const [, d, mo, y, h, mi] = m;
+  let year = y ? Number(y.length === 2 ? '20' + y : y) : new Date().getFullYear();
+  const pad = (n) => String(n).padStart(2, '0');
+  let date = new Date(`${year}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}:00+05:00`);
+  // Yil yozilmagan va sana o'tib ketgan bo'lsa — keyingi yil
+  if (!y && date < new Date()) {
+    year += 1;
+    date = new Date(`${year}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}:00+05:00`);
+  }
+  return isNaN(date) ? null : date;
+};
+
+// =====================================================
+// USTOZ (ADMIN) YOZUVI
+// =====================================================
+
+const getTeacher = async () => {
+  const { data } = await supabase
+    .from('users')
+    .select('*')
+    .eq('is_admin', true)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data;
+};
+
+const ensureTeacher = async (ctx) => {
+  const { data: existing, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('telegram_id', ctx.from.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (existing) return existing;
+
+  const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ') || ctx.from.username;
+  const { data, error: insErr } = await supabase
+    .from('users')
+    .insert({ telegram_id: ctx.from.id, name, is_admin: true, is_teacher: true })
+    .select('*')
+    .single();
+  if (insErr) throw insErr;
+  logger.info(`Ustoz yozuvi yaratildi: ${name}`);
+  return data;
+};
+
+// =====================================================
+// BOSH MENYU
+// =====================================================
+
+const mainMenu = async (ctx) => {
+  await answer(ctx);
+  const name = esc(ctx.from.first_name || ctx.from.username || 'Foydalanuvchi');
+
+  if (isAdmin(ctx)) {
+    await ensureTeacher(ctx);
+    return show(ctx,
+      `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT — Shaxmatda Rivojlanishning Yo'li</b>\n\n🎯 Bo'limni tanlang:`,
+      [
+        [Markup.button.callback('📚 Darslar', 'btn_lessons')],
+        [Markup.button.callback('📝 Uy vazifalar', 'btn_homework')],
+        [Markup.button.callback('👑 Admin panel', 'btn_admin_panel')],
+        [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
+      ]);
+  }
+
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) {
+    return show(ctx,
+      `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT</b> — shaxmat o'quvchilari uchun bot.\n\nBoshlash uchun ro'yxatdan o'ting 👇`,
+      [
+        [Markup.button.callback("📝 Ro'yxatdan o'tish", 'btn_register')],
+        [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
+      ]);
+  }
+
+  return show(ctx,
+    `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
+    [
+      [Markup.button.callback('📚 Darslarim', 'btn_lessons')],
+      [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
+      [Markup.button.callback('📊 Statistikam', 'btn_stats')],
+      [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
+    ]);
+};
+
+// =====================================================
+// RO'YXATDAN O'TISH
+// =====================================================
+
+const registerHandler = async (ctx) => {
+  await answer(ctx);
+  const existing = await Student.findByTelegramId(ctx.from.id);
+  if (existing) return mainMenu(ctx);
+
+  const teacher = await getTeacher();
+  if (!teacher) {
+    return show(ctx, "⏳ Ustoz hali botni sozlamagan. Birozdan so'ng urinib ko'ring.", [backBtn()]);
+  }
+
+  const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ')
+    || ctx.from.username || "O'quvchi";
+  const student = await Student.create({
+    name: name.length < 2 ? `${name}_` : name,
+    telegramId: ctx.from.id,
+    teacherId: teacher.id
+  });
+  logger.info(`Yangi o'quvchi: ${student.name} (${ctx.from.id})`);
+
+  if (teacher.telegram_id) {
+    ctx.telegram.sendMessage(teacher.telegram_id,
+      `🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>` +
+      (ctx.from.username ? ` (@${esc(ctx.from.username)})` : ''),
+      { parse_mode: 'HTML' }).catch(() => {});
+  }
+
+  return show(ctx,
+    `✅ <b>Ro'yxatdan o'tdingiz!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi. Ustoz yangi dars yoki vazifa qo'shganda sizga xabar keladi.`,
+    [[Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]);
+};
+
+// =====================================================
+// DARSLAR
+// =====================================================
+
+const lessonText = (l) => {
+  let t = `📌 <b>${esc(l.title)}</b>\n   ⏰ ${fmt(l.scheduledTime)} · ${l.durationMinutes || 60} daqiqa\n`;
+  if (l.isOnline && l.meetingLink) t += `   💻 Onlayn: ${esc(l.meetingLink)}\n`;
+  else t += `   🏫 Oflayn\n`;
+  return t + '\n';
+};
+
+const lessonsHandler = async (ctx) => {
+  await answer(ctx);
+  let lessons = await Lesson.findUpcoming();
+
+  if (!isAdmin(ctx)) {
+    const student = await Student.findByTelegramId(ctx.from.id);
+    if (!student) return mainMenu(ctx);
+    // Bo'sh ro'yxat = guruhning hammasi uchun
+    lessons = lessons.filter(l => l.studentIds.length === 0 || l.studentIds.includes(student.id));
+  }
+
+  lessons = lessons.slice(0, 8);
+  const rows = [];
+  if (isAdmin(ctx)) rows.push([Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson')]);
+  rows.push(backBtn());
+
+  if (lessons.length === 0) {
+    return show(ctx, "📚 Hozircha rejalashtirilgan dars yo'q.", rows);
+  }
+  return show(ctx, `📚 <b>KELASI DARSLAR</b>\n\n${lessons.map(lessonText).join('')}`, rows);
+};
+
+// =====================================================
+// UY VAZIFALARI
+// =====================================================
+
+const statusEmoji = { assigned: '📌', in_progress: '⏳', completed: '✅' };
+
+const homeworkHandler = async (ctx) => {
+  await answer(ctx);
+
+  if (isAdmin(ctx)) return adminHomeworkHandler(ctx);
+
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) return mainMenu(ctx);
+
+  const all = await Homework.findByStudentId(student.id);
+  const open = all.filter(h => h.status !== 'completed').slice(0, 8);
+  const doneCount = all.length - all.filter(h => h.status !== 'completed').length;
+
+  if (open.length === 0) {
+    return show(ctx,
+      `✅ Bajarilmagan vazifa yo'q!\n\nJami bajarilgan: ${doneCount}`,
+      [backBtn()]);
+  }
+
+  let text = `📝 <b>UY VAZIFALARIM</b>\n\n`;
+  const rows = [];
+  open.forEach((h, i) => {
+    const late = h.dueDate && new Date(h.dueDate) < new Date();
+    text += `${i + 1}. ${late ? '🔴' : statusEmoji[h.status] || '📌'} <b>${esc(h.title)}</b>\n`;
+    if (h.description) text += `   ${esc(h.description)}\n`;
+    text += `   Muddat: ${fmt(h.dueDate)}${late ? " (o'tib ketgan)" : ''}\n\n`;
+    rows.push([Markup.button.callback(`✅ ${i + 1}-vazifani bajardim`, `hw_done:${h.id}`)]);
+  });
+  text += `Bajarilgan: ${doneCount}`;
+  rows.push(backBtn());
+  return show(ctx, text, rows);
+};
+
+const homeworkDoneHandler = async (ctx) => {
+  const id = ctx.match[1];
+  const student = await Student.findByTelegramId(ctx.from.id);
+  const hw = await Homework.findById(id);
+  if (!student || !hw || hw.studentId !== student.id) {
+    await answer(ctx, 'Vazifa topilmadi');
+    return homeworkHandler(ctx);
+  }
+  await Homework.complete(id);
+  await answer(ctx, '👏 Barakalla!');
+
+  const teacher = await getTeacher();
+  if (teacher?.telegram_id) {
+    ctx.telegram.sendMessage(teacher.telegram_id,
+      `✅ <b>${esc(student.name)}</b> vazifani bajardi: ${esc(hw.title)}`,
+      { parse_mode: 'HTML' }).catch(() => {});
+  }
+  return homeworkHandler(ctx);
+};
+
+// =====================================================
+// STATISTIKA (o'quvchining o'zi)
+// =====================================================
+
+const statsHandler = async (ctx) => {
+  await answer(ctx);
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) return mainMenu(ctx);
+
+  const hws = await Homework.findByStudentId(student.id);
+  const done = hws.filter(h => h.status === 'completed').length;
+  const rate = hws.length ? Math.round((done / hws.length) * 100) : 0;
+
+  const history = Array.isArray(student.rating_history) ? student.rating_history : [];
+  let change = '';
+  if (history.length >= 2) {
+    const diff = (history.at(-1)?.rating ?? 0) - (history.at(-2)?.rating ?? 0);
+    change = diff > 0 ? ` 🔺 +${diff}` : diff < 0 ? ` 🔻 ${diff}` : '';
+  }
+
+  const w = student.weak_areas || {};
+  const areas = [
+    ['🎯 Taktika', w.tactics || 0],
+    ['♜ Endshpil', w.endgame || 0],
+    ['📖 Ochilish', w.openings || 0],
+    ['⏰ Vaqt', w.timeManagement || 0],
+    ['⚠️ Blunder', w.blunders || 0]
+  ];
+  const hasAreas = areas.some(([, v]) => v > 0);
+
+  let text = `📊 <b>MENING STATISTIKAM</b>\n\n`;
+  text += `👤 ${esc(student.name)}\n`;
+  text += `⭐ Reyting: <b>${student.current_rating || 0}</b>${change}\n`;
+  text += `📝 Vazifalar: ${done}/${hws.length} (${rate}%)\n\n`;
+  if (hasAreas) {
+    text += `<b>Ko'nikmalar:</b>\n${areas.map(([n, v]) => `${n}: ${v}%`).join('\n')}\n\n`;
+    const weakest = areas.reduce((a, b) => (b[1] < a[1] ? b : a));
+    text += `💡 Ko'proq e'tibor bering: <b>${weakest[0]}</b>`;
+  } else {
+    text += `💡 Ko'nikmalar bahosi ustoz tomonidan hali kiritilmagan.`;
+  }
+  return show(ctx, text, [backBtn()]);
+};
+
+// =====================================================
+// ADMIN PANEL
+// =====================================================
+
+const adminPanelHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  pending.delete(ctx.from.id);
+
+  const [students, lessons, hws] = await Promise.all([
+    Student.findAll(), Lesson.findUpcoming(), Homework.findAll()
+  ]);
+  const openHw = hws.filter(h => h.status !== 'completed').length;
+
+  return show(ctx,
+    `👑 <b>ADMIN PANEL</b>\n\n` +
+    `👥 O'quvchilar: ${students.length}\n` +
+    `📚 Kelasi darslar: ${lessons.length}\n` +
+    `📝 Ochiq vazifalar: ${openHw} / ${hws.length}`,
+    [
+      [Markup.button.callback("👥 O'quvchilar", 'admin_students')],
+      [Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson'), Markup.button.callback('📚 Darslar', 'btn_lessons')],
+      [Markup.button.callback('➕ Vazifa berish', 'admin_add_hw'), Markup.button.callback('📝 Vazifalar', 'admin_homework')],
+      [Markup.button.callback('📊 Statistika', 'admin_stats')],
+      backBtn()
+    ]);
+};
+
+const adminStudentsHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const students = await Student.findAll();
+  const rows = [backBtn('btn_admin_panel', '◀️ Admin panel')];
+
+  if (students.length === 0) {
+    return show(ctx,
+      "👥 Hali o'quvchi yo'q.\n\nO'quvchilarga botni yuboring — ular /start bosib, \"Ro'yxatdan o'tish\" tugmasini bosishadi.",
+      rows);
+  }
+
+  const hws = await Homework.findAll();
+  let text = `👥 <b>O'QUVCHILAR</b> (${students.length})\n\n`;
+  students.slice(0, 30).forEach((s, i) => {
+    const mine = hws.filter(h => h.studentId === s.id);
+    const done = mine.filter(h => h.status === 'completed').length;
+    text += `${i + 1}. <b>${esc(s.name)}</b> — ⭐ ${s.current_rating || 0} · 📝 ${done}/${mine.length}\n`;
+  });
+  return show(ctx, text, rows);
+};
+
+const adminHomeworkHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const [hws, students] = await Promise.all([Homework.findAll(), Student.findAll()]);
+  const names = Object.fromEntries(students.map(s => [s.id, s.name]));
+  const open = hws.filter(h => h.status !== 'completed').slice(0, 15);
+  const rows = [
+    [Markup.button.callback('➕ Vazifa berish', 'admin_add_hw')],
+    backBtn('btn_admin_panel', '◀️ Admin panel')
+  ];
+
+  if (open.length === 0) return show(ctx, "📝 Ochiq vazifa yo'q.", rows);
+
+  let text = `📝 <b>OCHIQ VAZIFALAR</b>\n\n`;
+  open.forEach((h, i) => {
+    const late = h.dueDate && new Date(h.dueDate) < new Date();
+    text += `${i + 1}. ${late ? '🔴' : '📌'} <b>${esc(h.title)}</b> — ${esc(names[h.studentId] || '?')}\n   Muddat: ${fmt(h.dueDate)}\n`;
+  });
+  return show(ctx, text, rows);
+};
+
+const adminStatsHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const [students, lessons, hws] = await Promise.all([
+    Student.findAll(), Lesson.findAll(), Homework.findAll()
+  ]);
+  const avg = students.length
+    ? Math.round(students.reduce((s, x) => s + Number(x.current_rating || 0), 0) / students.length)
+    : 0;
+  const done = hws.filter(h => h.status === 'completed').length;
+  const late = hws.filter(h => h.status !== 'completed' && h.dueDate && new Date(h.dueDate) < new Date()).length;
+  const online = lessons.filter(l => l.isOnline).length;
+
+  return show(ctx,
+    `📊 <b>STATISTIKA</b>\n\n` +
+    `<b>O'quvchilar:</b> ${students.length}, o'rtacha reyting ${avg}\n\n` +
+    `<b>Darslar:</b> jami ${lessons.length} (onlayn ${online})\n` +
+    `Tugallangan: ${lessons.filter(l => l.status === 'completed').length}\n` +
+    `Rejada: ${lessons.filter(l => l.status === 'scheduled').length}\n\n` +
+    `<b>Vazifalar:</b> ${done}/${hws.length} bajarilgan (${hws.length ? Math.round(done / hws.length * 100) : 0}%)\n` +
+    `Muddati o'tgan: ${late}`,
+    [backBtn('btn_admin_panel', '◀️ Admin panel')]);
+};
+
+// =====================================================
+// ADMIN: DARS QO'SHISH (bosqichma-bosqich)
+// =====================================================
+
+const cancelRow = [Markup.button.callback('✖️ Bekor qilish', 'btn_admin_panel')];
+
+const addLessonStart = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  pending.set(ctx.from.id, { type: 'lesson', step: 'title', data: {} });
+  return show(ctx, "➕ <b>Yangi dars</b> (1/3)\n\nDars mavzusini yozing.\nMasalan: <i>Endshpil: ladya va piyoda</i>", [cancelRow]);
+};
+
+const addHomeworkStart = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const students = await Student.findAll();
+  if (students.length === 0) {
+    return show(ctx, "👥 Avval o'quvchilar ro'yxatdan o'tishi kerak.", [backBtn('btn_admin_panel', '◀️ Admin panel')]);
+  }
+  pending.set(ctx.from.id, { type: 'hw', step: 'student', data: {} });
+  const rows = [[Markup.button.callback('👥 Hammaga', 'hw_to:all')]];
+  students.slice(0, 20).forEach(s => rows.push([Markup.button.callback(s.name, `hw_to:${s.id}`)]));
+  rows.push(cancelRow);
+  return show(ctx, "➕ <b>Yangi vazifa</b> (1/4)\n\nKimga berasiz?", rows);
+};
+
+const homeworkTargetHandler = async (ctx) => {
+  await answer(ctx);
+  const state = pending.get(ctx.from.id);
+  if (!isAdmin(ctx) || state?.type !== 'hw') return adminPanelHandler(ctx);
+  state.data.target = ctx.match[1];
+  state.step = 'title';
+  return show(ctx, "➕ <b>Yangi vazifa</b> (2/4)\n\nVazifa nomini yozing.\nMasalan: <i>Taktika: 20 ta mashq</i>", [cancelRow]);
+};
+
+const lessonOnlineHandler = async (ctx) => {
+  await answer(ctx);
+  const state = pending.get(ctx.from.id);
+  if (!isAdmin(ctx) || state?.type !== 'lesson') return adminPanelHandler(ctx);
+  if (ctx.match[1] === 'no') return saveLesson(ctx, state, null);
+  state.step = 'link';
+  return show(ctx, "💻 Zoom yoki Google Meet havolasini yuboring:", [cancelRow]);
+};
+
+const saveLesson = async (ctx, state, link) => {
+  pending.delete(ctx.from.id);
+  const teacher = await ensureTeacher(ctx);
+  const lesson = await Lesson.create({
+    teacherId: teacher.id,
+    title: state.data.title,
+    scheduledTime: state.data.time.toISOString(),
+    isOnline: !!link,
+    meetingLink: link
+  });
+
+  // O'quvchilarga xabar
+  const students = await Student.findAll();
+  const msg = `📚 <b>Yangi dars!</b>\n\n${lessonText(lesson)}`;
+  let sent = 0;
+  for (const s of students) {
+    if (!s.telegram_id) continue;
+    try {
+      await ctx.telegram.sendMessage(s.telegram_id, msg, { parse_mode: 'HTML' });
+      sent++;
+    } catch (_) { /* o'quvchi botni bloklagan */ }
+  }
+
+  return ctx.reply(
+    `✅ Dars saqlandi!\n\n${lessonText(lesson)}📨 ${sent} ta o'quvchiga xabar yuborildi.`,
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([backBtn('btn_admin_panel', '◀️ Admin panel')]) });
+};
+
+const saveHomework = async (ctx, state) => {
+  pending.delete(ctx.from.id);
+  const all = await Student.findAll();
+  const targets = state.data.target === 'all' ? all : all.filter(s => s.id === state.data.target);
+
+  let sent = 0;
+  for (const s of targets) {
+    await Homework.create({
+      studentId: s.id,
+      title: state.data.title,
+      description: state.data.description,
+      type: 'general',
+      dueDate: state.data.due.toISOString()
+    });
+    if (s.telegram_id) {
+      try {
+        await ctx.telegram.sendMessage(s.telegram_id,
+          `📝 <b>Yangi uy vazifasi!</b>\n\n<b>${esc(state.data.title)}</b>\n` +
+          (state.data.description ? `${esc(state.data.description)}\n` : '') +
+          `Muddat: ${fmt(state.data.due)}`,
+          { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback("📝 Vazifalarimni ko'rish", 'btn_homework')]]) });
+        sent++;
+      } catch (_) { /* bloklagan */ }
+    }
+  }
+
+  return ctx.reply(
+    `✅ Vazifa ${targets.length} ta o'quvchiga berildi. 📨 ${sent} tasiga xabar yuborildi.`,
+    Markup.inlineKeyboard([backBtn('btn_admin_panel', '◀️ Admin panel')]));
+};
+
+// Admin forma to'ldirayotgan bo'lsa matnni shu yerda qabul qiladi.
+// true qaytarsa — matn qayta ishlangan.
+const handleText = async (ctx) => {
+  const state = pending.get(ctx.from.id);
+  if (!state || !isAdmin(ctx)) return false;
+  const text = ctx.message.text.trim();
+
+  if (state.type === 'lesson') {
+    if (state.step === 'title') {
+      state.data.title = text;
+      state.step = 'time';
+      await ctx.reply("➕ <b>Yangi dars</b> (2/3)\n\nSana va vaqtini yozing.\nFormat: <code>KK.OO SS:DD</code>, masalan: <code>15.12 18:00</code>",
+        { parse_mode: 'HTML', ...Markup.inlineKeyboard([cancelRow]) });
+      return true;
+    }
+    if (state.step === 'time') {
+      const time = parseDateTime(text);
+      if (!time) {
+        await ctx.reply("❗ Tushunmadim. Masalan shunday yozing: 15.12 18:00");
+        return true;
+      }
+      state.data.time = time;
+      state.step = 'online';
+      await ctx.reply(`➕ <b>Yangi dars</b> (3/3)\n\n⏰ ${fmt(time)}\n\nDars onlaynmi?`, {
+        parse_mode: 'HTML',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback('💻 Ha, onlayn', 'lesson_online:yes'), Markup.button.callback("🏫 Yo'q, oflayn", 'lesson_online:no')],
+          cancelRow
+        ])
+      });
+      return true;
+    }
+    if (state.step === 'link') {
+      if (!/^https?:\/\/\S+$/i.test(text)) {
+        await ctx.reply('❗ Havola https:// bilan boshlanishi kerak.');
+        return true;
+      }
+      await saveLesson(ctx, state, text);
+      return true;
+    }
+  }
+
+  if (state.type === 'hw') {
+    if (state.step === 'title') {
+      state.data.title = text;
+      state.step = 'description';
+      await ctx.reply("➕ <b>Yangi vazifa</b> (3/4)\n\nQisqacha izoh yozing (yoki <code>-</code> yuboring).",
+        { parse_mode: 'HTML', ...Markup.inlineKeyboard([cancelRow]) });
+      return true;
+    }
+    if (state.step === 'description') {
+      state.data.description = text === '-' ? null : text;
+      state.step = 'due';
+      await ctx.reply("➕ <b>Yangi vazifa</b> (4/4)\n\nNecha kunda topshirish kerak? Raqam yozing, masalan: <code>3</code>",
+        { parse_mode: 'HTML', ...Markup.inlineKeyboard([cancelRow]) });
+      return true;
+    }
+    if (state.step === 'due') {
+      const days = parseInt(text, 10);
+      if (!days || days < 1 || days > 60) {
+        await ctx.reply('❗ 1 dan 60 gacha raqam yozing.');
+        return true;
+      }
+      const due = new Date(Date.now() + days * 86400000);
+      due.setUTCHours(18, 59, 0, 0); // Toshkent vaqti bilan 23:59
+      state.data.due = due;
+      await saveHomework(ctx, state);
+      return true;
+    }
+  }
+
+  return false;
+};
+
+// Har bir handlerni xatodan himoyalash
+const safe = (fn) => async (ctx) => {
+  try {
+    return await fn(ctx);
+  } catch (error) {
+    logger.error(`Menyu xatosi: ${error.message}`);
+    await answer(ctx);
+    try { await ctx.reply("❌ Xatolik yuz berdi. /start bosib qayta urinib ko'ring."); } catch (_) { /* tarmoq */ }
+  }
+};
+
+module.exports = {
+  safe,
+  handleText,
+  mainMenu,
+  registerHandler,
+  lessonsHandler,
+  homeworkHandler,
+  homeworkDoneHandler,
+  statsHandler,
+  adminPanelHandler,
+  adminStudentsHandler,
+  adminHomeworkHandler,
+  adminStatsHandler,
+  addLessonStart,
+  addHomeworkStart,
+  homeworkTargetHandler,
+  lessonOnlineHandler
+};

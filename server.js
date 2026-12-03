@@ -34,3 +34,19 @@ startServer();
 
 process.once('SIGINT', () => process.exit(0));
 process.once('SIGTERM', () => process.exit(0));
+
+// Internet bir lahza uzilsa server o'chib qolmasin
+process.on('unhandledRejection', (reason) => {
+  console.error('⚠️ Ushlanmagan xato:', reason?.message || reason);
+});
+process.on('uncaughtException', (error) => {
+  console.error('⚠️ Kutilmagan xato:', error.message);
+});
+
+// Render bepul tarifi 15 daqiqa so'rov kelmasa serverni uxlatadi —
+// bot ham to'xtaydi. Har 10 daqiqada o'zimizni "uyg'otib" turamiz.
+if (process.env.RENDER && process.env.RENDER_EXTERNAL_URL) {
+  setInterval(() => {
+    fetch(`${process.env.RENDER_EXTERNAL_URL}/health`).catch(() => {});
+  }, 10 * 60 * 1000);
+}

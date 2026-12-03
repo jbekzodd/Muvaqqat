@@ -1,0 +1,26 @@
+# Render Blueprint — MOVAQQAT bot (24/7)
+# Render → New → Blueprint → shu repo tanlanadi. Maxfiy qiymatlarni Render o'zi so'raydi.
+services:
+  - type: web
+    name: movaqqat
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TELEGRAM_ADMIN
+        value: jovliyev_bekzod
+      - key: LOG_LEVEL
+        value: info
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: BOT_TOKEN
+        sync: false

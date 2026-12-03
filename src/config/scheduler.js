@@ -12,7 +12,7 @@ const registerTask = (cronExpression, taskName, taskFunction) => {
       } catch (error) {
         logger.error(`${taskName} xatosi: ${error.message}`);
       }
-    });
+    }, { timezone: 'Asia/Tashkent' });
     schedulerTasks.push({ taskName, task });
     logger.success(`✅ ${taskName} ro'yxatdan o'tdi`);
   } catch (error) {

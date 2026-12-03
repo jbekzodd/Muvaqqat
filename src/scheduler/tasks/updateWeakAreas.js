@@ -1,65 +1,164 @@
-const Student = require('../../models/Student');
-const Homework = require('../../models/Homework');
+const { supabase } = require('../../config/database');
 const logger = require('../../utils/logger');
 
 const updateWeakAreas = async () => {
   try {
-    const students = await Student.find();
-    
-    if (students.length === 0) {
-      logger.info('Zaif tomonlarni yangilash uchun o\'quvchi yo\'q');
+    // Barcha o'quvchilarni olish
+    const { data: students, error: studentsError } = await supabase
+      .from('students')
+      .select(`
+        id,
+        name,
+        current_rating,
+        weak_areas,
+        progress_history
+      `);
+
+    if (studentsError) {
+      throw studentsError;
+    }
+
+    if (!students || students.length === 0) {
+      logger.info(
+        "Zaif tomonlarni yangilash uchun o'quvchi yo'q"
+      );
       return;
     }
-    
+
     let updatedCount = 0;
-    
+
     for (const student of students) {
       try {
-        // O'quvchining vazifalarini topish
-        const homeworks = await Homework.find({
-          studentId: student._id,
-          status: 'completed'
-        }).sort({ completedDate: -1 }).limit(20);
-        
-        if (homeworks.length === 0) continue;
-        
+        // O'quvchining oxirgi 20 ta tugallangan vazifasini olish
+        const { data: homeworks, error: homeworkError } = await supabase
+          .from('homeworks')
+          .select(`
+            id,
+            type,
+            score,
+            completed_date
+          `)
+          .eq('student_id', student.id)
+          .eq('status', 'completed')
+          .order('completed_date', {
+            ascending: false
+          })
+          .limit(20);
+
+        if (homeworkError) {
+          throw homeworkError;
+        }
+
+        if (!homeworks || homeworks.length === 0) {
+          continue;
+        }
+
         // Tur bo'yicha muvaffaqiyat foizini hisoblash
         const stats = {};
-        const types = ['tactics', 'endgame', 'opening', 'analysis'];
-        
+
+        const types = [
+          'tactics',
+          'endgame',
+          'opening',
+          'analysis'
+        ];
+
         for (const type of types) {
-          const typeHomeworks = homeworks.filter(h => h.type === type);
-          if (typeHomeworks.length === 0) continue;
-          
-          const solved = typeHomeworks.filter(h => h.score >= 70).length;
-          const percentage = Math.round((solved / typeHomeworks.length) * 100);
+          const typeHomeworks = homeworks.filter(
+            (homework) => homework.type === type
+          );
+
+          if (typeHomeworks.length === 0) {
+            continue;
+          }
+
+          const solved = typeHomeworks.filter(
+            (homework) => Number(homework.score || 0) >= 70
+          ).length;
+
+          const percentage = Math.round(
+            (solved / typeHomeworks.length) * 100
+          );
+
           stats[type] = percentage;
         }
-        
-        // Zaif tomonlarni yangilash (teskari mantiq - past foiz = zaif)
-        student.weakAreas.tactics = 100 - (stats.tactics || 50);
-        student.weakAreas.endgame = 100 - (stats.endgame || 50);
-        student.weakAreas.openings = 100 - (stats.opening || 50);
-        
-        // Progress tarixiga qo'shish
-        student.progressHistory.push({
-          date: new Date(),
-          rating: student.currentRating,
-          weakAreas: { ...student.weakAreas }
+
+        // Eski weak_areas ni olish
+        const oldWeakAreas =
+          student.weak_areas &&
+          typeof student.weak_areas === 'object'
+            ? student.weak_areas
+            : {};
+
+        // Zaif tomonlarni hisoblash
+        // Past natija = yuqori zaiflik foizi
+        const weakAreas = {
+          tactics:
+            100 - (stats.tactics ?? 50),
+
+          endgame:
+            100 - (stats.endgame ?? 50),
+
+          openings:
+            100 - (stats.opening ?? 50),
+
+          timeManagement:
+            oldWeakAreas.timeManagement ?? 0,
+
+          blunders:
+            oldWeakAreas.blunders ?? 0
+        };
+
+        // Progress tarixini olish
+        const progressHistory =
+          Array.isArray(student.progress_history)
+            ? [...student.progress_history]
+            : [];
+
+        // Yangi tarix yozuvi
+        progressHistory.push({
+          date: new Date().toISOString(),
+          rating: student.current_rating || 0,
+          weakAreas
         });
-        
-        await student.save();
+
+        // Supabase'da o'quvchini yangilash
+        const { error: updateError } = await supabase
+          .from('students')
+          .update({
+            weak_areas: weakAreas,
+            progress_history: progressHistory,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', student.id);
+
+        if (updateError) {
+          throw updateError;
+        }
+
         updatedCount++;
-        
-        logger.success(`✅ ${student.name} zaif tomonlari yangilandi`);
+
+        logger.info(
+          `✅ ${student.name} zaif tomonlari yangilandi`
+        );
+
       } catch (error) {
-        logger.warn(`O'quvchi yangilashda xatolik (${student._id}): ${error.message}`);
+        logger.warn(
+          `O'quvchi yangilashda xatolik (${student.name || student.id}): ${error.message}`
+        );
       }
     }
-    
-    logger.info(`✅ ${updatedCount} ta o'quvchining zaif tomonlari yangilandi`);
+
+    logger.info(
+      `✅ ${updatedCount} ta o'quvchining zaif tomonlari yangilandi`
+    );
+
   } catch (error) {
-    logger.error(`Update weak areas xatosi: ${error.message}`);
+    logger.error(
+      `Update weak areas xatosi: ${error.message}`
+    );
+
+    logger.error(error.stack);
   }
 };
 

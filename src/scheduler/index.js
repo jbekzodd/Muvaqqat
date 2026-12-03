@@ -10,8 +10,8 @@ const startScheduler = () => {
   try {
     logger.info('Scheduler ishga tushyapti...');
     
-    // Har 30 daqiqada eslatma yubor (08:00-23:00)
-    registerTask('*/30 8-23 * * *', 'Send Reminders', sendReminders);
+    // Har 5 daqiqada: 10–15 daqiqadan keyin boshlanadigan darslar uchun eslatma
+    registerTask('*/5 * * * *', 'Send Reminders', sendReminders);
     
     // Har kuni 23:00-da statistika yangilash
     registerTask('0 23 * * *', 'Update Stats', updateStats);

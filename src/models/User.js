@@ -1,111 +1,220 @@
-const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { supabase } = require('../config/database');
 
-const userSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: [true, 'Ismni kiritish majburiy'],
-    trim: true,
-    minlength: [2, 'Ism kamida 2 ta belgi bo\'lishi kerak']
+/**
+ * Movaqqat User model
+ * MongoDB/Mongoose o'rniga Supabase PostgreSQL ishlatiladi.
+ */
+
+const User = {
+  /**
+   * Barcha foydalanuvchilar
+   */
+  async findAll() {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    return data || [];
   },
-  
-  email: {
-    type: String,
-    required: [true, 'Email kiritish majburiy'],
-    unique: true,
-    lowercase: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Togri email kiriting']
+
+  /**
+   * ID bo'yicha foydalanuvchi
+   */
+  async findById(id) {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
   },
-  
-  phone: {
-    type: String,
-    match: [/^(\+?998)?[0-9]{9}$/, 'Togri raqam kiriting']
+
+  /**
+   * Telegram ID bo'yicha foydalanuvchi
+   */
+  async findByTelegramId(telegramId) {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('telegram_id', telegramId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
   },
-  
-  telegramId: Number,
-  
-  password: {
-    type: String,
-    required: [true, 'Parol kiritish majburiy'],
-    minlength: [6, 'Parol kamida 6 ta belgi bo\'lishi kerak'],
-    select: false
+
+  /**
+   * Email bo'yicha foydalanuvchi
+   */
+  async findByEmail(email) {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', email.toLowerCase())
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
   },
-  
-  // Teacher info
-  isTeacher: {
-    type: Boolean,
-    default: true
+
+  /**
+   * Parolni tekshirish
+   */
+  async comparePassword(enteredPassword, hashedPassword) {
+    return bcrypt.compare(enteredPassword, hashedPassword);
   },
-  
-  isAdmin: {
-    type: Boolean,
-    default: false
+
+  /**
+   * Yangi foydalanuvchi yaratish
+   */
+  async create(userData) {
+    const {
+      name,
+      email,
+      phone,
+      telegramId,
+      password,
+      isTeacher = true,
+      isAdmin = false,
+      studentCount = 0,
+      averageRating = 0,
+      bio = null,
+      chessRating = 0,
+      isPremium = false,
+      premiumExpires = null
+    } = userData;
+
+    if (!name || name.trim().length < 2) {
+      throw new Error('Ism kamida 2 ta belgi bo‘lishi kerak');
+    }
+
+    if (!email) {
+      throw new Error('Email kiritish majburiy');
+    }
+
+    if (!password || password.length < 6) {
+      throw new Error('Parol kamida 6 ta belgi bo‘lishi kerak');
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const { data, error } = await supabase
+      .from('users')
+      .insert({
+        name: name.trim(),
+        email: email.toLowerCase(),
+        phone: phone || null,
+        telegram_id: telegramId || null,
+        password: hashedPassword,
+        is_teacher: isTeacher,
+        is_admin: isAdmin,
+        student_count: studentCount,
+        average_rating: averageRating,
+        bio: bio || null,
+        chess_rating: chessRating,
+        is_premium: isPremium,
+        premium_expires: premiumExpires
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+
+    return data;
   },
-  
-  studentCount: {
-    type: Number,
-    default: 0
+
+  /**
+   * Foydalanuvchini yangilash
+   */
+  async update(id, updates) {
+    const dataToUpdate = {};
+
+    if (updates.name !== undefined) {
+      dataToUpdate.name = updates.name.trim();
+    }
+
+    if (updates.email !== undefined) {
+      dataToUpdate.email = updates.email.toLowerCase();
+    }
+
+    if (updates.phone !== undefined) {
+      dataToUpdate.phone = updates.phone;
+    }
+
+    if (updates.telegramId !== undefined) {
+      dataToUpdate.telegram_id = updates.telegramId;
+    }
+
+    if (updates.password !== undefined) {
+      dataToUpdate.password = await bcrypt.hash(updates.password, 10);
+    }
+
+    if (updates.isTeacher !== undefined) {
+      dataToUpdate.is_teacher = updates.isTeacher;
+    }
+
+    if (updates.isAdmin !== undefined) {
+      dataToUpdate.is_admin = updates.isAdmin;
+    }
+
+    if (updates.studentCount !== undefined) {
+      dataToUpdate.student_count = updates.studentCount;
+    }
+
+    if (updates.averageRating !== undefined) {
+      dataToUpdate.average_rating = updates.averageRating;
+    }
+
+    if (updates.bio !== undefined) {
+      dataToUpdate.bio = updates.bio;
+    }
+
+    if (updates.chessRating !== undefined) {
+      dataToUpdate.chess_rating = updates.chessRating;
+    }
+
+    if (updates.isPremium !== undefined) {
+      dataToUpdate.is_premium = updates.isPremium;
+    }
+
+    if (updates.premiumExpires !== undefined) {
+      dataToUpdate.premium_expires = updates.premiumExpires;
+    }
+
+    const { data, error } = await supabase
+      .from('users')
+      .update(dataToUpdate)
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+
+    return data;
   },
-  
-  averageRating: {
-    type: Number,
-    default: 0,
-    min: 0,
-    max: 5
-  },
-  
-  bio: {
-    type: String,
-    maxlength: 500
-  },
-  
-  chessRating: {
-    type: Number,
-    default: 0
-  },
-  
-  // Premium
-  isPremium: {
-    type: Boolean,
-    default: false
-  },
-  
-  premiumExpires: Date,
-  
-  // Timestamps
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  
-  updatedAt: {
-    type: Date,
-    default: Date.now
+
+  /**
+   * Foydalanuvchini o'chirish
+   */
+  async delete(id) {
+    const { error } = await supabase
+      .from('users')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    return true;
   }
-});
-
-// Password hashing
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Password comparison method
-userSchema.methods.comparePassword = async function(enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
 };
 
-// Update timestamp
-userSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
-  next();
-});
-
-module.exports = mongoose.model('User', userSchema);
+module.exports = User;
