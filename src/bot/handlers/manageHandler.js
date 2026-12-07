@@ -1,4 +1,5 @@
 const { Markup } = require('telegraf');
+const axios = require('axios');
 const logger = require('../../utils/logger');
 const { supabase } = require('../../config/database');
 
@@ -117,6 +118,7 @@ const ensureTeacher = async (ctx) => {
 
 const mainMenu = async (ctx) => {
   await answer(ctx);
+  if (pending.get(ctx.from.id)?.type === 'lichess') pending.delete(ctx.from.id);
   const name = esc(ctx.from.first_name || ctx.from.username || 'Foydalanuvchi');
 
   if (isAdmin(ctx)) {
@@ -147,6 +149,7 @@ const mainMenu = async (ctx) => {
       [Markup.button.callback('📚 Darslarim', 'btn_lessons')],
       [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
       [Markup.button.callback('📊 Statistikam', 'btn_stats')],
+      [Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess')],
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
     ]);
 };
@@ -210,13 +213,54 @@ const lessonsHandler = async (ctx) => {
 
   lessons = lessons.slice(0, 8);
   const rows = [];
-  if (isAdmin(ctx)) rows.push([Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson')]);
+  if (isAdmin(ctx)) {
+    rows.push([Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson')]);
+    lessons.forEach((l, i) => rows.push([Markup.button.callback(`✖️ ${i + 1}-darsni bekor qilish`, `lesson_cancel:${l.id}`)]));
+  }
   rows.push(backBtn());
 
   if (lessons.length === 0) {
     return show(ctx, "📚 Hozircha rejalashtirilgan dars yo'q.", rows);
   }
-  return show(ctx, `📚 <b>KELASI DARSLAR</b>\n\n${lessons.map(lessonText).join('')}`, rows);
+  return show(ctx, `📚 <b>KELASI DARSLAR</b>\n\n${lessons.map((l, i) => `${i + 1}. ${lessonText(l)}`).join('')}`, rows);
+};
+
+// Admin: darsni bekor qilish (avval tasdiq so'raladi)
+const lessonCancelHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const lesson = await Lesson.findById(ctx.match[1]);
+  if (!lesson || lesson.status !== 'scheduled') return lessonsHandler(ctx);
+  return show(ctx, `❓ Shu darsni bekor qilasizmi?\n\n${lessonText(lesson)}O'quvchilarga xabar boradi.`, [
+    [Markup.button.callback('✅ Ha, bekor qilish', `lesson_cancel_ok:${lesson.id}`)],
+    backBtn('btn_lessons', "◀️ Yo'q, orqaga")
+  ]);
+};
+
+const lessonCancelConfirmHandler = async (ctx) => {
+  await answer(ctx);
+  if (!isAdmin(ctx)) return mainMenu(ctx);
+  const lesson = await Lesson.findById(ctx.match[1]);
+  if (!lesson || lesson.status !== 'scheduled') return lessonsHandler(ctx);
+  await Lesson.cancel(lesson.id);
+
+  const students = await Student.findAll();
+  const targets = lesson.studentIds.length
+    ? students.filter(s => lesson.studentIds.includes(s.id))
+    : students;
+  let sent = 0;
+  for (const s of targets) {
+    if (!s.telegram_id) continue;
+    try {
+      await ctx.telegram.sendMessage(s.telegram_id,
+        `❌ <b>Dars bekor qilindi</b>\n\n📌 ${esc(lesson.title)}\n⏰ ${fmt(lesson.scheduledTime)}`,
+        { parse_mode: 'HTML' });
+      sent++;
+    } catch (_) { /* bloklagan */ }
+  }
+  logger.info(`Dars bekor qilindi: ${lesson.title}`);
+  return show(ctx, `✅ Dars bekor qilindi. 📨 ${sent} ta o'quvchiga xabar yuborildi.`,
+    [backBtn('btn_lessons', '📚 Darslar'), backBtn('btn_admin_panel', '◀️ Admin panel')]);
 };
 
 // =====================================================
@@ -319,6 +363,73 @@ const statsHandler = async (ctx) => {
     text += `💡 Ko'nikmalar bahosi ustoz tomonidan hali kiritilmagan.`;
   }
   return show(ctx, text, [backBtn()]);
+};
+
+// =====================================================
+// LICHESS ULASH (o'quvchi)
+// =====================================================
+
+// "https://lichess.org/@/Magnus" yoki "Magnus" -> "Magnus"
+const parseLichess = (text) => {
+  const m = text.trim().match(/lichess\.org\/@\/([A-Za-z0-9_-]{2,30})/i)
+    || text.trim().match(/^@?([A-Za-z0-9_-]{2,30})$/);
+  return m ? m[1] : null;
+};
+
+const pickRating = (perfs = {}) =>
+  perfs.rapid?.rating || perfs.blitz?.rating || perfs.bullet?.rating || perfs.classical?.rating || 0;
+
+const lichessStart = async (ctx) => {
+  await answer(ctx);
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) return mainMenu(ctx);
+  pending.set(ctx.from.id, { type: 'lichess', step: 'username', data: {} });
+  return show(ctx,
+    `♟ <b>Lichess akkauntini ulash</b>\n\n` +
+    (student.lichess_id ? `Hozir ulangan: <b>${esc(student.lichess_id)}</b>\n\n` : '') +
+    `Lichess'dagi foydalanuvchi nomingizni yoki profil havolasini yuboring.\n` +
+    `Masalan: <code>https://lichess.org/@/Ali_2012</code>\n\n` +
+    `Ulangandan keyin reytingingiz har kuni avtomatik yangilanadi.`,
+    [backBtn('btn_back', '✖️ Bekor qilish')]);
+};
+
+const saveLichess = async (ctx, text) => {
+  const username = parseLichess(text);
+  if (!username) {
+    await ctx.reply("❗ Tushunmadim. Foydalanuvchi nomini yoki lichess.org/@/... havolasini yuboring.");
+    return;
+  }
+  let user;
+  try {
+    const res = await axios.get(`https://lichess.org/api/user/${encodeURIComponent(username)}`,
+      { headers: { Accept: 'application/json' }, timeout: 8000 });
+    user = res.data;
+  } catch (e) {
+    if (e.response?.status === 404) {
+      await ctx.reply(`❗ Lichess'da "${username}" topilmadi. Qayta tekshirib yuboring.`);
+    } else {
+      await ctx.reply("⚠️ Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring.");
+    }
+    return;
+  }
+  if (!user || user.disabled || user.closed) {
+    await ctx.reply("❗ Bu akkaunt yopilgan. Boshqasini yuboring.");
+    return;
+  }
+
+  pending.delete(ctx.from.id);
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) return mainMenu(ctx);
+  await Student.update(student.id, { lichessId: user.username || username });
+  const rating = pickRating(user.perfs);
+  if (rating && rating !== Number(student.current_rating || 0)) {
+    await Student.updateRating(student.id, rating);
+  }
+  logger.info(`Lichess ulandi: ${student.name} -> ${user.username}`);
+
+  return ctx.reply(
+    `✅ Lichess ulandi: <b>${esc(user.username)}</b>\n⭐ Reyting: <b>${rating || '—'}</b>\n\nReytingingiz har kuni avtomatik yangilanadi.`,
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]) });
 };
 
 // =====================================================
@@ -524,8 +635,21 @@ const saveHomework = async (ctx, state) => {
 // true qaytarsa — matn qayta ishlangan.
 const handleText = async (ctx) => {
   const state = pending.get(ctx.from.id);
-  if (!state || !isAdmin(ctx)) return false;
   const text = ctx.message.text.trim();
+
+  if (state?.type === 'lichess') {
+    await saveLichess(ctx, text);
+    return true;
+  }
+  // O'quvchi menyusiz lichess havolasini yuborsa ham ulaymiz
+  if (!state && !isAdmin(ctx) && /lichess\.org\/@\//i.test(text)) {
+    if (await Student.findByTelegramId(ctx.from.id)) {
+      await saveLichess(ctx, text);
+      return true;
+    }
+  }
+
+  if (!state || !isAdmin(ctx)) return false;
 
   if (state.type === 'lesson') {
     if (state.step === 'title') {
@@ -621,5 +745,8 @@ module.exports = {
   addLessonStart,
   addHomeworkStart,
   homeworkTargetHandler,
-  lessonOnlineHandler
+  lessonOnlineHandler,
+  lessonCancelHandler,
+  lessonCancelConfirmHandler,
+  lichessStart
 };

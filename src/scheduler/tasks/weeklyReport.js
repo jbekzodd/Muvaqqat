@@ -113,57 +113,36 @@ const weeklyReport = async () => {
     // =====================================================
 
     const text =
-      `📊 *HAFTALIK HISOBOT*\n\n` +
+      `📊 <b>HAFTALIK HISOBOT</b> (oxirgi 7 kun)
 
-      `*📚 DARSLAR:*\n` +
-      `├─ Jami: ${lessonList.length}\n` +
-      `├─ Tugallangan: ${completedLessons}\n` +
-      `└─ Davomatlar: ${attendanceList.length}\n\n` +
+` +
+      `<b>📚 Darslar:</b> ${lessonList.length} ta, tugallangan ${completedLessons}
+` +
+      `<b>🙋 Davomat:</b> ${attendanceList.length}
 
-      `*📝 VAZIFALAR:*\n` +
-      `├─ Jami: ${homeworkList.length}\n` +
-      `├─ Tugallangan: ${completedHomework}\n` +
-      `└─ Foiz: ${homeworkCompletionRate}%\n\n` +
+` +
+      `<b>📝 Vazifalar:</b> ${homeworkList.length} ta berildi, ${completedHomework} tasi bajarildi (${homeworkCompletionRate}%)
 
-      `*👥 O'QUVCHILAR:*\n` +
-      `├─ Jami: ${studentList.length}\n` +
-      `├─ Avg Reyting: ${avgRating}\n` +
-      `└─ Status: ✅ Yaxshi\n\n` +
+` +
+      `<b>👥 O'quvchilar:</b> ${studentList.length}, o'rtacha reyting ${avgRating}`;
 
-      `*📈 JARAYON:*\n` +
-      `Tizim normal ishlayotgan holda. Barcha ko'rsatkichlar yaxshi!`;
+    // TELEGRAM_ADMIN — username; Telegram esa raqamli chat ID talab qiladi.
+    // Ustoz /start bosganda uning ID'si users jadvaliga yoziladi.
+    const { data: teacher } = await supabase
+      .from('users')
+      .select('telegram_id')
+      .eq('is_admin', true)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
-
-    // =====================================================
-    // ADMIN GA YUBORISH
-    // =====================================================
-
-    if (!process.env.TELEGRAM_ADMIN) {
-      logger.warn(
-        'TELEGRAM_ADMIN .env da belgilanmagan'
-      );
+    if (!teacher?.telegram_id) {
+      logger.warn('Haftalik hisobot: ustoz hali botda /start bosmagan');
       return;
     }
 
-    try {
-      await bot.telegram.sendMessage(
-        process.env.TELEGRAM_ADMIN,
-        text,
-        {
-          parse_mode: 'Markdown'
-        }
-      );
-
-      logger.info(
-        '✅ Haftalik hisobot admin-ga yuborildi'
-      );
-
-    } catch (telegramError) {
-      logger.warn(
-        `Admin-ga yuborish xatosi: ${telegramError.message}`
-      );
-    }
-
+    await bot.telegram.sendMessage(teacher.telegram_id, text, { parse_mode: 'HTML' });
+    logger.info('✅ Haftalik hisobot ustozga yuborildi');
 
   } catch (error) {
 

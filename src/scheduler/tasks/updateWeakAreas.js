@@ -127,8 +127,7 @@ const updateWeakAreas = async () => {
           .from('students')
           .update({
             weak_areas: weakAreas,
-            progress_history: progressHistory,
-            updated_at: new Date().toISOString()
+            progress_history: progressHistory.slice(-90)
           })
           .eq('id', student.id);
 

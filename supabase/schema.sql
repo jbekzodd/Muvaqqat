@@ -92,3 +92,11 @@ create table if not exists homeworks (
 create index if not exists idx_students_teacher on students(teacher_id);
 create index if not exists idx_lessons_time     on lessons(scheduled_time);
 create index if not exists idx_homeworks_due    on homeworks(due_date, status);
+
+-- Xavfsizlik: jadvallarga faqat server (secret kalit) kira oladi.
+-- Siyosat (policy) yo'q = ochiq "anon" kalit bilan hech narsa o'qib/yozib bo'lmaydi.
+alter table users      enable row level security;
+alter table students   enable row level security;
+alter table lessons    enable row level security;
+alter table attendance enable row level security;
+alter table homeworks  enable row level security;

@@ -1,0 +1,30 @@
+// Hamma modullar xatosiz yuklanishini va /health ishlashini tekshiradi.
+// Haqiqiy bazaga yoki Telegram'ga ulanmaydi.
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://example.supabase.co';
+process.env.SUPABASE_KEY = process.env.SUPABASE_KEY || 'test-key';
+process.env.BOT_TOKEN = process.env.BOT_TOKEN || '123456:TEST';
+
+const http = require('http');
+
+test('bot va scheduler modullari yuklanadi', () => {
+  expect(require('../src/bot').bot).toBeDefined();
+  expect(typeof require('../src/scheduler').startScheduler).toBe('function');
+  for (const t of ['sendReminders', 'updateStats', 'weeklyReport', 'checkOverdueHomework', 'updateWeakAreas']) {
+    expect(typeof require(`../src/scheduler/tasks/${t}`)).toBe('function');
+  }
+});
+
+test('/health javob beradi', async () => {
+  const app = require('../src/app');
+  const server = app.listen(0);
+  const { port } = server.address();
+  const body = await new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port}/health`, (res) => {
+      let d = '';
+      res.on('data', (c) => { d += c; });
+      res.on('end', () => resolve(JSON.parse(d)));
+    }).on('error', reject);
+  });
+  server.close();
+  expect(body.status).toBe('OK');
+});

@@ -11,7 +11,11 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 const connectDB = async () => {
   // Supabase REST orqali ishlaydi, doimiy ochiq ulanish talab qilmaydi.
-  // Bog‘lanishni tekshirib ko‘ramiz:
+  // Kalit noto'g'ri yoki jadvallar yaratilmagan bo'lsa — darhol aytamiz.
+  const { error } = await supabase.from('users').select('id', { head: true, count: 'exact' });
+  if (error) {
+    throw new Error(`Supabase'ga ulanib bo'lmadi: ${error.message} (SUPABASE_KEY va supabase/schema.sql ni tekshiring)`);
+  }
   return supabase;
 };
 

@@ -7,7 +7,8 @@ const app = express();
 
 // Middleware
 app.use(cors());
-app.use(morgan('dev'));
+// /health har 10 daqiqada chaqiriladi — logni to'ldirmasin
+app.use(morgan('tiny', { skip: (req) => req.path === '/health' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -20,12 +21,6 @@ app.get('/health', (req, res) => {
     uptime: process.uptime()
   });
 });
-
-// API Routes
-app.use('/api/students', require('./api/routes/students'));
-app.use('/api/lessons', require('./api/routes/lessons'));
-app.use('/api/attendance', require('./api/routes/attendance'));
-app.use('/api/homework', require('./api/routes/homework'));
 
 // 404 handler
 app.use((req, res) => {
@@ -41,8 +36,7 @@ app.use((err, req, res, next) => {
   logger.error(`API xatosi: ${err.message}`);
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || 'Server xatosi',
-    error: process.env.NODE_ENV === 'development' ? err : {}
+    message: process.env.NODE_ENV === 'development' ? err.message : 'Server xatosi'
   });
 });
 

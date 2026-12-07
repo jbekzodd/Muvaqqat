@@ -43,8 +43,8 @@ const updateStats = async () => {
 
         const newRating =
           ratings.rapid?.rating ||
-          ratings.bullet?.rating ||
           ratings.blitz?.rating ||
+          ratings.bullet?.rating ||
           student.current_rating ||
           0;
 
@@ -60,10 +60,14 @@ const updateStats = async () => {
           ? [...student.rating_history]
           : [];
 
-        // Eski reytingni tarixga qo'shamiz
+        // Tarixning oxirgisi doim joriy reyting bo'ladi —
+        // statistika oxirgi ikkitasini solishtirib o'zgarishni ko'rsatadi
+        if (ratingHistory.length === 0 && oldRating > 0) {
+          ratingHistory.push({ date: new Date().toISOString(), rating: oldRating });
+        }
         ratingHistory.push({
           date: new Date().toISOString(),
-          rating: oldRating
+          rating: newRating
         });
 
         // Supabase'da yangilash
@@ -71,8 +75,7 @@ const updateStats = async () => {
           .from('students')
           .update({
             current_rating: newRating,
-            rating_history: ratingHistory,
-            updated_at: new Date().toISOString()
+            rating_history: ratingHistory
           })
           .eq('id', student.id)
           .select('id, name, current_rating')

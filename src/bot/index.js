@@ -18,6 +18,7 @@ bot.action('btn_lessons', m.safe(m.lessonsHandler));
 bot.action('btn_homework', m.safe(m.homeworkHandler));
 bot.action(/^hw_done:(.+)$/, m.safe(m.homeworkDoneHandler));
 bot.action('btn_stats', m.safe(m.statsHandler));
+bot.action('btn_lichess', m.safe(m.lichessStart));
 
 bot.action('btn_help', m.safe(async (ctx) => {
   try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ }
@@ -27,6 +28,7 @@ bot.action('btn_help', m.safe(async (ctx) => {
     `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
     `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Bajarganingizdan keyin "✅ bajardim" tugmasini bosing.\n\n` +
     `📊 <b>Statistika</b> — reyting va vazifalar natijasi.\n\n` +
+    `♟ <b>Lichess ulash</b> — akkauntingizni ulasangiz, reyting har kuni o'zi yangilanadi.\n\n` +
     `🔔 Ustoz yangi dars yoki vazifa qo'shganda bot o'zi xabar beradi.\n\n` +
     `📞 Savollar bo'yicha: @${admin}`,
     { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('◀️ Orqaga', 'btn_back')]]) }
@@ -44,6 +46,8 @@ bot.action('admin_add_lesson', m.safe(m.addLessonStart));
 bot.action('admin_add_hw', m.safe(m.addHomeworkStart));
 bot.action(/^hw_to:(.+)$/, m.safe(m.homeworkTargetHandler));
 bot.action(/^lesson_online:(yes|no)$/, m.safe(m.lessonOnlineHandler));
+bot.action(/^lesson_cancel:(.+)$/, m.safe(m.lessonCancelHandler));
+bot.action(/^lesson_cancel_ok:(.+)$/, m.safe(m.lessonCancelConfirmHandler));
 
 // ==================== TEXT MESSAGES ====================
 
@@ -54,10 +58,6 @@ bot.on('text', m.safe(async (ctx) => {
 
   if (text.includes('salom') || text.includes('assalom')) {
     return ctx.reply('Va alaykum assalom! 👋 Menyu uchun /start bosing.');
-  }
-
-  if (text.includes('lichess.org')) {
-    return ctx.reply('🎮 Lichess o‘yin tahlili tez orada qo‘shiladi.');
   }
 
   return ctx.reply('❓ Menyu uchun /start bosing.');

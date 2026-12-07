@@ -1,6 +1,6 @@
 require('dotenv').config();
 const app = require('./src/app');
-const { initializeBot } = require('./src/bot');
+const { bot, initializeBot } = require('./src/bot');
 const { startScheduler } = require('./src/scheduler');
 const { connectDB } = require('./src/config/database');
 
@@ -32,8 +32,14 @@ async function startServer() {
 
 startServer();
 
-process.once('SIGINT', () => process.exit(0));
-process.once('SIGTERM', () => process.exit(0));
+// Render yangi versiyani qo'yganda eski nusxa botni to'xtatib chiqadi,
+// aks holda ikkita nusxa bir vaqtda xabar olib, 409 xato beradi.
+const shutdown = (signal) => {
+  try { bot.stop(signal); } catch (_) { /* hali ishga tushmagan */ }
+  setTimeout(() => process.exit(0), 1000);
+};
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));
 
 // Internet bir lahza uzilsa server o'chib qolmasin
 process.on('unhandledRejection', (reason) => {
