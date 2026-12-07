@@ -677,11 +677,13 @@ const handleText = async (ctx) => {
       return true;
     }
     if (state.step === 'link') {
-      if (!/^https?:\/\/\S+$/i.test(text)) {
-        await ctx.reply('❗ Havola https:// bilan boshlanishi kerak.');
+      // "meet.google.com/abc" kabi https:// siz yuborilsa — o'zimiz qo'shamiz
+      const link = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+      if (!/^https?:\/\/[^\s/]+\.[^\s/]+\S*$/i.test(link)) {
+        await ctx.reply('❗ Havolani tushunmadim. Masalan: meet.google.com/abc-defg-hij');
         return true;
       }
-      await saveLesson(ctx, state, text);
+      await saveLesson(ctx, state, link);
       return true;
     }
   }
