@@ -1,0 +1,376 @@
+const crypto = require('crypto');
+const EventEmitter = require('events');
+const { Chess } = require('chess.js');
+const { supabase } = require('../config/database');
+const logger = require('../utils/logger');
+const { getPlayers, publicPlayer, applyRating } = require('./players');
+
+/**
+ * Onlayn o'yinlar. Holat xotirada turadi (tez ishlashi uchun) va har
+ * o'zgarishda bazaga yoziladi — server qayta ishga tushsa, bazadan tiklanadi.
+ * Soatni faqat server hisoblaydi: o'yinchi vaqtni aldab bo'lmaydi.
+ *
+ * Hodisalar: 'update' (game) — holat o'zgardi, 'finished' (game) — o'yin tugadi.
+ */
+
+const events = new EventEmitter();
+const live = new Map(); // id -> game
+
+const CHAT_LIMIT = 100;
+const newId = () => crypto.randomBytes(6).toString('base64url');
+
+const TIME_CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
+
+// ---------------- Bazaga yozish (navbat bilan, aralashib ketmasligi uchun) ----------------
+
+const row = (g) => ({
+  id: g.id,
+  white_id: g.whiteId,
+  black_id: g.blackId,
+  creator_id: g.creatorId,
+  status: g.status,
+  time_base: g.timeBase,
+  increment: g.inc,
+  start_fen: g.startFen,
+  moves: g.moves,
+  white_ms: Math.round(g.whiteMs),
+  black_ms: Math.round(g.blackMs),
+  turn_started_at: g.turnStartedAt ? new Date(g.turnStartedAt).toISOString() : null,
+  result: g.result,
+  reason: g.reason,
+  rated: g.rated,
+  white_delta: g.whiteDelta,
+  black_delta: g.blackDelta,
+  chat: g.chat,
+  tournament_id: g.tournamentId,
+  finished_at: g.finishedAt ? new Date(g.finishedAt).toISOString() : null
+});
+
+const save = (g) => {
+  g.saving = (g.saving || Promise.resolve()).then(async () => {
+    const { error } = await supabase.from('games').upsert(row(g));
+    if (error) logger.error(`O'yinni saqlashda xato (${g.id}): ${error.message}`);
+  });
+  return g.saving;
+};
+
+const fromRow = (r) => {
+  const chess = new Chess(r.start_fen || undefined);
+  for (const san of r.moves || []) chess.move(san);
+  return {
+    id: r.id,
+    whiteId: r.white_id,
+    blackId: r.black_id,
+    creatorId: r.creator_id,
+    status: r.status,
+    timeBase: r.time_base,
+    inc: r.increment,
+    startFen: r.start_fen,
+    moves: r.moves || [],
+    whiteMs: r.white_ms,
+    blackMs: r.black_ms,
+    turnStartedAt: r.turn_started_at ? new Date(r.turn_started_at).getTime() : null,
+    result: r.result,
+    reason: r.reason,
+    rated: r.rated,
+    whiteDelta: r.white_delta,
+    blackDelta: r.black_delta,
+    chat: r.chat || [],
+    tournamentId: r.tournament_id,
+    finishedAt: r.finished_at ? new Date(r.finished_at).getTime() : null,
+    chess,
+    joined: new Set(),
+    drawOffer: null,
+    timer: null
+  };
+};
+
+// ---------------- O'yinni olish / yaratish ----------------
+
+const get = async (id) => {
+  if (!id || typeof id !== 'string') return null;
+  if (live.has(id)) return live.get(id);
+  const { data, error } = await supabase.from('games').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const g = fromRow(data);
+  live.set(id, g);
+  if (g.status === 'active') schedule(g);
+  return g;
+};
+
+const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true }) => {
+  const valid = TIME_CONTROLS.some(([b, i]) => b === timeBase && i === inc);
+  if (!valid) throw new Error("Bunday vaqt nazorati yo'q");
+  // Do'stlik o'yinida rang tasodifiy
+  if (!whiteId && !blackId && creatorId) {
+    if (crypto.randomInt(2)) whiteId = creatorId; else blackId = creatorId;
+  }
+  const g = {
+    id: newId(),
+    whiteId, blackId, creatorId,
+    status: whiteId && blackId ? 'active' : 'waiting',
+    timeBase, inc,
+    startFen: null,
+    moves: [],
+    whiteMs: timeBase * 1000,
+    blackMs: timeBase * 1000,
+    turnStartedAt: null,
+    result: null, reason: null, rated,
+    whiteDelta: null, blackDelta: null,
+    chat: [],
+    tournamentId,
+    finishedAt: null,
+    chess: new Chess(),
+    joined: new Set(),
+    drawOffer: null,
+    timer: null
+  };
+  live.set(g.id, g);
+  await save(g);
+  return g;
+};
+
+// ---------------- Soat ----------------
+
+const clockRunning = (g) => g.status === 'active' && g.moves.length >= 2;
+const sideToMove = (g) => (g.chess.turn() === 'w' ? 'white' : 'black');
+
+const remaining = (g, side, now = Date.now()) => {
+  const base = side === 'white' ? g.whiteMs : g.blackMs;
+  if (clockRunning(g) && sideToMove(g) === side && g.turnStartedAt) return base - (now - g.turnStartedAt);
+  return base;
+};
+
+// Faqat shoh qolgan bo'lsa — vaqti tugagan raqibni yuta olmaydi (durang)
+const onlyKing = (g, color) => !g.chess.board().flat().some((p) => p && p.color === color && p.type !== 'k');
+
+const schedule = (g) => {
+  clearTimeout(g.timer);
+  if (!clockRunning(g)) return;
+  const side = sideToMove(g);
+  const ms = Math.max(0, remaining(g, side)) + 30;
+  g.timer = setTimeout(() => {
+    if (g.status !== 'active' || sideToMove(g) !== side || remaining(g, side) > 0) return schedule(g);
+    if (side === 'white') g.whiteMs = 0; else g.blackMs = 0;
+    const opponent = side === 'white' ? 'b' : 'w';
+    if (onlyKing(g, opponent)) return finish(g, '1/2-1/2', 'timeout');
+    return finish(g, side === 'white' ? '0-1' : '1-0', 'timeout');
+  }, Math.min(ms, 2 ** 31 - 1));
+};
+
+// ---------------- Harakatlar ----------------
+
+const colorOf = (g, playerId) => (g.whiteId === playerId ? 'white' : g.blackId === playerId ? 'black' : null);
+
+const fail = (message) => { const e = new Error(message); e.expose = true; throw e; };
+
+// Ochiq taklifga ikkinchi o'yinchi qo'shiladi
+const join = async (g, playerId) => {
+  g.joined.add(playerId);
+  if (g.status === 'waiting' && !colorOf(g, playerId)) {
+    if (!g.whiteId) g.whiteId = playerId; else g.blackId = playerId;
+    g.status = 'active';
+    await save(g);
+  }
+  events.emit('update', g);
+};
+
+const move = async (g, playerId, uci) => {
+  const color = colorOf(g, playerId);
+  if (g.status !== 'active') fail("O'yin faol emas");
+  if (!color) fail('Siz bu o\'yinda emassiz');
+  if (sideToMove(g) !== color) fail('Hozir raqibning navbati');
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(uci))) fail("Noto'g'ri yurish");
+
+  const now = Date.now();
+  if (clockRunning(g)) {
+    const left = remaining(g, color, now);
+    if (left <= 0) { schedule(g); fail('Vaqtingiz tugadi'); }
+    if (color === 'white') g.whiteMs = left + g.inc * 1000; else g.blackMs = left + g.inc * 1000;
+  }
+  // Piyoda oxirgi qatorga yetmasa, promotion berilmaydi (aks holda xato)
+  const piece = g.chess.get(uci.slice(0, 2));
+  const promoting = piece?.type === 'p' && /[18]$/.test(uci.slice(2, 4));
+  let m;
+  try {
+    m = g.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: promoting ? (uci[4] || 'q') : undefined });
+  } catch (_) {
+    m = null;
+  }
+  if (!m) fail("Bu yurish qoidaga zid");
+  g.moves.push(m.san);
+  g.drawOffer = null;
+  g.turnStartedAt = g.moves.length >= 2 ? now : null;
+
+  if (g.chess.isCheckmate()) return finish(g, color === 'white' ? '1-0' : '0-1', 'mate');
+  if (g.chess.isStalemate()) return finish(g, '1/2-1/2', 'stalemate');
+  if (g.chess.isThreefoldRepetition()) return finish(g, '1/2-1/2', 'repetition');
+  if (g.chess.isInsufficientMaterial()) return finish(g, '1/2-1/2', 'material');
+  if (g.chess.isDraw()) return finish(g, '1/2-1/2', 'draw');
+
+  schedule(g);
+  save(g);
+  events.emit('update', g);
+};
+
+const resign = async (g, playerId) => {
+  const color = colorOf(g, playerId);
+  if (!color) fail('Siz bu o\'yinda emassiz');
+  if (g.status === 'waiting') return abort(g);
+  if (g.status !== 'active') fail("O'yin faol emas");
+  // Ikki yurish bo'lmasdan chiqib ketsa — do'stlik o'yini bekor qilinadi
+  if (g.moves.length < 2 && !g.tournamentId) return abort(g);
+  return finish(g, color === 'white' ? '0-1' : '1-0', 'resign');
+};
+
+const offerDraw = async (g, playerId) => {
+  const color = colorOf(g, playerId);
+  if (!color || g.status !== 'active') fail("Durang taklif qilib bo'lmaydi");
+  if (g.drawOffer && g.drawOffer !== color) return finish(g, '1/2-1/2', 'draw');
+  g.drawOffer = color;
+  events.emit('update', g);
+};
+
+const declineDraw = async (g, playerId) => {
+  const color = colorOf(g, playerId);
+  if (!color || !g.drawOffer || g.drawOffer === color) return;
+  g.drawOffer = null;
+  events.emit('update', g);
+};
+
+const chat = async (g, player, text) => {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!clean) return;
+  if (!colorOf(g, player.id)) fail("Faqat o'yinchilar yoza oladi");
+  const msg = { from: player.id, name: player.name, text: clean, at: Date.now() };
+  g.chat.push(msg);
+  if (g.chat.length > CHAT_LIMIT) g.chat.splice(0, g.chat.length - CHAT_LIMIT);
+  save(g);
+  events.emit('chat', g, msg);
+};
+
+const abort = async (g) => {
+  if (g.status === 'finished' || g.status === 'aborted') return;
+  clearTimeout(g.timer);
+  g.status = 'aborted';
+  g.reason = 'abort';
+  g.finishedAt = Date.now();
+  await save(g);
+  events.emit('update', g);
+};
+
+// O'yinni tugatish: natija, reyting, bazaga yozish, turnirga xabar
+const finish = async (g, result, reason) => {
+  if (g.status === 'finished' || g.status === 'aborted') return;
+  clearTimeout(g.timer);
+  const now = Date.now();
+  // Tugash paytidagi aniq vaqtni saqlaymiz
+  if (clockRunning(g)) {
+    const side = sideToMove(g);
+    const left = Math.max(0, remaining(g, side, now));
+    if (side === 'white') g.whiteMs = left; else g.blackMs = left;
+  }
+  g.status = 'finished';
+  g.result = result;
+  g.reason = reason;
+  g.finishedAt = now;
+  g.drawOffer = null;
+  // Natijani darhol ko'rsatamiz; reyting bazaga yozilgach yana yangilanadi
+  events.emit('update', g);
+
+  if (g.rated && g.whiteId && g.blackId && g.moves.length >= 2 && result !== '0-0') {
+    try {
+      const ps = await getPlayers([g.whiteId, g.blackId]);
+      const d = await applyRating(ps.get(g.whiteId), ps.get(g.blackId), result);
+      g.whiteDelta = d.white; g.blackDelta = d.black;
+    } catch (e) {
+      logger.error(`Reytingni yangilashda xato: ${e.message}`);
+    }
+  }
+  await save(g);
+  events.emit('update', g);
+  events.emit('finished', g);
+};
+
+// Hakam yoki turnir muddati: natijani tashqaridan belgilash
+const setResult = async (id, result, reason) => {
+  const g = await get(id);
+  if (!g) return null;
+  if (g.status === 'waiting' || g.status === 'active') {
+    if (!g.whiteId || !g.blackId) { await abort(g); return g; }
+    await finish(g, result, reason);
+  }
+  return g;
+};
+
+// ---------------- Mijozga yuboriladigan ko'rinish ----------------
+
+const view = async (g) => {
+  // O'yinchilar har yurishda bazadan so'ralmasin — o'zgarganda yangilanadi
+  const key = `${g.whiteId}|${g.blackId}|${g.whiteDelta}`;
+  if (g.psKey !== key) { g.ps = await getPlayers([g.whiteId, g.blackId]); g.psKey = key; }
+  const ps = g.ps;
+  const hist = g.chess.history({ verbose: true });
+  const last = hist[hist.length - 1];
+  return {
+    id: g.id,
+    status: g.status,
+    white: publicPlayer(ps.get(g.whiteId)),
+    black: publicPlayer(ps.get(g.blackId)),
+    creatorId: g.creatorId,
+    timeBase: g.timeBase,
+    inc: g.inc,
+    fen: g.chess.fen(),
+    moves: g.moves,
+    lastMove: last ? [last.from, last.to] : null,
+    check: g.chess.inCheck(),
+    turn: sideToMove(g),
+    clock: { white: Math.max(0, remaining(g, 'white')), black: Math.max(0, remaining(g, 'black')), running: clockRunning(g) ? sideToMove(g) : null },
+    serverNow: Date.now(),
+    result: g.result,
+    reason: g.reason,
+    drawOffer: g.drawOffer,
+    whiteDelta: g.whiteDelta,
+    blackDelta: g.blackDelta,
+    rated: g.rated,
+    tournamentId: g.tournamentId,
+    chat: g.chat.slice(-50),
+    pgn: g.chess.pgn()
+  };
+};
+
+// Server ishga tushganda: davom etayotgan o'yinlarni tiklash (soat taymerlari)
+const restore = async () => {
+  const { data, error } = await supabase.from('games').select('*').eq('status', 'active');
+  if (error) { logger.error(`O'yinlarni tiklashda xato: ${error.message}`); return; }
+  for (const r of data) {
+    if (live.has(r.id)) continue;
+    const g = fromRow(r);
+    live.set(g.id, g);
+    schedule(g);
+  }
+  if (data.length) logger.info(`♟ ${data.length} ta davom etayotgan o'yin tiklandi`);
+};
+
+// O'yinchining oxirgi o'yinlari
+const listForPlayer = async (playerId, limit = 15) => {
+  const { data, error } = await supabase
+    .from('games').select('id,status,white_id,black_id,result,reason,time_base,increment,created_at,tournament_id,white_delta,black_delta')
+    .or(`white_id.eq.${playerId},black_id.eq.${playerId}`)
+    .neq('status', 'aborted')
+    .order('created_at', { ascending: false }).limit(limit);
+  if (error) throw error;
+  const ps = await getPlayers(data.flatMap((r) => [r.white_id, r.black_id]));
+  return data.map((r) => ({
+    id: r.id, status: r.status, result: r.result, reason: r.reason,
+    timeBase: r.time_base, inc: r.increment, tournamentId: r.tournament_id,
+    white: publicPlayer(ps.get(r.white_id)), black: publicPlayer(ps.get(r.black_id)),
+    delta: r.white_id === playerId ? r.white_delta : r.black_delta
+  }));
+};
+
+module.exports = {
+  events, get, create, join, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult,
+  view, restore, listForPlayer, colorOf, TIME_CONTROLS
+};

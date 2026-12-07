@@ -1,0 +1,355 @@
+const { Telegraf, Markup } = require('telegraf');
+const logger = require('../utils/logger');
+const { ensurePlayer, topPlayers } = require('./players');
+const games = require('./games');
+const T = require('./tournaments');
+
+/**
+ * LIVO Chess o'yin boti (ommaviy): do'st bilan o'ynash, guruhda
+ * tezkor o'yin va turnirlar. PLAY_BOT_TOKEN bo'lmasa — ishga tushmaydi.
+ */
+
+const token = process.env.PLAY_BOT_TOKEN;
+const bot = token ? new Telegraf(token) : null;
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const baseUrl = () => (process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '').replace(/\/$/, '');
+const appUrl = (hash = '') => `${baseUrl()}/play/${hash}`;
+const isHttps = () => baseUrl().startsWith('https://');
+const isGroup = (ctx) => ['group', 'supergroup'].includes(ctx.chat?.type);
+const link = (payload) => `https://t.me/${bot.botInfo.username}?start=${payload}`;
+
+// Mini App tugmasi (faqat https'da ishlaydi; kompyuterda sinashda oddiy havola)
+const appButton = (text, hash = '') => (isHttps()
+  ? Markup.button.webApp(text, appUrl(hash))
+  : Markup.button.url(text, appUrl(hash) || 'https://t.me'));
+
+const answer = async (ctx, text, alert = false) => {
+  try { await ctx.answerCbQuery(text, { show_alert: alert }); } catch (_) { /* eski tugma */ }
+};
+
+// Xatolarni foydalanuvchiga tushunarli qilib aytish
+const safe = (fn) => async (ctx) => {
+  try {
+    return await fn(ctx);
+  } catch (e) {
+    if (!e.expose) logger.error(`O'yin boti: ${e.message}`);
+    const msg = e.expose ? e.message : "Xatolik yuz berdi, qayta urinib ko'ring";
+    if (ctx.callbackQuery) return answer(ctx, msg, true);
+    return ctx.reply(`❗ ${msg}`).catch(() => {});
+  }
+};
+
+const TC = { '1+0': [60, 0], '3+0': [180, 0], '3+2': [180, 2], '5+0': [300, 0], '5+3': [300, 3], '10+0': [600, 0], '10+5': [600, 5], '15+10': [900, 10] };
+
+// =====================================================
+// SHAXSIY CHAT
+// =====================================================
+
+const welcome = (ctx) => ctx.reply(
+  `♟ <b>LIVO Chess</b>\n\n` +
+  `• Do'stingiz bilan Telegram ichida o'ynang — havola yuborasiz, u bosadi, o'yin boshlanadi.\n` +
+  `• Guruhda <b>/oyin 3+2</b> — raqib qidirish.\n` +
+  `• Guruhda <b>/turnir</b> — Shveytsariya yoki Olimpiya tizimida turnir: qur'a, natijalar va jadval avtomatik.\n\n` +
+  `Pastdagi tugma bilan ilovani oching 👇`,
+  {
+    parse_mode: 'HTML',
+    ...Markup.inlineKeyboard([
+      [appButton("♟ O'ynash")],
+      [Markup.button.url("➕ Guruhga qo'shish", `https://t.me/${bot.botInfo.username}?startgroup=true`)]
+    ])
+  });
+
+const startHandler = async (ctx) => {
+  if (isGroup(ctx)) return ctx.reply('Turnir uchun /turnir, tezkor o\'yin uchun /oyin 3+2');
+  await ensurePlayer(ctx.from);
+  const payload = ctx.payload || '';
+
+  if (payload.startsWith('g_')) {
+    const g = await games.get(payload.slice(2));
+    if (!g) return ctx.reply("❗ O'yin topilmadi yoki eskirgan.");
+    const v = await games.view(g);
+    const host = v.white?.name || v.black?.name || "Do'stingiz";
+    const text = g.status === 'waiting'
+      ? `♟ <b>${esc(host)}</b> sizni o'yinga chaqiryapti · ${g.timeBase / 60}+${g.inc}`
+      : `♟ O'yin: ${esc(v.white?.name || '?')} — ${esc(v.black?.name || '?')}`;
+    return ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard([[appButton("♟ O'yinni ochish", `#g=${g.id}`)]]) });
+  }
+
+  if (payload.startsWith('p_')) {
+    const { supabase } = require('../config/database');
+    const { data: p } = await supabase.from('pairings').select('game_id').eq('id', payload.slice(2)).maybeSingle();
+    if (!p?.game_id) return ctx.reply("❗ Bu stol hali boshlanmagan.");
+    return ctx.reply('♟ Turnir o\'yini', Markup.inlineKeyboard([[appButton("♟ O'yinni ochish", `#g=${p.game_id}`)]]));
+  }
+
+  if (payload.startsWith('t_')) {
+    return ctx.reply('📊 Turnir jadvali', Markup.inlineKeyboard([[appButton('📊 Jadvalni ochish', `#t=${payload.slice(2)}`)]]));
+  }
+
+  if (payload === 'org') {
+    return ctx.reply("✅ Tayyor. Endi guruhga qaytib, /turnir ni qayta yozing — qur'alar shu yerga keladi.");
+  }
+  return welcome(ctx);
+};
+
+const ratingHandler = async (ctx) => {
+  const top = await topPlayers(10);
+  if (!top.length) return ctx.reply("Hali reytingda hech kim yo'q — birinchi o'yinni o'ynang!");
+  return ctx.reply(`🏆 <b>Eng kuchlilar</b>\n\n${top.map((p, i) => `${i + 1}. ${esc(p.name)} — <b>${p.rating}</b>`).join('\n')}`, { parse_mode: 'HTML' });
+};
+
+// =====================================================
+// GURUH: TEZKOR O'YIN
+// =====================================================
+
+const quickGame = async (ctx) => {
+  const arg = (ctx.message.text.split(/\s+/)[1] || '3+2').replace(/[^\d+]/g, '');
+  const tc = TC[arg];
+  if (!tc) return ctx.reply(`Vaqt nazoratini tanlang: ${Object.keys(TC).join(', ')}\nMasalan: /oyin 5+0`);
+  const me = await ensurePlayer(ctx.from);
+  const g = await games.create({ creatorId: me.id, timeBase: tc[0], inc: tc[1] });
+  return ctx.reply(`♟ <b>${esc(me.name)}</b> (${me.rating}) raqib qidiryapti · <b>${arg}</b>\nKim birinchi bossa — o'sha o'ynaydi.`, {
+    parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.url('♟ Qabul qilish', link(`g_${g.id}`))]])
+  });
+};
+
+// =====================================================
+// GURUH: TURNIR SOZLASH (bosqichma-bosqich tugmalar)
+// =====================================================
+
+const drafts = new Map(); // `${chatId}:${messageId}` -> { organizer, title, system, rounds, tc, minutes }
+
+const isChatAdmin = async (ctx) => {
+  try {
+    const m = await ctx.telegram.getChatMember(ctx.chat.id, ctx.from.id);
+    return ['creator', 'administrator'].includes(m.status);
+  } catch (_) { return false; }
+};
+
+const wizardText = (d) =>
+  `🏆 <b>Yangi turnir: ${esc(d.title)}</b>\n\n` +
+  `Tizim: ${d.system ? (d.system === 'swiss' ? 'Shveytsariya' : 'Olimpiya') : '…'}\n` +
+  (d.system === 'swiss' ? `Turlar: ${d.rounds || '…'}\n` : '') +
+  `Vaqt: ${d.tc || '…'}\nHar tur muddati: ${d.minutes ? (d.minutes >= 60 ? `${d.minutes / 60} soat` : `${d.minutes} daqiqa`) : '…'}`;
+
+const wizardKeyboard = (d) => {
+  const row = (items, prefix) => items.map(([label, v]) => Markup.button.callback(label, `tw:${prefix}:${v}`));
+  if (!d.system) return [row([['🇨🇭 Shveytsariya', 'swiss'], ['🏟 Olimpiya', 'knockout']], 's')];
+  if (d.system === 'swiss' && !d.rounds) return [row([['3', 3], ['5', 5], ['7', 7], ['9', 9]], 'r')];
+  if (!d.tc) { const k = Object.keys(TC); return [row(k.slice(0, 4).map((x) => [x, x]), 't'), row(k.slice(4).map((x) => [x, x]), 't')]; }
+  if (!d.minutes) return [row([['30 daq', 30], ['1 soat', 60], ['2 soat', 120], ['1 kun', 1440]], 'm')];
+  return [];
+};
+
+const turnirCommand = async (ctx) => {
+  if (!isGroup(ctx)) return ctx.reply("Turnir guruhda tuziladi: botni guruhga qo'shing va u yerda /turnir yozing.");
+  if (!(await isChatAdmin(ctx))) return ctx.reply('Turnirni faqat guruh adminlari tuza oladi.');
+  const active = await T.activeInChat(ctx.chat.id);
+  if (active) return ctx.reply(`Bu guruhda “${active.title}” turniri davom etyapti. /jadval — natijalar.`);
+
+  // Qur'alar tashkilotchiga shaxsan keladi — bot unga yoza olishi kerak
+  try {
+    await ctx.telegram.sendMessage(ctx.from.id, `🏆 “${ctx.chat.title}” guruhida turnir tuzyapsiz. Qur'alar va hakam menyusi shu yerga keladi.`);
+  } catch (_) {
+    return ctx.reply('Avval menga shaxsiy chatda /start bosing — qur\'alarni sizga yuboraman. Keyin /turnir ni qayta yozing.',
+      Markup.inlineKeyboard([[Markup.button.url('🤖 Botni ochish', link('org'))]]));
+  }
+  const title = (ctx.message.text.split(/\s+/).slice(1).join(' ') || `${ctx.chat.title} turniri`).slice(0, 80);
+  const d = { organizer: ctx.from, title };
+  const msg = await ctx.reply(wizardText(d) + '\n\nTizimni tanlang:', { parse_mode: 'HTML', ...Markup.inlineKeyboard(wizardKeyboard(d)) });
+  drafts.set(`${ctx.chat.id}:${msg.message_id}`, d);
+};
+
+const wizardStep = async (ctx) => {
+  const key = `${ctx.chat.id}:${ctx.callbackQuery.message.message_id}`;
+  const d = drafts.get(key);
+  if (!d) return answer(ctx, 'Sozlash eskirgan — /turnir ni qayta yozing', true);
+  if (d.organizer.id !== ctx.from.id) return answer(ctx, 'Buni turnirni tuzayotgan admin tanlaydi', true);
+  const [, step, value] = ctx.match;
+  if (step === 's') d.system = value;
+  if (step === 'r') d.rounds = Number(value);
+  if (step === 't') d.tc = value;
+  if (step === 'm') d.minutes = Number(value);
+  await answer(ctx);
+
+  if (!d.system || (d.system === 'swiss' && !d.rounds) || !d.tc || !d.minutes) {
+    const hint = !d.system ? 'Tizimni tanlang:' : d.system === 'swiss' && !d.rounds ? 'Nechta tur?' : !d.tc ? 'Vaqt nazorati:' : 'Har tur uchun o\'ynash muddati:';
+    return ctx.editMessageText(`${wizardText(d)}\n\n${hint}`, { parse_mode: 'HTML', ...Markup.inlineKeyboard(wizardKeyboard(d)) });
+  }
+  drafts.delete(key);
+  const [base, inc] = TC[d.tc];
+  await T.create({
+    chatId: ctx.chat.id, chatTitle: ctx.chat.title, organizer: d.organizer, title: d.title,
+    system: d.system, rounds: d.rounds || 1, base, inc, minutes: d.minutes, messageId: ctx.callbackQuery.message.message_id
+  });
+};
+
+const tableCommand = async (ctx) => {
+  const t = (await T.activeInChat(ctx.chat.id)) || (await T.lastInChat(ctx.chat.id));
+  if (!t) return ctx.reply("Bu guruhda hali turnir bo'lmagan. /turnir — yangi turnir.");
+  const text = `📊 <b>${esc(t.title)}</b> · ${t.current_round}/${t.rounds}-tur\n\n${await T.standingsText(t, 15)}`;
+  return ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.url("📊 To'liq jadval", isHttps() ? appUrl(`#t=${t.id}`) : link(`t_${t.id}`))]]) });
+};
+
+// =====================================================
+// TASHKILOTCHI: TASDIQLASH VA HAKAM QARORLARI
+// =====================================================
+
+// Sabab kutilayotgan qaror: telegramId -> { kind, tid, pairingId, result, playerId }
+const pendingReason = new Map();
+const RESULT_CODES = { 1: '1-0', 2: '0-1', 3: '1/2-1/2', 4: '0-0' };
+
+const arbiterMenu = async (ctx) => {
+  await answer(ctx);
+  const t = await T.get(ctx.match[1]);
+  if (!t || Number(t.organizer_tg) !== ctx.from.id) return answer(ctx, 'Faqat tashkilotchi uchun', true);
+  pendingReason.set(ctx.from.id, { tid: t.id });
+  return ctx.reply(`⚖️ <b>Hakam qarori</b> — ${esc(t.title)}\n\nHar bir qaror guruhda sababi bilan e'lon qilinadi.`, {
+    parse_mode: 'HTML',
+    ...Markup.inlineKeyboard([
+      [Markup.button.callback('🏁 Stol natijasini belgilash', `hr:${t.id}`)],
+      [Markup.button.callback("🚫 O'yinchini chetlatish", `hd:${t.id}`)],
+      [Markup.button.callback('✖️ Yopish', 'hc')]
+    ])
+  });
+};
+
+const arbiterBoards = async (ctx) => {
+  await answer(ctx);
+  const t = await T.get(ctx.match[1]);
+  if (!t || Number(t.organizer_tg) !== ctx.from.id) return;
+  if (t.status !== 'running') return ctx.reply("Natijani tur o'ynalayotganda belgilash mumkin. Avval qur'ani tasdiqlang.");
+  const list = (await T.pairingsOf(t.id, t.current_round)).filter((p) => p.black_id);
+  const { getPlayers } = require('./players');
+  const ps = await getPlayers(list.flatMap((p) => [p.white_id, p.black_id]));
+  const rows = list.slice(0, 40).map((p) => [Markup.button.callback(
+    `${p.board}. ${ps.get(p.white_id)?.name} – ${ps.get(p.black_id)?.name}${p.result ? ` (${T.RES[p.result]})` : ''}`.slice(0, 60), `hb:${p.id}`)]);
+  rows.push([Markup.button.callback('✖️ Yopish', 'hc')]);
+  return ctx.reply('Qaysi stol?', Markup.inlineKeyboard(rows));
+};
+
+const arbiterResultChoice = async (ctx) => {
+  await answer(ctx);
+  const pid = ctx.match[1];
+  const opts = [[Markup.button.callback("Oqlar yutdi 1–0", `hv:${pid}:1`), Markup.button.callback('Qoralar yutdi 0–1', `hv:${pid}:2`)],
+    [Markup.button.callback('Durang ½–½', `hv:${pid}:3`), Markup.button.callback('Ikkalasiga mag\'lubiyat 0–0', `hv:${pid}:4`)],
+    [Markup.button.callback('✖️ Yopish', 'hc')]];
+  return ctx.reply('Natija:', Markup.inlineKeyboard(opts));
+};
+
+const arbiterResultPicked = async (ctx) => {
+  await answer(ctx);
+  const st = pendingReason.get(ctx.from.id);
+  if (!st?.tid) return ctx.reply('Menyu eskirgan — qur\'a xabaridagi “⚖️ Hakam qarori”ni qayta bosing.');
+  pendingReason.set(ctx.from.id, { tid: st.tid, kind: 'result', pairingId: ctx.match[1], result: RESULT_CODES[ctx.match[2]] });
+  return ctx.reply(`✍️ Natija: <b>${T.RES[RESULT_CODES[ctx.match[2]]]}</b>\n\nEndi <b>sababini yozing</b> (majburiy). Masalan: “Raqib kompyuterdan yordam oldi — dalil: …”`,
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('✖️ Bekor qilish', 'hc')]]) });
+};
+
+const arbiterPlayers = async (ctx) => {
+  await answer(ctx);
+  const t = await T.get(ctx.match[1]);
+  if (!t || Number(t.organizer_tg) !== ctx.from.id) return;
+  pendingReason.set(ctx.from.id, { tid: t.id });
+  const list = (await T.members(t.id)).filter((p) => !p.withdrawn).sort((a, b) => a.name.localeCompare(b.name));
+  const rows = list.slice(0, 60).map((p) => [Markup.button.callback(`${p.name} (${p.rating})`.slice(0, 60), `hp:${p.id}`)]);
+  rows.push([Markup.button.callback('✖️ Yopish', 'hc')]);
+  return ctx.reply('Kimni chetlatasiz?', Markup.inlineKeyboard(rows));
+};
+
+const arbiterPlayerPicked = async (ctx) => {
+  await answer(ctx);
+  const st = pendingReason.get(ctx.from.id);
+  if (!st?.tid) return ctx.reply('Menyu eskirgan — “⚖️ Hakam qarori”ni qayta bosing.');
+  pendingReason.set(ctx.from.id, { tid: st.tid, kind: 'dq', playerId: ctx.match[1] });
+  return ctx.reply("✍️ Chetlatish <b>sababini yozing</b> (majburiy). Sabab guruhda e'lon qilinadi.",
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('✖️ Bekor qilish', 'hc')]]) });
+};
+
+// Tashkilotchi sababni yozdi — qaror shu yerda bajariladi
+const reasonText = async (ctx) => {
+  const st = pendingReason.get(ctx.from.id);
+  if (!st?.kind) return false;
+  const reason = ctx.message.text.trim();
+  if (reason.length < 3) { await ctx.reply('Sabab juda qisqa. Batafsilroq yozing.'); return true; }
+  pendingReason.delete(ctx.from.id);
+  if (st.kind === 'result') await T.setResult(st.tid, st.pairingId, st.result, reason, ctx.from.id);
+  if (st.kind === 'dq') await T.disqualify(st.tid, st.playerId, reason, ctx.from.id);
+  await ctx.reply("✅ Qaror qabul qilindi va guruhda e'lon qilindi.");
+  return true;
+};
+
+// =====================================================
+// RO'YXATDAN YO'LLAR
+// =====================================================
+
+if (bot) {
+  bot.start(safe(startHandler));
+  bot.command(['oyin', 'play'], safe(async (ctx) => (isGroup(ctx) ? quickGame(ctx) : welcome(ctx))));
+  bot.command(['turnir', 'tournament'], safe(turnirCommand));
+  bot.command(['jadval', 'table'], safe(async (ctx) => (isGroup(ctx) ? tableCommand(ctx) : ctx.reply('Jadval guruhda: /jadval'))));
+  bot.command(['reyting', 'top'], safe(ratingHandler));
+
+  bot.action(/^tw:(s|r|t|m):(.+)$/, safe(wizardStep));
+  bot.action(/^tj:(.+)$/, safe(async (ctx) => { const p = await T.register(ctx.match[1], ctx.from); await answer(ctx, `✅ ${p.name}, ro'yxatdasiz!`); }));
+  bot.action(/^tl:(.+)$/, safe(async (ctx) => { await T.leave(ctx.match[1], ctx.from); await answer(ctx, "Ro'yxatdan chiqdingiz"); }));
+  bot.action(/^ts:(.+)$/, safe(async (ctx) => { await answer(ctx); await T.start(ctx.match[1], ctx.from.id); }));
+  bot.action(/^tx:(.+)$/, safe(async (ctx) => {
+    const t = await T.get(ctx.match[1]);
+    if (!t || Number(t.organizer_tg) !== ctx.from.id) return answer(ctx, 'Faqat tashkilotchi bekor qila oladi', true);
+    await answer(ctx);
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch(() => {});
+    await T.cancel(t.id, ctx.from.id);
+  }));
+  bot.action(/^ta:(.+)$/, safe(async (ctx) => {
+    await answer(ctx);
+    await T.approve(ctx.match[1], ctx.from.id);
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [[{ text: '⚖️ Hakam qarori', callback_data: `th:${ctx.match[1]}` }]] }).catch(() => {});
+    await ctx.reply("✅ Tasdiqlandi va guruhga e'lon qilindi.");
+  }));
+  bot.action(/^th:(.+)$/, safe(arbiterMenu));
+  bot.action(/^hr:(.+)$/, safe(arbiterBoards));
+  bot.action(/^hb:(.+)$/, safe(arbiterResultChoice));
+  bot.action(/^hv:(.+):([1-4])$/, safe(arbiterResultPicked));
+  bot.action(/^hd:(.+)$/, safe(arbiterPlayers));
+  bot.action(/^hp:(.+)$/, safe(arbiterPlayerPicked));
+  bot.action('hc', safe(async (ctx) => {
+    await answer(ctx, 'Yopildi');
+    const st = pendingReason.get(ctx.from.id);
+    if (st) pendingReason.set(ctx.from.id, { tid: st.tid });
+    await ctx.deleteMessage().catch(() => {});
+  }));
+
+  bot.on('text', safe(async (ctx) => {
+    if (isGroup(ctx)) return;
+    if (await reasonText(ctx)) return;
+    return welcome(ctx);
+  }));
+
+  bot.catch((err) => logger.error(`O'yin boti xatosi: ${err.message}`));
+}
+
+const startPlayBot = async () => {
+  if (!bot) { logger.info("PLAY_BOT_TOKEN yo'q — o'yin boti o'chiq"); return null; }
+  await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+  bot.botInfo = await bot.telegram.getMe();
+  await bot.telegram.setMyCommands([
+    { command: 'start', description: 'Boshlash' },
+    { command: 'oyin', description: "Guruhda tezkor o'yin: /oyin 3+2" },
+    { command: 'turnir', description: 'Guruhda turnir tuzish' },
+    { command: 'jadval', description: 'Turnir jadvali' },
+    { command: 'reyting', description: 'Eng kuchli o\'yinchilar' }
+  ]).catch(() => {});
+  if (isHttps()) {
+    await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: "O'ynash", web_app: { url: appUrl() } } })
+      .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));
+  }
+  T.init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
+  T.startScheduler();
+  bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));
+  logger.success(`✅ O'yin boti ishga tushdi: @${bot.botInfo.username}`);
+  return bot;
+};
+
+module.exports = { playBot: bot, startPlayBot };

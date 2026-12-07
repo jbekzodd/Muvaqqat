@@ -28,6 +28,10 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
 // O'quvchilar uchun Telegram Mini App
 app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
+
+// O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
+app.use('/api/play', require('./play/api'));
+app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play')));
 app.get('/', (req, res) => res.redirect('/admin'));
 
 // 404 handler

@@ -13,6 +13,25 @@ Botdagi **"LIVO Chess"** menyu tugmasi yoki **"♟ LIVO Chess ilovasi"** tugmasi
 
 Hozircha reyting, tanga va limit o'quvchining telefonida saqlanadi; keyingi bosqichda serverga o'tadi.
 
+## O'yin boti — do'st bilan o'ynash va guruh turnirlari
+
+Alohida bot (`PLAY_BOT_TOKEN`), lekin server va baza umumiy. Mini App: `/play`.
+
+**Do'st bilan o'ynash:** ilovada vaqtni tanlaysiz (1+0 … 15+10) → "Do'stga yuborish" → do'stingiz havolani bossa o'yin boshlanadi.
+Soatni server hisoblaydi. O'yin ichida chat, durang taklifi, taslim. Har o'yindan keyin reyting (Elo) o'zgaradi.
+Guruhda: `/oyin 3+2` — kim birinchi bossa, o'sha o'ynaydi.
+
+**Turnir (guruhda):**
+1. Botni guruhga qo'shing. Admin `/turnir Nomi` yozadi va tanlaydi: Shveytsariya (turlar soni) yoki Olimpiya, vaqt nazorati, har tur muddati.
+2. Odamlar "✅ Qatnashaman" bosadi. Tashkilotchi "▶️ Boshlash" bosadi.
+3. Bot qur'ani o'zi tuzadi va **tashkilotchiga shaxsan** yuboradi. "✅ Tasdiqlash" bosilgandan keyingina guruhga e'lon qilinadi.
+4. Natijalar o'yindan avtomatik yoziladi. Muddatda o'ynamagan — texnik mag'lubiyat. Tur tugasa, keyingi qur'a yana tasdiqlashga keladi.
+5. **⚖️ Hakam qarori** (faqat tashkilotchi): stol natijasini o'zgartirish yoki o'yinchini chetlatish. **Sabab yozish majburiy** — qaror sababi bilan guruhda e'lon qilinadi va jadval sahifasida "Hakam qarorlari" bo'limida turadi.
+6. Jadval: `/jadval` yoki "📊 Jadval" tugmasi (brauzerda ham ochiladi).
+
+Olimpiya tizimida durang bo'lsa, ranglar almashib qayta o'ynaladi.
+Yangi bazaga jadvallar: `supabase/play.sql`.
+
 ## Ustoz sayti
 
 **https://movaqqat.onrender.com/admin** — kompyuter yoki telefondan ochiladi.
@@ -59,6 +78,7 @@ GitHub'ga yangi kod yuborilsa, Render uni o'zi yangilaydi.
 | `SUPABASE_URL` | Supabase → Project Settings → API → URL |
 | `SUPABASE_KEY` | Supabase → Project Settings → API → **secret** kalit |
 | `TELEGRAM_ADMIN` | Ustozning Telegram username'i (`@` siz) |
+| `PLAY_BOT_TOKEN` | O'yin boti tokeni (@BotFather) — bo'sh bo'lsa o'yin boti o'chiq |
 
 ⚠️ Bu kalitlarni hech kimga yubormang va GitHub'ga yuklamang (`.env` fayl avtomatik yashirilgan).
 

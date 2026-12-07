@@ -24,3 +24,5 @@ services:
         sync: false
       - key: BOT_TOKEN
         sync: false
+      - key: PLAY_BOT_TOKEN
+        sync: false

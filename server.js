@@ -1,8 +1,12 @@
 require('dotenv').config();
+const http = require('http');
 const app = require('./src/app');
 const { bot, initializeBot } = require('./src/bot');
 const { startScheduler } = require('./src/scheduler');
 const { connectDB } = require('./src/config/database');
+const { startPlayBot, playBot } = require('./src/play/bot');
+const { attach: attachWs } = require('./src/play/ws');
+const games = require('./src/play/games');
 
 const PORT = process.env.PORT || 3000;
 
@@ -20,8 +24,14 @@ async function startServer() {
     startScheduler();
     console.log('✅ Scheduler ishga tushdi');
 
-    // Express server
-    app.listen(PORT, '0.0.0.0', () => {
+    // O'yin boti va davom etayotgan o'yinlar (bittasi ishlamasa ham server ishlayveradi)
+    await games.restore();
+    await startPlayBot().catch((e) => console.error(`❌ O'yin boti: ${e.message}`));
+
+    // Express + WebSocket (o'yinlar uchun) bitta portda
+    const server = http.createServer(app);
+    attachWs(server);
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 MOVAQQAT server ${PORT}-portda faol!`);
     });
   } catch (error) {
@@ -36,6 +46,7 @@ startServer();
 // aks holda ikkita nusxa bir vaqtda xabar olib, 409 xato beradi.
 const shutdown = (signal) => {
   try { bot.stop(signal); } catch (_) { /* hali ishga tushmagan */ }
+  try { playBot?.stop(signal); } catch (_) { /* o'chiq */ }
   setTimeout(() => process.exit(0), 1000);
 };
 process.once('SIGINT', () => shutdown('SIGINT'));

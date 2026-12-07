@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>LIVO Chess — O'ynash</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115; --surface: #181b21; --surface-2: #21252d; --line: #2a2f38;
+    --text: #eef0f3; --muted: #8b93a1; --accent: #3b82f6; --green: #1fa35b; --blue: #2f6fe4;
+    --violet: #6c4ce0; --gold: #f5b301; --ok: #22c55e; --bad: #ef4444;
+    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 18px;
+  }
+  body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
+  body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto 0; height: 300px; z-index: -1; pointer-events: none;
+    background: conic-gradient(rgba(255,255,255,.035) 0 25%, transparent 0 50%, rgba(255,255,255,.035) 0 75%, transparent 0) 0 0 / 56px 56px;
+    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .app { max-width: 520px; margin: 0 auto; padding: 14px 16px 40px; }
+  .screen { display: none; } .screen.on { display: block; }
+  [hidden] { display: none !important; }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; }
+  .brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+  .brand .mark piece { position: static; display: block; width: 24px; height: 24px; background-size: cover; }
+  .brand small { color: var(--muted); }
+  .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; }
+  .pill small { color: var(--muted); font-size: 11px; letter-spacing: .5px; }
+  .back { width: 38px; height: 38px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .label { margin: 22px 2px 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .muted { color: var(--muted); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.danger { color: var(--bad); }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .45; }
+
+  /* Vaqt nazorati */
+  .tcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tc { border-radius: 14px; padding: 14px 4px; background: var(--surface); border: 1px solid var(--line); text-align: center; transition: transform .1s; }
+  .tc:active { transform: scale(.96); }
+  .tc b { display: block; font-size: 20px; font-weight: 800; }
+  .tc span { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+  .tc.bullet b { color: #ff8a3d; } .tc.blitz b { color: var(--gold); } .tc.rapid b { color: var(--ok); }
+
+  .hero { display: flex; gap: 12px; align-items: center; border-radius: var(--radius); padding: 16px; background: var(--green); color: #fff; }
+  .hero h3 { margin: 0; font-size: 18px; font-weight: 800; } .hero p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
+  .hero .pcs { margin-left: auto; width: 64px; height: 64px; flex: none; }
+  .hero .pcs piece { position: static; display: block; width: 100%; height: 100%; background-size: cover; }
+
+  .list .item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .list .item:last-child { border: none; }
+  .list .item .r { margin-left: auto; text-align: right; font-weight: 800; }
+  .res-w { color: var(--ok); } .res-l { color: var(--bad); } .res-d { color: var(--muted); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+  .dot.w { background: #fff; } .dot.b { background: #111; }
+  .rank { width: 26px; color: var(--muted); font-weight: 800; }
+
+  /* Kutish */
+  .wait { text-align: center; padding: 30px 16px; }
+  .wait .spin { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid var(--surface-2); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .wait h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+  .wait .btns { display: grid; gap: 8px; margin-top: 18px; }
+
+  /* O'yin */
+  .player { display: flex; align-items: center; gap: 10px; padding: 8px 2px; }
+  .player .av { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; flex: none; }
+  .player .nm { min-width: 0; }
+  .player .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .player .nm small { color: var(--muted); font-weight: 700; }
+  .clock { margin-left: auto; font: 700 22px "JetBrains Mono", ui-monospace, monospace; padding: 6px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 104px; text-align: center; }
+  .clock.run { background: #e8eaed; color: #111; border-color: #e8eaed; }
+  .clock.low { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+  .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
+  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
+  .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(even), .orientation-black coords.files coord:nth-child(odd) { color: var(--sq-light); }
+  cg-board square.last-move { background-color: rgba(155, 199, 0, .41); }
+  cg-board square.selected { background-color: rgba(20, 85, 30, .5); }
+  cg-board square.move-dest { background: radial-gradient(rgba(20, 85, 30, .5) 22%, transparent 0); }
+  cg-board square.oc.move-dest { background: radial-gradient(transparent 0 79%, rgba(20, 85, 30, .3) 0); }
+  cg-board square.current-premove { background-color: rgba(20, 30, 85, .5); }
+  cg-board square.premove-dest { background: radial-gradient(rgba(20, 30, 85, .5) 22%, transparent 0); }
+  cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,0,0,1) 0%, rgba(231,0,0,1) 25%, rgba(169,0,0,0) 89%, rgba(158,0,0,0) 100%); }
+
+  .moves { display: flex; gap: 4px 6px; overflow-x: auto; white-space: nowrap; padding: 8px 2px; font-size: 14px; scrollbar-width: none; }
+  .moves::-webkit-scrollbar { display: none; }
+  .moves span { padding: 2px 6px; border-radius: 6px; } .moves span.n { color: var(--muted); padding: 2px 0; }
+  .moves span.cur { background: var(--surface-2); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .actions .btn { padding: 10px 6px; font-size: 13px; position: relative; }
+  .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
+  .offer { margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid rgba(245, 179, 1, .45); }
+  .offer span { flex: 1; font-weight: 800; }
+
+  .chat { margin-top: 10px; }
+  .chat .msgs { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+  .chat .m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: var(--surface-2); font-size: 14px; word-wrap: break-word; }
+  .chat .m.mine { align-self: flex-end; background: var(--accent); color: #fff; }
+  .chat .m small { display: block; font-size: 11px; opacity: .7; font-weight: 800; }
+  .chat form { display: flex; gap: 8px; }
+  .chat input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); outline: none; }
+  .quick { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+  .quick button { flex: none; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+
+  .result { margin-top: 10px; text-align: center; padding: 18px; }
+  .result h3 { margin: 0; font-size: 24px; font-weight: 800; }
+  .result p { margin: 4px 0 14px; color: var(--muted); }
+  .result .delta { font-weight: 800; }
+  .result .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Turnir */
+  .t-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .t-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .status-chip { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: var(--surface-2); }
+  .status-chip.running { background: rgba(34, 197, 94, .15); color: var(--ok); }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; background: var(--surface); border: 1px solid var(--line); padding: 4px; border-radius: 12px; }
+  .tabs button { flex: 1; padding: 8px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .tabs button.on { background: var(--surface-2); color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 800; }
+  td.num, th.num { text-align: right; }
+  tr.out td { color: var(--muted); text-decoration: line-through; }
+  .round h4 { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
+  .pair { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pair .bd { width: 22px; color: var(--muted); font-weight: 800; }
+  .pair .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pair .sc { flex: none; font-weight: 800; min-width: 44px; text-align: center; }
+  .pair a { color: var(--accent); text-decoration: none; font-weight: 800; font-size: 13px; }
+  .act { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .act b { display: block; } .act p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  .toast { position: fixed; left: 50%; top: 14px; z-index: 30; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
+  .toast.show { transform: translate(-50%, 0); }
+  .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 25; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5a2 2 0 0 1 4 0v6M12 11V4a2 2 0 0 1 4 0v7M16 11V7a2 2 0 0 1 4 0v7a8 8 0 0 1-8 8h-1a8 8 0 0 1-6.3-3.1L2 15.5a2 2 0 0 1 3-2.6L8 16"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="conn" id="conn" hidden>Ulanmoqda…</div>
+
+<div class="app">
+
+  <!-- ============ ASOSIY ============ -->
+  <section class="screen on" id="s-home">
+    <div class="top">
+      <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
+      <div class="pill"><small>REYTING</small><span id="myRating">—</span></div>
+    </div>
+
+    <div class="hero">
+      <div><h3>Do'stingiz bilan o'ynang</h3><p>Vaqtni tanlang — havolani do'stingizga yuborasiz</p></div>
+      <span class="pcs cg-wrap"><piece class="knight white"></piece></span>
+    </div>
+
+    <div class="label">Yangi o'yin</div>
+    <div class="tcs" id="tcs"></div>
+
+    <div class="label">Mening o'yinlarim</div>
+    <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
+
+    <div class="label">Eng kuchlilar</div>
+    <div class="card list" id="topList"><div class="muted">Yuklanmoqda…</div></div>
+
+    <div class="label">Guruhda turnir</div>
+    <div class="card muted" style="font-size:14px">
+      Botni guruhingizga qo'shing va <b style="color:var(--text)">/turnir</b> yozing. Qur'a, natijalar va jadval avtomatik yuritiladi —
+      siz faqat qur'ani tasdiqlaysiz. Tezkor o'yin: <b style="color:var(--text)">/oyin 3+2</b>.
+    </div>
+  </section>
+
+  <!-- ============ O'YIN ============ -->
+  <section class="screen" id="s-game">
+    <div class="top">
+      <button class="back" id="gBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <div style="font-weight:800" id="gTitle">O'yin</div>
+      <div class="pill" id="gTc" style="font-size:13px">—</div>
+    </div>
+
+    <div id="gWait" class="card wait" hidden>
+      <div class="spin"></div>
+      <h3>Raqib kutilmoqda</h3>
+      <div class="muted" id="gWaitInfo">Havolani do'stingizga yuboring. U bosishi bilan o'yin boshlanadi.</div>
+      <div class="btns">
+        <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-share"/></svg>Do'stga yuborish</button>
+        <button class="btn block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Havolani nusxalash</button>
+        <button class="btn danger block" id="gCancel">Bekor qilish</button>
+      </div>
+    </div>
+
+    <div id="gPlay">
+      <div class="player" id="pTop"><div class="av"></div><div class="nm"><b></b><small></small></div><div class="clock">0:00</div></div>
+      <div class="cg-wrap board" id="board"></div>
+      <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small></div><div class="clock">0:00</div></div>
+      <div class="moves" id="moves"></div>
+
+      <div class="offer" id="offer" hidden>
+        <span>Raqib durang taklif qildi</span>
+        <button class="btn green" id="offAccept">Qabul</button>
+        <button class="btn" id="offDecline">Rad</button>
+      </div>
+
+      <div class="actions" id="actions">
+        <button class="btn" id="aDraw"><svg class="i"><use href="#i-hand"/></svg>Durang</button>
+        <button class="btn danger" id="aResign"><svg class="i"><use href="#i-flag"/></svg>Taslim</button>
+        <button class="btn" id="aChat"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="badge" id="unread" hidden>0</span></button>
+      </div>
+
+      <div class="card result" id="result" hidden>
+        <h3 id="rTitle"></h3>
+        <p id="rText"></p>
+        <div class="btns">
+          <button class="btn" id="rAnalyse"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
+          <button class="btn primary" id="rNew"><svg class="i"><use href="#i-plus"/></svg>Yangi o'yin</button>
+        </div>
+      </div>
+
+      <div class="card chat" id="chat" hidden>
+        <div class="msgs" id="msgs"></div>
+        <div class="quick" id="quick"></div>
+        <form id="chatForm"><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TURNIR ============ -->
+  <section class="screen" id="s-tour">
+    <div class="top">
+      <button class="back" id="tBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
+    </div>
+    <div class="t-head"><h2 id="tTitle">Yuklanmoqda…</h2><p id="tInfo"></p><span class="status-chip" id="tStatus"></span></div>
+    <div class="tabs" id="tTabs">
+      <button data-tab="table" class="on">Jadval</button>
+      <button data-tab="rounds">Turlar</button>
+      <button data-tab="actions">Hakam qarorlari</button>
+    </div>
+    <div class="card" id="tBody"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+
+const $ = (id) => document.getElementById(id);
+const tg = window.Telegram?.WebApp;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2200); };
+const haptic = (k) => { try { k === 'move' ? tg?.HapticFeedback?.impactOccurred('light') : tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
+try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); tg.disableVerticalSwipes?.(); } catch (_) {} }
+
+const REASONS = {
+  mate: 'Mat', resign: "Taslim bo'ldi", timeout: 'Vaqt tugadi', stalemate: 'Pat', repetition: 'Uch marta takror',
+  material: 'Material yetarli emas', draw: 'Kelishilgan durang', forfeit: "Texnik natija (o'ynalmadi)", arbiter: 'Hakam qarori', abort: 'Bekor qilindi'
+};
+const tcName = (b, i) => `${b / 60}+${i}`;
+const tcKind = (b) => (b < 180 ? 'bullet' : b < 600 ? 'blitz' : 'rapid');
+const KIND = { bullet: 'Bullet', blitz: 'Blits', rapid: 'Rapid' };
+
+// ================= Aloqa (WebSocket) =================
+let ws, me = null, queue = [], retry = 0;
+const handlers = {};
+let spectator = false; // Telegram'siz ochilgan — faqat tomosha
+const send = (msg) => {
+  const free = ['auth', 'open', 'close'].includes(msg.t) && (spectator || msg.t === 'auth');
+  if (ws?.readyState === 1 && (me || free)) ws.send(JSON.stringify(msg)); else if (!spectator) queue.push(msg);
+};
+const devName = new URLSearchParams(location.search).get('dev');
+
+const connect = () => {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ t: 'auth', initData: tg?.initData || '', dev: devName })); };
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); handlers[m.t]?.(m); };
+  ws.onclose = () => {
+    if (!spectator) $('conn').hidden = false;
+    me = null;
+    setTimeout(connect, Math.min(8000, 500 * 2 ** retry++));
+  };
+};
+
+handlers.me = (m) => {
+  me = m.player; $('conn').hidden = true;
+  $('myRating').textContent = me.rating;
+  renderControls(m.controls);
+  const q = queue; queue = []; q.forEach(send);
+  send({ t: 'mine' }); send({ t: 'top' });
+  if (game.id) send({ t: 'open', id: game.id });
+};
+handlers.error = (m) => {
+  if (m.code === 'auth') {
+    spectator = true; queue = [];
+    if (game.id) { send({ t: 'open', id: game.id }); return; }
+    // Jadvalni brauzerda ko'rish uchun kirish shart emas
+    if ($('s-home').classList.contains('on')) { $('conn').hidden = false; $('conn').textContent = m.message; } else $('conn').hidden = true;
+    return;
+  }
+  toast(m.message);
+  if (game.id && game.state) applyState(game.state); // xato yurishni qaytarish
+};
+
+// ================= Ekranlar va manzil (#g=… / #t=…) =================
+const show = (name) => { for (const s of ['home', 'game', 'tour']) $('s-' + s).classList.toggle('on', s === name); window.scrollTo(0, 0); requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); };
+const route = () => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const sp = tg?.initDataUnsafe?.start_param || '';
+  if (h.get('g') || sp.startsWith('g_')) return openGame(h.get('g') || sp.slice(2));
+  if (h.get('t')) return openTournament(h.get('t'));
+  if (game.id) { send({ t: 'close', id: game.id }); game.id = null; game.state = null; }
+  show('home');
+  if (me) { send({ t: 'mine' }); send({ t: 'top' }); }
+  tg?.BackButton?.hide();
+};
+window.addEventListener('hashchange', route);
+const goHome = () => { history.replaceState(null, '', location.pathname + location.search); route(); };
+$('gBack').onclick = goHome; $('tBack').onclick = goHome;
+tg?.BackButton?.onClick(goHome);
+
+// ================= Asosiy =================
+const renderControls = (list) => {
+  $('tcs').replaceChildren(...list.map(([b, i]) => {
+    const el = document.createElement('button');
+    el.className = 'tc ' + tcKind(b);
+    el.innerHTML = `<b>${tcName(b, i)}</b><span>${KIND[tcKind(b)]}</span>`;
+    el.onclick = () => { el.disabled = true; send({ t: 'create', base: b, inc: i }); setTimeout(() => { el.disabled = false; }, 1500); };
+    return el;
+  }));
+};
+handlers.created = (m) => { location.hash = 'g=' + m.id; };
+
+handlers.mine = (m) => {
+  const box = $('myGames');
+  if (!m.games.length) { box.innerHTML = '<div class="muted">Hali o\'yin yo\'q. Yuqoridan vaqtni tanlang.</div>'; return; }
+  box.replaceChildren(...m.games.slice(0, 8).map((g) => {
+    const mine = g.white?.id === me.id ? 'white' : 'black';
+    const opp = mine === 'white' ? g.black : g.white;
+    const el = document.createElement('div'); el.className = 'item'; el.style.cursor = 'pointer';
+    let res = '', cls = 'res-d';
+    if (g.status === 'finished') {
+      const win = (g.result === '1-0' && mine === 'white') || (g.result === '0-1' && mine === 'black');
+      const draw = g.result === '1/2-1/2';
+      res = draw ? '½' : win ? "G'alaba" : g.result === '0-0' ? '0–0' : "Mag'lubiyat"; cls = draw ? 'res-d' : win ? 'res-w' : 'res-l';
+      if (g.delta != null) res += ` ${g.delta >= 0 ? '+' : ''}${g.delta}`;
+    } else res = g.status === 'waiting' ? 'Kutilmoqda' : "O'ynalmoqda";
+    el.innerHTML = `<span class="dot ${mine === 'white' ? 'w' : 'b'}"></span><div><b>${esc(opp?.name || 'Raqib kutilmoqda')}</b><div class="muted" style="font-size:12px">${tcName(g.timeBase, g.inc)}${g.tournamentId ? ' · turnir' : ''}</div></div><div class="r ${cls}">${res}</div>`;
+    el.onclick = () => { location.hash = 'g=' + g.id; };
+    return el;
+  }));
+};
+
+handlers.top = (m) => {
+  const box = $('topList');
+  if (!m.players.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
+  box.replaceChildren(...m.players.slice(0, 10).map((p, i) => {
+    const el = document.createElement('div'); el.className = 'item';
+    el.innerHTML = `<span class="rank">${i + 1}</span><b>${esc(p.name)}</b><span class="r">${p.rating}</span>`;
+    if (me && p.id === me.id) el.style.color = 'var(--accent)';
+    return el;
+  }));
+};
+
+// ================= O'yin =================
+const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chatOpen: false, unread: 0, lastPly: -1 };
+
+const openGame = (id) => {
+  if (game.id && game.id !== id) send({ t: 'close', id: game.id });
+  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0;
+  $('msgs').replaceChildren(); $('unread').hidden = true;
+  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('chat').hidden = true; game.chatOpen = false;
+  show('game'); tg?.BackButton?.show();
+  if (!game.cg) {
+    game.cg = Chessground($('board'), {
+      animation: { duration: 200 },
+      highlight: { lastMove: true, check: true },
+      movable: { free: false, showDests: true, events: { after: onUserMove } },
+      premovable: { enabled: true },
+      draggable: { showGhost: true }
+    });
+  }
+  send({ t: 'open', id });
+};
+
+const destsOf = (chess) => { const d = new Map(); for (const m of chess.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); } return d; };
+
+function onUserMove(orig, dest) {
+  const st = game.state; if (!st) return;
+  const chess = new Chess(st.fen);
+  const p = chess.get(orig);
+  const promo = p?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : '';
+  send({ t: 'move', id: game.id, uci: orig + dest + promo });
+  haptic('move');
+}
+
+handlers.state = (m) => { if (m.game.id === game.id) applyState(m.game); };
+
+const fmtClock = (ms) => {
+  ms = Math.max(0, ms);
+  if (ms < 10000) return (ms / 1000).toFixed(1);
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+const fillPlayer = (el, p, side, st) => {
+  el.querySelector('.av').textContent = (p?.name || '?')[0].toUpperCase();
+  el.querySelector('.av').style.background = side === 'white' ? '#e8eaed' : '#2b2f37';
+  el.querySelector('.av').style.color = side === 'white' ? '#111' : '#fff';
+  el.querySelector('b').textContent = p ? p.name : 'Raqib kutilmoqda';
+  const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
+  el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}` : '';
+  el.dataset.side = side;
+};
+
+function applyState(st) {
+  const first = !game.state || game.state.id !== st.id;
+  game.state = st; game.receivedAt = performance.now();
+  const mineColor = me && st.white?.id === me.id ? 'white' : me && st.black?.id === me.id ? 'black' : null;
+  game.color = mineColor;
+
+  $('gTc').textContent = tcName(st.timeBase, st.inc);
+  $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.rated ? 'Reytingli o\'yin' : "O'yin";
+  const waiting = st.status === 'waiting';
+  $('gWait').hidden = !waiting; $('gPlay').hidden = waiting;
+  if (waiting) return;
+
+  const orient = mineColor || 'white';
+  const top = orient === 'white' ? 'black' : 'white';
+  fillPlayer($('pTop'), st[top], top, st);
+  fillPlayer($('pBottom'), st[orient], orient, st);
+
+  const playing = st.status === 'active';
+  const chess = new Chess(st.fen);
+  const myTurn = playing && mineColor && st.turn === mineColor;
+  game.cg.set({
+    fen: st.fen, orientation: orient, turnColor: st.turn, lastMove: st.lastMove || undefined, check: st.check,
+    movable: { color: playing && mineColor ? mineColor : undefined, dests: myTurn ? destsOf(chess) : new Map() },
+    premovable: { enabled: playing && !!mineColor }
+  });
+  if (myTurn) game.cg.playPremove();
+  if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) haptic('move');
+  game.lastPly = st.moves.length;
+
+  // Yurishlar
+  const mv = $('moves'); mv.replaceChildren();
+  st.moves.forEach((san, i) => {
+    if (i % 2 === 0) { const n = document.createElement('span'); n.className = 'n'; n.textContent = (i / 2 + 1) + '.'; mv.appendChild(n); }
+    const s = document.createElement('span'); s.textContent = san; if (i === st.moves.length - 1) s.className = 'cur'; mv.appendChild(s);
+  });
+  mv.scrollLeft = mv.scrollWidth;
+
+  // Durang taklifi
+  const offerFromOpp = playing && st.drawOffer && mineColor && st.drawOffer !== mineColor;
+  $('offer').hidden = !offerFromOpp;
+  $('aDraw').disabled = !playing || !mineColor || st.drawOffer === mineColor;
+  $('aDraw').lastChild.textContent = st.drawOffer === mineColor ? 'Taklif qilindi' : 'Durang';
+  $('aResign').disabled = !playing || !mineColor;
+  $('aResign').lastChild.textContent = playing && st.moves.length < 2 && !st.tournamentId ? 'Bekor' : 'Taslim';
+  $('actions').hidden = !mineColor && playing;
+
+  // Natija
+  const over = st.status === 'finished' || st.status === 'aborted';
+  $('result').hidden = !over;
+  if (over) {
+    let title;
+    if (st.status === 'aborted') title = "O'yin bekor qilindi";
+    else if (st.result === '1/2-1/2') title = 'Durang';
+    else if (st.result === '0-0') title = 'Ikkalasiga mag\'lubiyat';
+    else {
+      const winner = st.result === '1-0' ? 'white' : 'black';
+      title = mineColor ? (winner === mineColor ? "G'alaba!" : "Mag'lubiyat") : (winner === 'white' ? 'Oqlar yutdi' : 'Qoralar yutdi');
+    }
+    $('rTitle').textContent = title;
+    const d = mineColor === 'white' ? st.whiteDelta : mineColor === 'black' ? st.blackDelta : null;
+    $('rText').innerHTML = `${esc(REASONS[st.reason] || '')}${st.result && st.result !== '0-0' ? ` · ${st.result.replace('1/2', '½').replace('1/2', '½')}` : ''}` +
+      (d != null ? ` · reyting <span class="delta ${d >= 0 ? 'res-w' : 'res-l'}">${d >= 0 ? '+' : ''}${d}</span>` : '');
+    $('rAnalyse').disabled = st.moves.length < 2;
+    if (first === false && game.lastResult !== st.id) { haptic(title === "G'alaba!" ? 'success' : 'warning'); }
+    game.lastResult = st.id;
+    if (me) send({ t: 'mine' });
+  }
+
+  // Chat
+  if (first) { $('msgs').replaceChildren(); st.chat.forEach((c) => addMsg(c, false)); }
+  $('aChat').hidden = !mineColor;
+  tick();
+}
+
+// Soat: server vaqtidan hisoblab, har 100 ms yangilanadi
+function tick() {
+  const st = game.state;
+  if (!st || st.status === 'waiting') return;
+  const elapsed = performance.now() - game.receivedAt;
+  for (const el of [$('pTop'), $('pBottom')]) {
+    const side = el.dataset.side;
+    const running = st.status === 'active' && st.clock.running === side;
+    const ms = st.clock[side] - (running ? elapsed : 0);
+    const c = el.querySelector('.clock');
+    c.textContent = fmtClock(ms);
+    c.classList.toggle('run', running && ms >= 20000);
+    c.classList.toggle('low', running && ms < 20000);
+  }
+}
+setInterval(tick, 100);
+
+$('aDraw').onclick = () => { send({ t: 'draw', id: game.id }); toast('Durang taklif qilindi'); };
+$('offAccept').onclick = () => send({ t: 'draw', id: game.id });
+$('offDecline').onclick = () => send({ t: 'decline', id: game.id });
+$('aResign').onclick = () => {
+  const cancel = game.state.moves.length < 2 && !game.state.tournamentId;
+  const ask = cancel ? "O'yinni bekor qilasizmi?" : 'Rostdan taslim bo\'lasizmi?';
+  const go = () => send({ t: 'resign', id: game.id });
+  if (tg?.showConfirm) tg.showConfirm(ask, (ok) => ok && go()); else if (confirm(ask)) go();
+};
+$('gCancel').onclick = () => send({ t: 'resign', id: game.id });
+$('rNew').onclick = () => { const st = game.state; goHome(); send({ t: 'create', base: st.timeBase, inc: st.inc }); };
+$('rAnalyse').onclick = () => {
+  const url = 'https://lichess.org/analysis/pgn/' + encodeURIComponent(game.state.pgn.replace(/\[[^\]]*\]\s*/g, '').trim());
+  if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank');
+};
+
+// Taklif havolasi
+const BOT = 'BOT_USERNAME_PLACEHOLDER';
+const inviteLink = () => `https://t.me/${window.LIVO_BOT || BOT}?start=g_${game.id}`;
+$('gShare').onclick = () => {
+  const text = `Keling, shaxmat o'ynaymiz! ${tcName(game.state.timeBase, game.state.inc)}`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink())}&text=${encodeURIComponent(text)}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+};
+$('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(inviteLink()); toast('Havola nusxalandi'); } catch (_) { toast(inviteLink()); } };
+
+// Chat
+const QUICK = ['Salom!', 'Omad!', 'Zo\'r yurish', 'Rahmat, yaxshi o\'yin', 'Yana bittami?'];
+$('quick').replaceChildren(...QUICK.map((q) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => send({ t: 'chat', id: game.id, text: q }); return b; }));
+$('aChat').onclick = () => {
+  game.chatOpen = !game.chatOpen; $('chat').hidden = !game.chatOpen;
+  if (game.chatOpen) { game.unread = 0; $('unread').hidden = true; $('msgs').scrollTop = 1e6; }
+};
+$('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (!v) return; send({ t: 'chat', id: game.id, text: v }); $('chatInput').value = ''; };
+const addMsg = (c, notify = true) => {
+  const el = document.createElement('div');
+  el.className = 'm' + (me && c.from === me.id ? ' mine' : '');
+  el.innerHTML = `<small>${esc(c.name)}</small>`; el.append(c.text);
+  $('msgs').appendChild(el); $('msgs').scrollTop = 1e6;
+  if (notify && !game.chatOpen && !(me && c.from === me.id)) { game.unread++; $('unread').textContent = game.unread; $('unread').hidden = false; haptic('warning'); }
+};
+handlers.chat = (m) => { if (m.id === game.id) addMsg(m.msg); };
+
+// ================= Turnir jadvali (kirishsiz ham ochiladi) =================
+let tour = null, tourTab = 'table', tourTimer = null;
+const openTournament = async (id) => {
+  show('tour'); tg?.BackButton?.show();
+  clearInterval(tourTimer);
+  const load = async () => {
+    try {
+      const r = await fetch('/api/play/tournaments/' + encodeURIComponent(id)).then((x) => x.json());
+      if (!r.success) throw new Error(r.message);
+      tour = r.tournament; renderTour();
+    } catch (e) { $('tTitle').textContent = 'Turnir topilmadi'; }
+  };
+  await load();
+  tourTimer = setInterval(() => { if ($('s-tour').classList.contains('on')) load(); else clearInterval(tourTimer); }, 15000);
+};
+document.querySelectorAll('#tTabs button').forEach((b) => { b.onclick = () => { tourTab = b.dataset.tab; renderTour(); }; });
+const RES = { '1-0': '1–0', '0-1': '0–1', '1/2-1/2': '½–½', '0-0': '0–0', bye: 'bay' };
+const STATUS = { registration: "Ro'yxatdan o'tish", pending: "Qur'a tasdiqlanmoqda", running: "O'ynalmoqda", finished: 'Yakunlangan', cancelled: 'Bekor qilingan' };
+
+function renderTour() {
+  const t = tour; if (!t) return;
+  $('tTitle').textContent = t.title;
+  $('tInfo').textContent = `${t.chat || ''} · ${t.system === 'swiss' ? `Shveytsariya, ${t.rounds} tur` : 'Olimpiya tizimi'} · ${tcName(t.timeBase, t.inc)}` + (t.currentRound ? ` · ${t.currentRound}-tur` : '');
+  $('tStatus').textContent = STATUS[t.status] || t.status;
+  $('tStatus').className = 'status-chip ' + t.status;
+  document.querySelectorAll('#tTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tourTab));
+  const body = $('tBody');
+
+  if (tourTab === 'table') {
+    if (!t.standings.length) { body.innerHTML = '<div class="muted">Hali qatnashchi yo\'q</div>'; return; }
+    const swiss = t.system === 'swiss';
+    body.innerHTML = `<table><thead><tr><th>#</th><th>O'yinchi</th><th class="num">Reyt.</th>${swiss ? '<th class="num">Bx</th>' : ''}<th class="num">Ochko</th></tr></thead><tbody>` +
+      t.standings.map((r, i) => `<tr class="${r.withdrawn ? 'out' : ''}"><td>${i + 1}</td><td>${esc(r.name)}${r.withdrawn ? ' <small class="muted">(chetlatilgan)</small>' : r.eliminated ? ' <small class="muted">(chiqdi)</small>' : ''}</td><td class="num">${r.rating}</td>${swiss ? `<td class="num">${r.buchholz}</td>` : ''}<td class="num"><b>${r.score}</b></td></tr>`).join('') +
+      '</tbody></table>';
+  } else if (tourTab === 'rounds') {
+    if (!t.pairings.length) { body.innerHTML = '<div class="muted">Qur\'a hali tuzilmagan</div>'; return; }
+    body.innerHTML = [...t.pairings].reverse().map((r) => `<div class="round"><h4>${r.round}-tur</h4>` + r.list.map((p) => `
+      <div class="pair"><span class="bd">${p.board}</span>
+        <span class="nm">${esc(p.white?.name || '')}${p.black ? ' — ' + esc(p.black.name) : ' <span class="muted">(bay)</span>'}</span>
+        <span class="sc">${p.result ? RES[p.result] : p.status === 'playing' ? '…' : ''}</span>
+        ${p.gameId ? `<a href="#g=${p.gameId}">${p.status === 'playing' ? 'Ko\'rish' : 'O\'yin'}</a>` : ''}
+      </div>`).join('') + '</div>').join('');
+  } else {
+    if (!t.actions.length) { body.innerHTML = '<div class="muted">Hakam qarorlari yo\'q</div>'; return; }
+    body.innerHTML = t.actions.map((a) => `<div class="act"><b>${a.action === 'disqualify' ? 'Chetlatildi: ' : 'Natija o\'zgartirildi: '}${esc(a.detail)}</b><p>${a.round}-tur · Sabab: ${esc(a.reason)}</p></div>`).join('');
+  }
+}
+
+// ================= Boshlash =================
+fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = c.bot; }).catch(() => {});
+connect();
+route();
+</script>
+</body>
+</html>
