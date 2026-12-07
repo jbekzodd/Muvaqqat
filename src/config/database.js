@@ -3,8 +3,9 @@ const { createClient } = require('@supabase/supabase-js');
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error('Supabase URL yoki KEY topilmadi (.env faylni tekshiring)');
+const missing = ['SUPABASE_URL', 'SUPABASE_KEY', 'BOT_TOKEN'].filter((k) => !process.env[k]?.trim());
+if (missing.length) {
+  throw new Error(`Sozlama bo'sh: ${missing.join(', ')} (Render → Environment yoki .env faylni tekshiring)`);
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
