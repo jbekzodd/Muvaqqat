@@ -58,6 +58,23 @@ const Student = {
 
 
   // =====================================================
+  // TELEFON BO'YICHA O'QUVCHI (raqam +998... ko'rinishida)
+  // =====================================================
+
+  async findByPhone(phone) {
+    const { data, error } = await supabase
+      .from('students')
+      .select('*')
+      .eq('phone', phone)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
+  },
+
+
+  // =====================================================
   // O'QITUVCHIGA TEGISHLI O'QUVCHILAR
   // =====================================================
 
@@ -82,6 +99,7 @@ const Student = {
     const {
       name,
       email = null,
+      phone = null,
       telegramId = null,
       teacherId,
       chessComId = null,
@@ -113,6 +131,7 @@ const Student = {
       .insert({
         name: name.trim(),
         email,
+        phone,
         telegram_id: telegramId,
         teacher_id: teacherId,
         chess_com_id: chessComId,
@@ -146,6 +165,10 @@ const Student = {
 
     if (updates.email !== undefined) {
       dataToUpdate.email = updates.email;
+    }
+
+    if (updates.phone !== undefined) {
+      dataToUpdate.phone = updates.phone;
     }
 
     if (updates.telegramId !== undefined) {

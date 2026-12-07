@@ -93,6 +93,11 @@ create index if not exists idx_students_teacher on students(teacher_id);
 create index if not exists idx_lessons_time     on lessons(scheduled_time);
 create index if not exists idx_homeworks_due    on homeworks(due_date, status);
 
+-- 1-bosqich: ustoz saytda o'quvchini telefon raqami bilan qo'shadi,
+-- o'quvchi botda raqamini yuborganda shu yozuvga ulanadi.
+alter table students add column if not exists phone text;  -- +998901234567 ko'rinishida
+create unique index if not exists idx_students_phone on students(phone) where phone is not null;
+
 -- Xavfsizlik: jadvallarga faqat server (secret kalit) kira oladi.
 -- Siyosat (policy) yo'q = ochiq "anon" kalit bilan hech narsa o'qib/yozib bo'lmaydi.
 alter table users      enable row level security;

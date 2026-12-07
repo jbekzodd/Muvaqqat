@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MOVAQQAT — Ustoz paneli</title>
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #fff; --text: #1f1d1a; --muted: #6f6a62; --line: #e4dfd6;
+    --accent: #2f5d50; --accent-text: #fff; --ok: #2e7d32; --warn: #b26a00; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --card: #211f1c; --text: #ece8e1; --muted: #a39d93; --line: #35322d;
+      --accent: #7fb8a6; --accent-text: #10201b; --ok: #81c784; --warn: #ffb74d; --bad: #ef9a9a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .muted { color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .stat b { display: block; font-size: 24px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.link { border: none; background: none; padding: 4px 6px; color: var(--accent); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .6; cursor: default; }
+  .row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  .msg { margin-top: 10px; font-size: 14px; min-height: 1.2em; }
+  .msg.err { color: var(--bad); } .msg.ok { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .badge { font-size: 13px; white-space: nowrap; }
+  .badge.on { color: var(--ok); } .badge.off { color: var(--warn); }
+  .actions { white-space: nowrap; text-align: right; }
+  @media (max-width: 600px) {
+    thead { display: none; }
+    tr { display: block; border-bottom: 1px solid var(--line); padding: 8px 0; }
+    td { display: block; border: none; padding: 2px 0; }
+    .actions { text-align: left; }
+  }
+  .login { max-width: 380px; margin: 10vh auto 0; }
+  .hidden { display: none !important; }
+  code { background: var(--bg); padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- KIRISH -->
+  <section id="login" class="card login hidden">
+    <h1>♞ MOVAQQAT</h1>
+    <p class="muted">Ustoz paneli. Kirish kodi Telegram botga keladi.</p>
+    <button id="sendCode" class="primary" style="width:100%">📨 Telegramga kod yuborish</button>
+    <form id="codeForm" class="hidden" style="margin-top:14px">
+      <label for="code">Botdan kelgan 6 xonali kod</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <button class="primary" style="width:100%;margin-top:10px">Kirish</button>
+    </form>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <!-- PANEL -->
+  <section id="panel" class="hidden">
+    <header>
+      <h1>♞ MOVAQQAT — Ustoz paneli</h1>
+      <button id="logout" class="link">Chiqish</button>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><span class="muted">O'quvchilar</span><b id="sStudents">—</b></div>
+      <div class="stat"><span class="muted">Botga ulangan</span><b id="sLinked">—</b></div>
+      <div class="stat"><span class="muted">Kelasi darslar</span><b id="sLessons">—</b></div>
+      <div class="stat"><span class="muted">Ochiq vazifalar</span><b id="sHw">—</b></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">➕ O'quvchi qo'shish</h2>
+      <form id="studentForm">
+        <div class="row">
+          <div><label for="fName">Ism familiya</label><input id="fName" required minlength="2" placeholder="Ali Valiyev"></div>
+          <div><label for="fPhone">Telefon raqami</label><input id="fPhone" required inputmode="tel" placeholder="+998 90 123 45 67"></div>
+          <div style="display:flex;gap:8px">
+            <button class="primary" id="fSubmit">Qo'shish</button>
+            <button type="button" id="fCancel" class="hidden">Bekor</button>
+          </div>
+        </div>
+        <label id="fUnlinkWrap" class="hidden" style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <input type="checkbox" id="fUnlink" style="width:auto"> Botdan uzish (o'quvchi boshqa Telegram akkauntdan qayta ulanadi)
+        </label>
+      </form>
+      <div id="formMsg" class="msg"></div>
+      <p class="muted" style="margin:6px 0 0;font-size:14px">
+        O'quvchiga botni yuboring: <a id="botLink" target="_blank" rel="noopener">—</a>.
+        U <b>/start</b> bosib, telefon raqamini yuboradi — bot uni shu ro'yxatdan topib ulaydi.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>👥 O'quvchilar</h2>
+      <p id="empty" class="muted hidden">Hali o'quvchi yo'q. Yuqoridan qo'shing.</p>
+      <table id="table" class="hidden">
+        <thead><tr><th>Ism</th><th>Telefon</th><th>Bot</th><th>Reyting</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get() { try { return localStorage.getItem('movaqqat_token'); } catch (_) { return null; } },
+    set(t) { try { t ? localStorage.setItem('movaqqat_token', t) : localStorage.removeItem('movaqqat_token'); } catch (_) {} }
+  };
+  let token = store.get();
+  let students = [];
+  let editingId = null;
+
+  const api = async (method, url, body) => {
+    const res = await fetch('/api/admin' + url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && token) { logout(); }
+    if (!res.ok || data.success === false) throw new Error(data.message || 'Xatolik yuz berdi');
+    return data;
+  };
+
+  const say = (el, text, ok) => { el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+  const show = (loggedIn) => {
+    $('login').classList.toggle('hidden', loggedIn);
+    $('panel').classList.toggle('hidden', !loggedIn);
+  };
+
+  function logout() {
+    token = null; store.set(null); show(false);
+    $('codeForm').classList.add('hidden');
+  }
+
+  // ---------- Kirish ----------
+  $('sendCode').onclick = async () => {
+    $('sendCode').disabled = true;
+    try {
+      await api('POST', '/login/code');
+      say($('loginMsg'), 'Kod Telegram botga yuborildi.', true);
+      $('codeForm').classList.remove('hidden');
+      $('code').focus();
+    } catch (e) { say($('loginMsg'), e.message); }
+    setTimeout(() => { $('sendCode').disabled = false; }, 3000);
+  };
+
+  $('codeForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    try {
+      const { token: t } = await api('POST', '/login', { code: $('code').value });
+      token = t; store.set(t); $('code').value = ''; say($('loginMsg'), '');
+      start();
+    } catch (e) { say($('loginMsg'), e.message); }
+  };
+
+  $('logout').onclick = logout;
+
+  // ---------- Panel ----------
+  const loadSummary = async () => {
+    const s = await api('GET', '/summary');
+    $('sStudents').textContent = s.students;
+    $('sLinked').textContent = s.linked;
+    $('sLessons').textContent = s.upcomingLessons;
+    $('sHw').textContent = s.openHomework;
+    if (s.botUsername) {
+      $('botLink').href = 'https://t.me/' + s.botUsername;
+      $('botLink').textContent = '@' + s.botUsername;
+    }
+  };
+
+  const render = () => {
+    const tbody = $('rows');
+    tbody.replaceChildren();
+    $('empty').classList.toggle('hidden', students.length > 0);
+    $('table').classList.toggle('hidden', students.length === 0);
+    for (const s of students) {
+      const tr = document.createElement('tr');
+      const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
+      cell(s.name).style.fontWeight = '600';
+      cell(s.phone || '—');
+      cell(s.linked ? '✅ Ulangan' : '⏳ Kutilmoqda', 'badge ' + (s.linked ? 'on' : 'off'));
+      cell(String(s.rating) + (s.lichess ? ' · ' + s.lichess : ''));
+      const act = cell('', 'actions');
+      const edit = document.createElement('button');
+      edit.className = 'link'; edit.textContent = 'Tahrirlash';
+      edit.onclick = () => startEdit(s);
+      const del = document.createElement('button');
+      del.className = 'link danger'; del.textContent = "O'chirish";
+      del.onclick = () => remove(s);
+      act.append(edit, del);
+      tbody.appendChild(tr);
+    }
+  };
+
+  const loadStudents = async () => {
+    students = (await api('GET', '/students')).students;
+    render();
+  };
+
+  const resetForm = () => {
+    editingId = null;
+    $('studentForm').reset();
+    $('formTitle').textContent = "➕ O'quvchi qo'shish";
+    $('fSubmit').textContent = "Qo'shish";
+    $('fCancel').classList.add('hidden');
+    $('fUnlinkWrap').classList.add('hidden');
+  };
+
+  const startEdit = (s) => {
+    editingId = s.id;
+    $('fName').value = s.name;
+    $('fPhone').value = s.phone || '';
+    $('fUnlink').checked = false;
+    $('fUnlinkWrap').classList.toggle('hidden', !s.linked);
+    $('formTitle').textContent = '✏️ Tahrirlash';
+    $('fSubmit').textContent = 'Saqlash';
+    $('fCancel').classList.remove('hidden');
+    say($('formMsg'), '');
+    $('fName').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  $('fCancel').onclick = () => { resetForm(); say($('formMsg'), ''); };
+
+  $('studentForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { name: $('fName').value, phone: $('fPhone').value };
+    $('fSubmit').disabled = true;
+    try {
+      if (editingId) {
+        await api('PATCH', '/students/' + editingId, { ...body, unlink: $('fUnlink').checked });
+        say($('formMsg'), 'Saqlandi.', true);
+      } else {
+        const { student } = await api('POST', '/students', body);
+        say($('formMsg'), student.name + " qo'shildi. Endi u botda raqamini yuborsa — ulanadi.", true);
+      }
+      resetForm();
+      await Promise.all([loadStudents(), loadSummary()]);
+    } catch (e) { say($('formMsg'), e.message); }
+    $('fSubmit').disabled = false;
+  };
+
+  const remove = async (s) => {
+    if (!confirm(s.name + " o'chirilsinmi? Uning vazifalari va davomati ham o'chadi. Buni qaytarib bo'lmaydi.")) return;
+    try {
+      await api('DELETE', '/students/' + s.id);
+      if (editingId === s.id) resetForm();
+      await Promise.all([loadStudents(), loadSummary()]);
+    } catch (e) { alert(e.message); }
+  };
+
+  async function start() {
+    if (!token) return show(false);
+    show(true);
+    try { await Promise.all([loadSummary(), loadStudents()]); }
+    catch (e) { if (token) say($('formMsg'), e.message); }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

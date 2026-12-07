@@ -6,6 +6,7 @@ const { supabase } = require('../../config/database');
 const Student = require('../../models/Student');
 const Lesson = require('../../models/Lesson');
 const Homework = require('../../models/Homework');
+const { normalizePhone } = require('../../utils/validators');
 
 /**
  * MOVAQQAT — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
@@ -134,14 +135,7 @@ const mainMenu = async (ctx) => {
   }
 
   const student = await Student.findByTelegramId(ctx.from.id);
-  if (!student) {
-    return show(ctx,
-      `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT</b> — shaxmat o'quvchilari uchun bot.\n\nBoshlash uchun ro'yxatdan o'ting 👇`,
-      [
-        [Markup.button.callback("📝 Ro'yxatdan o'tish", 'btn_register')],
-        [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
-      ]);
-  }
+  if (!student) return askPhone(ctx, name);
 
   return show(ctx,
     `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
@@ -150,6 +144,7 @@ const mainMenu = async (ctx) => {
       [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
       [Markup.button.callback('📊 Statistikam', 'btn_stats')],
       [Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess')],
+      ...(student.phone ? [] : [[Markup.button.callback('📱 Telefon raqamni ulash', 'btn_register')]]),
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
     ]);
 };
@@ -158,35 +153,96 @@ const mainMenu = async (ctx) => {
 // RO'YXATDAN O'TISH
 // =====================================================
 
+// O'quvchi Telegram'dagi "raqamni yuborish" tugmasini bosadi. Ustoz saytda
+// shu raqam bilan qo'shgan bo'lsa — o'sha yozuvga ulanadi, aks holda
+// yangi o'quvchi sifatida yoziladi va ustozga xabar boradi.
+
+const phoneKeyboard = Markup.keyboard([[Markup.button.contactRequest('📱 Raqamni yuborish')]])
+  .resize()
+  .oneTime();
+
+const askPhone = async (ctx, name) => {
+  // Pastki (reply) tugmani eski xabarni tahrirlab qo'shib bo'lmaydi — yangi xabar
+  if (ctx.callbackQuery) {
+    try { await ctx.deleteMessage(); } catch (_) { /* eski xabar */ }
+  }
+  return ctx.reply(
+    (name ? `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT</b> — shaxmat o'quvchilari uchun bot.\n\n` : '') +
+    `📱 Ro'yxatdan o'tish uchun pastdagi <b>"Raqamni yuborish"</b> tugmasini bosing.\n\n` +
+    `Ustozingiz sizni telefon raqamingiz bilan qo'shgan bo'lsa, bot sizni darhol taniydi.`,
+    { parse_mode: 'HTML', ...phoneKeyboard });
+};
+
 const registerHandler = async (ctx) => {
   await answer(ctx);
-  const existing = await Student.findByTelegramId(ctx.from.id);
-  if (existing) return mainMenu(ctx);
+  if (isAdmin(ctx)) return mainMenu(ctx);
+  return askPhone(ctx);
+};
+
+const contactHandler = async (ctx) => {
+  const contact = ctx.message.contact;
+  const done = { parse_mode: 'HTML', ...Markup.removeKeyboard() };
+
+  if (isAdmin(ctx)) return mainMenu(ctx);
+  // Faqat o'z raqami — boshqa odamning kontaktini yuborib ulanib bo'lmaydi
+  if (contact.user_id !== ctx.from.id) {
+    return ctx.reply("❗ Iltimos, boshqa odamning emas, <b>o'zingizning</b> raqamingizni pastdagi tugma orqali yuboring.",
+      { parse_mode: 'HTML', ...phoneKeyboard });
+  }
+  const phone = normalizePhone(contact.phone_number);
+  if (!phone) return ctx.reply('❗ Raqamni tushunmadim. Ustozingizga murojaat qiling.', done);
 
   const teacher = await getTeacher();
   if (!teacher) {
-    return show(ctx, "⏳ Ustoz hali botni sozlamagan. Birozdan so'ng urinib ko'ring.", [backBtn()]);
+    return ctx.reply("⏳ Ustoz hali botni sozlamagan. Birozdan so'ng urinib ko'ring.", done);
+  }
+  const notifyTeacher = (text) => {
+    if (!teacher.telegram_id) return;
+    ctx.telegram.sendMessage(teacher.telegram_id, text, { parse_mode: 'HTML' }).catch(() => {});
+  };
+  const uname = ctx.from.username ? ` (@${esc(ctx.from.username)})` : '';
+
+  const mine = await Student.findByTelegramId(ctx.from.id);
+  const byPhone = await Student.findByPhone(phone);
+
+  // Avval ro'yxatdan o'tgan, endi raqamini qo'shyapti
+  if (mine) {
+    if (byPhone && byPhone.id !== mine.id) {
+      return ctx.reply("❗ Bu raqam boshqa o'quvchiga biriktirilgan. Ustozingizga murojaat qiling.", done);
+    }
+    await Student.update(mine.id, { phone });
+    await ctx.reply('✅ Telefon raqamingiz saqlandi.', done);
+    return mainMenu(ctx);
   }
 
+  // Ustoz saytda qo'shgan o'quvchi
+  if (byPhone) {
+    if (byPhone.telegram_id && Number(byPhone.telegram_id) !== ctx.from.id) {
+      return ctx.reply('❗ Bu raqam boshqa Telegram akkauntga ulangan. Ustozingizga murojaat qiling.', done);
+    }
+    const student = await Student.update(byPhone.id, { telegramId: ctx.from.id });
+    logger.info(`O'quvchi botga ulandi: ${student.name} (${ctx.from.id})`);
+    notifyTeacher(`🔗 <b>${esc(student.name)}</b>${uname} botga ulandi.`);
+    await ctx.reply(`✅ <b>Xush kelibsiz, ${esc(student.name)}!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi.`, done);
+    return mainMenu(ctx);
+  }
+
+  // Ro'yxatda yo'q — yangi o'quvchi
   const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ')
     || ctx.from.username || "O'quvchi";
   const student = await Student.create({
     name: name.length < 2 ? `${name}_` : name,
+    phone,
     telegramId: ctx.from.id,
     teacherId: teacher.id
   });
   logger.info(`Yangi o'quvchi: ${student.name} (${ctx.from.id})`);
+  notifyTeacher(`🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>${uname}, ${esc(phone)}`);
 
-  if (teacher.telegram_id) {
-    ctx.telegram.sendMessage(teacher.telegram_id,
-      `🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>` +
-      (ctx.from.username ? ` (@${esc(ctx.from.username)})` : ''),
-      { parse_mode: 'HTML' }).catch(() => {});
-  }
-
-  return show(ctx,
+  await ctx.reply(
     `✅ <b>Ro'yxatdan o'tdingiz!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi. Ustoz yangi dars yoki vazifa qo'shganda sizga xabar keladi.`,
-    [[Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]);
+    done);
+  return mainMenu(ctx);
 };
 
 // =====================================================
@@ -736,6 +792,8 @@ module.exports = {
   handleText,
   mainMenu,
   registerHandler,
+  contactHandler,
+  getTeacher,
   lessonsHandler,
   homeworkHandler,
   homeworkDoneHandler,

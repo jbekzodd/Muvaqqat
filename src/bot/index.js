@@ -26,6 +26,7 @@ bot.action('btn_help', m.safe(async (ctx) => {
   return ctx.editMessageText(
     `ℹ️ <b>MOVAQQAT QO'LLANMA</b>\n\n` +
     `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
+    `📱 <b>Ro'yxatdan o'tish</b> — /start bosib, telefon raqamingizni yuboring.\n\n` +
     `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Bajarganingizdan keyin "✅ bajardim" tugmasini bosing.\n\n` +
     `📊 <b>Statistika</b> — reyting va vazifalar natijasi.\n\n` +
     `♟ <b>Lichess ulash</b> — akkauntingizni ulasangiz, reyting har kuni o'zi yangilanadi.\n\n` +
@@ -48,6 +49,10 @@ bot.action(/^hw_to:(.+)$/, m.safe(m.homeworkTargetHandler));
 bot.action(/^lesson_online:(yes|no)$/, m.safe(m.lessonOnlineHandler));
 bot.action(/^lesson_cancel:(.+)$/, m.safe(m.lessonCancelHandler));
 bot.action(/^lesson_cancel_ok:(.+)$/, m.safe(m.lessonCancelConfirmHandler));
+
+// ==================== TELEFON RAQAM ====================
+
+bot.on('contact', m.safe(m.contactHandler));
 
 // ==================== TEXT MESSAGES ====================
 

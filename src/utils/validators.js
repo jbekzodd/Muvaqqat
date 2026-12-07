@@ -9,6 +9,15 @@ const validatePhoneNumber = (phone) => {
   return phoneRegex.test(phone);
 };
 
+// "+998 90 123-45-67", "90 123 45 67", "998901234567" -> "+998901234567".
+// Tushunarsiz bo'lsa null.
+const normalizePhone = (phone) => {
+  let digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length === 9) digits = '998' + digits;
+  if (digits.length < 10 || digits.length > 15) return null;
+  return '+' + digits;
+};
+
 const validateUsername = (username) => {
   // Username: 3-20 belgi, faqat harflar, raqamlar va _
   const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
@@ -22,6 +31,7 @@ const validateRating = (rating) => {
 module.exports = {
   validateEmail,
   validatePhoneNumber,
+  normalizePhone,
   validateUsername,
   validateRating
 };

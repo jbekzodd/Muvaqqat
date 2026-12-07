@@ -2,6 +2,16 @@
 
 Shaxmat ustozi va o'quvchilari uchun Telegram bot.
 
+## Ustoz sayti
+
+**https://movaqqat.onrender.com/admin** — kompyuter yoki telefondan ochiladi.
+
+- Kirish: "📨 Telegramga kod yuborish" → bot sizga 6 xonali kod yuboradi → kodni yozasiz. Parol yo'q.
+- O'quvchini **ism + telefon raqami** bilan qo'shasiz. Ro'yxatda kim botga ulangan (✅) va kim hali kutilmoqda (⏳) ko'rinadi.
+- O'quvchi botda /start bosib **"📱 Raqamni yuborish"** tugmasini bossa — bot uni shu ro'yxatdan raqami bo'yicha topib ulaydi va sizga xabar keladi.
+- Ro'yxatda yo'q odam raqam yuborsa — yangi o'quvchi sifatida qo'shiladi (sizga xabar keladi).
+- O'quvchi telefonini almashtirsa: "Tahrirlash" → "Botdan uzish" belgilang — u yangi akkauntdan qayta ulanadi.
+
 ## Bot nima qila oladi
 
 **Ustoz (admin) uchun** — `/start` → 👑 Admin panel:
@@ -13,7 +23,7 @@ Shaxmat ustozi va o'quvchilari uchun Telegram bot.
 - Avtomatik: yangi o'quvchi ro'yxatdan o'tsa, vazifa bajarilsa, muddati o'tsa — xabar keladi.
 - Avtomatik: har juma 18:00 da haftalik hisobot.
 
-**O'quvchi uchun** — `/start` → Ro'yxatdan o'tish:
+**O'quvchi uchun** — `/start` → 📱 telefon raqamini yuboradi:
 - 📚 Darslarim, 📝 Uy vazifalarim ("✅ bajardim" tugmasi bilan), 📊 Statistikam.
 - ♟ Lichess ulash — reyting har kuni avtomatik yangilanadi.
 - Avtomatik: dars boshlanishidan 15 daqiqa oldin eslatma (onlayn bo'lsa havola bilan).

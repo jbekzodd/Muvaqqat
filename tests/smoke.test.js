@@ -28,3 +28,31 @@ test('/health javob beradi', async () => {
   server.close();
   expect(body.status).toBe('OK');
 });
+
+test('telefon raqam bir xil ko\'rinishga keltiriladi', () => {
+  const { normalizePhone } = require('../src/utils/validators');
+  expect(normalizePhone('+998 90 123-45-67')).toBe('+998901234567');
+  expect(normalizePhone('90 123 45 67')).toBe('+998901234567');
+  expect(normalizePhone('998901234567')).toBe('+998901234567');
+  expect(normalizePhone('12345')).toBeNull();
+  expect(normalizePhone('')).toBeNull();
+});
+
+test('admin sayt ochiladi, API esa kirishsiz yopiq', async () => {
+  const app = require('../src/app');
+  const server = app.listen(0);
+  const { port } = server.address();
+  const get = (path) => new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port}${path}`, (res) => {
+      let d = '';
+      res.on('data', (c) => { d += c; });
+      res.on('end', () => resolve({ status: res.statusCode, body: d }));
+    }).on('error', reject);
+  });
+  const page = await get('/admin/');
+  const students = await get('/api/admin/students');
+  server.close();
+  expect(page.status).toBe(200);
+  expect(page.body).toContain('Ustoz paneli');
+  expect(students.status).toBe(401);
+});

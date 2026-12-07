@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -21,6 +22,11 @@ app.get('/health', (req, res) => {
     uptime: process.uptime()
   });
 });
+
+// Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
+app.use('/api/admin', require('./routes/admin'));
+app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
+app.get('/', (req, res) => res.redirect('/admin'));
 
 // 404 handler
 app.use((req, res) => {
