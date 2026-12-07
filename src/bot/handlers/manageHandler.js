@@ -803,6 +803,7 @@ module.exports = {
   registerHandler,
   contactHandler,
   getTeacher,
+  isAdminCtx: (ctx) => isAdmin(ctx),
   appUrl,
   lessonsHandler,
   homeworkHandler,

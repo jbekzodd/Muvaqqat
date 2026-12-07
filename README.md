@@ -32,6 +32,18 @@ Guruhda: `/oyin 3+2` — kim birinchi bossa, o'sha o'ynaydi.
 Olimpiya tizimida durang bo'lsa, ranglar almashib qayta o'ynaladi.
 Yangi bazaga jadvallar: `supabase/play.sql`.
 
+## Video darslar va Premium
+
+- **Video qo'shish:** videoni maktab botiga yuboring (izohning 1-qatori — dars nomi). U saytdagi **Video darslar** bo'limida qoralama bo'lib chiqadi.
+  "Sozlash" orqali: bepul yoki Premium, hamma yoki faqat tanlangan o'quvchilar, tartib raqami, "E'lon qilish".
+- **Himoya:** o'quvchi ilovada darsni bosganda video botdagi chatiga `protect_content` bilan keladi — Telegram uni boshqaga yuborish,
+  saqlash va telefonda ekranni yozishni taqiqlaydi. 24 soatdan keyin chatdan avtomatik o'chiriladi.
+- **Premium:** saytda o'quvchi qatoridagi "Premium" → kun soni. Premium'da barcha video darslar va cheksiz masalalar ochiq.
+  Alohida tanlangan o'quvchiga dars Premium'siz ham ochiladi.
+- **Dars jadvali:** saytdagi "Darslar jadvali" — hamma uchun yoki tanlangan o'quvchilarga; ularga darhol xabar boradi.
+
+Masala reytingi, kunlik limit (bepul — 5 ta), tanga va seriya serverda saqlanadi. Yangi bazaga: `supabase/lessons-v2.sql`.
+
 ## Ustoz sayti
 
 **https://movaqqat.onrender.com/admin** — kompyuter yoki telefondan ochiladi.

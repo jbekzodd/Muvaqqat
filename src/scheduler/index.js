@@ -25,6 +25,9 @@ const startScheduler = () => {
     // Har kuni 20:00-da zaif tomonlarni yangilash
     registerTask('0 20 * * *', 'Update Weak Areas', updateWeakAreas);
     
+    // Har 30 daqiqada: 24 soatdan oshgan himoyalangan videolarni chatdan o'chirish
+    registerTask('*/30 * * * *', 'Cleanup Videos', require('../services/school').cleanupDeliveries);
+
     logger.success('✅ Scheduler ishga tushdi');
   } catch (error) {
     logger.error(`Scheduler xatosi: ${error.message}`);

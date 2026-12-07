@@ -193,6 +193,17 @@
   .tag.pro { background: rgba(245, 179, 1, .14); color: var(--gold); display: flex; gap: 4px; align-items: center; }
   .tag.pro svg.i { width: 13px; height: 13px; }
 
+  .notice { margin-bottom: 14px; border-color: rgba(245, 179, 1, .45); }
+  .notice h4 { margin: 0 0 4px; font-size: 16px; font-weight: 800; } .notice p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .hint-text { color: var(--muted); font-size: 12px; margin: 8px 4px 0; }
+  .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row-item:last-child { border: none; }
+  .row-item .ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); }
+  .row-item .ico.play { background: var(--violet); color: #fff; } .row-item .ico.lock { color: var(--gold); }
+  .row-item h4 { margin: 0; font-size: 15px; font-weight: 800; } .row-item p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .row-item .end { margin-left: auto; flex: none; }
+  .row-item.me { background: rgba(124, 77, 255, .18); margin: 0 -14px; padding: 12px 14px; border-radius: 12px; }
+
   /* ---------- Profil ---------- */
   .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .opt { border-radius: 12px; padding: 8px; background: var(--surface-2); border: 2px solid transparent; text-align: center; font-size: 13px; font-weight: 800; }
@@ -242,6 +253,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
   <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
 </svg>
 
@@ -257,6 +269,11 @@
 
   <!-- ================= ASOSIY ================= -->
   <section class="screen on" id="s-home">
+    <div class="card notice" id="notReg" hidden>
+      <h4>Ro'yxatdan o'tmagansiz</h4>
+      <p>Botda <b>/start</b> bosib, telefon raqamingizni yuboring — shunda darslar, vazifalar va reytingingiz shu yerda saqlanadi.</p>
+      <button class="btn primary" id="notRegBtn">Botga qaytish</button>
+    </div>
     <div class="profile">
       <div class="me">
         <div class="avatar" id="avatar">L</div>
@@ -286,15 +303,13 @@
     <div class="grid">
       <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugun 5 ta bepul</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
       <button class="tile blue" data-go="analysis"><h4>Tahlil</h4><p>Stockfish doskasi</p><span class="pc cg-wrap"><piece class="queen white"></piece></span></button>
-      <button class="tile violet" data-go="lessons"><h4>Darslar</h4><p>2 ta dars bepul</p><span class="pc cg-wrap"><piece class="rook white"></piece></span></button>
-      <button class="tile dark" data-go="profile"><h4>Liga</h4><p>Haftalik reyting</p><span class="pc cg-wrap"><piece class="king white"></piece></span></button>
+      <button class="tile violet" data-go="lessons"><h4>Darslar</h4><p id="tileLessons">Video darslar</p><span class="pc cg-wrap"><piece class="rook white"></piece></span></button>
+      <button class="tile dark" data-go="profile"><h4>Liga</h4><p id="tileLeague">Tangalar reytingi</p><span class="pc cg-wrap"><piece class="king white"></piece></span></button>
     </div>
 
-    <div class="label">Keyingi dars</div>
-    <div class="card lesson-next">
-      <div class="date"><b>10</b><span>Dek</span></div>
-      <div><h4>Endshpil: ladya va piyoda</h4><p>16:00 · 60 daqiqa · onlayn</p></div>
-      <button class="btn green">Kirish</button>
+    <div id="nextWrap" hidden>
+      <div class="label">Keyingi dars</div>
+      <div class="card lesson-next" id="nextLesson"></div>
     </div>
   </section>
 
@@ -356,14 +371,15 @@
   <!-- ================= DARSLAR ================= -->
   <section class="screen" id="s-lessons">
     <h2 class="title">Darslar</h2>
-    <div class="card course">
-      <div style="flex:1">
-        <b>Boshlang'ich kurs</b>
-        <div style="color:var(--muted);font-size:13px">12 dars · 1 tasi tugallangan</div>
-        <div class="bar"><i style="width:8%"></i></div>
-      </div>
-    </div>
-    <div class="card" id="lessonList"></div>
+    <div class="label" style="margin-top:0">Video darslar</div>
+    <div class="card" id="videoList"><div class="muted">Yuklanmoqda…</div></div>
+    <p class="hint-text">Video botdagi chatingizga himoyalangan holda keladi: uni boshqaga yuborib, saqlab yoki ekranni yozib bo'lmaydi.</p>
+
+    <div class="label">Dars jadvali</div>
+    <div class="card" id="scheduleList"><div class="muted">Yuklanmoqda…</div></div>
+
+    <div class="label">Uy vazifalari</div>
+    <div class="card" id="homeworkList"><div class="muted">Yuklanmoqda…</div></div>
   </section>
 
   <!-- ================= PROFIL ================= -->
@@ -373,8 +389,12 @@
       <div class="kv"><span>Ism</span><b id="pName">—</b></div>
       <div class="kv"><span>Lichess</span><b id="pLichess">ulanmagan</b></div>
       <div class="kv"><span>Masala reytingi</span><b id="pPz">1500</b></div>
-      <div class="kv"><span>Tarif</span><b>Bepul</b></div>
+      <div class="kv"><span>Tarif</span><b id="pPlan">Bepul</b></div>
+      <div class="kv"><span>Tangalar</span><b id="pCoins">0</b></div>
     </div>
+
+    <div class="label">Liga — tangalar bo'yicha</div>
+    <div class="card" id="leagueList"><div class="muted">Yuklanmoqda…</div></div>
 
     <div class="label">Doska rangi</div>
     <div class="opts" id="boardOpts">
@@ -386,7 +406,7 @@
     <div class="label">Premium</div>
     <div class="card premium">
       <h4><svg class="i"><use href="#i-star"/></svg>LIVO Premium</h4>
-      <div style="color:var(--muted)">Bepul tarifda: kuniga 5 ta masala va 2 ta dars.</div>
+      <div style="color:var(--muted)" id="premiumText">Bepul tarifda: kuniga 5 ta masala va bepul darslar.</div>
       <ul>
         <li>Cheksiz masalalar</li>
         <li>Barcha video darslar</li>
@@ -417,26 +437,29 @@ const tg = window.Telegram?.WebApp;
 const FREE_PUZZLES = 5;
 const STOCKFISH_URL = 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
 
-// ---------------- Saqlash (keyin serverga o'tadi) ----------------
+// ---------------- Holat: serverdan keladi (Telegram'siz ochilsa — mehmon rejimi) ----------------
 const store = {
   get(k, d) { try { const v = localStorage.getItem('livo_' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
   set(k, v) { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) {} }
 };
-const today = () => new Date().toISOString().slice(0, 10);
-const state = {
-  pzRating: store.get('pzRating', 1500),
-  pzSolved: store.get('pzSolved', 0),
-  coins: store.get('coins', 0),
-  streak: store.get('streak', 0),
-  lastDay: store.get('lastDay', null),
-  usedToday: store.get('usedDay', null) === today() ? store.get('used', 0) : 0,
-  board: store.get('board', 'green')
+const state = { pzRating: 1500, pzSolved: 0, coins: 0, streak: 0, left: FREE_PUZZLES, limit: FREE_PUZZLES, board: store.get('board', 'green') };
+let me = null; // serverdagi ma'lumotlar (o'quvchi ro'yxatdan o'tgan bo'lsa)
+const devName = new URLSearchParams(location.search).get('dev');
+const api = async (method, path, body) => {
+  const res = await fetch('/api/app' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg?.initData || '', ...(devName ? { 'X-Dev-User': devName } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) { const e = new Error(data.message || 'Xatolik yuz berdi'); e.status = res.status; e.code = data.code; throw e; }
+  return data;
 };
-const save = () => {
-  store.set('pzRating', state.pzRating); store.set('pzSolved', state.pzSolved);
-  store.set('coins', state.coins); store.set('streak', state.streak); store.set('lastDay', state.lastDay);
-  store.set('used', state.usedToday); store.set('usedDay', today()); store.set('board', state.board);
+const applyPuzzle = (p) => {
+  Object.assign(state, { pzRating: p.rating, pzSolved: p.solved, coins: p.coins, streak: p.streak, left: p.left, limit: p.limit });
+  renderStats();
 };
+const save = () => store.set('board', state.board);
 
 const toast = (text) => {
   const t = $('toast'); t.textContent = text; t.classList.add('show');
@@ -445,12 +468,12 @@ const toast = (text) => {
 const haptic = (type) => { try { tg?.HapticFeedback?.notificationOccurred(type); } catch (_) {} };
 
 const renderStats = () => {
-  $('coins').textContent = state.coins; $('streak').textContent = state.streak;
+  $('coins').textContent = state.coins; $('streak').textContent = state.streak; $('pCoins').textContent = state.coins;
   for (const id of ['pzRating', 'homePz', 'pPz']) $(id).textContent = state.pzRating;
   $('pzSolved').textContent = state.pzSolved;
-  const left = Math.max(0, FREE_PUZZLES - state.usedToday);
-  $('pzLeft').textContent = left;
-  $('tileLimit').textContent = left ? `Bugun ${left} ta qoldi` : 'Ertaga yangilanadi';
+  const unlimited = state.left === null;
+  $('pzLeft').textContent = unlimited ? '∞' : state.left;
+  $('tileLimit').textContent = unlimited ? 'Cheksiz (Premium)' : state.left ? `Bugun ${state.left} ta qoldi` : 'Ertaga yangilanadi';
 };
 
 // ---------------- Telegram ----------------
@@ -545,7 +568,7 @@ const puzzles = {
   },
 
   limitReached() {
-    const locked = state.usedToday >= FREE_PUZZLES;
+    const locked = state.left === 0;
     $('pzArea').hidden = locked; $('pzLocked').hidden = !locked;
     return locked;
   },
@@ -559,12 +582,15 @@ const puzzles = {
     this.loading = false;
   },
 
-  load(p) {
+  async load(p) {
     if (!p) return this.next();
     if (this.limitReached()) return;
-    this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false;
-    // Limit masala ochilganda hisoblanadi — "Keyingisi" bilan aylanib o'tib bo'lmaydi
-    state.usedToday += 1; save(); renderStats();
+    // Limit masala ochilganda serverda hisoblanadi — "Keyingisi" bilan aylanib o'tib bo'lmaydi
+    if (me) {
+      try { applyPuzzle((await api('POST', '/puzzle/start')).puzzle); }
+      catch (e) { if (e.status === 403) { state.left = 0; renderStats(); this.limitReached(); } else toast(e.message); return; }
+    } else if (state.left !== null) { state.left = Math.max(0, state.left - 1); renderStats(); }
+    this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false; this.reported = false;
     this.chess = new Chess(p.puzzle.fen);
     const me = colorOf(this.chess);
     this.color = me;
@@ -599,35 +625,34 @@ const puzzles = {
     });
   },
 
-  // Reyting: oddiy Elo, masala reytingiga nisbatan
-  rate(win) {
-    const e = 1 / (1 + 10 ** ((this.p.puzzle.rating - state.pzRating) / 400));
-    const k = state.pzSolved < 20 ? 40 : 20;
-    const delta = Math.round(k * ((win ? 1 : 0) - e));
-    state.pzRating = Math.max(400, state.pzRating + delta);
-    return delta;
-  },
-
-  finish(win) {
-    this.done = true;
-    // Xato yoki "Yechim" bosilganda reyting allaqachon hisoblangan
-    let delta = 0;
-    if (!this.failed) delta = this.rate(win && !this.hinted);
-    if (win) {
-      state.pzSolved += 1;
-      if (!this.hinted) state.coins += 5;
-      if (state.lastDay !== today()) {
-        const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-        state.streak = state.lastDay === y ? state.streak + 1 : 1;
-        state.lastDay = today();
-      }
+  // Natija serverga bir marta yuboriladi: reyting, tanga va seriya o'sha yerda hisoblanadi
+  async report(win) {
+    if (this.reported) return undefined;
+    this.reported = true;
+    if (!me) {
+      // Mehmon rejimi: faqat shu ochilishda
+      const e = 1 / (1 + 10 ** ((this.p.puzzle.rating - state.pzRating) / 400));
+      const delta = Math.round(40 * ((win && !this.hinted ? 1 : 0) - e));
+      state.pzRating = Math.max(400, state.pzRating + delta);
+      if (win) state.pzSolved += 1;
+      renderStats();
+      return delta;
     }
-    save(); renderStats(); this.sync();
-    $('pzShow').disabled = true; $('pzHint').disabled = true;
-    return delta;
+    try {
+      const r = await api('POST', '/puzzle/finish', { puzzleRating: this.p.puzzle.rating, win, hinted: this.hinted });
+      applyPuzzle(r.state);
+      return r.delta;
+    } catch (e) { toast(e.message); return undefined; }
   },
 
-  userMove(orig, dest) {
+  async finish(win) {
+    this.done = true;
+    this.sync();
+    $('pzShow').disabled = true; $('pzHint').disabled = true;
+    return this.report(win);
+  },
+
+  async userMove(orig, dest) {
     if (this.done) return;
     const expected = this.p.puzzle.solution[this.step];
     const piece = this.chess.get(orig);
@@ -639,9 +664,10 @@ const puzzles = {
       this.step += 1;
       this.cg.setAutoShapes([]);
       if (this.step >= this.p.puzzle.solution.length || this.chess.isCheckmate()) {
-        const d = this.finish(true);
         haptic('success');
-        return this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok', this.failed ? undefined : d);
+        this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok');
+        const d = await this.finish(true);
+        return this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok', d);
       }
       this.setStatus('To\'g\'ri, davom eting…');
       // Raqib javobi
@@ -659,8 +685,11 @@ const puzzles = {
     haptic('error');
     if (!this.failed) {
       this.failed = true;
-      const d = this.rate(false); save(); renderStats();
-      this.setStatus(`${move.san} — bu eng yaxshi yurish emas`, 'bad', d);
+      this.setStatus(`${move.san} — bu eng yaxshi yurish emas`, 'bad');
+      setTimeout(() => this.sync(), 250);
+      const d = await this.report(false);
+      if (!this.done) this.setStatus(`${move.san} — bu eng yaxshi yurish emas`, 'bad', d);
+      return;
     } else {
       this.setStatus(`${move.san} — yana o'ylab ko'ring`, 'bad');
     }
@@ -677,7 +706,7 @@ const puzzles = {
 
   showSolution() {
     if (this.done || !this.p) return;
-    if (!this.failed) { this.failed = true; this.rate(false); }
+    if (!this.failed) { this.failed = true; this.report(false); }
     const rest = this.p.puzzle.solution.slice(this.step);
     let i = 0;
     const play = () => {
@@ -853,34 +882,138 @@ $('engineToggle').onclick = (e) => {
   } else analysis.analyse();
 };
 
-// ---------------- Darslar (namuna — keyin ustoz saytidan keladi) ----------------
-const LESSONS = [
-  ['Doska va donalar', 'Video · 8 daqiqa', 'free', true],
-  ['Donalar qanday yuradi', 'Video · 12 daqiqa', 'free', false],
-  ['Shoh xavfsizligi va rokirovka', 'Video · 10 daqiqa', 'pro'],
-  ['Shah va mat', 'Video · 9 daqiqa', 'pro'],
-  ['Mat berishning asosiy usullari', 'Video · 14 daqiqa', 'pro'],
-  ['Debyut prinsiplari', 'Video · 15 daqiqa', 'pro']
-];
-$('lessonList').replaceChildren(...LESSONS.map(([t, m, kind, done], i) => {
-  const row = document.createElement('div'); row.className = 'lesson' + (done ? ' done' : '');
-  row.innerHTML = `<div class="num"></div><div><h4></h4><p></p></div>`;
-  row.querySelector('.num').textContent = i + 1;
-  row.querySelector('h4').textContent = t; row.querySelector('p').textContent = m;
-  const tag = document.createElement('span');
-  tag.className = 'tag ' + kind;
-  if (kind === 'free') tag.textContent = 'Bepul';
-  else tag.innerHTML = '<svg class="i"><use href="#i-lock"/></svg>Premium';
-  row.appendChild(tag);
-  row.onclick = () => toast(kind === 'free' ? 'Dars videosi tez orada qo\'shiladi' : 'Bu dars Premium tarifda');
-  return row;
-}));
+// ---------------- Darslar, vazifalar, liga — serverdan ----------------
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const ico = (name, cls = '') => { const d = el('div', 'ico ' + cls); d.innerHTML = `<svg class="i"><use href="#i-${name}"/></svg>`; return d; };
+const MONTHS_UZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+// "8-dekabr, 16:00" (Toshkent vaqti) — brauzer tiliga bog'liq bo'lmasin
+const fmtWhen = (d) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(d)).map((x) => [x.type, x.value]));
+  return `${Number(p.day)}-${MONTHS_UZ[Number(p.month) - 1]}, ${p.hour}:${p.minute}`;
+};
+const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
+const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+const openLink = (url) => { if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank'); };
 
+const renderVideos = (videos) => {
+  const box = $('videoList'); box.replaceChildren();
+  if (!videos.length) { box.append(el('div', 'muted', "Hozircha video dars yo'q.")); return; }
+  const free = videos.filter((v) => v.access === 'open').length;
+  $('tileLessons').textContent = `${videos.length} ta video · ${free} tasi ochiq`;
+  videos.forEach((v, i) => {
+    const row = el('div', 'row-item');
+    row.style.cursor = 'pointer';
+    const open = v.access === 'open';
+    row.append(ico(open ? 'play' : 'lock', open ? 'play' : 'lock'));
+    const t = el('div'); t.append(el('h4', '', `${i + 1}. ${v.title}`), el('p', '', [v.description, fmtDur(v.durationSec)].filter(Boolean).join(' · ') || 'Video dars'));
+    row.append(t);
+    const tag = el('span', 'tag end ' + (open ? 'free' : 'pro'), open ? (v.isFree ? 'Bepul' : 'Ochiq') : 'Premium');
+    row.append(tag);
+    row.onclick = async () => {
+      if (!open) { toast("Bu dars Premium tarifda — ustozingizga yozing"); return; }
+      tag.textContent = 'Yuborilmoqda…';
+      try {
+        await api('POST', `/videos/${v.id}/send`);
+        haptic('success');
+        tag.textContent = 'Yuborildi';
+        if (tg?.showPopup) tg.showPopup({ title: 'Video yuborildi', message: 'Dars videosi botdagi chatingizga keldi. Ilovani yopib, chatda ko\'ring.', buttons: [{ id: 'close', type: 'default', text: 'Chatga o\'tish' }, { type: 'cancel' }] }, (id) => id === 'close' && tg.close());
+        else toast('Video botdagi chatingizga yuborildi');
+      } catch (e) { tag.textContent = v.isFree ? 'Bepul' : 'Ochiq'; toast(e.message); }
+    };
+    box.append(row);
+  });
+};
+
+const renderSchedule = (lessons) => {
+  const box = $('scheduleList'); box.replaceChildren();
+  if (!lessons.length) { box.append(el('div', 'muted', "Rejalashtirilgan dars yo'q.")); $('nextWrap').hidden = true; return; }
+  for (const l of lessons) {
+    const row = el('div', 'row-item');
+    row.append(ico('book'));
+    const t = el('div'); t.append(el('h4', '', l.title), el('p', '', `${fmtWhen(l.scheduledTime)} · ${l.durationMinutes || 60} daqiqa · ${l.meetingLink ? 'onlayn' : 'oflayn'}`));
+    row.append(t);
+    if (l.meetingLink) { const b = el('button', 'btn green end', 'Kirish'); b.onclick = () => openLink(l.meetingLink); row.append(b); }
+    box.append(row);
+  }
+  // Bosh sahifadagi "Keyingi dars"
+  const n = lessons[0]; const d = new Date(n.scheduledTime);
+  const day = Number(d.toLocaleString('en-US', { timeZone: 'Asia/Tashkent', day: 'numeric' }));
+  const mon = Number(d.toLocaleString('en-US', { timeZone: 'Asia/Tashkent', month: 'numeric' })) - 1;
+  const card = $('nextLesson'); card.replaceChildren();
+  const date = el('div', 'date'); date.append(el('b', '', day), el('span', '', MONTHS[mon]));
+  const info = el('div'); info.append(el('h4', '', n.title), el('p', '', `${d.toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })} · ${n.durationMinutes || 60} daqiqa · ${n.meetingLink ? 'onlayn' : 'oflayn'}`));
+  card.append(date, info);
+  if (n.meetingLink) { const b = el('button', 'btn green', 'Kirish'); b.onclick = () => openLink(n.meetingLink); card.append(b); }
+  $('nextWrap').hidden = false;
+};
+
+const renderHomework = (list, done) => {
+  const box = $('homeworkList'); box.replaceChildren();
+  if (!list.length) { box.append(el('div', 'muted', `Bajarilmagan vazifa yo'q. Jami bajarilgan: ${done}`)); return; }
+  for (const h of list) {
+    const row = el('div', 'row-item');
+    const late = h.dueDate && new Date(h.dueDate) < new Date();
+    row.append(ico('target'));
+    const t = el('div'); t.append(el('h4', '', h.title), el('p', '', [h.description, h.dueDate ? `Muddat: ${fmtWhen(h.dueDate)}${late ? " (o'tib ketgan)" : ''}` : ''].filter(Boolean).join(' · ')));
+    row.append(t);
+    const b = el('button', 'btn end', 'Bajardim');
+    b.onclick = async () => {
+      b.disabled = true;
+      try { await api('POST', `/homework/${h.id}/done`); haptic('success'); toast('Barakalla! Ustozga xabar bordi'); row.remove(); }
+      catch (e) { b.disabled = false; toast(e.message); }
+    };
+    row.append(b); box.append(row);
+  }
+};
+
+const renderLeague = (list) => {
+  const box = $('leagueList'); box.replaceChildren();
+  if (!list.length) { box.append(el('div', 'muted', "Hali hech kim yo'q.")); return; }
+  list.forEach((p, i) => {
+    const row = el('div', 'row-item' + (p.me ? ' me' : ''));
+    const n = el('div', 'ico', String(i + 1));
+    const t = el('div'); t.append(el('h4', '', p.name + (p.me ? ' (siz)' : '')), el('p', '', `Masala reytingi ${p.puzzleRating}`));
+    const c = el('b', 'end', `${p.coins} tanga`);
+    row.append(n, t, c); box.append(row);
+  });
+  const mine = list.findIndex((p) => p.me);
+  $('tileLeague').textContent = mine >= 0 ? `Siz ${mine + 1}-o'rinda` : 'Tangalar reytingi';
+};
+
+const loadMe = async () => {
+  try {
+    me = await api('GET', '/me');
+  } catch (e) {
+    me = null;
+    if (e.code === 'not_registered') $('notReg').hidden = false;
+    for (const id of ['videoList', 'scheduleList', 'homeworkList', 'leagueList']) $(id).replaceChildren(el('div', 'muted', e.code === 'not_registered' ? "Avval botda ro'yxatdan o'ting." : 'Ilovani Telegram ichidan oching.'));
+    return;
+  }
+  const s = me.student;
+  $('uname').textContent = s.name; $('pName').textContent = s.name;
+  if (!user?.photo_url) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
+  $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
+  $('lichessName').textContent = s.lichess || 'ulanmagan';
+  $('pLichess').textContent = s.lichess ? `${s.lichess} · ${s.rating}` : 'ulanmagan';
+  $('pPlan').textContent = s.premium ? `Premium · ${new Date(s.premiumUntil).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha` : 'Bepul';
+  $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : 'Bepul tarifda: kuniga 5 ta masala va bepul darslar.';
+  $('premiumBtn').hidden = s.premium;
+  applyPuzzle(me.puzzle);
+  renderVideos(me.videos);
+  renderSchedule(me.lessons);
+  renderHomework(me.homework, me.homeworkDone);
+  renderLeague(me.league);
+};
+
+$('notRegBtn').onclick = () => (tg ? tg.close() : null);
 $('premiumBtn').onclick = () => {
   if (tg?.openTelegramLink) tg.openTelegramLink('https://t.me/jovliyev_bekzod');
   else window.open('https://t.me/jovliyev_bekzod', '_blank');
 };
 
+renderStats();
+loadMe();
 renderStats();
 </script>
 </body>

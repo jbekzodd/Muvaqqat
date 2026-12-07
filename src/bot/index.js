@@ -54,6 +54,23 @@ bot.action(/^lesson_cancel_ok:(.+)$/, m.safe(m.lessonCancelConfirmHandler));
 
 bot.on('contact', m.safe(m.contactHandler));
 
+// ==================== VIDEO DARS (ustoz yuboradi) ====================
+
+bot.on(['video', 'document'], m.safe(async (ctx) => {
+  if (!m.isAdminCtx(ctx)) return;
+  const v = ctx.message.video || ctx.message.document;
+  if (ctx.message.document && !String(v.mime_type || '').startsWith('video/')) return;
+  const school = require('../services/school');
+  const lesson = await school.saveVideoDraft({ fileId: v.file_id, caption: ctx.message.caption, duration: v.duration });
+  const site = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+  return ctx.reply(
+    `✅ Video saqlandi: <b>${lesson.title.replace(/</g, '&lt;')}</b>\n\n` +
+    `Hozircha o'quvchilarga ko'rinmaydi. Saytda nomini, kimlar ko'rishini (hamma / tanlanganlar, bepul / Premium) belgilab, “E'lon qilish”ni bosing.` +
+    (site ? `\n\n${site}/admin` : '') +
+    `\n\nMaslahat: videoni yuborganda izohning 1-qatoriga dars nomini yozsangiz, nomi o'zi qo'yiladi.`,
+    { parse_mode: 'HTML' });
+}));
+
 // ==================== TEXT MESSAGES ====================
 
 bot.on('text', m.safe(async (ctx) => {

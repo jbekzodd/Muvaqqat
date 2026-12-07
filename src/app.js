@@ -26,7 +26,8 @@ app.get('/health', (req, res) => {
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
-// O'quvchilar uchun Telegram Mini App
+// O'quvchilar uchun Telegram Mini App va uning API'si
+app.use('/api/app', require('./routes/app'));
 app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)

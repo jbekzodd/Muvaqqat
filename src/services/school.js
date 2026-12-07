@@ -1,0 +1,251 @@
+const { supabase } = require('../config/database');
+const logger = require('../utils/logger');
+const Lesson = require('../models/Lesson');
+const Student = require('../models/Student');
+
+/**
+ * Maktab: darslar jadvali, himoyalangan video darslar, Premium va
+ * ilovadagi masala hisobi. Ustoz sayti, bot va o'quvchi ilovasi
+ * shu yerdagi bitta mantiqdan foydalanadi.
+ */
+
+const TZ = 'Asia/Tashkent';
+const FREE_PUZZLES_PER_DAY = 5;
+const VIDEO_TTL_HOURS = 24;
+
+// Maktab botining Telegram API'si (server ishga tushgandan keyin bor)
+const telegram = () => require('../bot').bot.telegram;
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (date) => new Date(date).toLocaleString('uz-UZ', {
+  timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+});
+const todayTashkent = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const fail = (message, status = 400) => { const e = new Error(message); e.status = status; e.expose = true; throw e; };
+
+const isPremium = (s) => !!s?.premium_until && new Date(s.premium_until) > new Date();
+
+const teacher = async () => {
+  const { data } = await supabase.from('users').select('*').eq('is_admin', true)
+    .order('created_at', { ascending: true }).limit(1).maybeSingle();
+  return data;
+};
+
+const sendTo = async (students, text, extra = {}) => {
+  let sent = 0;
+  for (const s of students) {
+    if (!s.telegram_id) continue;
+    try {
+      await telegram().sendMessage(s.telegram_id, text, { parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+      sent++;
+    } catch (_) { /* botni bloklagan */ }
+  }
+  return sent;
+};
+
+// =====================================================
+// DARSLAR JADVALI
+// =====================================================
+
+const lessonText = (l) =>
+  `📌 <b>${esc(l.title)}</b>\n⏰ ${fmt(l.scheduledTime)} · ${l.durationMinutes || 60} daqiqa\n` +
+  (l.isOnline && l.meetingLink ? `💻 Onlayn: ${esc(l.meetingLink)}\n` : '🏫 Oflayn\n');
+
+// studentIds bo'sh = hamma o'quvchilar uchun
+const createLesson = async ({ title, scheduledTime, durationMinutes = 60, meetingLink = null, studentIds = [], description = null }) => {
+  const t = await teacher();
+  if (!t) fail('Avval Telegram botda /start bosing.');
+  if (!title || title.trim().length < 2) fail("Dars mavzusini yozing.");
+  const when = new Date(scheduledTime);
+  if (isNaN(when)) fail("Sana va vaqtni to'g'ri kiriting.");
+  if (when < new Date(Date.now() - 60000)) fail("O'tib ketgan vaqtga dars qo'shib bo'lmaydi.");
+  let link = meetingLink ? String(meetingLink).trim() : null;
+  if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
+
+  const lesson = await Lesson.create({
+    teacherId: t.id, title, description, scheduledTime: when.toISOString(),
+    durationMinutes: Number(durationMinutes) || 60, isOnline: !!link, meetingLink: link, studentIds
+  });
+  const all = await Student.findAll();
+  const targets = studentIds.length ? all.filter((s) => studentIds.includes(s.id)) : all;
+  const sent = await sendTo(targets, `📚 <b>Yangi dars!</b>\n\n${lessonText(lesson)}`);
+  logger.info(`Dars qo'shildi: ${lesson.title} (${sent} ta xabar)`);
+  return { lesson, sent };
+};
+
+const cancelLesson = async (id) => {
+  const lesson = await Lesson.findById(id);
+  if (!lesson || lesson.status !== 'scheduled') fail('Dars topilmadi yoki allaqachon bekor qilingan.', 404);
+  await Lesson.cancel(id);
+  const all = await Student.findAll();
+  const targets = lesson.studentIds.length ? all.filter((s) => lesson.studentIds.includes(s.id)) : all;
+  const sent = await sendTo(targets, `❌ <b>Dars bekor qilindi</b>\n\n📌 ${esc(lesson.title)}\n⏰ ${fmt(lesson.scheduledTime)}`);
+  return { sent };
+};
+
+const lessonsForStudent = async (student) => {
+  const list = await Lesson.findUpcoming();
+  return list.filter((l) => l.studentIds.length === 0 || l.studentIds.includes(student.id));
+};
+
+// =====================================================
+// VIDEO DARSLAR (himoyalangan)
+// =====================================================
+
+const listVideos = async ({ publishedOnly = false } = {}) => {
+  let q = supabase.from('video_lessons').select('*').order('position').order('created_at');
+  if (publishedOnly) q = q.eq('published', true);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+};
+
+const getVideo = async (id) => {
+  const { data, error } = await supabase.from('video_lessons').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+};
+
+// Ustoz botga video yuborganda — qoralama sifatida saqlanadi
+const saveVideoDraft = async ({ fileId, caption, duration }) => {
+  const { data: last } = await supabase.from('video_lessons').select('position').order('position', { ascending: false }).limit(1).maybeSingle();
+  const title = (caption || '').split('\n')[0].trim().slice(0, 120) || 'Yangi video dars';
+  const description = (caption || '').split('\n').slice(1).join('\n').trim() || null;
+  const { data, error } = await supabase.from('video_lessons').insert({
+    title, description, file_id: fileId, duration_sec: duration || null, position: (last?.position ?? 0) + 1
+  }).select('*').single();
+  if (error) throw error;
+  return data;
+};
+
+const updateVideo = async (id, body) => {
+  const patch = {};
+  if (body.title !== undefined) {
+    if (String(body.title).trim().length < 2) fail('Dars nomini yozing.');
+    patch.title = String(body.title).trim().slice(0, 120);
+  }
+  if (body.description !== undefined) patch.description = String(body.description || '').trim().slice(0, 1000) || null;
+  if (body.position !== undefined) patch.position = Number(body.position) || 0;
+  for (const k of ['is_free', 'access_all', 'published']) if (body[k] !== undefined) patch[k] = !!body[k];
+  if (body.student_ids !== undefined) patch.student_ids = Array.isArray(body.student_ids) ? body.student_ids.map(String) : [];
+  const { data, error } = await supabase.from('video_lessons').update(patch).eq('id', id).select('*').single();
+  if (error) throw error;
+  return data;
+};
+
+const deleteVideo = async (id) => {
+  const { error } = await supabase.from('video_lessons').delete().eq('id', id);
+  if (error) throw error;
+};
+
+/**
+ * O'quvchi uchun dars holati:
+ *  hidden — ko'rinmaydi (faqat tanlanganlar uchun va u yo'q)
+ *  open   — ko'ra oladi (bepul, alohida berilgan yoki Premium)
+ *  locked — ro'yxatda bor, lekin Premium kerak
+ */
+const videoAccess = (lesson, student) => {
+  const assigned = (lesson.student_ids || []).includes(student.id);
+  if (!lesson.access_all && !assigned) return 'hidden';
+  if (lesson.is_free || assigned || isPremium(student)) return 'open';
+  return 'locked';
+};
+
+const videosForStudent = async (student) => (await listVideos({ publishedOnly: true }))
+  .map((v) => ({ v, access: videoAccess(v, student) }))
+  .filter((x) => x.access !== 'hidden')
+  .map(({ v, access }) => ({ id: v.id, title: v.title, description: v.description, durationSec: v.duration_sec, isFree: v.is_free, access }));
+
+// Videoni botdagi chatga himoyalangan holda yuborish
+const deliverVideo = async (student, lessonId) => {
+  const lesson = await getVideo(lessonId);
+  if (!lesson || !lesson.published) fail('Dars topilmadi.', 404);
+  const access = videoAccess(lesson, student);
+  if (access === 'hidden') fail('Dars topilmadi.', 404);
+  if (access === 'locked') fail('Bu dars Premium tarifda. Ustozingizga murojaat qiling.', 403);
+  if (!student.telegram_id) fail('Avval botda telefon raqamingizni ulang.');
+
+  const caption = `🎬 <b>${esc(lesson.title)}</b>${lesson.description ? `\n\n${esc(lesson.description)}` : ''}\n\n` +
+    `🔒 Himoyalangan video: boshqaga yuborib, saqlab yoki ekranni yozib bo'lmaydi. ${VIDEO_TTL_HOURS} soatdan keyin o'chadi — kerak bo'lsa ilovadan qayta ochasiz.`;
+  const msg = await telegram().sendVideo(student.telegram_id, lesson.file_id, {
+    caption, parse_mode: 'HTML', protect_content: true, supports_streaming: true
+  });
+  await supabase.from('video_deliveries').insert({
+    lesson_id: lesson.id, student_id: student.id, chat_id: student.telegram_id, message_id: msg.message_id
+  });
+  return { ok: true };
+};
+
+// Eski videolarni chatdan o'chirish (Telegram 48 soatgacha o'chirishga ruxsat beradi)
+const cleanupDeliveries = async () => {
+  const before = new Date(Date.now() - VIDEO_TTL_HOURS * 3600 * 1000).toISOString();
+  const { data } = await supabase.from('video_deliveries').select('*').eq('deleted', false).lt('sent_at', before).limit(200);
+  for (const d of data || []) {
+    try { await telegram().deleteMessage(d.chat_id, d.message_id); } catch (_) { /* allaqachon o'chirilgan */ }
+    await supabase.from('video_deliveries').update({ deleted: true }).eq('id', d.id);
+  }
+  if (data?.length) logger.info(`🎬 ${data.length} ta eski video chatdan o'chirildi`);
+};
+
+// =====================================================
+// MASALALAR: reyting, kunlik limit, tanga va seriya (serverda)
+// =====================================================
+
+const puzzleState = (s) => {
+  const today = todayTashkent();
+  const used = s.puzzle_day === today ? s.puzzles_today : 0;
+  const premium = isPremium(s);
+  return {
+    rating: s.puzzle_rating, solved: s.puzzles_solved, coins: s.coins,
+    streak: s.last_active_day && (s.last_active_day === today || s.last_active_day === yesterday()) ? s.streak : 0,
+    usedToday: used, limit: premium ? null : FREE_PUZZLES_PER_DAY,
+    left: premium ? null : Math.max(0, FREE_PUZZLES_PER_DAY - used)
+  };
+};
+
+const yesterday = () => new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: TZ });
+
+// Yangi masala ochildi — limit shu yerda hisoblanadi
+const startPuzzle = async (student) => {
+  const st = puzzleState(student);
+  if (st.left === 0) fail("Bugungi bepul masalalar tugadi. Premium bilan cheksiz.", 403);
+  const today = todayTashkent();
+  const { data, error } = await supabase.from('students')
+    .update({ puzzle_day: today, puzzles_today: st.usedToday + 1 }).eq('id', student.id).select('*').single();
+  if (error) throw error;
+  return puzzleState(data);
+};
+
+// Masala natijasi: Elo bo'yicha reyting, to'g'ri yechilsa +5 tanga va seriya
+const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
+  const pr = Math.max(400, Math.min(3500, Number(puzzleRating) || 1500));
+  const e = 1 / (1 + 10 ** ((pr - student.puzzle_rating) / 400));
+  const k = student.puzzles_solved < 20 ? 40 : 20;
+  const delta = Math.round(k * ((win && !hinted ? 1 : 0) - e));
+  const today = todayTashkent();
+  const patch = { puzzle_rating: Math.max(400, student.puzzle_rating + delta) };
+  if (win) {
+    patch.puzzles_solved = student.puzzles_solved + 1;
+    if (!hinted) patch.coins = student.coins + 5;
+    if (student.last_active_day !== today) {
+      patch.streak = student.last_active_day === yesterday() ? student.streak + 1 : 1;
+      patch.last_active_day = today;
+    }
+  }
+  const { data, error } = await supabase.from('students').update(patch).eq('id', student.id).select('*').single();
+  if (error) throw error;
+  return { delta, state: puzzleState(data) };
+};
+
+const league = async (limit = 10) => {
+  const { data, error } = await supabase.from('students').select('id,name,coins,puzzle_rating')
+    .order('coins', { ascending: false }).order('puzzle_rating', { ascending: false }).limit(limit);
+  if (error) throw error;
+  return data;
+};
+
+module.exports = {
+  isPremium, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
+  listVideos, getVideo, saveVideoDraft, updateVideo, deleteVideo, videosForStudent, deliverVideo, cleanupDeliveries,
+  puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY
+};
