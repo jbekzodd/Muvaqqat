@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>LIVO Chess</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b21;
+    --surface-2: #21252d;
+    --line: #2a2f38;
+    --text: #eef0f3;
+    --muted: #8b93a1;
+    --accent: #3b82f6;
+    --green: #1fa35b;
+    --blue: #2f6fe4;
+    --violet: #6c4ce0;
+    --gold: #f5b301;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    /* doska */
+    --sq-light: #eeeed2;
+    --sq-dark: #769656;
+    --radius: 18px;
+  }
+  body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
+  body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 600 15px/1.4 "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Orqa fon: tepada xira shaxmat taxtasi, pastga qarab yo'qoladi */
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto 0; height: 340px; z-index: -1; pointer-events: none;
+    background: conic-gradient(rgba(255,255,255,.035) 0 25%, transparent 0 50%, rgba(255,255,255,.035) 0 75%, transparent 0) 0 0 / 56px 56px;
+    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 14px 16px 100px; }
+  .screen { display: none; } .screen.on { display: block; }
+
+  /* ---------- Sarlavha ---------- */
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -.2px; }
+  .brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+  .brand .mark piece { position: static; display: block; width: 24px; height: 24px; background-size: cover; }
+  .brand small { color: var(--muted); font-weight: 700; }
+  .stats-top { margin-left: auto; display: flex; gap: 8px; }
+  .pill { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 14px; }
+  .pill svg.i { width: 17px; height: 17px; }
+  .pill.streak svg { color: #ff8a3d; } .pill.coins svg { color: var(--gold); }
+
+  h2.title { font-size: 22px; font-weight: 800; margin: 4px 0 14px; letter-spacing: -.3px; }
+  .label { margin: 22px 2px 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- Profil ---------- */
+  .profile { display: flex; gap: 12px; align-items: stretch; }
+  .me {
+    flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+  }
+  .avatar { flex: none; width: 50px; height: 50px; border-radius: 50%; background: var(--violet) center / cover; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; }
+  .me h3 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .me p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .rate { flex: none; width: 108px; border-radius: var(--radius); background: var(--green); color: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: center; }
+  .rate small { font-size: 11px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
+  .rate b { font-size: 30px; line-height: 1.05; font-weight: 800; }
+  .rate span { font-size: 12px; opacity: .9; }
+
+  /* ---------- Kartochkalar ---------- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { position: relative; overflow: hidden; min-height: 118px; border-radius: var(--radius); padding: 14px; color: #fff; text-align: left; transition: transform .12s; }
+  .tile:active { transform: scale(.97); }
+  .tile h4 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.2px; }
+  .tile p { margin: 4px 0 0; font-size: 13px; opacity: .88; max-width: 68%; }
+  .tile .pc { position: absolute; right: -4px; bottom: -6px; width: 74px; height: 74px; opacity: .95; }
+  .tile .pc piece { position: static; display: block; width: 100%; height: 100%; background-size: cover; }
+  .tile.green { background: var(--green); } .tile.blue { background: var(--blue); }
+  .tile.violet { background: var(--violet); } .tile.dark { background: var(--surface-2); border: 1px solid var(--line); }
+
+  .daily { display: flex; gap: 14px; align-items: center; }
+  .daily .mini { flex: none; width: 112px; }
+  .daily h4 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+  .daily p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.block { width: 100%; }
+  .btn svg.i { width: 18px; height: 18px; }
+  .btn:disabled { opacity: .5; }
+  .row-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .row-btns .btn { flex: 1; }
+
+  .lesson-next { display: flex; align-items: center; gap: 12px; }
+  .date { flex: none; width: 54px; text-align: center; border-radius: 12px; background: var(--surface-2); padding: 7px 0; }
+  .date b { display: block; font-size: 22px; line-height: 1; font-weight: 800; } .date span { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+  .lesson-next h4 { margin: 0; font-size: 15px; font-weight: 800; } .lesson-next p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .lesson-next .btn { margin-left: auto; }
+
+  /* ---------- Doska ---------- */
+  .board-wrap { position: relative; }
+  .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+  .cg-wrap cg-board {
+    background-color: var(--sq-light);
+    background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0);
+    background-size: 25% 25%;
+  }
+  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
+  .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(even), .orientation-black coords.files coord:nth-child(odd) { color: var(--sq-light); }
+  cg-board square.last-move { background-color: rgba(155, 199, 0, .41); }
+  cg-board square.selected { background-color: rgba(20, 85, 30, .5); }
+  cg-board square.move-dest { background: radial-gradient(rgba(20, 85, 30, .5) 22%, transparent 0); }
+  cg-board square.oc.move-dest { background: radial-gradient(transparent 0 79%, rgba(20, 85, 30, .3) 0); }
+  cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
+  .hint-sq { position: absolute; pointer-events: none; box-shadow: inset 0 0 0 4px var(--gold); border-radius: 2px; z-index: 3; }
+
+  /* ---------- Masalalar ---------- */
+  .pz-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pz-turn { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+  .pz-turn i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
+  .pz-turn i.w { background: #fff; } .pz-turn i.b { background: #111; }
+  .pz-rating { margin-left: auto; text-align: right; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .pz-rating b { display: block; color: var(--text); font-size: 17px; }
+  .status { min-height: 46px; display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; }
+  .status.ok { border-color: rgba(34, 197, 94, .5); color: var(--ok); }
+  .status.bad { border-color: rgba(239, 68, 68, .5); color: var(--bad); }
+  .status .delta { margin-left: auto; font-weight: 800; }
+  .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+  .myrating { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .myrating div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .myrating small { display: block; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+  .myrating b { font-size: 20px; font-weight: 800; }
+  .up { color: var(--ok); } .down { color: var(--bad); }
+
+  .locked { text-align: center; padding: 28px 18px; }
+  .locked .lk { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px; background: var(--surface-2); display: grid; place-items: center; color: var(--gold); }
+  .locked h4 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+  .locked p { margin: 0 0 16px; color: var(--muted); }
+
+  /* ---------- Tahlil ---------- */
+  .evalbar { position: relative; height: 26px; border-radius: 8px; overflow: hidden; background: #2b2b2b; margin-bottom: 10px; }
+  .evalbar .w { position: absolute; inset: 0 auto 0 0; width: 50%; background: #f2f2f2; transition: width .35s ease; }
+  .evalbar span { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 800; }
+  .evalbar .l { left: 8px; color: #111; } .evalbar .r { right: 8px; color: #eee; }
+  .engine { margin-top: 10px; font-size: 13px; }
+  .engine .ln { display: flex; gap: 8px; align-items: baseline; }
+  .engine .sc { flex: none; min-width: 52px; text-align: center; font-weight: 800; padding: 3px 6px; border-radius: 6px; background: var(--surface-2); }
+  .engine .pv { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .engine .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .moves { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 10px; font-size: 14px; max-height: 96px; overflow-y: auto; }
+  .moves span { padding: 2px 6px; border-radius: 6px; }
+  .moves span.n { color: var(--muted); padding: 2px 0; }
+  .moves span.cur { background: var(--accent); color: #fff; }
+  .tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+  .tools .btn { padding: 10px 0; }
+  .switch { display: flex; align-items: center; justify-content: space-between; }
+  .toggle { width: 46px; height: 28px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); position: relative; transition: background .2s; }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .toggle.on { background: var(--green); border-color: var(--green); } .toggle.on::after { transform: translateX(18px); }
+
+  /* ---------- Darslar ---------- */
+  .course { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .course .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 8px; }
+  .course .bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+  .lesson { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .lesson:last-child { border: none; }
+  .lesson .num { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; }
+  .lesson.done .num { background: var(--green); color: #fff; }
+  .lesson h4 { margin: 0; font-size: 15px; font-weight: 800; } .lesson p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .lesson .tag { margin-left: auto; flex: none; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+  .tag.free { background: rgba(34, 197, 94, .14); color: var(--ok); }
+  .tag.pro { background: rgba(245, 179, 1, .14); color: var(--gold); display: flex; gap: 4px; align-items: center; }
+  .tag.pro svg.i { width: 13px; height: 13px; }
+
+  /* ---------- Profil ---------- */
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt { border-radius: 12px; padding: 8px; background: var(--surface-2); border: 2px solid transparent; text-align: center; font-size: 13px; font-weight: 800; }
+  .opt.on { border-color: var(--accent); }
+  .opt i { display: block; aspect-ratio: 2; border-radius: 6px; margin-bottom: 6px; background-size: 50% 100%; }
+  .kv { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .kv:last-child { border: none; } .kv span { color: var(--muted); }
+  .premium { background: var(--surface); border: 1px solid rgba(245, 179, 1, .35); }
+  .premium h4 { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .premium ul { margin: 8px 0 14px; padding-left: 18px; color: var(--muted); }
+
+  /* ---------- Pastki menyu ---------- */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(15, 17, 21, .94);
+    border-top: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  nav.tabs button { flex: 1; max-width: 90px; display: grid; justify-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; }
+  nav.tabs button.on { color: var(--text); } nav.tabs button.on svg { color: var(--accent); }
+
+  .toast { position: fixed; left: 50%; top: 14px; z-index: 30; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; }
+  .toast.show { transform: translate(-50%, 0); }
+  .skeleton { background: var(--surface-2); border-radius: 8px; aspect-ratio: 1; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- Ikonkalar -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5h3.75"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+</svg>
+
+<div class="app">
+
+  <div class="top">
+    <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
+    <div class="stats-top">
+      <div class="pill streak" title="Ketma-ket kunlar"><svg class="i"><use href="#i-flame"/></svg><span id="streak">0</span></div>
+      <div class="pill coins" title="Tangalar"><svg class="i"><use href="#i-coin"/></svg><span id="coins">0</span></div>
+    </div>
+  </div>
+
+  <!-- ================= ASOSIY ================= -->
+  <section class="screen on" id="s-home">
+    <div class="profile">
+      <div class="me">
+        <div class="avatar" id="avatar">L</div>
+        <div style="min-width:0">
+          <h3 id="uname">O'quvchi</h3>
+          <p>Masala reytingi: <b id="homePz">1500</b></p>
+        </div>
+      </div>
+      <div class="rate">
+        <small>LICHESS</small>
+        <b id="lichessRating">—</b>
+        <span id="lichessName">ulanmagan</span>
+      </div>
+    </div>
+
+    <div class="label">Kunning masalasi</div>
+    <div class="card daily">
+      <div class="mini"><div class="cg-wrap board" id="dailyBoard"></div></div>
+      <div style="min-width:0">
+        <h4 id="dailyTitle">Yuklanmoqda…</h4>
+        <p id="dailyMeta">Lichess kunlik masalasi</p>
+        <button class="btn primary" id="dailyGo">Yechish</button>
+      </div>
+    </div>
+
+    <div class="label">O'qish va mashq</div>
+    <div class="grid">
+      <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugun 5 ta bepul</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
+      <button class="tile blue" data-go="analysis"><h4>Tahlil</h4><p>Stockfish doskasi</p><span class="pc cg-wrap"><piece class="queen white"></piece></span></button>
+      <button class="tile violet" data-go="lessons"><h4>Darslar</h4><p>2 ta dars bepul</p><span class="pc cg-wrap"><piece class="rook white"></piece></span></button>
+      <button class="tile dark" data-go="profile"><h4>Liga</h4><p>Haftalik reyting</p><span class="pc cg-wrap"><piece class="king white"></piece></span></button>
+    </div>
+
+    <div class="label">Keyingi dars</div>
+    <div class="card lesson-next">
+      <div class="date"><b>10</b><span>Dek</span></div>
+      <div><h4>Endshpil: ladya va piyoda</h4><p>16:00 · 60 daqiqa · onlayn</p></div>
+      <button class="btn green">Kirish</button>
+    </div>
+  </section>
+
+  <!-- ================= MASALALAR ================= -->
+  <section class="screen" id="s-puzzles">
+    <h2 class="title">Masalalar</h2>
+    <div class="myrating">
+      <div><small>Reytingim</small><b id="pzRating">1500</b></div>
+      <div><small>Yechilgan</small><b id="pzSolved">0</b></div>
+      <div><small>Bugun qoldi</small><b id="pzLeft">5</b></div>
+    </div>
+
+    <div id="pzArea">
+      <div class="pz-head">
+        <div class="pz-turn"><i id="pzColor" class="w"></i><span id="pzTurn">Oqlar yuradi</span></div>
+        <div class="pz-rating">Masala reytingi<b id="pzPuzzleRating">—</b></div>
+      </div>
+      <div class="board-wrap">
+        <div class="cg-wrap board" id="pzBoard"></div>
+      </div>
+      <div class="status" id="pzStatus">Eng yaxshi yurishni toping.</div>
+      <div class="themes" id="pzThemes"></div>
+      <div class="row-btns">
+        <button class="btn" id="pzHint"><svg class="i"><use href="#i-bulb"/></svg>Yordam</button>
+        <button class="btn" id="pzShow"><svg class="i"><use href="#i-eye"/></svg>Yechim</button>
+        <button class="btn primary" id="pzNext">Keyingisi<svg class="i"><use href="#i-next"/></svg></button>
+      </div>
+      <button class="btn block" id="pzAnalyse" style="margin-top:8px"><svg class="i"><use href="#i-cpu"/></svg>Stockfish bilan tahlil qilish</button>
+    </div>
+
+    <div class="card locked" id="pzLocked" hidden>
+      <div class="lk"><svg class="i"><use href="#i-lock"/></svg></div>
+      <h4>Bugungi bepul masalalar tugadi</h4>
+      <p>Ertaga yana 5 ta masala ochiladi. Premium bilan masalalar cheksiz.</p>
+      <button class="btn primary" data-go="profile">Premium haqida</button>
+    </div>
+  </section>
+
+  <!-- ================= TAHLIL ================= -->
+  <section class="screen" id="s-analysis">
+    <h2 class="title">Tahlil doskasi</h2>
+    <div class="evalbar" id="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
+    <div class="cg-wrap board" id="anBoard"></div>
+    <div class="tools">
+      <button class="btn" id="anStart" title="Boshiga"><svg class="i"><use href="#i-reset"/></svg></button>
+      <button class="btn" id="anBack" title="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="btn" id="anFwd" title="Oldinga"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="btn" id="anFlip" title="Doskani aylantirish"><svg class="i"><use href="#i-flip"/></svg></button>
+      <button class="btn" id="anNew" title="Yangi o'yin"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="card engine" style="margin-top:12px">
+      <div class="switch"><b style="display:flex;gap:8px;align-items:center"><svg class="i" style="width:18px;height:18px"><use href="#i-cpu"/></svg>Stockfish</b><button class="toggle on" id="engineToggle" aria-label="Stockfish"></button></div>
+      <div id="engineLines" style="margin-top:10px"></div>
+      <div class="meta" id="engineMeta">Dvigatel yuklanmoqda…</div>
+    </div>
+    <div class="moves" id="anMoves"></div>
+  </section>
+
+  <!-- ================= DARSLAR ================= -->
+  <section class="screen" id="s-lessons">
+    <h2 class="title">Darslar</h2>
+    <div class="card course">
+      <div style="flex:1">
+        <b>Boshlang'ich kurs</b>
+        <div style="color:var(--muted);font-size:13px">12 dars · 1 tasi tugallangan</div>
+        <div class="bar"><i style="width:8%"></i></div>
+      </div>
+    </div>
+    <div class="card" id="lessonList"></div>
+  </section>
+
+  <!-- ================= PROFIL ================= -->
+  <section class="screen" id="s-profile">
+    <h2 class="title">Profil</h2>
+    <div class="card">
+      <div class="kv"><span>Ism</span><b id="pName">—</b></div>
+      <div class="kv"><span>Lichess</span><b id="pLichess">ulanmagan</b></div>
+      <div class="kv"><span>Masala reytingi</span><b id="pPz">1500</b></div>
+      <div class="kv"><span>Tarif</span><b>Bepul</b></div>
+    </div>
+
+    <div class="label">Doska rangi</div>
+    <div class="opts" id="boardOpts">
+      <button class="opt" data-b="green"><i style="background-image:linear-gradient(90deg,#eeeed2 50%,#769656 50%)"></i>Yashil</button>
+      <button class="opt" data-b="blue"><i style="background-image:linear-gradient(90deg,#dee3e6 50%,#8ca2ad 50%)"></i>Ko'k</button>
+      <button class="opt" data-b="brown"><i style="background-image:linear-gradient(90deg,#f0d9b5 50%,#b58863 50%)"></i>Jigarrang</button>
+    </div>
+
+    <div class="label">Premium</div>
+    <div class="card premium">
+      <h4><svg class="i"><use href="#i-star"/></svg>LIVO Premium</h4>
+      <div style="color:var(--muted)">Bepul tarifda: kuniga 5 ta masala va 2 ta dars.</div>
+      <ul>
+        <li>Cheksiz masalalar</li>
+        <li>Barcha video darslar</li>
+        <li>Partiyalarni Stockfish bilan to'liq tahlil</li>
+      </ul>
+      <button class="btn primary block" id="premiumBtn">Ustozga yozish</button>
+    </div>
+  </section>
+
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-go="home" class="on"><svg class="i"><use href="#i-home"/></svg>Asosiy</button>
+  <button data-go="puzzles"><svg class="i"><use href="#i-target"/></svg>Masalalar</button>
+  <button data-go="analysis"><svg class="i"><use href="#i-activity"/></svg>Tahlil</button>
+  <button data-go="lessons"><svg class="i"><use href="#i-book"/></svg>Darslar</button>
+  <button data-go="profile"><svg class="i"><use href="#i-user"/></svg>Profil</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+
+const $ = (id) => document.getElementById(id);
+const tg = window.Telegram?.WebApp;
+const FREE_PUZZLES = 5;
+const STOCKFISH_URL = 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
+
+// ---------------- Saqlash (keyin serverga o'tadi) ----------------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('livo_' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) {} }
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const state = {
+  pzRating: store.get('pzRating', 1500),
+  pzSolved: store.get('pzSolved', 0),
+  coins: store.get('coins', 0),
+  streak: store.get('streak', 0),
+  lastDay: store.get('lastDay', null),
+  usedToday: store.get('usedDay', null) === today() ? store.get('used', 0) : 0,
+  board: store.get('board', 'green')
+};
+const save = () => {
+  store.set('pzRating', state.pzRating); store.set('pzSolved', state.pzSolved);
+  store.set('coins', state.coins); store.set('streak', state.streak); store.set('lastDay', state.lastDay);
+  store.set('used', state.usedToday); store.set('usedDay', today()); store.set('board', state.board);
+};
+
+const toast = (text) => {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
+};
+const haptic = (type) => { try { tg?.HapticFeedback?.notificationOccurred(type); } catch (_) {} };
+
+const renderStats = () => {
+  $('coins').textContent = state.coins; $('streak').textContent = state.streak;
+  for (const id of ['pzRating', 'homePz', 'pPz']) $(id).textContent = state.pzRating;
+  $('pzSolved').textContent = state.pzSolved;
+  const left = Math.max(0, FREE_PUZZLES - state.usedToday);
+  $('pzLeft').textContent = left;
+  $('tileLimit').textContent = left ? `Bugun ${left} ta qoldi` : 'Ertaga yangilanadi';
+};
+
+// ---------------- Telegram ----------------
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); } catch (_) {}
+}
+const user = tg?.initDataUnsafe?.user;
+const fullName = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : 'Mehmon';
+$('uname').textContent = fullName; $('pName').textContent = fullName;
+$('avatar').textContent = fullName.trim()[0]?.toUpperCase() || 'L';
+if (user?.photo_url) { $('avatar').style.backgroundImage = `url("${user.photo_url}")`; $('avatar').textContent = ''; }
+
+// ---------------- Ekranlar ----------------
+const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile'];
+const go = (name) => {
+  for (const s of screens) $('s-' + s).classList.toggle('on', s === name);
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
+  window.scrollTo(0, 0);
+  if (name === 'puzzles') puzzles.open();
+  if (name === 'analysis') analysis.open();
+  if (tg?.BackButton) name === 'home' ? tg.BackButton.hide() : tg.BackButton.show();
+  // chessground yashirin turganda o'lchamini bilmaydi — ko'ringanda qayta hisoblaymiz
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+tg?.BackButton?.onClick(() => go('home'));
+
+// ---------------- Doska rangi ----------------
+const setBoard = (b) => {
+  state.board = b; document.body.dataset.board = b; save();
+  document.querySelectorAll('#boardOpts .opt').forEach((x) => x.classList.toggle('on', x.dataset.b === b));
+};
+document.querySelectorAll('#boardOpts .opt').forEach((x) => { x.onclick = () => setBoard(x.dataset.b); });
+setBoard(state.board);
+
+// ---------------- Yordamchilar ----------------
+const destsOf = (chess) => {
+  const d = new Map();
+  for (const m of chess.moves({ verbose: true })) {
+    if (!d.has(m.from)) d.set(m.from, []);
+    d.get(m.from).push(m.to);
+  }
+  return d;
+};
+const colorOf = (chess) => (chess.turn() === 'w' ? 'white' : 'black');
+const uciMove = (chess, uci) => chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+
+const THEMES = {
+  mate: 'Mat', mateIn1: '1 yurishda mat', mateIn2: '2 yurishda mat', mateIn3: '3 yurishda mat', mateIn4: '4 yurishda mat', mateIn5: 'Uzun mat',
+  fork: 'Vilka', pin: 'Bog\'lash', skewer: 'Shampur', sacrifice: 'Qurbon', attraction: 'Jalb qilish', deflection: 'Chalg\'itish',
+  discoveredAttack: 'Ochiq hujum', doubleCheck: 'Qo\'sh shoh', hangingPiece: 'Himoyasiz dona', trappedPiece: 'Tutilgan dona',
+  endgame: 'Endshpil', middlegame: 'Mittelshpil', opening: 'Debyut', short: 'Qisqa', long: 'Uzun', veryLong: 'Juda uzun', oneMove: 'Bir yurish',
+  kingsideAttack: 'Shoh qanotiga hujum', queensideAttack: 'Farzin qanotiga hujum', advancedPawn: 'Ilg\'or piyoda', promotion: 'Piyoda aylanishi',
+  backRankMate: 'Oxirgi qatorda mat', smotheredMate: 'Bo\'g\'ilgan mat', crushing: 'Hal qiluvchi ustunlik', advantage: 'Ustunlik', equality: 'Tenglik',
+  defensiveMove: 'Himoya yurishi', quietMove: 'Tinch yurish', zugzwang: 'Sugsvang', xRayAttack: 'Rentgen', interference: 'To\'siq qo\'yish',
+  clearance: 'Yo\'l ochish', capturingDefender: 'Himoyachini olish', exposedKing: 'Ochiq shoh', intermezzo: 'Oraliq yurish',
+  rookEndgame: 'Ladya endshpili', pawnEndgame: 'Piyoda endshpili', queenEndgame: 'Farzin endshpili', bishopEndgame: 'Fil endshpili', knightEndgame: 'Ot endshpili'
+};
+const HIDDEN_THEMES = new Set(['master', 'masterVsMaster', 'superGM', 'playerGames']);
+
+const lichess = (path) => fetch('https://lichess.org/api' + path, { headers: { Accept: 'application/json' } })
+  .then((r) => { if (!r.ok) throw new Error('lichess ' + r.status); return r.json(); });
+
+// ---------------- Kunning masalasi (bosh sahifa) ----------------
+let dailyPuzzle = null;
+const dailyCg = Chessground($('dailyBoard'), { viewOnly: true, coordinates: false });
+lichess('/puzzle/daily').then((p) => {
+  dailyPuzzle = p;
+  const chess = new Chess(p.puzzle.fen);
+  dailyCg.set({ fen: p.puzzle.fen, orientation: colorOf(chess), lastMove: [p.puzzle.lastMove.slice(0, 2), p.puzzle.lastMove.slice(2, 4)] });
+  $('dailyTitle').textContent = (chess.turn() === 'w' ? 'Oqlar' : 'Qoralar') + ' yuradi';
+  $('dailyMeta').textContent = `Reyting ${p.puzzle.rating} · ${p.puzzle.plays.toLocaleString('ru-RU')} marta yechilgan`;
+}).catch(() => { $('dailyTitle').textContent = 'Masala yuklanmadi'; $('dailyMeta').textContent = 'Internetni tekshiring'; });
+$('dailyGo').onclick = () => { puzzles.queued = dailyPuzzle; go('puzzles'); };
+
+// ---------------- Masalalar ----------------
+const puzzles = {
+  cg: null, chess: null, p: null, step: 0, failed: false, done: false, hinted: false, queued: null, loading: false,
+
+  open() {
+    if (!this.cg) {
+      this.cg = Chessground($('pzBoard'), {
+        animation: { duration: 220 },
+        highlight: { lastMove: true, check: true },
+        movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+        draggable: { showGhost: true }
+      });
+    }
+    if (this.queued) { const q = this.queued; this.queued = null; return this.load(q); }
+    if (!this.p) this.next();
+  },
+
+  limitReached() {
+    const locked = state.usedToday >= FREE_PUZZLES;
+    $('pzArea').hidden = locked; $('pzLocked').hidden = !locked;
+    return locked;
+  },
+
+  async next() {
+    if (this.loading || this.limitReached()) return;
+    this.loading = true;
+    this.setStatus('Masala yuklanmoqda…');
+    try { this.load(await lichess('/puzzle/next')); }
+    catch (_) { this.setStatus('Masalani yuklab bo\'lmadi. Internetni tekshirib, "Keyingisi"ni bosing.', 'bad'); }
+    this.loading = false;
+  },
+
+  load(p) {
+    if (!p) return this.next();
+    if (this.limitReached()) return;
+    this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false;
+    // Limit masala ochilganda hisoblanadi — "Keyingisi" bilan aylanib o'tib bo'lmaydi
+    state.usedToday += 1; save(); renderStats();
+    this.chess = new Chess(p.puzzle.fen);
+    const me = colorOf(this.chess);
+    this.color = me;
+    const lm = p.puzzle.lastMove;
+    this.cg.set({
+      fen: p.puzzle.fen, orientation: me, turnColor: me, lastMove: [lm.slice(0, 2), lm.slice(2, 4)],
+      check: this.chess.inCheck(), movable: { color: me, dests: destsOf(this.chess) }, drawable: { autoShapes: [] }
+    });
+    $('pzColor').className = me === 'white' ? 'w' : 'b';
+    $('pzTurn').textContent = me === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
+    $('pzPuzzleRating').textContent = p.puzzle.rating;
+    $('pzThemes').replaceChildren(...p.puzzle.themes.filter((t) => !HIDDEN_THEMES.has(t)).slice(0, 4).map((t) => {
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = THEMES[t] || t; return c;
+    }));
+    this.setStatus('Eng yaxshi yurishni toping.');
+    $('pzShow').disabled = false; $('pzHint').disabled = false;
+  },
+
+  setStatus(text, kind, delta) {
+    const s = $('pzStatus');
+    s.className = 'status' + (kind ? ' ' + kind : '');
+    s.replaceChildren();
+    if (kind) { const i = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); i.setAttribute('class', 'i'); i.innerHTML = `<use href="#i-${kind === 'ok' ? 'check' : 'x'}"/>`; s.appendChild(i); }
+    s.append(text);
+    if (delta !== undefined) { const d = document.createElement('span'); d.className = 'delta ' + (delta >= 0 ? 'up' : 'down'); d.textContent = (delta >= 0 ? '+' : '') + delta; s.appendChild(d); }
+  },
+
+  sync() {
+    this.cg.set({
+      fen: this.chess.fen(), turnColor: colorOf(this.chess), check: this.chess.inCheck(),
+      movable: { color: this.done ? undefined : this.color, dests: this.done ? new Map() : destsOf(this.chess) }
+    });
+  },
+
+  // Reyting: oddiy Elo, masala reytingiga nisbatan
+  rate(win) {
+    const e = 1 / (1 + 10 ** ((this.p.puzzle.rating - state.pzRating) / 400));
+    const k = state.pzSolved < 20 ? 40 : 20;
+    const delta = Math.round(k * ((win ? 1 : 0) - e));
+    state.pzRating = Math.max(400, state.pzRating + delta);
+    return delta;
+  },
+
+  finish(win) {
+    this.done = true;
+    // Xato yoki "Yechim" bosilganda reyting allaqachon hisoblangan
+    let delta = 0;
+    if (!this.failed) delta = this.rate(win && !this.hinted);
+    if (win) {
+      state.pzSolved += 1;
+      if (!this.hinted) state.coins += 5;
+      if (state.lastDay !== today()) {
+        const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+        state.streak = state.lastDay === y ? state.streak + 1 : 1;
+        state.lastDay = today();
+      }
+    }
+    save(); renderStats(); this.sync();
+    $('pzShow').disabled = true; $('pzHint').disabled = true;
+    return delta;
+  },
+
+  userMove(orig, dest) {
+    if (this.done) return;
+    const expected = this.p.puzzle.solution[this.step];
+    const piece = this.chess.get(orig);
+    const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? (expected?.[4] || 'q') : undefined;
+    const move = this.chess.move({ from: orig, to: dest, promotion: promo });
+    const uci = orig + dest + (promo || '');
+    // Mat qo'ygan har qanday yurish ham to'g'ri hisoblanadi
+    if (uci === expected || this.chess.isCheckmate()) {
+      this.step += 1;
+      this.cg.setAutoShapes([]);
+      if (this.step >= this.p.puzzle.solution.length || this.chess.isCheckmate()) {
+        const d = this.finish(true);
+        haptic('success');
+        return this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok', this.failed ? undefined : d);
+      }
+      this.setStatus('To\'g\'ri, davom eting…');
+      // Raqib javobi
+      setTimeout(() => {
+        const reply = this.p.puzzle.solution[this.step];
+        const m = uciMove(this.chess, reply);
+        this.step += 1;
+        this.cg.move(m.from, m.to);
+        this.sync();
+      }, 380);
+      return;
+    }
+    // Noto'g'ri — yurishni qaytaramiz
+    this.chess.undo();
+    haptic('error');
+    if (!this.failed) {
+      this.failed = true;
+      const d = this.rate(false); save(); renderStats();
+      this.setStatus(`${move.san} — bu eng yaxshi yurish emas`, 'bad', d);
+    } else {
+      this.setStatus(`${move.san} — yana o'ylab ko'ring`, 'bad');
+    }
+    setTimeout(() => this.sync(), 250);
+  },
+
+  hint() {
+    if (this.done || !this.p) return;
+    this.hinted = true;
+    const u = this.p.puzzle.solution[this.step];
+    this.cg.setAutoShapes([{ orig: u.slice(0, 2), brush: 'yellow' }]);
+    this.setStatus('Belgilangan dona bilan yuring.');
+  },
+
+  showSolution() {
+    if (this.done || !this.p) return;
+    if (!this.failed) { this.failed = true; this.rate(false); }
+    const rest = this.p.puzzle.solution.slice(this.step);
+    let i = 0;
+    const play = () => {
+      if (i >= rest.length) { this.finish(false); return this.setStatus('Yechim ko\'rsatildi', 'bad'); }
+      const m = uciMove(this.chess, rest[i++]);
+      this.cg.move(m.from, m.to); this.sync();
+      setTimeout(play, 650);
+    };
+    this.done = true; this.sync(); play();
+  }
+};
+$('pzNext').onclick = () => puzzles.next();
+$('pzHint').onclick = () => puzzles.hint();
+$('pzShow').onclick = () => puzzles.showSolution();
+$('pzAnalyse').onclick = () => {
+  if (!puzzles.p) return;
+  analysis.queuedFen = puzzles.done ? puzzles.chess.fen() : puzzles.p.puzzle.fen;
+  analysis.queuedOrientation = puzzles.color;
+  go('analysis');
+};
+
+// ---------------- Tahlil (Stockfish) ----------------
+const analysis = {
+  cg: null, chess: null, startFen: null, line: [], ply: 0, engine: null, engineOn: true, queuedFen: null, queuedOrientation: null,
+
+  open() {
+    if (!this.cg) {
+      this.cg = Chessground($('anBoard'), {
+        animation: { duration: 180 },
+        highlight: { lastMove: true, check: true },
+        movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+        drawable: { enabled: true }
+      });
+      this.reset();
+      this.loadEngine();
+    }
+    if (this.queuedFen) {
+      this.reset(this.queuedFen);
+      this.cg.set({ orientation: this.queuedOrientation || 'white' });
+      this.queuedFen = null;
+    }
+  },
+
+  reset(fen) {
+    this.chess = fen ? new Chess(fen) : new Chess();
+    this.startFen = this.chess.fen();
+    this.line = []; this.ply = 0;
+    this.cg.set({ lastMove: undefined });
+    this.sync();
+  },
+
+  // Yurishlar ro'yxatidagi shu joyga qaytib, pozitsiyani tiklash
+  goto(ply) {
+    this.ply = Math.max(0, Math.min(ply, this.line.length));
+    this.chess = new Chess(this.startFen);
+    let last;
+    for (let i = 0; i < this.ply; i++) last = this.chess.move(this.line[i]);
+    this.cg.set({ lastMove: last ? [last.from, last.to] : undefined });
+    this.sync();
+  },
+
+  userMove(orig, dest) {
+    const piece = this.chess.get(orig);
+    const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : undefined;
+    const m = this.chess.move({ from: orig, to: dest, promotion: promo });
+    this.line = this.line.slice(0, this.ply); this.line.push(m.san); this.ply += 1;
+    this.sync();
+  },
+
+  sync() {
+    this.cg.set({ fen: this.chess.fen(), turnColor: colorOf(this.chess), check: this.chess.inCheck(), movable: { color: colorOf(this.chess), dests: destsOf(this.chess) } });
+    this.renderMoves();
+    this.analyse();
+  },
+
+  renderMoves() {
+    const box = $('anMoves'); box.replaceChildren();
+    const startNo = Number(this.startFen.split(' ')[5]) || 1;
+    const blackFirst = this.startFen.split(' ')[1] === 'b';
+    this.line.forEach((san, i) => {
+      const idx = i + (blackFirst ? 1 : 0);
+      if (idx % 2 === 0 || i === 0) {
+        const n = document.createElement('span'); n.className = 'n';
+        n.textContent = (startNo + Math.floor(idx / 2)) + (idx % 2 ? '…' : '.'); box.appendChild(n);
+      }
+      const s = document.createElement('span'); s.textContent = san;
+      if (i + 1 === this.ply) s.className = 'cur';
+      s.onclick = () => this.goto(i + 1);
+      box.appendChild(s);
+    });
+  },
+
+  async loadEngine() {
+    try {
+      const src = await fetch(STOCKFISH_URL).then((r) => r.text());
+      this.engine = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+      this.engine.onmessage = (e) => this.onEngine(String(e.data));
+      this.engine.postMessage('uci');
+      this.engine.postMessage('setoption name MultiPV value 2');
+      this.engine.postMessage('isready');
+      $('engineMeta').textContent = 'Stockfish tayyor';
+      this.analyse();
+    } catch (_) {
+      $('engineMeta').textContent = 'Stockfish yuklanmadi. Internetni tekshiring.';
+    }
+  },
+
+  analyse() {
+    if (!this.engine || !this.engineOn) return;
+    this.lines = [];
+    this.fenNow = this.chess.fen();
+    this.whiteToMove = this.chess.turn() === 'w';
+    if (this.chess.isGameOver()) {
+      this.cg.setAutoShapes([]);
+      const txt = this.chess.isCheckmate() ? 'Mat' : 'Durang';
+      $('engineLines').textContent = txt; $('engineMeta').textContent = '';
+      this.setBar(this.chess.isCheckmate() ? (this.whiteToMove ? -1 : 1) * 10000 : 0, txt);
+      return;
+    }
+    this.engine.postMessage('stop');
+    this.engine.postMessage('position fen ' + this.fenNow);
+    this.engine.postMessage('go depth 16');
+  },
+
+  onEngine(line) {
+    if (!line.startsWith('info') || !line.includes(' pv ')) return;
+    const get = (k) => { const m = line.match(new RegExp(' ' + k + ' (-?\\d+)')); return m ? Number(m[1]) : null; };
+    const depth = get('depth'); const multipv = get('multipv') || 1;
+    const cp = get('cp'); const mate = get('mate');
+    const pv = line.split(' pv ')[1].trim().split(' ');
+    // Baho har doim oqlar nuqtai nazaridan
+    const sign = this.whiteToMove ? 1 : -1;
+    const score = mate !== null ? sign * (mate > 0 ? 10000 - mate : -10000 - mate) : sign * cp;
+    const label = mate !== null ? `#${sign * mate}` : ((score >= 0 ? '+' : '') + (score / 100).toFixed(1));
+    this.lines[multipv - 1] = { score, label, pv, depth };
+    if (multipv !== 1) return this.renderLines();
+    this.setBar(score, label);
+    this.cg.setAutoShapes([{ orig: pv[0].slice(0, 2), dest: pv[0].slice(2, 4), brush: 'paleBlue' }]);
+    $('engineMeta').textContent = `Chuqurlik ${depth}`;
+    this.renderLines();
+  },
+
+  renderLines() {
+    const box = $('engineLines'); box.replaceChildren();
+    for (const l of this.lines.filter(Boolean)) {
+      const c = new Chess(this.fenNow); const sans = [];
+      for (const u of l.pv.slice(0, 8)) { try { sans.push(uciMove(c, u).san); } catch (_) { break; } }
+      const row = document.createElement('div'); row.className = 'ln'; row.style.marginBottom = '6px';
+      const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = l.label;
+      const pv = document.createElement('span'); pv.className = 'pv'; pv.textContent = sans.join(' ');
+      row.append(sc, pv); box.appendChild(row);
+    }
+  },
+
+  setBar(score, label) {
+    const clamp = Math.max(-1000, Math.min(1000, score));
+    const pct = 50 + 50 * (2 / (1 + Math.exp(-clamp / 250)) - 1);
+    $('evalW').style.width = pct + '%';
+    $('evalL').textContent = score >= 0 ? label : ''; $('evalR').textContent = score < 0 ? label : '';
+  }
+};
+$('anStart').onclick = () => analysis.goto(0);
+$('anBack').onclick = () => analysis.goto(analysis.ply - 1);
+$('anFwd').onclick = () => analysis.goto(analysis.ply + 1);
+$('anFlip').onclick = () => analysis.cg.toggleOrientation();
+$('anNew').onclick = () => { analysis.reset(); analysis.cg.set({ orientation: 'white' }); };
+$('engineToggle').onclick = (e) => {
+  analysis.engineOn = !analysis.engineOn;
+  e.currentTarget.classList.toggle('on', analysis.engineOn);
+  if (!analysis.engineOn) {
+    analysis.engine?.postMessage('stop'); analysis.cg.setAutoShapes([]);
+    $('engineLines').replaceChildren(); $('engineMeta').textContent = 'O\'chirilgan';
+  } else analysis.analyse();
+};
+
+// ---------------- Darslar (namuna — keyin ustoz saytidan keladi) ----------------
+const LESSONS = [
+  ['Doska va donalar', 'Video · 8 daqiqa', 'free', true],
+  ['Donalar qanday yuradi', 'Video · 12 daqiqa', 'free', false],
+  ['Shoh xavfsizligi va rokirovka', 'Video · 10 daqiqa', 'pro'],
+  ['Shah va mat', 'Video · 9 daqiqa', 'pro'],
+  ['Mat berishning asosiy usullari', 'Video · 14 daqiqa', 'pro'],
+  ['Debyut prinsiplari', 'Video · 15 daqiqa', 'pro']
+];
+$('lessonList').replaceChildren(...LESSONS.map(([t, m, kind, done], i) => {
+  const row = document.createElement('div'); row.className = 'lesson' + (done ? ' done' : '');
+  row.innerHTML = `<div class="num"></div><div><h4></h4><p></p></div>`;
+  row.querySelector('.num').textContent = i + 1;
+  row.querySelector('h4').textContent = t; row.querySelector('p').textContent = m;
+  const tag = document.createElement('span');
+  tag.className = 'tag ' + kind;
+  if (kind === 'free') tag.textContent = 'Bepul';
+  else tag.innerHTML = '<svg class="i"><use href="#i-lock"/></svg>Premium';
+  row.appendChild(tag);
+  row.onclick = () => toast(kind === 'free' ? 'Dars videosi tez orada qo\'shiladi' : 'Bu dars Premium tarifda');
+  return row;
+}));
+
+$('premiumBtn').onclick = () => {
+  if (tg?.openTelegramLink) tg.openTelegramLink('https://t.me/jovliyev_bekzod');
+  else window.open('https://t.me/jovliyev_bekzod', '_blank');
+};
+
+renderStats();
+</script>
+</body>
+</html>

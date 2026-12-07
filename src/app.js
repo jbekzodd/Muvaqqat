@@ -17,7 +17,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/health', (req, res) => {
   res.json({
     status: 'OK',
-    message: 'MOVAQQAT server faol',
+    message: 'LIVO Chess server faol',
     timestamp: new Date(),
     uptime: process.uptime()
   });
@@ -26,6 +26,8 @@ app.get('/health', (req, res) => {
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
+// O'quvchilar uchun Telegram Mini App
+app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
 app.get('/', (req, res) => res.redirect('/admin'));
 
 // 404 handler

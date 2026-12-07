@@ -24,7 +24,7 @@ bot.action('btn_help', m.safe(async (ctx) => {
   try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ }
   const admin = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
   return ctx.editMessageText(
-    `ℹ️ <b>MOVAQQAT QO'LLANMA</b>\n\n` +
+    `ℹ️ <b>LIVO CHESS QO'LLANMA</b>\n\n` +
     `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
     `📱 <b>Ro'yxatdan o'tish</b> — /start bosib, telefon raqamingizni yuboring.\n\n` +
     `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Bajarganingizdan keyin "✅ bajardim" tugmasini bosing.\n\n` +
@@ -87,6 +87,13 @@ const initializeBot = async () => {
   await bot.telegram.setMyCommands([
     { command: 'start', description: 'Bosh menyu' }
   ]).catch(() => {});
+
+  // Chat pastidagi menyu tugmasi Mini App'ni ochadi
+  if (m.appUrl()) {
+    await bot.telegram.setChatMenuButton({
+      menuButton: { type: 'web_app', text: 'LIVO Chess', web_app: { url: m.appUrl() } }
+    }).catch((e) => logger.warn(`Menyu tugmasi o'rnatilmadi: ${e.message}`));
+  }
 
   // launch() faqat bot to'xtaganda tugaydi — kutmaymiz, lekin xatosini ushlaymiz
   bot.launch().catch((error) => {

@@ -1,6 +1,17 @@
-# MOVAQQAT ♟️ — Shaxmatda Rivojlanishning Yo'li
+# LIVO Chess ♟️ (avvalgi nomi: MOVAQQAT)
 
 Shaxmat ustozi va o'quvchilari uchun Telegram bot.
+
+## O'quvchi ilovasi (Telegram Mini App)
+
+Botdagi **"LIVO Chess"** menyu tugmasi yoki **"♟ LIVO Chess ilovasi"** tugmasi bilan Telegram ichida ochiladi (`/app`).
+
+- **Masalalar** — Lichess bazasidan, har birining reytingi va mavzusi bilan. O'quvchining o'z masala reytingi yechganiga qarab o'zgaradi. Bepul tarifda kuniga 5 ta.
+- **Tahlil doskasi** — Stockfish baho, eng yaxshi 2 ta variant, doskada strelka.
+- **Darslar** — 2 tasi bepul, qolganlari Premium.
+- Doska rangi: yashil, ko'k, jigarrang.
+
+Hozircha reyting, tanga va limit o'quvchining telefonida saqlanadi; keyingi bosqichda serverga o'tadi.
 
 ## Ustoz sayti
 

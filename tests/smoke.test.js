@@ -56,3 +56,19 @@ test('admin sayt ochiladi, API esa kirishsiz yopiq', async () => {
   expect(page.body).toContain('Ustoz paneli');
   expect(students.status).toBe(401);
 });
+
+test("o'quvchi ilovasi /app manzilida ochiladi", async () => {
+  const app = require('../src/app');
+  const server = app.listen(0);
+  const { port } = server.address();
+  const res = await new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port}/app/`, (r) => {
+      let d = '';
+      r.on('data', (c) => { d += c; });
+      r.on('end', () => resolve({ status: r.statusCode, body: d }));
+    }).on('error', reject);
+  });
+  server.close();
+  expect(res.status).toBe(200);
+  expect(res.body).toContain('LIVO Chess');
+});

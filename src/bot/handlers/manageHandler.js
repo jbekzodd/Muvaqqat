@@ -9,13 +9,20 @@ const Homework = require('../../models/Homework');
 const { normalizePhone } = require('../../utils/validators');
 
 /**
- * MOVAQQAT — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
+ * LIVO Chess — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
  * statistika va admin uchun dars/vazifa qo'shish.
  * Xabarlar HTML formatda — foydalanuvchi yozgan matndagi belgilar
  * (_ * [ ]) Markdown'ni buzmasligi uchun.
  */
 
 const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
+
+// Telegram Mini App faqat https manzilda ochiladi (Render beradi)
+const appUrl = () => {
+  const base = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '';
+  return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/` : null;
+};
+const appRow = () => (appUrl() ? [[Markup.button.webApp('♟ LIVO Chess ilovasi', appUrl())]] : []);
 const TZ = 'Asia/Tashkent';
 
 // Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
@@ -125,8 +132,9 @@ const mainMenu = async (ctx) => {
   if (isAdmin(ctx)) {
     await ensureTeacher(ctx);
     return show(ctx,
-      `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT — Shaxmatda Rivojlanishning Yo'li</b>\n\n🎯 Bo'limni tanlang:`,
+      `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>LIVO Chess</b>\n\n🎯 Bo'limni tanlang:`,
       [
+        ...appRow(),
         [Markup.button.callback('📚 Darslar', 'btn_lessons')],
         [Markup.button.callback('📝 Uy vazifalar', 'btn_homework')],
         [Markup.button.callback('👑 Admin panel', 'btn_admin_panel')],
@@ -140,6 +148,7 @@ const mainMenu = async (ctx) => {
   return show(ctx,
     `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
     [
+      ...appRow(),
       [Markup.button.callback('📚 Darslarim', 'btn_lessons')],
       [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
       [Markup.button.callback('📊 Statistikam', 'btn_stats')],
@@ -167,7 +176,7 @@ const askPhone = async (ctx, name) => {
     try { await ctx.deleteMessage(); } catch (_) { /* eski xabar */ }
   }
   return ctx.reply(
-    (name ? `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>MOVAQQAT</b> — shaxmat o'quvchilari uchun bot.\n\n` : '') +
+    (name ? `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>LIVO Chess</b> — shaxmat o'quvchilari uchun bot.\n\n` : '') +
     `📱 Ro'yxatdan o'tish uchun pastdagi <b>"Raqamni yuborish"</b> tugmasini bosing.\n\n` +
     `Ustozingiz sizni telefon raqamingiz bilan qo'shgan bo'lsa, bot sizni darhol taniydi.`,
     { parse_mode: 'HTML', ...phoneKeyboard });
@@ -794,6 +803,7 @@ module.exports = {
   registerHandler,
   contactHandler,
   getTeacher,
+  appUrl,
   lessonsHandler,
   homeworkHandler,
   homeworkDoneHandler,
