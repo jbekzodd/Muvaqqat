@@ -25,6 +25,7 @@ app.get('/health', (req, res) => {
 
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
+app.use('/brand', express.static(path.join(__dirname, '..', 'public', 'brand'), { maxAge: '7d' }));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
 // O'quvchilar uchun Telegram Mini App va uning API'si
 app.use('/api/app', require('./routes/app'));

@@ -3,11 +3,12 @@ const logger = require('../utils/logger');
 
 const schedulerTasks = [];
 
-const registerTask = (cronExpression, taskName, taskFunction) => {
+// quiet — har daqiqalik vazifalar logni to'ldirmasin
+const registerTask = (cronExpression, taskName, taskFunction, { quiet = false } = {}) => {
   try {
     const task = cron.schedule(cronExpression, async () => {
       try {
-        logger.info(`⏰ ${taskName} ishga tushdi`);
+        if (!quiet) logger.info(`⏰ ${taskName} ishga tushdi`);
         await taskFunction();
       } catch (error) {
         logger.error(`${taskName} xatosi: ${error.message}`);

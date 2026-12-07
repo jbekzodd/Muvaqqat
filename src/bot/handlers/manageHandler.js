@@ -7,6 +7,8 @@ const Student = require('../../models/Student');
 const Lesson = require('../../models/Lesson');
 const Homework = require('../../models/Homework');
 const { normalizePhone } = require('../../utils/validators');
+const staffSvc = require('../../services/staff');
+const G = require('../../services/groups');
 
 /**
  * LIVO Chess — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
@@ -28,7 +30,8 @@ const TZ = 'Asia/Tashkent';
 // Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
 const pending = new Map();
 
-const isAdmin = (ctx) => ctx.from?.username === ADMIN_USERNAME;
+// Ega yoki admin (ctx.staff — xodimlar jadvalidan, bot middleware'i qo'yadi)
+const isAdmin = (ctx) => ctx.from?.username === ADMIN_USERNAME || ['owner', 'admin'].includes(ctx.staff?.role);
 
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;')
@@ -129,6 +132,12 @@ const mainMenu = async (ctx) => {
   if (pending.get(ctx.from.id)?.type === 'lichess') pending.delete(ctx.from.id);
   const name = esc(ctx.from.first_name || ctx.from.username || 'Foydalanuvchi');
 
+  // Xodimlar (ega, admin, ustoz, xodim) — o'z menyusi
+  if (ctx.staff) {
+    if (isAdmin(ctx)) await ensureTeacher(ctx);
+    return require('./staffHandler').menu(ctx, ctx.staff);
+  }
+
   if (isAdmin(ctx)) {
     await ensureTeacher(ctx);
     return show(ctx,
@@ -149,10 +158,11 @@ const mainMenu = async (ctx) => {
     `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
     [
       ...appRow(),
-      [Markup.button.callback('📚 Darslarim', 'btn_lessons')],
+      [Markup.button.callback('🗓 Jadvalim', 'btn_schedule'), Markup.button.callback('📚 Darslarim', 'btn_lessons')],
       [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
       [Markup.button.callback('📊 Statistikam', 'btn_stats')],
       [Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess')],
+      [Markup.button.callback('✉️ Ustozga yozish', 'btn_write')],
       ...(student.phone ? [] : [[Markup.button.callback('📱 Telefon raqamni ulash', 'btn_register')]]),
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
     ]);
@@ -192,7 +202,6 @@ const contactHandler = async (ctx) => {
   const contact = ctx.message.contact;
   const done = { parse_mode: 'HTML', ...Markup.removeKeyboard() };
 
-  if (isAdmin(ctx)) return mainMenu(ctx);
   // Faqat o'z raqami — boshqa odamning kontaktini yuborib ulanib bo'lmaydi
   if (contact.user_id !== ctx.from.id) {
     return ctx.reply("❗ Iltimos, boshqa odamning emas, <b>o'zingizning</b> raqamingizni pastdagi tugma orqali yuboring.",
@@ -200,6 +209,17 @@ const contactHandler = async (ctx) => {
   }
   const phone = normalizePhone(contact.phone_number);
   if (!phone) return ctx.reply('❗ Raqamni tushunmadim. Ustozingizga murojaat qiling.', done);
+
+  // Xodim (ustoz, admin…) — ega saytda shu raqam bilan qo'shgan bo'lsa
+  const staff = await staffSvc.linkByPhone(phone, ctx.from.id);
+  if (staff) {
+    require('./staffHandler').forget(ctx.from.id);
+    ctx.staff = staff;
+    logger.info(`Xodim botga ulandi: ${staff.name} (${staff.role})`);
+    await ctx.reply(`✅ Siz LIVO Chess'ga <b>${esc(staffSvc.ROLES[staff.role])}</b> sifatida ulandingiz.`, done);
+    return mainMenu(ctx);
+  }
+  if (isAdmin(ctx) || ctx.staff) return mainMenu(ctx);
 
   const teacher = await getTeacher();
   if (!teacher) {
@@ -668,7 +688,11 @@ const saveLesson = async (ctx, state, link) => {
 const saveHomework = async (ctx, state) => {
   pending.delete(ctx.from.id);
   const all = await Student.findAll();
-  const targets = state.data.target === 'all' ? all : all.filter(s => s.id === state.data.target);
+  const target = state.data.target;
+  // 'all' — hamma, 'g:<id>' — guruh a'zolari, aks holda bitta o'quvchi
+  const targets = target === 'all' ? all
+    : target.startsWith('g:') ? await G.members(target.slice(2))
+      : all.filter(s => s.id === target);
 
   let sent = 0;
   for (const s of targets) {
@@ -714,7 +738,7 @@ const handleText = async (ctx) => {
     }
   }
 
-  if (!state || !isAdmin(ctx)) return false;
+  if (!state || !(isAdmin(ctx) || ctx.staff)) return false;
 
   if (state.type === 'lesson') {
     if (state.step === 'title') {
@@ -785,6 +809,17 @@ const handleText = async (ctx) => {
   return false;
 };
 
+// Xodim: guruhga vazifa berish (vazifa nomidan boshlanadi)
+const startGroupHomework = async (ctx) => {
+  await answer(ctx);
+  if (!ctx.staff && !isAdmin(ctx)) return mainMenu(ctx);
+  const g = await G.get(ctx.match[1]);
+  if (!g) return mainMenu(ctx);
+  pending.set(ctx.from.id, { type: 'hw', step: 'title', data: { target: `g:${g.id}` } });
+  return show(ctx, `📝 <b>${esc(g.name)}</b> guruhiga vazifa (1/3)\n\nVazifa nomini yozing.\nMasalan: <i>Taktika: 20 ta mashq</i>`,
+    [[Markup.button.callback('✖️ Bekor qilish', 'btn_back')]]);
+};
+
 // Har bir handlerni xatodan himoyalash
 const safe = (fn) => async (ctx) => {
   try {
@@ -804,6 +839,7 @@ module.exports = {
   contactHandler,
   getTeacher,
   isAdminCtx: (ctx) => isAdmin(ctx),
+  startGroupHomework,
   appUrl,
   lessonsHandler,
   homeworkHandler,

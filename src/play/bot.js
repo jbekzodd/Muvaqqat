@@ -341,6 +341,18 @@ const startPlayBot = async () => {
     { command: 'jadval', description: 'Turnir jadvali' },
     { command: 'reyting', description: 'Eng kuchli o\'yinchilar' }
   ]).catch(() => {});
+  // Bot nomi va tavsifi (LIVO Chess Play 1)
+  await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});
+  await bot.telegram.callApi('setMyShortDescription', {
+    short_description: "Do'stingiz bilan Telegram ichida shaxmat o'ynang va guruhda turnir o'tkazing."
+  }).catch(() => {});
+  await bot.telegram.callApi('setMyDescription', {
+    description: '♞ LIVO Chess Play 1\n\n' +
+      "• Do'st bilan o'yin — havola yuborasiz, o'yin Telegram ichida boshlanadi\n" +
+      '• Soat, chat, durang taklifi, reyting\n' +
+      "• Guruhda turnir: Shveytsariya yoki Olimpiya tizimi, qur'a va jadval avtomatik\n\n" +
+      "Botni guruhga qo'shing va /turnir yozing."
+  }).catch(() => {});
   if (isHttps()) {
     await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: "O'ynash", web_app: { url: appUrl() } } })
       .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));

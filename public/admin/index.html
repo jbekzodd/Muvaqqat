@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>LIVO Chess — Ustoz paneli</title>
+<link rel="icon" href="/brand/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +24,7 @@
   .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; }
-  .brand i { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 20px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; display: block; }
   .brand small { color: var(--muted); font-weight: 700; }
   header .sp { flex: 1; }
   h2 { font-size: 17px; margin: 0 0 12px; font-weight: 800; }
@@ -84,6 +85,21 @@
   .hidden { display: none !important; }
   dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); width: min(560px, calc(100% - 32px)); padding: 20px; }
   dialog::backdrop { background: rgba(0,0,0,.45); }
+  .who { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.2; }
+  .who b { display: block; color: var(--text); font-size: 14px; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; }
+  .days label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font-weight: 700; }
+  .days label.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+  .att-table { overflow-x: auto; }
+  .att-table td, .att-table th { text-align: center; white-space: nowrap; }
+  .att-table td:first-child, .att-table th:first-child { text-align: left; }
+  .msg-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .msg-row:last-child { border: none; }
+  .msg-row .meta { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .msg-row .body { margin-top: 2px; white-space: pre-wrap; word-break: break-word; }
+  .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (max-width: 640px) { .perm-grid { grid-template-columns: 1fr; } }
+  .perm-grid label { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -91,8 +107,10 @@
 
   <!-- ============ KIRISH ============ -->
   <section id="login" class="card login hidden">
-    <div class="brand" style="margin-bottom:8px"><i>♞</i>LIVO <small>Chess</small></div>
-    <p class="muted">Ustoz paneli. Kirish kodi Telegram botga keladi — parol kerak emas.</p>
+    <div class="brand" style="margin-bottom:8px"><img src="/brand/logo.png" alt="">LIVO <small>Chess v1</small></div>
+    <p class="muted">Boshqaruv paneli. Kirish kodi Telegram botga keladi — parol kerak emas.</p>
+    <div class="field"><label for="lPhone">Telefon raqamingiz</label><input id="lPhone" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
+      <p class="muted" style="font-size:12px;margin:4px 0 0">Ega bo'lsangiz — bo'sh qoldirishingiz mumkin.</p></div>
     <button id="sendCode" class="primary" style="width:100%">Telegramga kod yuborish</button>
     <form id="codeForm" class="hidden" style="margin-top:14px">
       <label for="code">Botdan kelgan 6 xonali kod</label>
@@ -100,14 +118,15 @@
       <button class="primary" style="width:100%;margin-top:10px">Kirish</button>
     </form>
     <div id="loginMsg" class="msg"></div>
-    <p class="muted" style="font-size:13px">Kod kelmasa: Telegram'da maktab botini oching va <b>/start</b> bosing, keyin qayta urinib ko'ring.</p>
+    <p class="muted" style="font-size:13px">Kod kelmasa: Telegram'da maktab botini oching, <b>/start</b> bosing va telefon raqamingizni yuboring.</p>
   </section>
 
   <!-- ============ PANEL ============ -->
   <section id="panel" class="hidden">
     <header>
-      <div class="brand"><i>♞</i>LIVO <small>Ustoz paneli</small></div>
+      <div class="brand"><img src="/brand/logo.png" alt="">LIVO <small>Chess v1</small></div>
       <div class="sp"></div>
+      <div class="who"><b id="meName">—</b><span id="meRole"></span></div>
       <button id="logout" class="link">Chiqish</button>
     </header>
 
@@ -120,13 +139,16 @@
 
     <nav class="tabs" id="tabs">
       <button data-tab="students" class="on">O'quvchilar</button>
-      <button data-tab="lessons">Darslar jadvali</button>
-      <button data-tab="videos">Video darslar</button>
+      <button data-tab="groups">Guruhlar</button>
+      <button data-tab="lessons" data-perm="lessons">Bir martalik darslar</button>
+      <button data-tab="videos" data-perm="videos">Video darslar</button>
+      <button data-tab="messages">Xabarlar</button>
+      <button data-tab="staff" data-perm="staff">Xodimlar</button>
     </nav>
 
     <!-- ===== O'QUVCHILAR ===== -->
     <div data-pane="students">
-      <div class="card">
+      <div class="card" data-perm="students">
         <h2 id="formTitle">O'quvchi qo'shish</h2>
         <form id="studentForm">
           <div class="row">
@@ -201,8 +223,122 @@
         <div id="videoList"><p class="muted">Yuklanmoqda…</p></div>
       </div>
     </div>
+    <!-- ===== GURUHLAR ===== -->
+    <div data-pane="groups" class="hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 style="margin:0">Guruhlar va jadval</h2><div style="flex:1"></div>
+          <button class="primary" id="gNew" data-perm="groups">+ Yangi guruh</button>
+        </div>
+        <p class="muted" style="font-size:14px;margin:8px 0 0">Bot avtomatik: dars kuni ertalab o'quvchilarga eslatma (uy vazifasi va Lichess'da rapid partiyalar bilan),
+          10 daqiqa oldin ustozga, 5 daqiqa oldin o'quvchilarga “Kirish” tugmasi, darsdan keyin davomat eslatmasi.</p>
+      </div>
+      <div class="card"><div id="groupList"><p class="muted">Yuklanmoqda…</p></div></div>
+    </div>
+
+    <!-- ===== XABARLAR ===== -->
+    <div data-pane="messages" class="hidden">
+      <div class="card">
+        <h2>Xabar yuborish</h2>
+        <p class="muted" style="font-size:14px;margin-top:0">Xabar bot orqali yetadi va saqlanadi. O'quvchi “Javob yozish” tugmasi bilan javob beradi — javob sizning botingizga keladi.
+          Rasm, ovozli xabar va video yuborish uchun botdagi “✉️ Xabar yuborish” bo'limidan foydalaning.</p>
+        <form id="mForm">
+          <div class="field">
+            <label>Kimga</label>
+            <div class="seg" id="mWhoSeg"><button type="button" data-v="group" class="on">Guruhga</button><button type="button" data-v="some">Tanlangan o'quvchilarga</button></div>
+          </div>
+          <div class="field" id="mGroupWrap"><select id="mGroup"></select></div>
+          <div class="field hidden" id="mPickWrap"><div class="pick" id="mPick"></div></div>
+          <div class="field"><label for="mText">Xabar</label><textarea id="mText" required maxlength="3500" placeholder="Masalan: Ertangi darsga doska va daftar olib keling."></textarea></div>
+          <button class="primary" id="mSend">Yuborish</button>
+        </form>
+        <div id="mMsg" class="msg"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 style="margin:0">Yozishmalar tarixi</h2><div style="flex:1"></div><button id="mReload">Yangilash</button></div>
+        <div id="mList"><p class="muted">Yuklanmoqda…</p></div>
+      </div>
+    </div>
+
+    <!-- ===== XODIMLAR ===== -->
+    <div data-pane="staff" class="hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 style="margin:0">Xodimlar va ruxsatlar</h2><div style="flex:1"></div>
+          <button class="primary" id="sNew">+ Xodim qo'shish</button>
+        </div>
+        <p class="muted" style="font-size:14px;margin:8px 0 0">Xodimni telefon raqami bilan qo'shing. U maktab botida <b>/start</b> bosib, raqamini yuborganda ulanadi va o'z menyusini ko'radi.
+          Saytga ham shu raqam bilan kiradi. Har biriga kerakli ruxsatlarni o'zingiz belgilaysiz.</p>
+      </div>
+      <div class="card"><div id="staffList"><p class="muted">Yuklanmoqda…</p></div></div>
+    </div>
   </section>
 </div>
+
+<!-- Guruh oynasi -->
+<dialog id="gDlg">
+  <form method="dialog" id="gForm">
+    <h2 id="gDlgTitle">Guruh</h2>
+    <div class="grid2 field">
+      <div><label for="gName">Guruh nomi</label><input id="gName" required placeholder="01"></div>
+      <div><label for="gTeacher">Ustoz</label><select id="gTeacher"></select></div>
+    </div>
+    <div class="field">
+      <label>Dars kunlari</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+        <button type="button" id="gOdd">Toq kunlar (Du, Chor, Ju)</button><button type="button" id="gEven">Juft kunlar (Se, Pay, Sha)</button>
+      </div>
+      <div class="days" id="gDays"></div>
+    </div>
+    <div class="grid3 field">
+      <div><label for="gTime">Boshlanish vaqti</label><input id="gTime" type="time" required value="18:00"></div>
+      <div><label for="gDur">Davomiyligi (daq.)</label><input id="gDur" type="number" min="15" max="300" value="90"></div>
+      <div><label for="gGames">Darsgacha rapid partiya</label><input id="gGames" type="number" min="0" max="10" value="2"></div>
+    </div>
+    <div class="field"><label for="gLink">Onlayn dars havolasi (ixtiyoriy)</label><input id="gLink" placeholder="meet.google.com/… — bo'lsa o'quvchilarga “Kirish” tugmasida beriladi"></div>
+    <div class="field"><label>O'quvchilar</label><div class="pick" id="gPick"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin:10px 0"><input type="checkbox" id="gActive" checked> Faol (eslatmalar yuboriladi)</label>
+    <div id="gMsg" class="msg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="gClose">Yopish</button>
+      <button type="submit" class="primary" id="gSave">Saqlash</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Davomat oynasi -->
+<dialog id="aDlg" style="width:min(820px, calc(100% - 32px))">
+  <h2 id="aTitle">Davomat</h2>
+  <p class="muted" style="font-size:13px;margin-top:0">Oxirgi 30 kun. ✅ keldi · ❌ kelmadi · ⏰ kechikdi. Bugungisini botda yoki pastda belgilang.</p>
+  <div class="att-table" id="aTable"></div>
+  <div id="aMsg" class="msg"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+    <button type="button" id="aClose">Yopish</button>
+    <button type="button" class="primary" id="aSave">Bugungi davomatni saqlash</button>
+  </div>
+</dialog>
+
+<!-- Xodim oynasi -->
+<dialog id="sDlg">
+  <form method="dialog" id="sForm">
+    <h2 id="sDlgTitle">Xodim</h2>
+    <div class="grid2 field">
+      <div><label for="sName">Ism familiya</label><input id="sName" required minlength="2"></div>
+      <div><label for="sPhone">Telefon raqami</label><input id="sPhone" inputmode="tel" placeholder="+998 90 123 45 67"></div>
+    </div>
+    <div class="field" id="sRoleWrap"><label for="sRole">Lavozim</label>
+      <select id="sRole"><option value="teacher">Ustoz</option><option value="admin">Admin</option><option value="staff">Xodim</option></select></div>
+    <div class="field" id="sPermWrap"><label>Ruxsatlar</label><div class="perm-grid" id="sPerms"></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Ustoz o'z guruhlari bilan (davomat, vazifa, xabar) har doim ishlay oladi.</p></div>
+    <label id="sActiveWrap" style="display:flex;gap:8px;align-items:center;color:var(--text);margin:10px 0"><input type="checkbox" id="sActive" checked> Faol</label>
+    <label id="sUnlinkWrap" class="hidden" style="display:flex;gap:8px;align-items:center;color:var(--text);margin:10px 0"><input type="checkbox" id="sUnlink"> Telegram akkauntdan uzish (boshqa telefondan qayta ulanadi)</label>
+    <div id="sMsg" class="msg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="sClose">Yopish</button>
+      <button type="submit" class="primary" id="sSave">Saqlash</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- Video sozlash oynasi -->
 <dialog id="vDlg">
@@ -263,7 +399,7 @@
   $('sendCode').onclick = async () => {
     $('sendCode').disabled = true;
     try {
-      await api('POST', '/login/code');
+      await api('POST', '/login/code', { phone: $('lPhone').value.trim() });
       say($('loginMsg'), 'Kod Telegram botga yuborildi.', true);
       $('codeForm').classList.remove('hidden'); $('code').focus();
     } catch (e) { say($('loginMsg'), e.message); }
@@ -272,7 +408,7 @@
   $('codeForm').onsubmit = async (ev) => {
     ev.preventDefault();
     try {
-      const { token: t } = await api('POST', '/login', { code: $('code').value });
+      const { token: t } = await api('POST', '/login', { phone: $('lPhone').value.trim(), code: $('code').value });
       token = t; store.set(t); $('code').value = ''; say($('loginMsg'), '');
       start();
     } catch (e) { say($('loginMsg'), e.message); }
@@ -289,6 +425,9 @@
     document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== t));
     if (t === 'lessons') loadLessons();
     if (t === 'videos') loadVideos();
+    if (t === 'groups') loadGroups();
+    if (t === 'messages') loadMessages();
+    if (t === 'staff') loadStaff();
   };
   document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
 
@@ -334,9 +473,8 @@
       td(`${s.puzzleRating ?? 1500}${s.lichess ? ' · ' + s.lichess : ''}`);
       const act = td('', 'actions');
       const btn = (text, cls, fn) => { const b = el('button', cls, text); b.onclick = fn; act.append(b); };
-      btn('Premium', 'link', () => premium(s));
-      btn('Tahrirlash', 'link', () => startEdit(s));
-      btn("O'chirish", 'link danger', () => remove(s));
+      if (can('premium')) btn('Premium', 'link', () => premium(s));
+      if (can('students')) { btn('Tahrirlash', 'link', () => startEdit(s)); btn("O'chirish", 'link danger', () => remove(s)); }
       tbody.append(tr);
     }
   };
@@ -485,10 +623,247 @@
     $('vSave').disabled = false;
   };
 
+  // ---------- Ruxsatlar ----------
+  let me = null; let PERMS = {};
+  const can = (p) => me && (me.role === 'owner' || me.permissions.includes(p));
+  const applyPerms = () => {
+    document.querySelectorAll('[data-perm]').forEach((x) => x.classList.toggle('hidden', !can(x.dataset.perm)));
+    if (!document.querySelector(`#tabs button[data-tab="${tab}"]:not(.hidden)`)) tab = 'students';
+  };
+
+  // ---------- Guruhlar ----------
+  const DAY_SHORT = ['', 'Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Ya'];
+  let groups = []; let staffList = []; let gEditing = null;
+  const teacherName = (id) => staffList.find((x) => x.id === id)?.name || '—';
+  const loadStaffList = async () => { try { staffList = (await api('GET', '/staff')).staff; } catch (_) { staffList = me ? [me] : []; } };
+
+  const loadGroups = async () => {
+    const box = $('groupList');
+    try {
+      await loadStaffList();
+      const r = await api('GET', '/groups'); groups = r.groups;
+      box.replaceChildren();
+      if (!groups.length) { box.append(el('p', 'muted', can('groups') ? "Hali guruh yo'q. “+ Yangi guruh” ni bosing." : "Sizga hali guruh biriktirilmagan.")); return; }
+      for (const g of groups) {
+        const it = el('div', 'item');
+        const top = el('div'); top.style.cssText = 'display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap';
+        const info = el('div'); info.style.cssText = 'flex:1;min-width:220px';
+        info.append(el('h3', '', `${g.name} guruh`), el('div', 'meta', `${g.schedule} · ${g.duration_minutes} daqiqa · ustoz: ${teacherName(g.teacher_id)}`));
+        const chips = el('div', 'chips');
+        chips.append(el('span', 'chip ' + (g.active ? 'green' : ''), g.active ? 'Faol' : "To'xtatilgan"));
+        chips.append(el('span', 'chip blue', `${g.memberIds.length} o'quvchi`));
+        chips.append(el('span', 'chip', g.meeting_link ? 'Onlayn' : 'Oflayn'));
+        if (g.games_required) chips.append(el('span', 'chip gold', `${g.games_required} rapid partiya`));
+        info.append(chips);
+        const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+        const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
+        b('Davomat', '', () => openAttendance(g));
+        if (r.canEdit) {
+          b('Tahrirlash', 'primary', () => openGroup(g));
+          b("O'chirish", 'danger', async () => { if (!confirm(`“${g.name}” guruhi o'chirilsinmi? Davomat tarixi ham o'chadi.`)) return; try { await api('DELETE', '/groups/' + g.id); loadGroups(); } catch (e) { alert(e.message); } });
+        }
+        top.append(info, acts); it.append(top); box.append(it);
+      }
+    } catch (e) { box.replaceChildren(el('p', 'msg err', e.message)); }
+  };
+
+  const daysBox = (selected) => {
+    const box = $('gDays'); box.replaceChildren();
+    for (let d = 1; d <= 7; d++) {
+      const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = selected.includes(d);
+      l.classList.toggle('sel', c.checked); c.onchange = () => l.classList.toggle('sel', c.checked);
+      l.append(c, DAY_SHORT[d]); box.append(l);
+    }
+  };
+  const setDays = (arr) => daysBox(arr);
+  $('gOdd').onclick = () => setDays([1, 3, 5]);
+  $('gEven').onclick = () => setDays([2, 4, 6]);
+
+  const openGroup = async (g) => {
+    gEditing = g?.id || null;
+    if (!staffList.length) await loadStaffList();
+    $('gDlgTitle').textContent = g ? `${g.name} guruhini tahrirlash` : 'Yangi guruh';
+    $('gName').value = g?.name || ''; $('gTime').value = g?.start_time || '18:00';
+    $('gDur').value = g?.duration_minutes || 90; $('gGames').value = g?.games_required ?? 2;
+    $('gLink').value = g?.meeting_link || ''; $('gActive').checked = g ? g.active : true;
+    const sel = $('gTeacher'); sel.replaceChildren(el('option', '', '— tanlanmagan —'));
+    sel.firstChild.value = '';
+    staffList.filter((x) => x.active).forEach((x) => { const o = el('option', '', `${x.name} (${x.roleName})`); o.value = x.id; sel.append(o); });
+    sel.value = g?.teacher_id || '';
+    daysBox(g?.days || [1, 3, 5]);
+    picker('gPick', g?.memberIds || []);
+    say($('gMsg'), ''); $('gDlg').showModal();
+  };
+  $('gNew').onclick = () => openGroup(null);
+  $('gClose').onclick = () => $('gDlg').close();
+  $('gForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const days = [...$('gDays').querySelectorAll('input:checked')].map((c) => Number(c.value));
+    if (!days.length) return say($('gMsg'), 'Dars kunlarini belgilang.');
+    const body = {
+      name: $('gName').value, teacher_id: $('gTeacher').value || null, days, start_time: $('gTime').value,
+      duration_minutes: Number($('gDur').value), games_required: Number($('gGames').value), meeting_link: $('gLink').value.trim(),
+      active: $('gActive').checked, memberIds: picked('gPick')
+    };
+    $('gSave').disabled = true;
+    try { await api(gEditing ? 'PATCH' : 'POST', gEditing ? '/groups/' + gEditing : '/groups', body); $('gDlg').close(); loadGroups(); }
+    catch (e) { say($('gMsg'), e.message); }
+    $('gSave').disabled = false;
+  };
+
+  // ---------- Davomat ----------
+  const ICON = { present: '✅', absent: '❌', late: '⏰' };
+  const NEXT = { present: 'absent', absent: 'late', late: 'present' };
+  let aGroup = null; let aToday = {};
+  const todayTashkent = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
+  const openAttendance = async (g) => {
+    aGroup = g; $('aTitle').textContent = `${g.name} guruh — davomat`; say($('aMsg'), '');
+    $('aTable').replaceChildren(el('p', 'muted', 'Yuklanmoqda…')); $('aDlg').showModal();
+    try {
+      const r = await api('GET', `/groups/${g.id}/attendance`);
+      const today = todayTashkent();
+      const days = [...new Set([...r.rows.map((x) => x.day), today])].sort().slice(-12);
+      const map = {}; r.rows.forEach((x) => { map[`${x.student_id}|${x.day}`] = x.status; });
+      aToday = Object.fromEntries(r.members.map((m) => [m.id, map[`${m.id}|${today}`] || 'present']));
+      const tbl = el('table'); const thead = el('thead'); const hr = el('tr');
+      hr.append(el('th', '', "O'quvchi"), ...days.map((d) => el('th', '', d === today ? 'Bugun' : d.slice(5).split('-').reverse().join('.'))), el('th', '', 'Kelgan'));
+      thead.append(hr); tbl.append(thead);
+      const tb = el('tbody');
+      for (const m of r.members) {
+        const tr = el('tr'); tr.append(el('td', '', m.name));
+        let came = 0; let total = 0;
+        for (const d of days) {
+          const st = d === today ? aToday[m.id] : map[`${m.id}|${d}`];
+          if (d !== today && st) { total++; if (st !== 'absent') came++; }
+          const td = el('td', '', st ? ICON[st] : '·');
+          if (d === today) {
+            td.style.cursor = 'pointer'; td.title = "Bosib o'zgartiring";
+            td.onclick = () => { aToday[m.id] = NEXT[aToday[m.id]]; td.textContent = ICON[aToday[m.id]]; };
+          }
+          tr.append(td);
+        }
+        tr.append(el('td', '', total ? `${Math.round(came / total * 100)}%` : '—'));
+        tb.append(tr);
+      }
+      tbl.append(tb); $('aTable').replaceChildren(r.members.length ? tbl : el('p', 'muted', "Guruhda o'quvchi yo'q."));
+    } catch (e) { $('aTable').replaceChildren(el('p', 'msg err', e.message)); }
+  };
+  $('aClose').onclick = () => $('aDlg').close();
+  $('aSave').onclick = async () => {
+    try { await api('POST', `/groups/${aGroup.id}/attendance`, { day: todayTashkent(), marks: aToday }); say($('aMsg'), 'Saqlandi.', true); openAttendance(aGroup); }
+    catch (e) { say($('aMsg'), e.message); }
+  };
+
+  // ---------- Xabarlar ----------
+  const mWho = seg('mWhoSeg', (v) => { $('mGroupWrap').classList.toggle('hidden', v !== 'group'); $('mPickWrap').classList.toggle('hidden', v !== 'some'); if (v === 'some') picker('mPick'); });
+  const fillGroupSelect = async () => {
+    if (!groups.length) { try { groups = (await api('GET', '/groups')).groups; } catch (_) { groups = []; } }
+    const sel = $('mGroup'); sel.replaceChildren();
+    groups.forEach((g) => { const o = el('option', '', `${g.name} guruh (${g.memberIds.length} o'quvchi)`); o.value = g.id; sel.append(o); });
+    if (!groups.length) sel.append(el('option', '', "Guruh yo'q"));
+  };
+  const KIND = { text: '', photo: '[rasm] ', video: '[video] ', voice: '[ovozli xabar] ', audio: '[audio] ', document: '[fayl] ', video_note: '[video xabar] ', sticker: '[stiker] ', animation: '[gif] ' };
+  const loadMessages = async () => {
+    await fillGroupSelect();
+    const box = $('mList');
+    try {
+      const { messages } = await api('GET', '/messages');
+      box.replaceChildren();
+      if (!messages.length) { box.append(el('p', 'muted', "Hali yozishma yo'q.")); return; }
+      for (const m of messages) {
+        const row = el('div', 'msg-row');
+        const toStaff = m.direction === 'to_staff';
+        row.append(el('div', 'meta', `${fmt(m.at)} · ${toStaff ? `${m.student} → ${m.staff}` : `${m.staff} → ${m.student}`}${m.delivered ? '' : ' · yetkazilmagan'}`));
+        row.append(el('div', 'body', (KIND[m.kind] || '') + (m.text || '')));
+        box.append(row);
+      }
+    } catch (e) { box.replaceChildren(el('p', 'msg err', e.message)); }
+  };
+  $('mReload').onclick = loadMessages;
+  $('mForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { text: $('mText').value };
+    if (mWho.get() === 'group') body.groupId = $('mGroup').value;
+    else { body.studentIds = picked('mPick'); if (!body.studentIds.length) return say($('mMsg'), "Kamida bitta o'quvchini belgilang."); }
+    $('mSend').disabled = true;
+    try { const r = await api('POST', '/messages', body); say($('mMsg'), `Yuborildi: ${r.sent}/${r.total}.`, true); $('mText').value = ''; loadMessages(); }
+    catch (e) { say($('mMsg'), e.message); }
+    $('mSend').disabled = false;
+  };
+
+  // ---------- Xodimlar ----------
+  let sEditing = null;
+  const loadStaff = async () => {
+    const box = $('staffList');
+    try {
+      await loadStaffList();
+      box.replaceChildren();
+      for (const x of staffList) {
+        const it = el('div', 'item');
+        const top = el('div'); top.style.cssText = 'display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap';
+        const info = el('div'); info.style.cssText = 'flex:1;min-width:220px';
+        info.append(el('h3', '', x.name), el('div', 'meta', `${x.roleName} · ${x.phone || 'telefon yo\'q'}`));
+        const chips = el('div', 'chips');
+        chips.append(el('span', 'chip ' + (x.linked ? 'green' : 'gold'), x.linked ? 'Botga ulangan' : 'Botga ulanmagan'));
+        if (!x.active) chips.append(el('span', 'chip', "To'xtatilgan"));
+        if (x.role === 'owner') chips.append(el('span', 'chip blue', 'Hamma ruxsatlar'));
+        else x.permissions.forEach((p) => chips.append(el('span', 'chip', PERMS[p] || p)));
+        info.append(chips);
+        const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px';
+        const b = (t, cls, fn) => { const y = el('button', cls, t); y.onclick = fn; acts.append(y); };
+        b('Tahrirlash', 'primary', () => openStaff(x));
+        if (x.role !== 'owner') b("O'chirish", 'danger', async () => { if (!confirm(`${x.name} o'chirilsinmi?`)) return; try { await api('DELETE', '/staff/' + x.id); loadStaff(); } catch (e) { alert(e.message); } });
+        top.append(info, acts); it.append(top); box.append(it);
+      }
+    } catch (e) { box.replaceChildren(el('p', 'msg err', e.message)); }
+  };
+  const permBoxes = (selected) => {
+    const box = $('sPerms'); box.replaceChildren();
+    for (const [k, label] of Object.entries(PERMS)) {
+      if (k === 'staff' && me.role !== 'owner') continue;
+      const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.value = k; c.checked = selected.includes(k);
+      l.append(c, label); box.append(l);
+    }
+  };
+  const DEFAULTS = { admin: ['students', 'groups', 'lessons', 'videos', 'homework', 'attendance', 'messages', 'premium', 'stats'], teacher: ['videos', 'homework', 'attendance', 'messages'], staff: ['students'] };
+  $('sRole').onchange = () => { if (!sEditing) permBoxes(DEFAULTS[$('sRole').value] || []); };
+  const openStaff = (x) => {
+    sEditing = x?.id || null;
+    const isOwner = x?.role === 'owner';
+    $('sDlgTitle').textContent = x ? `${x.name}` : "Yangi xodim";
+    $('sName').value = x?.name || ''; $('sPhone').value = x?.phone || '';
+    $('sRole').value = x && !isOwner ? x.role : 'teacher';
+    $('sRoleWrap').classList.toggle('hidden', isOwner); $('sPermWrap').classList.toggle('hidden', isOwner); $('sActiveWrap').classList.toggle('hidden', isOwner);
+    $('sActive').checked = x ? x.active : true;
+    $('sUnlinkWrap').classList.toggle('hidden', !x?.linked || isOwner); $('sUnlink').checked = false;
+    permBoxes(x ? x.permissions : DEFAULTS.teacher);
+    say($('sMsg'), ''); $('sDlg').showModal();
+  };
+  $('sNew').onclick = () => openStaff(null);
+  $('sClose').onclick = () => $('sDlg').close();
+  $('sForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { name: $('sName').value, phone: $('sPhone').value.trim() };
+    if (!$('sRoleWrap').classList.contains('hidden')) {
+      Object.assign(body, { role: $('sRole').value, permissions: [...$('sPerms').querySelectorAll('input:checked')].map((c) => c.value), active: $('sActive').checked });
+      if ($('sUnlink').checked) body.unlink = true;
+    }
+    $('sSave').disabled = true;
+    try { await api(sEditing ? 'PATCH' : 'POST', sEditing ? '/staff/' + sEditing : '/staff', body); $('sDlg').close(); loadStaff(); }
+    catch (e) { say($('sMsg'), e.message); }
+    $('sSave').disabled = false;
+  };
+
   async function start() {
     if (!token) return show(false);
     show(true);
-    try { await Promise.all([loadSummary(), loadStudents()]); setTab(tab); }
+    try {
+      const r = await api('GET', '/me');
+      me = r.me; PERMS = r.permissions;
+      $('meName').textContent = me.name; $('meRole').textContent = me.roleName;
+      applyPerms();
+      await Promise.all([loadSummary(), loadStudents()]); setTab(tab);
+    }
     catch (e) { if (token) say($('formMsg'), e.message); }
   }
   start();

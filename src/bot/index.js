@@ -2,8 +2,14 @@ const { Telegraf, Markup } = require('telegraf');
 const logger = require('../utils/logger');
 
 const m = require('./handlers/manageHandler');
+const st = require('./handlers/staffHandler');
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
+
+// Kim yozyapti: xodim bo'lsa ctx.staff (rol va ruxsatlar bilan)
+bot.use(st.middleware);
+// Ustoz ↔ o'quvchi yozishmasi kutilayotgan bo'lsa — har qanday xabar turi yetkaziladi
+bot.use(st.relayMiddleware);
 
 // ==================== COMMANDS ====================
 
@@ -36,6 +42,38 @@ bot.action('btn_help', m.safe(async (ctx) => {
   );
 }));
 
+// ==================== O'QUVCHI: JADVAL VA USTOZGA YOZISH ====================
+
+bot.action('btn_schedule', m.safe(st.studentSchedule));
+bot.action('btn_write', m.safe(st.writeStart));
+bot.action(/^rs:(.+)$/, m.safe(st.replyToStaff));        // o'quvchi -> ustoz (javob)
+bot.action('relay_x', m.safe(st.relayCancel));
+
+// ==================== XODIMLAR (ega, admin, ustoz, xodim) ====================
+
+const staffOnly = (fn) => m.safe(async (ctx) => {
+  if (!ctx.staff) { try { await ctx.answerCbQuery("Ruxsat yo'q"); } catch (_) { /* eski */ } return m.mainMenu(ctx); }
+  return fn(ctx);
+});
+bot.action('st_help', staffOnly(st.help));
+bot.action('st_today', staffOnly(st.today));
+bot.action('st_groups', staffOnly(st.groupsList));
+bot.action(/^stg:(.+)$/, staffOnly(st.groupCard));
+bot.action('st_msg', staffOnly(st.msgStart));
+bot.action('mpick', staffOnly(st.pickStudent));
+bot.action(/^mg:(.+)$/, staffOnly(st.msgGroup));
+bot.action(/^ms:(.+)$/, staffOnly(st.msgOne));
+bot.action(/^rt:(.+)$/, staffOnly(st.replyToStudent));   // ustoz -> o'quvchi (javob)
+bot.action('st_inbox', staffOnly(st.inbox));
+bot.action('st_hw', staffOnly(st.hwStart));
+bot.action(/^ghw:(.+)$/, staffOnly(m.startGroupHomework));
+bot.action('st_att', staffOnly(st.attPickGroup));
+bot.action(/^att:(.+)$/, staffOnly(st.attOpen));
+bot.action(/^atx:(\d+)$/, staffOnly(st.attToggle));
+bot.action('ats', staffOnly(st.attSave));
+bot.action('atc', staffOnly(st.attClose));
+bot.action('st_video', staffOnly(st.videoHelp));
+
 // ==================== ADMIN ====================
 
 bot.action('btn_admin_panel', m.safe(m.adminPanelHandler));
@@ -57,7 +95,8 @@ bot.on('contact', m.safe(m.contactHandler));
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 
 bot.on(['video', 'document'], m.safe(async (ctx) => {
-  if (!m.isAdminCtx(ctx)) return;
+  // Video qo'shish: "videos" ruxsati bor xodim (yoki ega/admin)
+  if (!(m.isAdminCtx(ctx) || require('../services/staff').can(ctx.staff, 'videos'))) return;
   const v = ctx.message.video || ctx.message.document;
   if (ctx.message.document && !String(v.mime_type || '').startsWith('video/')) return;
   const school = require('../services/school');
@@ -104,6 +143,18 @@ const initializeBot = async () => {
   await bot.telegram.setMyCommands([
     { command: 'start', description: 'Bosh menyu' }
   ]).catch(() => {});
+
+  // Bot nomi va tavsifi (LIVO Chess v1)
+  await bot.telegram.callApi('setMyName', { name: 'LIVO Chess' }).catch(() => {});
+  await bot.telegram.callApi('setMyShortDescription', {
+    short_description: "LIVO shaxmat maktabi: darslar, uy vazifalari, video darslar va eslatmalar."
+  }).catch(() => {});
+  await bot.telegram.callApi('setMyDescription', {
+    description: '♞ LIVO Chess v1 — shaxmat maktabi boti.\n\n' +
+      '• Dars jadvali va eslatmalar\n• Uy vazifalari\n• Himoyalangan video darslar\n' +
+      '• Masalalar va Stockfish tahlili\n• Ustoz bilan bot orqali yozishma\n\n' +
+      'Boshlash uchun /start bosing va telefon raqamingizni yuboring.'
+  }).catch(() => {});
 
   // Chat pastidagi menyu tugmasi Mini App'ni ochadi
   if (m.appUrl()) {

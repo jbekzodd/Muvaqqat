@@ -1,6 +1,43 @@
-# LIVO Chess ♟️ (avvalgi nomi: MOVAQQAT)
+# LIVO Chess v1 ♟️ va LIVO Chess Play 1 (avvalgi nomi: MOVAQQAT)
 
 Shaxmat ustozi va o'quvchilari uchun Telegram bot.
+
+## Rollar va ruxsatlar
+
+| Rol | Kim | Nima qila oladi |
+|---|---|---|
+| **Ega** | Siz | Hamma narsa. Xodim qo'shadi va ruxsatlarni belgilaydi |
+| **Admin** | Ega tayinlaydi | Ega bergan ruxsatlar bilan |
+| **Ustoz** | Ega tayinlaydi | O'z guruhlari: davomat, vazifa, xabar + berilgan ruxsatlar |
+| **Xodim** | Ega tayinlaydi | Faqat berilgan ruxsatlar |
+
+Ruxsatlar: o'quvchilar, guruhlar, bir martalik darslar, video darslar, uy vazifasi, davomat, xabarlar, Premium, statistika, xodimlar.
+Xodim saytda **telefon raqami** bilan qo'shiladi → maktab botida /start bosib raqamini yuboradi → o'z menyusini ko'radi.
+Saytga ham shu raqam bilan kiradi (kod botga keladi). Ega — raqamsiz ham kira oladi.
+
+## Guruhlar, jadval va avtomatik eslatmalar
+
+Saytdagi **Guruhlar**: nomi (masalan, 01), ustozi, kunlari (toq — Du/Chor/Ju yoki juft — Se/Pay/Sha), vaqti, davomiyligi,
+onlayn havola, darsgacha nechta rapid partiya o'ynash kerakligi va o'quvchilar.
+
+Bot o'zi yuboradi (Toshkent vaqti):
+- **Ertalab 08:00** (dars erta bo'lsa — 2 soat oldin): o'quvchiga “bugun soat 18:00 da darsingiz bor”, bajarilmagan uy vazifalari va
+  Lichess'da yetarli **rapid** partiya o'ynamagan bo'lsa — “darsgacha yana 2 ta rapid partiya o'ynab keling”.
+- **10 daqiqa oldin** — ustozga: o'quvchilar ro'yxati, “Darsga kirish” va “Davomat” tugmalari.
+- **5 daqiqa oldin** — o'quvchilarga “Kirish” tugmasi (onlayn havola bilan).
+- **Dars tugagach** — davomat belgilanmagan bo'lsa, ustozga eslatma va “Vazifa berish”.
+
+Lichess partiyalari: dars boshida o'quvchining jami rapid partiyalari soni eslab qolinadi, keyingi dars kuni farqi hisoblanadi.
+
+## Bot orqali yozishmalar
+
+Ustoz o'quvchiga yoki guruhga **botdan** yozadi (matn, rasm, ovozli xabar, video, fayl) — shaxsiy raqam kerak emas.
+O'quvchi “↩️ Javob yozish” yoki “✉️ Ustozga yozish” orqali javob beradi. Hammasi bazada saqlanadi (saytdagi **Xabarlar**).
+
+## Logo
+
+`public/brand/` — `logo.png` (maktab boti), `logo-play.png` (o'yin boti), `logo.svg`, `logo-wordmark.svg`.
+Bot rasmini @BotFather → `/setuserpic` orqali qo'yiladi. Ot donasi: Colin M.L. Burnett, CC BY-SA 3.0 (lichess “cburnett”).
 
 ## O'quvchi ilovasi (Telegram Mini App)
 
@@ -42,7 +79,7 @@ Yangi bazaga jadvallar: `supabase/play.sql`.
   Alohida tanlangan o'quvchiga dars Premium'siz ham ochiladi.
 - **Dars jadvali:** saytdagi "Darslar jadvali" — hamma uchun yoki tanlangan o'quvchilarga; ularga darhol xabar boradi.
 
-Masala reytingi, kunlik limit (bepul — 5 ta), tanga va seriya serverda saqlanadi. Yangi bazaga: `supabase/lessons-v2.sql`.
+Masala reytingi, kunlik limit (bepul — 5 ta), tanga va seriya serverda saqlanadi. Yangi bazaga: `supabase/lessons-v2.sql`, `supabase/school-v1.sql`.
 
 ## Ustoz sayti
 

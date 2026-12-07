@@ -8,6 +8,9 @@ const Student = require('../models/Student');
 const Lesson = require('../models/Lesson');
 const Homework = require('../models/Homework');
 const school = require('../services/school');
+const staffSvc = require('../services/staff');
+const G = require('../services/groups');
+const Msg = require('../services/messages');
 const { supabase } = require('../config/database');
 
 /**
@@ -24,8 +27,8 @@ const CODE_TTL = 5 * 60 * 1000;
 const RESEND_AFTER = 60 * 1000;
 const MAX_TRIES = 5;
 
-// Bitta ustoz — bitta faol kod
-let loginCode = null; // { code, expires, sentAt, tries }
+// Har bir xodimning faol kodi: staffId -> { code, expires, sentAt, tries }
+const codes = new Map();
 
 // Bot server ishga tushgandan keyin kerak bo'ladi — shuning uchun kech yuklaymiz
 const bot = () => require('../bot').bot;
@@ -34,48 +37,67 @@ const getTeacher = () => require('../bot/handlers/manageHandler').getTeacher();
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
 // =====================================================
-// KIRISH
+// KIRISH: telefon raqam (bo'sh bo'lsa — ega) -> kod Telegram'ga
 // =====================================================
 
+const findForLogin = async (phoneRaw) => {
+  if (!phoneRaw) return staffSvc.owner();
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) return null;
+  const { data } = await supabase.from('staff').select('*').eq('phone', phone).eq('active', true).maybeSingle();
+  return data;
+};
+
 router.post('/login/code', async (req, res) => {
-  if (loginCode && Date.now() - loginCode.sentAt < RESEND_AFTER) {
+  const s = await findForLogin(req.body?.phone);
+  if (!s) return fail(res, 404, "Bu raqam bilan xodim topilmadi. Egaga murojaat qiling.");
+  if (!s.telegram_id) return fail(res, 400, "Avval maktab botida /start bosib, telefon raqamingizni yuboring — kod o'sha yerga keladi.");
+  const prev = codes.get(s.id);
+  if (prev && Date.now() - prev.sentAt < RESEND_AFTER) {
     return fail(res, 429, "Kod yaqinda yuborildi. 1 daqiqadan so'ng qayta urinib ko'ring.");
   }
-  const teacher = await getTeacher();
-  if (!teacher?.telegram_id) {
-    return fail(res, 400, 'Avval Telegram botda /start bosing — kod shu yerga keladi.');
-  }
   const code = String(crypto.randomInt(100000, 1000000));
-  await bot().telegram.sendMessage(teacher.telegram_id,
+  await bot().telegram.sendMessage(s.telegram_id,
     `🔐 Saytga kirish kodi: <code>${code}</code>\n\n5 daqiqa amal qiladi. Agar siz so'ramagan bo'lsangiz — e'tibor bermang.`,
     { parse_mode: 'HTML' });
-  loginCode = { code, expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 };
-  logger.info('Saytga kirish kodi yuborildi');
+  codes.set(s.id, { code, expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
+  logger.info(`Saytga kirish kodi yuborildi: ${s.name}`);
   res.json({ success: true });
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
+  const s = await findForLogin(req.body?.phone);
+  const entry = s && codes.get(s.id);
   const code = String(req.body?.code || '').trim();
-  if (!loginCode || Date.now() > loginCode.expires) {
-    return fail(res, 401, "Kod eskirgan. Yangi kod so'rang.");
-  }
-  if (code !== loginCode.code) {
-    loginCode.tries += 1;
-    if (loginCode.tries >= MAX_TRIES) loginCode = null;
+  if (!entry || Date.now() > entry.expires) return fail(res, 401, "Kod eskirgan. Yangi kod so'rang.");
+  if (code !== entry.code) {
+    entry.tries += 1;
+    if (entry.tries >= MAX_TRIES) codes.delete(s.id);
     return fail(res, 401, "Kod noto'g'ri.");
   }
-  loginCode = null;
-  const token = jwt.sign({ role: 'admin' }, SECRET, { expiresIn: '30d' });
+  codes.delete(s.id);
+  const token = jwt.sign({ sid: s.id }, SECRET, { expiresIn: '30d' });
   res.json({ success: true, token });
 });
 
-// Qolgan hamma yo'llar faqat kirgan ustoz uchun
-router.use((req, res, next) => {
+// Qolgan hamma yo'llar faqat kirgan xodim uchun; ruxsatlar har so'rovda bazadan olinadi
+router.use(async (req, res, next) => {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  try {
-    if (jwt.verify(token, SECRET).role === 'admin') return next();
-  } catch (_) { /* yaroqsiz yoki eskirgan */ }
-  return fail(res, 401, 'Qayta kiring.');
+  let sid = null;
+  try { sid = jwt.verify(token, SECRET).sid; } catch (_) { /* yaroqsiz yoki eskirgan */ }
+  if (!sid) return fail(res, 401, 'Qayta kiring.');
+  const s = await staffSvc.byId(sid);
+  if (!s || !s.active) return fail(res, 401, 'Qayta kiring.');
+  req.staff = s;
+  next();
+});
+
+// Ruxsat tekshiruvi: bittasi bo'lsa yetadi
+const need = (...perms) => (req, res, next) =>
+  (perms.some((p) => staffSvc.can(req.staff, p)) ? next() : fail(res, 403, "Bu amal uchun ruxsatingiz yo'q."));
+
+router.get('/me', (req, res) => {
+  res.json({ success: true, me: staffSvc.publicStaff(req.staff), permissions: staffSvc.PERMISSIONS, roles: staffSvc.ROLES });
 });
 
 // =====================================================
@@ -134,7 +156,7 @@ router.get('/students', async (req, res) => {
   res.json({ success: true, students: students.map(publicStudent) });
 });
 
-router.post('/students', async (req, res) => {
+router.post('/students', need('students'), async (req, res) => {
   const form = readForm(req.body);
   if (form.error) return fail(res, 400, form.error);
   const teacher = await getTeacher();
@@ -149,7 +171,7 @@ router.post('/students', async (req, res) => {
   }
 });
 
-router.patch('/students/:id', async (req, res) => {
+router.patch('/students/:id', need('students'), async (req, res) => {
   const existing = await Student.findById(req.params.id);
   if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
   const form = readForm(req.body);
@@ -167,7 +189,7 @@ router.patch('/students/:id', async (req, res) => {
 });
 
 // Premium: kun soni bilan beriladi (0 — o'chirish)
-router.post('/students/:id/premium', async (req, res) => {
+router.post('/students/:id/premium', need('premium'), async (req, res) => {
   const existing = await Student.findById(req.params.id);
   if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
   const days = Number(req.body?.days);
@@ -184,7 +206,7 @@ router.post('/students/:id/premium', async (req, res) => {
   res.json({ success: true, student: publicStudent(data) });
 });
 
-router.delete('/students/:id', async (req, res) => {
+router.delete('/students/:id', need('students'), async (req, res) => {
   const existing = await Student.findById(req.params.id);
   if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
   await Student.delete(existing.id);
@@ -196,7 +218,7 @@ router.delete('/students/:id', async (req, res) => {
 // DARSLAR JADVALI
 // =====================================================
 
-router.get('/lessons', async (req, res) => {
+router.get('/lessons', need('lessons'), async (req, res) => {
   const [upcoming, students] = await Promise.all([Lesson.findUpcoming(), Student.findAll()]);
   const names = Object.fromEntries(students.map((s) => [s.id, s.name]));
   res.json({
@@ -208,7 +230,7 @@ router.get('/lessons', async (req, res) => {
   });
 });
 
-router.post('/lessons', async (req, res) => {
+router.post('/lessons', need('lessons'), async (req, res) => {
   const b = req.body || {};
   const ids = Array.isArray(b.studentIds) ? b.studentIds.map(String) : [];
   const { lesson, sent } = await school.createLesson({
@@ -218,7 +240,7 @@ router.post('/lessons', async (req, res) => {
   res.status(201).json({ success: true, lesson, sent });
 });
 
-router.delete('/lessons/:id', async (req, res) => {
+router.delete('/lessons/:id', need('lessons'), async (req, res) => {
   const { sent } = await school.cancelLesson(req.params.id);
   res.json({ success: true, sent });
 });
@@ -227,29 +249,135 @@ router.delete('/lessons/:id', async (req, res) => {
 // VIDEO DARSLAR (videoni ustoz botga yuboradi, bu yerda sozlanadi)
 // =====================================================
 
-router.get('/videos', async (req, res) => {
+router.get('/videos', need('videos'), async (req, res) => {
   const list = await school.listVideos();
   res.json({ success: true, videos: list.map(({ file_id, ...v }) => v) });
 });
 
-router.patch('/videos/:id', async (req, res) => {
+router.patch('/videos/:id', need('videos'), async (req, res) => {
   if (!(await school.getVideo(req.params.id))) return fail(res, 404, 'Dars topilmadi.');
   const { file_id, ...v } = await school.updateVideo(req.params.id, req.body || {});
   res.json({ success: true, video: v });
 });
 
-router.delete('/videos/:id', async (req, res) => {
+router.delete('/videos/:id', need('videos'), async (req, res) => {
   await school.deleteVideo(req.params.id);
   res.json({ success: true });
 });
 
 // Ustoz videoni o'zi ko'rib chiqishi uchun — botdagi chatiga yuboriladi
-router.post('/videos/:id/preview', async (req, res) => {
+router.post('/videos/:id/preview', need('videos'), async (req, res) => {
   const v = await school.getVideo(req.params.id);
-  const t = await getTeacher();
+  const t = req.staff;
   if (!v || !t?.telegram_id) return fail(res, 404, 'Dars topilmadi.');
   await bot().telegram.sendVideo(t.telegram_id, v.file_id, { caption: `👁 Ko'rib chiqish: ${v.title}`, protect_content: true });
   res.json({ success: true });
+});
+
+// =====================================================
+// XODIMLAR VA RUXSATLAR
+// =====================================================
+
+router.get('/staff', need('staff', 'groups'), async (req, res) => {
+  res.json({ success: true, staff: (await staffSvc.list()).map(staffSvc.publicStaff) });
+});
+
+router.post('/staff', need('staff'), async (req, res) => {
+  const b = req.body || {};
+  // "Xodimlar" ruxsatini faqat ega bera oladi
+  if (req.staff.role !== 'owner' && (b.permissions || []).includes('staff')) return fail(res, 403, "Bu ruxsatni faqat ega bera oladi.");
+  const s = await staffSvc.create(b);
+  logger.info(`Xodim qo'shildi: ${s.name} (${s.role}) — ${req.staff.name}`);
+  res.status(201).json({ success: true, staff: staffSvc.publicStaff(s) });
+});
+
+router.patch('/staff/:id', need('staff'), async (req, res) => {
+  const target = await staffSvc.byId(req.params.id);
+  if (!target) return fail(res, 404, 'Xodim topilmadi.');
+  if (req.staff.role !== 'owner') {
+    if (target.role === 'owner' || target.role === 'admin') return fail(res, 403, "Ega va adminlarni faqat ega o'zgartira oladi.");
+    if ((req.body?.permissions || []).includes('staff') || req.body?.role === 'admin') return fail(res, 403, "Bu ruxsatni faqat ega bera oladi.");
+  }
+  const s = await staffSvc.update(req.params.id, req.body || {});
+  res.json({ success: true, staff: staffSvc.publicStaff(s) });
+});
+
+router.delete('/staff/:id', need('staff'), async (req, res) => {
+  const target = await staffSvc.byId(req.params.id);
+  if (target && req.staff.role !== 'owner' && ['owner', 'admin'].includes(target.role)) return fail(res, 403, "Faqat ega o'chira oladi.");
+  await staffSvc.remove(req.params.id);
+  res.json({ success: true });
+});
+
+// =====================================================
+// GURUHLAR VA JADVAL
+// =====================================================
+
+const canGroup = (s, g) => staffSvc.can(s, 'groups') || (g && g.teacher_id === s.id);
+
+router.get('/groups', async (req, res) => {
+  const all = staffSvc.can(req.staff, 'groups');
+  const list = await G.list({ teacherId: all ? null : req.staff.id });
+  res.json({ success: true, groups: list.map((g) => ({ ...g, schedule: G.scheduleText(g) })), canEdit: all });
+});
+
+router.post('/groups', need('groups'), async (req, res) => {
+  const g = await G.create(req.body || {});
+  res.status(201).json({ success: true, group: g });
+});
+
+router.patch('/groups/:id', need('groups'), async (req, res) => {
+  if (!(await G.get(req.params.id))) return fail(res, 404, 'Guruh topilmadi.');
+  res.json({ success: true, group: await G.update(req.params.id, req.body || {}) });
+});
+
+router.delete('/groups/:id', need('groups'), async (req, res) => {
+  await G.remove(req.params.id);
+  res.json({ success: true });
+});
+
+// Davomat: oxirgi 30 kun
+router.get('/groups/:id/attendance', async (req, res) => {
+  const g = await G.get(req.params.id);
+  if (!g || !(canGroup(req.staff, g) || staffSvc.can(req.staff, 'attendance'))) return fail(res, 403, "Ruxsat yo'q.");
+  const [rows, members] = await Promise.all([G.attendanceReport(g.id, Number(req.query.days) || 30), G.members(g.id)]);
+  res.json({ success: true, group: { id: g.id, name: g.name }, members: members.map((m) => ({ id: m.id, name: m.name })), rows });
+});
+
+router.post('/groups/:id/attendance', async (req, res) => {
+  const g = await G.get(req.params.id);
+  if (!g || !(canGroup(req.staff, g) || staffSvc.can(req.staff, 'attendance'))) return fail(res, 403, "Ruxsat yo'q.");
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.day || '') ? req.body.day : G.nowTashkent().day;
+  const n = await G.markAttendance(g.id, day, req.body?.marks || {}, req.staff.id);
+  res.json({ success: true, saved: n });
+});
+
+// =====================================================
+// XABARLAR (bot orqali yetkaziladi va saqlanadi)
+// =====================================================
+
+router.get('/messages', async (req, res) => {
+  const all = staffSvc.can(req.staff, 'messages') && ['owner', 'admin'].includes(req.staff.role);
+  res.json({ success: true, messages: await Msg.history({ staffId: all ? null : req.staff.id, studentId: req.query.student || null, limit: 200 }) });
+});
+
+router.post('/messages', async (req, res) => {
+  const b = req.body || {};
+  const text = String(b.text || '').trim();
+  if (text.length < 1) return fail(res, 400, 'Xabar matnini yozing.');
+  let students = []; let group = null;
+  if (b.groupId) {
+    group = await G.get(b.groupId);
+    if (!group || !(canGroup(req.staff, group) || staffSvc.can(req.staff, 'messages'))) return fail(res, 403, "Ruxsat yo'q.");
+    students = await G.members(group.id);
+  } else {
+    if (!staffSvc.can(req.staff, 'messages')) return fail(res, 403, "Ruxsat yo'q.");
+    const ids = new Set((b.studentIds || []).map(String));
+    students = (await Student.findAll()).filter((x) => ids.has(x.id));
+  }
+  if (!students.length) return fail(res, 400, "Qabul qiluvchi o'quvchi yo'q.");
+  const sent = await Msg.sendText({ staff: req.staff, students, text: text.slice(0, 3500), group });
+  res.json({ success: true, sent, total: students.length });
 });
 
 // Saytdagi xatolar o'zbekcha ko'rinsin (masalan, sababi aniq bo'lgan xatolar)

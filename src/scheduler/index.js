@@ -25,6 +25,9 @@ const startScheduler = () => {
     // Har kuni 20:00-da zaif tomonlarni yangilash
     registerTask('0 20 * * *', 'Update Weak Areas', updateWeakAreas);
     
+    // Har daqiqada: guruh darslari eslatmalari (ertalab, ustozga 10 daq., o'quvchilarga 5 daq. oldin)
+    registerTask('* * * * *', 'Group Reminders', require('./tasks/groupReminders'), { quiet: true });
+
     // Har 30 daqiqada: 24 soatdan oshgan himoyalangan videolarni chatdan o'chirish
     registerTask('*/30 * * * *', 'Cleanup Videos', require('../services/school').cleanupDeliveries);
 
