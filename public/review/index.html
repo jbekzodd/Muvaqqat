@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Partiya tahlili</title>
+<link rel="icon" href="/brand/favicon-64.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115; --surface: #181b21; --surface-2: #21252d; --line: #2a2f38;
+    --text: #eef0f3; --muted: #8b93a1; --accent: #3b82f6; --green: #1fa35b;
+    --best: #22c55e; --inacc: #e8b931; --mistake: #f08c2e; --blunder: #ef4444;
+    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 18px;
+  }
+  body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
+  body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .app { max-width: 480px; margin: 0 auto; padding: 14px 16px 40px; }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .top h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.2px; }
+  .back { width: 38px; height: 38px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .muted { color: var(--muted); }
+
+  .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .pl { padding: 12px; }
+  .pl .nm { display: flex; align-items: center; gap: 7px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid #555; }
+  .pl .dot.w { background: #f2f2f2; } .pl .dot.b { background: #111; }
+  .pl .acc { font-size: 26px; font-weight: 800; margin-top: 6px; line-height: 1; }
+  .pl .acc small { font-size: 12px; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .pl .cnt { display: flex; gap: 10px; margin-top: 8px; font-size: 13px; font-weight: 800; }
+  .c-inacc { color: var(--inacc); } .c-mistake { color: var(--mistake); } .c-blunder { color: var(--blunder); } .c-best { color: var(--best); }
+
+  .progress { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 4px 0 6px; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .status { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
+  .evalbar { position: relative; height: 22px; border-radius: 8px; overflow: hidden; background: #2b2b2b; margin-bottom: 8px; }
+  .evalbar .w { position: absolute; inset: 0 auto 0 0; width: 50%; background: #f2f2f2; transition: width .3s ease; }
+  .evalbar span { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 800; }
+  .evalbar .l { left: 8px; color: #111; } .evalbar .r { right: 8px; color: #eee; }
+
+  .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+  .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
+  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
+  .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(even), .orientation-black coords.files coord:nth-child(odd) { color: var(--sq-light); }
+  cg-board square.last-move { background-color: rgba(155, 199, 0, .41); }
+  cg-board square.check { background: radial-gradient(ellipse at center, #f00 0%, #e70000 25%, rgba(169,0,0,0) 89%); }
+
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .nav button { height: 42px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .nav button:active { background: var(--surface-2); }
+
+  .coach { margin-bottom: 12px; min-height: 64px; }
+  .coach h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .coach p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tag { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; color: #111; }
+  .tag.best { background: var(--best); } .tag.good { background: #9aa3b2; } .tag.inaccuracy { background: var(--inacc); }
+  .tag.mistake { background: var(--mistake); } .tag.blunder { background: var(--blunder); color: #fff; }
+
+  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #2b2b2b; cursor: pointer; margin-bottom: 12px; }
+
+  .label { margin: 18px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+  .moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 4px; font-size: 14px; }
+  .moves .n { color: var(--muted); padding: 5px 0; text-align: right; padding-right: 4px; }
+  .moves .m { padding: 5px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .moves .m.cur { background: var(--accent); color: #fff; }
+  .moves .m i { font-style: normal; font-weight: 800; font-size: 12px; }
+  .moment { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .moment:first-child { border-top: none; }
+  .moment b { min-width: 64px; }
+  .err { text-align: center; padding: 40px 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-first" viewBox="0 0 24 24"><path d="M18 18l-6-6 6-6M7 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-last" viewBox="0 0 24 24"><path d="M6 18l6-6-6-6M17 6v12"/></symbol>
+</svg>
+
+<div class="app">
+  <div class="top">
+    <button class="back" id="back" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+    <h1>Partiya tahlili</h1>
+  </div>
+
+  <div id="main" hidden>
+    <div class="players">
+      <div class="card pl" id="plW"></div>
+      <div class="card pl" id="plB"></div>
+    </div>
+    <div class="progress"><div id="prog"></div></div>
+    <div class="status" id="status">Stockfish 18 yuklanmoqda…</div>
+
+    <div class="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
+    <div class="cg-wrap board" id="board"></div>
+    <div class="nav">
+      <button id="nFirst" aria-label="Boshiga"><svg class="i"><use href="#i-first"/></svg></button>
+      <button id="nPrev" aria-label="Orqaga"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button id="nNext" aria-label="Oldinga"><svg class="i"><use href="#i-next"/></svg></button>
+      <button id="nLast" aria-label="Oxiriga"><svg class="i"><use href="#i-last"/></svg></button>
+    </div>
+
+    <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
+    <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
+
+    <div class="label">Muhim lahzalar</div>
+    <div class="card" id="moments"><div class="muted">Tahlil tugagach shu yerda chiqadi.</div></div>
+
+    <div class="label">Yurishlar</div>
+    <div class="card"><div class="moves" id="moves"></div></div>
+    <p class="muted" id="meta" style="font-size:12px;margin-top:14px"></p>
+  </div>
+
+  <div class="card err" id="error" hidden>
+    <p id="errText">Tahlil uchun partiya topilmadi.</p>
+    <button class="btn" id="errBack">Orqaga qaytish</button>
+  </div>
+</div>
+
+<script type="module">
+import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+
+const $ = (id) => document.getElementById(id);
+const tg = window.Telegram?.WebApp;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); } catch (_) {} }
+try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
+
+const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); };
+$('back').onclick = goBack; $('errBack').onclick = goBack;
+tg?.BackButton?.show(); tg?.BackButton?.onClick(goBack);
+
+// Tahlil qilinadigan partiya: ilova sessionStorage'ga qo'yib, shu sahifaga o'tkazadi
+let input = null;
+try { input = JSON.parse(sessionStorage.getItem('livo_review') || 'null'); } catch (_) {}
+const hashPgn = new URLSearchParams(location.hash.slice(1)).get('pgn');
+if (!input && hashPgn) input = { pgn: hashPgn };
+
+const fail = (text) => { $('main').hidden = true; $('error').hidden = false; $('errText').textContent = text; };
+
+// ---------------- Partiyani o'qish ----------------
+const game = new Chess();
+let moves = [];
+try {
+  if (!input?.pgn) throw new Error('no pgn');
+  game.loadPgn(input.pgn);
+  moves = game.history({ verbose: true });
+  if (!moves.length) throw new Error('empty');
+} catch (_) {
+  fail('Tahlil uchun partiya topilmadi yoki uni o\'qib bo\'lmadi.');
+  throw new Error('stop');
+}
+$('main').hidden = false;
+
+const fens = [moves[0].before, ...moves.map((m) => m.after)];
+const header = game.header ? game.header() : {};
+const names = {
+  white: input.white || { name: header.White || 'Oqlar', rating: header.WhiteElo || null },
+  black: input.black || { name: header.Black || 'Qoralar', rating: header.BlackElo || null }
+};
+const orientation = input.orientation || 'white';
+const startMoveNo = Number(fens[0].split(' ')[5]) || 1;
+const blackFirst = fens[0].split(' ')[1] === 'b';
+$('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 18';
+
+// ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
+// Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
+const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
+const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
+const SYMBOL = { inaccuracy: '?!', mistake: '?', blunder: '??' };
+const fmtScore = (e) => {
+  if (!e) return '';
+  if (e.mate !== null && e.mate !== undefined) return `#${e.mate}`;
+  return (e.cp >= 0 ? '+' : '') + (e.cp / 100).toFixed(1);
+};
+
+const evals = new Array(fens.length).fill(null); // { cp, mate, best, pv }
+const verdict = new Array(moves.length).fill(null); // { kind, loss }
+
+// Tugagan pozitsiyalar (mat / pat) dvigatelsiz baholanadi
+const terminal = (fen) => {
+  const c = new Chess(fen);
+  if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null, pv: [] };
+  if (c.isStalemate() || c.isInsufficientMaterial()) return { cp: 0, mate: null, best: null, pv: [] };
+  return null;
+};
+
+const classify = (i) => {
+  const a = evals[i], b = evals[i + 1];
+  if (!a || !b) return;
+  const white = moves[i].color === 'w';
+  const before = white ? winChance(a.cp) : 100 - winChance(a.cp);
+  const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
+  const loss = Math.max(0, before - after);
+  const uci = moves[i].from + moves[i].to + (moves[i].promotion || '');
+  let kind = 'good';
+  if (a.best && uci === a.best) kind = 'best';
+  else if (loss >= 30) kind = 'blunder';
+  else if (loss >= 20) kind = 'mistake';
+  else if (loss >= 10) kind = 'inaccuracy';
+  verdict[i] = { kind, loss };
+};
+
+// ---------------- Stockfish 18 ----------------
+const DEPTH = 16;
+const MOVETIME = 2500; // telefon sekin bo'lsa ham bitta pozitsiyaga 2.5 soniyadan ko'p ketmaydi
+let engine;
+try { engine = new Worker('/engine/sf18.js'); } catch (_) { engine = null; }
+
+const analysePosition = (fen) => new Promise((resolve) => {
+  let last = null;
+  const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
+  engine.onmessage = (e) => {
+    const line = String(e.data);
+    if (line.startsWith('info') && line.includes(' pv ') && !/ multipv [2-9]/.test(line)) {
+      const cp = line.match(/ score cp (-?\d+)/); const mate = line.match(/ score mate (-?\d+)/);
+      const pv = line.split(' pv ')[1].trim().split(' ');
+      if (mate) { const m = Number(mate[1]); last = { cp: sign * (m > 0 ? 10000 - m : -10000 - m), mate: sign * m, pv }; }
+      else if (cp) last = { cp: sign * Number(cp[1]), mate: null, pv };
+    } else if (line.startsWith('bestmove')) {
+      const best = line.split(' ')[1];
+      resolve({ ...(last || { cp: 0, mate: null, pv: [] }), best: best && best !== '(none)' ? best : null });
+    }
+  };
+  engine.postMessage('position fen ' + fen);
+  engine.postMessage(`go depth ${DEPTH} movetime ${MOVETIME}`);
+});
+
+const waitReady = () => new Promise((resolve, reject) => {
+  const t = setTimeout(() => reject(new Error('timeout')), 45000);
+  engine.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); resolve(); } };
+  engine.onerror = () => { clearTimeout(t); reject(new Error('worker')); };
+  engine.postMessage('uci');
+  engine.postMessage('setoption name Hash value 32');
+  engine.postMessage('isready');
+});
+
+const run = async () => {
+  if (!engine) return $('status').textContent = "Bu qurilmada dvigatel ishlamadi.";
+  try { await waitReady(); } catch (_) { return $('status').textContent = "Stockfish yuklanmadi. Internetni tekshirib, sahifani qayta oching."; }
+  engine.postMessage('ucinewgame');
+  for (let i = 0; i < fens.length; i++) {
+    evals[i] = terminal(fens[i]) || await analysePosition(fens[i]);
+    if (i > 0) classify(i - 1);
+    $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%';
+    $('status').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
+    renderMoves(); renderGraph();
+    if (i === ply) showPly(ply, false);
+  }
+  $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`;
+  renderSummary(); renderMoments();
+  showPly(ply, false);
+};
+
+// ---------------- Doska va ko'rinish ----------------
+const cg = Chessground($('board'), {
+  viewOnly: true, orientation, coordinates: true,
+  highlight: { lastMove: true, check: true }, animation: { duration: 180 },
+  drawable: { enabled: false, visible: true }
+});
+let ply = 0;
+
+const sanOf = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }).san; } catch (_) { return uci; } };
+const moveNo = (i) => {
+  const idx = i + (blackFirst ? 1 : 0);
+  return `${startMoveNo + Math.floor(idx / 2)}${idx % 2 ? '…' : '.'}`;
+};
+
+const setBar = (e) => {
+  if (!e) { $('evalW').style.width = '50%'; $('evalL').textContent = ''; $('evalR').textContent = ''; return; }
+  $('evalW').style.width = winChance(e.cp) + '%';
+  const label = fmtScore(e);
+  $('evalL').textContent = e.cp >= 0 ? label : ''; $('evalR').textContent = e.cp < 0 ? label : '';
+};
+
+const showPly = (p, animate = true) => {
+  ply = Math.max(0, Math.min(p, moves.length));
+  const last = moves[ply - 1];
+  const fen = fens[ply];
+  const c = new Chess(fen);
+  cg.set({ fen, lastMove: last ? [last.from, last.to] : undefined, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false, animation: { enabled: animate } });
+  setBar(evals[ply]);
+
+  // O'qlar: yashil — eng yaxshi yurish (shu pozitsiyadan oldin), qizil — o'ynalgan xato yurish
+  const shapes = [];
+  const v = last ? verdict[ply - 1] : null;
+  const prevBest = last ? evals[ply - 1]?.best : null;
+  if (last && v && ['inaccuracy', 'mistake', 'blunder'].includes(v.kind) && prevBest) {
+    shapes.push({ orig: prevBest.slice(0, 2), dest: prevBest.slice(2, 4), brush: 'green' });
+  }
+  cg.setAutoShapes(shapes);
+
+  // Murabbiy izohi
+  const box = $('coach');
+  if (!last) { box.innerHTML = `<h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p>`; }
+  else if (!v) { box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}</h3><p>Bu yurish hali tahlil qilinmoqda…</p>`; }
+  else {
+    const who = last.color === 'w' ? names.white.name : names.black.name;
+    let text;
+    if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
+    else if (v.kind === 'good') text = 'Yaxshi yurish — vaziyat deyarli o\'zgarmadi.' + (prevBest ? ` Dvigatel varianti: ${esc(sanOf(fens[ply - 1], prevBest))}.` : '');
+    else {
+      const bestSan = prevBest ? sanOf(fens[ply - 1], prevBest) : null;
+      const line = (evals[ply - 1]?.pv || []).slice(0, 5);
+      const pvSan = []; const tmp = new Chess(fens[ply - 1]);
+      for (const u of line) { try { pvSan.push(tmp.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san); } catch (_) { break; } }
+      text = `G'alaba ehtimoli ${Math.round(v.loss)}% ga tushdi. ` +
+        (bestSan ? `Eng yaxshisi <b>${esc(bestSan)}</b> edi (doskada yashil o'q)` + (pvSan.length > 1 ? `: ${esc(pvSan.join(' '))}` : '') + '.' : '') +
+        ` Baho: ${fmtScore(evals[ply - 1])} → ${fmtScore(evals[ply])}.`;
+    }
+    box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>`;
+  }
+  document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', Number(el.dataset.i) === ply - 1));
+  const cur = document.querySelector('#moves .m.cur');
+  if (cur && animate) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  renderGraph();
+};
+
+const renderMoves = () => {
+  const box = $('moves'); box.replaceChildren();
+  const cell = (i) => {
+    const d = document.createElement('div');
+    if (i < 0 || i >= moves.length) { d.className = 'm'; return d; }
+    const v = verdict[i];
+    d.className = 'm' + (i === ply - 1 ? ' cur' : ''); d.dataset.i = i;
+    d.innerHTML = esc(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '');
+    d.onclick = () => showPly(i + 1);
+    return d;
+  };
+  const start = blackFirst ? -1 : 0;
+  for (let i = start; i < moves.length; i += 2) {
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = (startMoveNo + Math.floor((i - start) / 2)) + '.';
+    box.append(n, cell(i), cell(i + 1));
+  }
+};
+
+const renderGraph = () => {
+  const svg = $('graph'); const W = 300, H = 72;
+  const pts = evals.map((e, i) => (e ? [i / Math.max(1, fens.length - 1) * W, H - winChance(e.cp) / 100 * H] : null)).filter(Boolean);
+  let html = `<line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#555" stroke-width="0.5"/>`;
+  if (pts.length > 1) {
+    html += `<path d="M0 ${H} ${pts.map((p) => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')} L${pts[pts.length - 1][0].toFixed(1)} ${H} Z" fill="#e9e9e9"/>`;
+  }
+  verdict.forEach((v, i) => {
+    if (!v || !['mistake', 'blunder'].includes(v.kind) || !evals[i + 1]) return;
+    const x = (i + 1) / Math.max(1, fens.length - 1) * W, y = H - winChance(evals[i + 1].cp) / 100 * H;
+    html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--${v.kind})"/>`;
+  });
+  const cx = ply / Math.max(1, fens.length - 1) * W;
+  html += `<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`;
+  svg.innerHTML = html;
+};
+$('graph').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  showPly(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
+};
+
+const sideStats = (color) => {
+  const list = verdict.filter((v, i) => v && moves[i].color === color);
+  const acc = list.length ? list.reduce((s, v) => s + moveAccuracy(v.loss), 0) / list.length : null;
+  const count = (k) => list.filter((v) => v.kind === k).length;
+  return { acc, inaccuracy: count('inaccuracy'), mistake: count('mistake'), blunder: count('blunder') };
+};
+
+// Aniqlik va xatolar soni (har ikki tomon uchun)
+const renderPlayer = (el, color) => {
+  const p = names[color]; const s = sideStats(color === 'white' ? 'w' : 'b');
+  el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span>${esc(p.name)}${p.rating ? ` <span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
+    `<div class="acc">${s.acc === null ? '—' : Math.round(s.acc) + '%'}<small>aniqlik</small></div>` +
+    `<div class="cnt"><span class="c-inacc">?! ${s.inaccuracy}</span><span class="c-mistake">? ${s.mistake}</span><span class="c-blunder">?? ${s.blunder}</span></div>`;
+};
+const renderSummary = () => { renderPlayer($('plW'), 'white'); renderPlayer($('plB'), 'black'); };
+
+const renderMoments = () => {
+  const box = $('moments'); box.replaceChildren();
+  const list = verdict.map((v, i) => ({ v, i })).filter((x) => x.v && ['mistake', 'blunder'].includes(x.v.kind));
+  if (!list.length) { box.innerHTML = `<div class="muted">Jiddiy xato topilmadi — toza o'yin!</div>`; return; }
+  for (const { v, i } of list.slice(0, 12)) {
+    const row = document.createElement('div'); row.className = 'moment';
+    const who = moves[i].color === 'w' ? names.white.name : names.black.name;
+    const best = evals[i]?.best ? sanOf(fens[i], evals[i].best) : null;
+    row.innerHTML = `<b class="c-${v.kind}">${moveNo(i)} ${esc(moves[i].san)}${SYMBOL[v.kind]}</b><span class="muted">${esc(who)} · ${LABEL[v.kind]}${best ? ` · yaxshisi ${esc(best)}` : ''}</span>`;
+    row.onclick = () => { showPly(i + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    box.append(row);
+  }
+};
+
+$('nFirst').onclick = () => showPly(0);
+$('nPrev').onclick = () => showPly(ply - 1);
+$('nNext').onclick = () => showPly(ply + 1);
+$('nLast').onclick = () => showPly(moves.length);
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') showPly(ply - 1); if (e.key === 'ArrowRight') showPly(ply + 1); });
+
+renderSummary(); renderMoves(); showPly(0, false);
+run();
+</script>
+</body>
+</html>

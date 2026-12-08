@@ -1,8 +1,10 @@
 const { Telegraf, Markup } = require('telegraf');
 const logger = require('../utils/logger');
-const { ensurePlayer, topPlayers } = require('./players');
+const { ensurePlayer, topPlayers, findByUsername, grantPro, refreshPodium } = require('./players');
 const games = require('./games');
 const T = require('./tournaments');
+const M = require('./matches');
+const bots = require('./bots');
 
 /**
  * LIVO Chess o'yin boti (ommaviy): do'st bilan o'ynash, guruhda
@@ -50,7 +52,9 @@ const welcome = (ctx) => ctx.reply(
   `♟ <b>LIVO Chess</b>\n\n` +
   `• Do'stingiz bilan Telegram ichida o'ynang — havola yuborasiz, u bosadi, o'yin boshlanadi.\n` +
   `• Guruhda <b>/oyin 3+2</b> — raqib qidirish.\n` +
-  `• Guruhda <b>/turnir</b> — Shveytsariya yoki Olimpiya tizimida turnir: qur'a, natijalar va jadval avtomatik.\n\n` +
+  `• Guruhda <b>/turnir</b> — Shveytsariya yoki Olimpiya tizimida turnir: qur'a, natijalar va jadval avtomatik.\n` +
+  `• <b>/vaqt 13:00 5+0</b> — kelishilgan vaqtga o'yin: havolani raqibga yuborasiz, vaqti kelganda doska ochiladi.\n` +
+  `• Ilovada <b>botlar</b> bilan istalgan payt o'ynash mumkin (800 dan 2400 gacha). Birinchi o'yin uchun — 10 kunlik Pro.\n\n` +
   `Pastdagi tugma bilan ilovani oching 👇`,
   {
     parse_mode: 'HTML',
@@ -87,6 +91,22 @@ const startHandler = async (ctx) => {
     return ctx.reply('📊 Turnir jadvali', Markup.inlineKeyboard([[appButton('📊 Jadvalni ochish', `#t=${payload.slice(2)}`)]]));
   }
 
+  if (payload.startsWith('m_')) {
+    const m = await M.get(payload.slice(2));
+    if (!m) return ctx.reply('❗ Taklif topilmadi.');
+    const me = await ensurePlayer(ctx.from);
+    const { getPlayer } = require('./players');
+    const host = await getPlayer(m.challenger_id);
+    if (m.challenger_id === me.id) {
+      return ctx.reply(`Bu sizning taklifingiz (${M.fmtTime(m.start_at)}, ${M.tc(m)}). Havolani raqibingizga yuboring:\n${M.inviteLink(m)}`);
+    }
+    if (m.status !== 'proposed') return ctx.reply('❗ Bu taklif allaqachon qabul qilingan yoki bekor qilingan.');
+    return ctx.reply(
+      `♟ <b>${esc(host?.name || "O'yinchi")}</b> (${host?.rating || '?'}) sizni <b>${M.fmtTime(m.start_at)}</b> da o'yinga chaqiryapti · ${M.tc(m)}\n\n` +
+      `Tasdiqlasangiz, vaqti kelganda doska ochiladi. Kim ${M.WAIT_MIN} daqiqa ichida kirmasa — raqibiga texnik g'alaba.`,
+      { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('✅ Tasdiqlayman', `ma:${m.id}`), Markup.button.callback('✖️ Yo\'q', 'mno')]]) });
+  }
+
   if (payload === 'org') {
     return ctx.reply("✅ Tayyor. Endi guruhga qaytib, /turnir ni qayta yozing — qur'alar shu yerga keladi.");
   }
@@ -96,7 +116,7 @@ const startHandler = async (ctx) => {
 const ratingHandler = async (ctx) => {
   const top = await topPlayers(10);
   if (!top.length) return ctx.reply("Hali reytingda hech kim yo'q — birinchi o'yinni o'ynang!");
-  return ctx.reply(`🏆 <b>Eng kuchlilar</b>\n\n${top.map((p, i) => `${i + 1}. ${esc(p.name)} — <b>${p.rating}</b>`).join('\n')}`, { parse_mode: 'HTML' });
+  return ctx.reply(`🏆 <b>Eng kuchlilar</b>\n\n${top.map((p, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${esc(p.name)} — <b>${p.rating}</b>`).join('\n')}`, { parse_mode: 'HTML' });
 };
 
 // =====================================================
@@ -142,8 +162,19 @@ const wizardKeyboard = (d) => {
   return [];
 };
 
+// Bot guruhda admin bo'lmasa turnir o'tkazilmaydi (xabarlarni tahrirlash, belgilash uchun)
+const botIsAdmin = async (ctx) => {
+  try {
+    const m = await ctx.telegram.getChatMember(ctx.chat.id, bot.botInfo.id);
+    return m.status === 'administrator';
+  } catch (_) { return false; }
+};
+
 const turnirCommand = async (ctx) => {
-  if (!isGroup(ctx)) return ctx.reply("Turnir guruhda tuziladi: botni guruhga qo'shing va u yerda /turnir yozing.");
+  if (!isGroup(ctx)) return ctx.reply("Turnir guruhda tuziladi: botni guruhga qo'shing, admin qiling va u yerda /turnir yozing.");
+  if (!(await botIsAdmin(ctx))) {
+    return ctx.reply("Turnir o'tkazish uchun avval meni shu guruhda <b>admin</b> qiling (Guruh sozlamalari → Administratorlar → Qo'shish). Keyin /turnir ni qayta yozing.", { parse_mode: 'HTML' });
+  }
   if (!(await isChatAdmin(ctx))) return ctx.reply('Turnirni faqat guruh adminlari tuza oladi.');
   const active = await T.activeInChat(ctx.chat.id);
   if (active) return ctx.reply(`Bu guruhda “${active.title}” turniri davom etyapti. /jadval — natijalar.`);
@@ -281,6 +312,56 @@ const reasonText = async (ctx) => {
 };
 
 // =====================================================
+// KELISHILGAN VAQTDAGI O'YIN: /vaqt 13:00 5+0
+// =====================================================
+
+const vaqtCommand = async (ctx) => {
+  const args = ctx.message.text.split(/\s+/).slice(1);
+  const tcArg = args.find((a) => /^\d+\+\d+$/.test(a)) || '5+0';
+  const whenArg = args.filter((a) => a !== tcArg).join(' ');
+  const tc = TC[tcArg];
+  const startAt = M.parseWhen(whenArg);
+  if (!tc || !startAt) {
+    return ctx.reply(
+      `⏰ Kelishilgan vaqtga o'yin.\n\nYozing: <b>/vaqt 13:00 5+0</b>\nyoki sana bilan: <b>/vaqt 15.12 13:00 3+2</b>\n\nVaqt nazorati: ${Object.keys(TC).join(', ')}`,
+      { parse_mode: 'HTML' });
+  }
+  const me = await ensurePlayer(ctx.from);
+  const m = await M.propose({ challenger: me, base: tc[0], inc: tc[1], startAt, chatId: isGroup(ctx) ? ctx.chat.id : null });
+  const text = `⏰ <b>${esc(me.name)}</b> (${me.rating}) <b>${M.fmtTime(startAt)}</b> da ${tcArg} o'yin taklif qilyapti.`;
+  if (isGroup(ctx)) {
+    return ctx.reply(`${text}\nKim birinchi tasdiqlasa — o'sha o'ynaydi.`, {
+      parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.url('✅ Qabul qilish', M.inviteLink(m))]])
+    });
+  }
+  const share = `https://t.me/share/url?url=${encodeURIComponent(M.inviteLink(m))}&text=${encodeURIComponent(`${M.fmtTime(startAt)} da ${tcArg} shaxmat o'ynaymizmi?`)}`;
+  return ctx.reply(`${text}\n\nHavolani raqibingizga yuboring — u tasdiqlagach, ikkalangizga xabar keladi.\n${M.inviteLink(m)}`, {
+    parse_mode: 'HTML', disable_web_page_preview: true,
+    ...Markup.inlineKeyboard([[Markup.button.url('📤 Raqibga yuborish', share)], [Markup.button.callback('✖️ Bekor qilish', `mx:${m.id}`)]])
+  });
+};
+
+// =====================================================
+// PRO BERISH (faqat LIVO ma'muriyati): /pro @username 30
+// =====================================================
+
+const proCommand = async (ctx) => {
+  if (!T.isApprover(ctx.from)) return ctx.reply("Bu buyruq faqat LIVO Chess ma'muriyati uchun.");
+  const [, who, daysArg] = ctx.message.text.split(/\s+/);
+  const days = Number(daysArg);
+  if (!who || !Number.isFinite(days) || days < 0 || days > 3650) {
+    return ctx.reply("Yozing: /pro @username 30  (kun soni; 0 — Pro'ni olib tashlash)\nO'yinchi avval botda /start bosgan bo'lishi kerak.");
+  }
+  const p = await findByUsername(who);
+  if (!p) return ctx.reply(`❗ ${who} topilmadi — u avval @${bot.botInfo.username} da /start bosishi kerak.`);
+  const updated = await grantPro(p, days);
+  const date = updated.pro_until && new Date(updated.pro_until).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' });
+  if (date) ctx.telegram.sendMessage(p.telegram_id, `⭐ Sizga LIVO Pro berildi — ${date} gacha. Rahmat!`).catch(() => {});
+  logger.info(`⭐ Play Pro: ${p.name} -> ${date || "o'chirildi"}`);
+  return ctx.reply(date ? `✅ ${p.name}ga Pro berildi — ${date} gacha.` : `✅ ${p.name}dan Pro olib tashlandi.`);
+};
+
+// =====================================================
 // RO'YXATDAN YO'LLAR
 // =====================================================
 
@@ -290,6 +371,36 @@ if (bot) {
   bot.command(['turnir', 'tournament'], safe(turnirCommand));
   bot.command(['jadval', 'table'], safe(async (ctx) => (isGroup(ctx) ? tableCommand(ctx) : ctx.reply('Jadval guruhda: /jadval'))));
   bot.command(['reyting', 'top'], safe(ratingHandler));
+  bot.command(['vaqt', 'match'], safe(vaqtCommand));
+  bot.command('pro', safe(proCommand));
+
+  // Platforma tasdig'i (turnir)
+  bot.action(/^pa:(.+)$/, safe(async (ctx) => {
+    await T.platformDecision(ctx.match[1], ctx.from, true);
+    await answer(ctx, 'Tasdiqlandi');
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch(() => {});
+    await ctx.reply('✅ Turnir tasdiqlandi — guruhda ro\'yxat ochildi.');
+  }));
+  bot.action(/^pr:(.+)$/, safe(async (ctx) => {
+    await T.platformDecision(ctx.match[1], ctx.from, false);
+    await answer(ctx, 'Rad etildi');
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch(() => {});
+  }));
+
+  // Kelishilgan o'yin: tasdiqlash / bekor qilish
+  bot.action(/^ma:(.+)$/, safe(async (ctx) => {
+    const me = await ensurePlayer(ctx.from);
+    await M.accept(ctx.match[1], me);
+    await answer(ctx, 'Tasdiqlandi');
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch(() => {});
+  }));
+  bot.action(/^mx:(.+)$/, safe(async (ctx) => {
+    const me = await ensurePlayer(ctx.from);
+    await M.cancel(ctx.match[1], me);
+    await answer(ctx, 'Bekor qilindi');
+    await ctx.editMessageText('✖️ O\'yin bekor qilindi.').catch(() => {});
+  }));
+  bot.action('mno', safe(async (ctx) => { await answer(ctx, 'Mayli'); await ctx.deleteMessage().catch(() => {}); }));
 
   bot.action(/^tw:(s|r|t|m):(.+)$/, safe(wizardStep));
   bot.action(/^tj:(.+)$/, safe(async (ctx) => { const p = await T.register(ctx.match[1], ctx.from); await answer(ctx, `✅ ${p.name}, ro'yxatdasiz!`); }));
@@ -339,6 +450,7 @@ const startPlayBot = async () => {
     { command: 'oyin', description: "Guruhda tezkor o'yin: /oyin 3+2" },
     { command: 'turnir', description: 'Guruhda turnir tuzish' },
     { command: 'jadval', description: 'Turnir jadvali' },
+    { command: 'vaqt', description: "Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" },
     { command: 'reyting', description: 'Eng kuchli o\'yinchilar' }
   ]).catch(() => {});
   // Bot nomi va tavsifi (LIVO Chess Play 1)
@@ -359,6 +471,9 @@ const startPlayBot = async () => {
   }
   T.init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
   T.startScheduler();
+  M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
+  await bots.init({ telegram: bot.telegram });
+  refreshPodium().catch(() => {});
   bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));
   logger.success(`✅ O'yin boti ishga tushdi: @${bot.botInfo.username}`);
   return bot;

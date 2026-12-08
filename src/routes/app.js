@@ -55,6 +55,55 @@ router.post('/puzzle/finish', async (req, res) => {
   res.json({ success: true, ...r });
 });
 
+// Lichess'dagi eng oxirgi partiyani chuqur tahlil uchun olish.
+// Bitta Lichess akkauntiga kuniga 2 ta partiya (bepul va Premium uchun bir xil).
+// O'sha kuni ochilgan partiyani qayta ochish limitni kamaytirmaydi.
+const REVIEWS_PER_DAY = 2;
+const tashkentDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+const { supabase } = require('../config/database');
+
+router.post('/lichess/last', async (req, res) => {
+  const account = req.student.lichess_id;
+  if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
+
+  let game;
+  try {
+    const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=1&moves=true&opening=true&pgnInJson=true`,
+      { headers: { Accept: 'application/x-ndjson' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(`lichess ${r.status}`);
+    const line = (await r.text()).split('\n').find((l) => l.trim());
+    game = line ? JSON.parse(line) : null;
+  } catch (_) {
+    return fail(res, 502, "Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring.");
+  }
+  if (!game?.pgn || !game.moves) return fail(res, 404, `Lichess'da ${account} akkauntida hali partiya yo'q`);
+
+  const key = account.toLowerCase();
+  const day = tashkentDay();
+  const { data: row, error } = await supabase.from('review_usage').select('game_ids').eq('account', key).eq('day', day).maybeSingle();
+  if (error) throw error;
+  const used = row?.game_ids || [];
+  if (!used.includes(game.id)) {
+    if (used.length >= REVIEWS_PER_DAY) {
+      return fail(res, 429, `Bugungi limit tugadi: kuniga ${REVIEWS_PER_DAY} ta partiya chuqur tahlil qilinadi. Ertaga yana urinib ko'ring.`, 'limit');
+    }
+    used.push(game.id);
+    const { error: upErr } = await supabase.from('review_usage').upsert({ account: key, day, game_ids: used });
+    if (upErr) throw upErr;
+  }
+
+  const side = (c) => ({ name: game.players?.[c]?.user?.name || game.players?.[c]?.aiLevel && `Stockfish ${game.players[c].aiLevel}` || '?', rating: game.players?.[c]?.rating || null });
+  const mine = game.players?.white?.user?.name?.toLowerCase() === key ? 'white' : 'black';
+  res.json({
+    success: true,
+    left: REVIEWS_PER_DAY - used.length,
+    game: {
+      id: game.id, pgn: game.pgn, white: side('white'), black: side('black'), orientation: mine,
+      opening: game.opening?.name || null, speed: game.speed, url: `https://lichess.org/${game.id}`
+    }
+  });
+});
+
 router.post('/videos/:id/send', async (req, res) => {
   await school.deliverVideo(req.student, req.params.id);
   res.json({ success: true });

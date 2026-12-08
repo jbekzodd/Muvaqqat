@@ -290,6 +290,16 @@
       </div>
     </div>
 
+    <div class="card" id="reviewCard" style="margin-top:12px" hidden>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="min-width:0;flex:1">
+          <h4 style="margin:0 0 2px;font-size:16px;font-weight:800">Oxirgi partiyam tahlili</h4>
+          <p class="muted" style="margin:0;font-size:13px" id="reviewMeta">Lichess'dagi eng oxirgi o'yin · kuniga 2 ta</p>
+        </div>
+        <button class="btn primary" id="reviewGo"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
+      </div>
+    </div>
+
     <div class="label">Kunning masalasi</div>
     <div class="card daily">
       <div class="mini"><div class="cg-wrap board" id="dailyBoard"></div></div>
@@ -436,7 +446,7 @@ import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const FREE_PUZZLES = 5;
-const STOCKFISH_URL = 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
+const STOCKFISH_URL = '/engine/sf18.js'; // Stockfish 18 (serverimiz orqali)
 
 // ---------------- Holat: serverdan keladi (Telegram'siz ochilsa — mehmon rejimi) ----------------
 const store = {
@@ -593,15 +603,15 @@ const puzzles = {
     } else if (state.left !== null) { state.left = Math.max(0, state.left - 1); renderStats(); }
     this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false; this.reported = false;
     this.chess = new Chess(p.puzzle.fen);
-    const me = colorOf(this.chess);
-    this.color = me;
+    const side = colorOf(this.chess);
+    this.color = side;
     const lm = p.puzzle.lastMove;
     this.cg.set({
-      fen: p.puzzle.fen, orientation: me, turnColor: me, lastMove: [lm.slice(0, 2), lm.slice(2, 4)],
-      check: this.chess.inCheck(), movable: { color: me, dests: destsOf(this.chess) }, drawable: { autoShapes: [] }
+      fen: p.puzzle.fen, orientation: side, turnColor: side, lastMove: [lm.slice(0, 2), lm.slice(2, 4)],
+      check: this.chess.inCheck(), movable: { color: side, dests: destsOf(this.chess) }, drawable: { autoShapes: [] }
     });
-    $('pzColor').className = me === 'white' ? 'w' : 'b';
-    $('pzTurn').textContent = me === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
+    $('pzColor').className = side === 'white' ? 'w' : 'b';
+    $('pzTurn').textContent = side === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
     $('pzPuzzleRating').textContent = p.puzzle.rating;
     $('pzThemes').replaceChildren(...p.puzzle.themes.filter((t) => !HIDDEN_THEMES.has(t)).slice(0, 4).map((t) => {
       const c = document.createElement('span'); c.className = 'chip'; c.textContent = THEMES[t] || t; return c;
@@ -802,13 +812,17 @@ const analysis = {
 
   async loadEngine() {
     try {
-      const src = await fetch(STOCKFISH_URL).then((r) => r.text());
-      this.engine = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+      this.engine = new Worker(STOCKFISH_URL);
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error('timeout')), 45000);
+        this.engine.onerror = () => { clearTimeout(t); reject(new Error('worker')); };
+        this.engine.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); resolve(); } };
+        this.engine.postMessage('uci');
+        this.engine.postMessage('setoption name MultiPV value 2');
+        this.engine.postMessage('isready');
+      });
       this.engine.onmessage = (e) => this.onEngine(String(e.data));
-      this.engine.postMessage('uci');
-      this.engine.postMessage('setoption name MultiPV value 2');
-      this.engine.postMessage('isready');
-      $('engineMeta').textContent = 'Stockfish tayyor';
+      $('engineMeta').textContent = 'Stockfish 18 tayyor';
       this.analyse();
     } catch (_) {
       $('engineMeta').textContent = 'Stockfish yuklanmadi. Internetni tekshiring.';
@@ -1000,6 +1014,7 @@ const loadMe = async () => {
   $('pPlan').textContent = s.premium ? `Premium · ${new Date(s.premiumUntil).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha` : 'Bepul';
   $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : 'Bepul tarifda: kuniga 5 ta masala va bepul darslar.';
   $('premiumBtn').hidden = s.premium;
+  $('reviewCard').hidden = !s.lichess;
   applyPuzzle(me.puzzle);
   renderVideos(me.videos);
   renderSchedule(me.lessons);
@@ -1013,8 +1028,26 @@ $('premiumBtn').onclick = () => {
   else window.open('https://t.me/jovliyev_bekzod', '_blank');
 };
 
+// ---------------- Lichess: oxirgi partiyani chuqur tahlil (kuniga 2 ta) ----------------
+const reviewLast = async () => {
+  const b = $('reviewGo'); b.disabled = true; $('reviewMeta').textContent = "Lichess'dan partiya olinmoqda…";
+  try {
+    const r = await api('POST', '/lichess/last');
+    sessionStorage.setItem('livo_review', JSON.stringify(r.game));
+    $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
+    location.href = '/review/';
+  } catch (e) {
+    $('reviewMeta').textContent = e.message; toast(e.message); haptic('error');
+  }
+  b.disabled = false;
+};
+$('reviewGo').onclick = reviewLast;
+
 renderStats();
-loadMe();
+loadMe().then(() => {
+  // Botdagi "Oxirgi o'yinni tahlil qilish" tugmasi ilovani #review bilan ochadi
+  if (location.hash === '#review' && me?.student?.lichess) { history.replaceState(null, '', location.pathname); reviewLast(); }
+});
 renderStats();
 </script>
 </body>

@@ -370,7 +370,9 @@ const listForPlayer = async (playerId, limit = 15) => {
   }));
 };
 
+const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
+
 module.exports = {
   events, get, create, join, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult,
-  view, restore, listForPlayer, colorOf, TIME_CONTROLS
+  view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
 };

@@ -30,6 +30,9 @@ app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')))
 // O'quvchilar uchun Telegram Mini App va uning API'si
 app.use('/api/app', require('./routes/app'));
 app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
+// Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
+app.use('/engine', require('./routes/engine'));
+app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review')));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));

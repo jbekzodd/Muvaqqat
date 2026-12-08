@@ -73,6 +73,19 @@
   .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
   .dot.w { background: #fff; } .dot.b { background: #111; }
   .rank { width: 26px; color: var(--muted); font-weight: 800; }
+  /* Belgilar: bot, Pro, TOP-3 medal */
+  .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; }
+  .tag.bot { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .tag.pro { background: var(--gold); color: #111; }
+  .medal { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-left: 6px; font-size: 10px; font-weight: 800; color: #111; vertical-align: 1px; }
+  .medal.gold { background: #f5c542; } .medal.silver { background: #c9ced6; } .medal.bronze { background: #d08b4f; }
+  .bots { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .bots::-webkit-scrollbar { display: none; }
+  .botc { flex: none; width: 112px; padding: 12px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+  .botc:active { transform: scale(.96); }
+  .botc .av { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; }
+  .botc b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .botc small { color: var(--muted); font-weight: 800; font-size: 12px; }
 
   /* Kutish */
   .wait { text-align: center; padding: 30px 16px; }
@@ -191,6 +204,10 @@
     <div class="label">Yangi o'yin</div>
     <div class="tcs" id="tcs"></div>
 
+    <div class="label">Bot bilan o'ynash</div>
+    <div class="bots" id="botList"><div class="muted">Yuklanmoqda…</div></div>
+    <p class="muted" style="font-size:12px;margin:8px 2px 0">Botlar har doim tayyor. Bot bilan birinchi to'liq o'yiningiz uchun 10 kunlik Pro.</p>
+
     <div class="label">Mening o'yinlarim</div>
     <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
 
@@ -199,8 +216,9 @@
 
     <div class="label">Guruhda turnir</div>
     <div class="card muted" style="font-size:14px">
-      Botni guruhingizga qo'shing va <b style="color:var(--text)">/turnir</b> yozing. Qur'a, natijalar va jadval avtomatik yuritiladi —
-      siz faqat qur'ani tasdiqlaysiz. Tezkor o'yin: <b style="color:var(--text)">/oyin 3+2</b>.
+      Botni guruhingizga qo'shing, <b style="color:var(--text)">admin</b> qiling va <b style="color:var(--text)">/turnir</b> yozing. Turnir LIVO Chess tomonidan tasdiqlangach
+      ro'yxat ochiladi; qur'a, natijalar va jadval avtomatik. Tezkor o'yin: <b style="color:var(--text)">/oyin 3+2</b>.
+      Kelishilgan vaqtga o'yin: botda <b style="color:var(--text)">/vaqt 13:00 5+0</b>.
     </div>
   </section>
 
@@ -323,8 +341,31 @@ handlers.me = (m) => {
   $('myRating').textContent = me.rating;
   renderControls(m.controls);
   const q = queue; queue = []; q.forEach(send);
-  send({ t: 'mine' }); send({ t: 'top' });
+  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' });
   if (game.id) send({ t: 'open', id: game.id });
+};
+
+// ================= Botlar =================
+const BOT_COLORS = ['#1fa35b', '#2f6fe4', '#6c4ce0', '#d9822b', '#c2410c', '#0e7490', '#be123c'];
+const playBot = (b) => {
+  const go = (base, inc) => send({ t: 'botgame', botId: b.id, base, inc });
+  if (tg?.showPopup) {
+    tg.showPopup({
+      title: `${b.name} (bot) · ${b.strength}`,
+      message: "Vaqt nazoratini tanlang. Ranglar tasodifiy.",
+      buttons: [{ id: '180:2', type: 'default', text: '3+2' }, { id: '300:0', type: 'default', text: '5+0' }, { id: '600:0', type: 'default', text: '10+0' }]
+    }, (id) => { if (id) { const [base, inc] = id.split(':').map(Number); go(base, inc); } });
+  } else go(300, 0);
+};
+handlers.bots = (m) => {
+  const box = $('botList');
+  if (!m.bots.length) { box.innerHTML = '<div class="muted">Botlar hozircha yo\'q.</div>'; return; }
+  box.replaceChildren(...m.bots.map((b, i) => {
+    const el = document.createElement('button'); el.className = 'botc';
+    el.innerHTML = `<div class="av" style="background:${BOT_COLORS[i % BOT_COLORS.length]}">${esc(b.name[0])}</div><b>${esc(b.name)}</b><small>${b.strength} · <span class="tag bot" style="margin:0">bot</span></small>`;
+    el.onclick = () => playBot(b);
+    return el;
+  }));
 };
 handlers.error = (m) => {
   if (m.code === 'auth') {
@@ -381,18 +422,24 @@ handlers.mine = (m) => {
       res = draw ? '½' : win ? "G'alaba" : g.result === '0-0' ? '0–0' : "Mag'lubiyat"; cls = draw ? 'res-d' : win ? 'res-w' : 'res-l';
       if (g.delta != null) res += ` ${g.delta >= 0 ? '+' : ''}${g.delta}`;
     } else res = g.status === 'waiting' ? 'Kutilmoqda' : "O'ynalmoqda";
-    el.innerHTML = `<span class="dot ${mine === 'white' ? 'w' : 'b'}"></span><div><b>${esc(opp?.name || 'Raqib kutilmoqda')}</b><div class="muted" style="font-size:12px">${tcName(g.timeBase, g.inc)}${g.tournamentId ? ' · turnir' : ''}</div></div><div class="r ${cls}">${res}</div>`;
+    el.innerHTML = `<span class="dot ${mine === 'white' ? 'w' : 'b'}"></span><div><b>${opp ? nameHtml(opp) : 'Raqib kutilmoqda'}</b><div class="muted" style="font-size:12px">${tcName(g.timeBase, g.inc)}${g.tournamentId ? ' · turnir' : ''}</div></div><div class="r ${cls}">${res}</div>`;
     el.onclick = () => { location.hash = 'g=' + g.id; };
     return el;
   }));
 };
+
+// Ism + belgilar: BOT, PRO va TOP-3 medali (1, 2, 3)
+const MEDAL = { gold: '1', silver: '2', bronze: '3' };
+const badges = (p) => (p?.bot ? '<span class="tag bot">bot</span>' : '') + (p?.pro ? '<span class="tag pro">pro</span>' : '') +
+  (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
+const nameHtml = (p) => esc(p?.name || '') + badges(p);
 
 handlers.top = (m) => {
   const box = $('topList');
   if (!m.players.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
   box.replaceChildren(...m.players.slice(0, 10).map((p, i) => {
     const el = document.createElement('div'); el.className = 'item';
-    el.innerHTML = `<span class="rank">${i + 1}</span><b>${esc(p.name)}</b><span class="r">${p.rating}</span>`;
+    el.innerHTML = `<span class="rank">${i + 1}</span><b>${nameHtml(p)}</b><span class="r">${p.rating}</span>`;
     if (me && p.id === me.id) el.style.color = 'var(--accent)';
     return el;
   }));
@@ -443,7 +490,7 @@ const fillPlayer = (el, p, side, st) => {
   el.querySelector('.av').textContent = (p?.name || '?')[0].toUpperCase();
   el.querySelector('.av').style.background = side === 'white' ? '#e8eaed' : '#2b2f37';
   el.querySelector('.av').style.color = side === 'white' ? '#111' : '#fff';
-  el.querySelector('b').textContent = p ? p.name : 'Raqib kutilmoqda';
+  el.querySelector('b').innerHTML = p ? nameHtml(p) : 'Raqib kutilmoqda';
   const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
   el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}` : '';
   el.dataset.side = side;
@@ -551,9 +598,17 @@ $('aResign').onclick = () => {
 };
 $('gCancel').onclick = () => send({ t: 'resign', id: game.id });
 $('rNew').onclick = () => { const st = game.state; goHome(); send({ t: 'create', base: st.timeBase, inc: st.inc }); };
+// Tahlil — o'zimizning sahifamizda (Stockfish 18), Lichess'ga chiqib ketmaydi
 $('rAnalyse').onclick = () => {
-  const url = 'https://lichess.org/analysis/pgn/' + encodeURIComponent(game.state.pgn.replace(/\[[^\]]*\]\s*/g, '').trim());
-  if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank');
+  const st = game.state;
+  if (!st?.moves?.length) { toast("Tahlil uchun yurishlar yo'q"); return; }
+  const side = (p) => ({ name: p?.name || '?', rating: p?.rating || null });
+  try {
+    sessionStorage.setItem('livo_review', JSON.stringify({
+      pgn: st.pgn, white: side(st.white), black: side(st.black), orientation: game.color || 'white'
+    }));
+  } catch (_) {}
+  location.href = '/review/';
 };
 
 // Taklif havolasi

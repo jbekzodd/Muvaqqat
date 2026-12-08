@@ -25,6 +25,8 @@ const appUrl = () => {
   return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/` : null;
 };
 const appRow = () => (appUrl() ? [[Markup.button.webApp('♟ LIVO Chess ilovasi', appUrl())]] : []);
+// Lichess'dagi oxirgi partiyani ilovada chuqur tahlil qilish (kuniga 2 ta)
+const reviewRow = () => (appUrl() ? [[Markup.button.webApp("🔍 Oxirgi o'yinni tahlil qilish", `${appUrl()}#review`)]] : []);
 const TZ = 'Asia/Tashkent';
 
 // Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
@@ -129,7 +131,7 @@ const ensureTeacher = async (ctx) => {
 
 const mainMenu = async (ctx) => {
   await answer(ctx);
-  if (pending.get(ctx.from.id)?.type === 'lichess') pending.delete(ctx.from.id);
+  if (['lichess', 'student'].includes(pending.get(ctx.from.id)?.type)) pending.delete(ctx.from.id);
   const name = esc(ctx.from.first_name || ctx.from.username || 'Foydalanuvchi');
 
   // Xodimlar (ega, admin, ustoz, xodim) — o'z menyusi
@@ -162,6 +164,7 @@ const mainMenu = async (ctx) => {
       [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
       [Markup.button.callback('📊 Statistikam', 'btn_stats')],
       [Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess')],
+      ...(student.lichess_id ? reviewRow() : []),
       [Markup.button.callback('✉️ Ustozga yozish', 'btn_write')],
       ...(student.phone ? [] : [[Markup.button.callback('📱 Telefon raqamni ulash', 'btn_register')]]),
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
@@ -513,8 +516,9 @@ const saveLichess = async (ctx, text) => {
   logger.info(`Lichess ulandi: ${student.name} -> ${user.username}`);
 
   return ctx.reply(
-    `✅ Lichess ulandi: <b>${esc(user.username)}</b>\n⭐ Reyting: <b>${rating || '—'}</b>\n\nReytingingiz har kuni avtomatik yangilanadi.`,
-    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]) });
+    `✅ Lichess ulandi: <b>${esc(user.username)}</b>\n⭐ Reyting: <b>${rating || '—'}</b>\n\nReytingingiz har kuni avtomatik yangilanadi.\n\n` +
+    `🔍 Eng oxirgi partiyangizni Stockfish 18 bilan chuqur tahlil qilishingiz mumkin (kuniga 2 ta).`,
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([...reviewRow(), [Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]) });
 };
 
 // =====================================================
@@ -537,7 +541,8 @@ const adminPanelHandler = async (ctx) => {
     `📚 Kelasi darslar: ${lessons.length}\n` +
     `📝 Ochiq vazifalar: ${openHw} / ${hws.length}`,
     [
-      [Markup.button.callback("👥 O'quvchilar", 'admin_students')],
+      [Markup.button.callback("👥 O'quvchilar", 'admin_students'), Markup.button.callback("➕ O'quvchi qo'shish", 'admin_add_student')],
+      [Markup.button.callback('⭐ Pro berish', 'admin_pro')],
       [Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson'), Markup.button.callback('📚 Darslar', 'btn_lessons')],
       [Markup.button.callback('➕ Vazifa berish', 'admin_add_hw'), Markup.button.callback('📝 Vazifalar', 'admin_homework')],
       [Markup.button.callback('📊 Statistika', 'admin_stats')],
@@ -617,6 +622,100 @@ const adminStatsHandler = async (ctx) => {
 // =====================================================
 
 const cancelRow = [Markup.button.callback('✖️ Bekor qilish', 'btn_admin_panel')];
+
+// =====================================================
+// ADMIN: O'QUVCHI QO'SHISH (ism → telefon)
+// =====================================================
+
+const canStudents = (ctx) => isAdmin(ctx) || staffSvc.can(ctx.staff, 'students');
+
+const addStudentStart = async (ctx) => {
+  await answer(ctx);
+  if (!canStudents(ctx)) return mainMenu(ctx);
+  pending.set(ctx.from.id, { type: 'student', step: 'name', data: {} });
+  return show(ctx, "➕ <b>Yangi o'quvchi</b> (1/2)\n\nIsm-familiyasini yozing.\nMasalan: <i>Ali Valiyev</i>", [cancelRow]);
+};
+
+const saveStudentStep = async (ctx, state, text) => {
+  if (state.step === 'name') {
+    if (text.length < 2 || text.length > 60) { await ctx.reply("❗ Ismni to'g'ri yozing (2–60 belgi)."); return; }
+    state.data.name = text;
+    state.step = 'phone';
+    await ctx.reply(`➕ <b>Yangi o'quvchi</b> (2/2)\n\n<b>${esc(text)}</b> — telefon raqamini yozing.\nMasalan: <code>+998 90 123 45 67</code>\n\nO'quvchi botga shu raqam bilan kirganda bot uni darhol taniydi.`,
+      { parse_mode: 'HTML', ...Markup.inlineKeyboard([cancelRow]) });
+    return;
+  }
+  const phone = normalizePhone(text);
+  if (!phone) { await ctx.reply("❗ Raqamni to'liq yozing, masalan: +998 90 123 45 67"); return; }
+  pending.delete(ctx.from.id);
+  if (await Student.findByPhone(phone)) {
+    await ctx.reply("❗ Bu raqam bilan o'quvchi allaqachon bor.", Markup.inlineKeyboard([backBtn('btn_admin_panel', '◀️ Admin panel')]));
+    return;
+  }
+  const teacher = (await getTeacher()) || (await ensureTeacher(ctx));
+  const s = await Student.create({ name: state.data.name, phone, teacherId: teacher.id });
+  logger.info(`Botdan o'quvchi qo'shildi: ${s.name}`);
+  await ctx.reply(
+    `✅ O'quvchi qo'shildi: <b>${esc(s.name)}</b> · ${esc(phone)}\n\nUnga botni yuboring — /start bosib raqamini yuborsa, avtomatik ulanadi. Guruhga qo'shish saytda.`,
+    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback("➕ Yana qo'shish", 'admin_add_student')], backBtn('btn_admin_panel', '◀️ Admin panel')]) });
+};
+
+// =====================================================
+// ADMIN: PRO (PREMIUM) BERISH — to'lov qilgan o'quvchiga
+// =====================================================
+
+const proStart = async (ctx) => {
+  await answer(ctx);
+  if (!(isAdmin(ctx) || staffSvc.can(ctx.staff, 'premium'))) return mainMenu(ctx);
+  const page = Number(ctx.match?.[1] || 0);
+  const all = (await Student.findAll()).sort((a, b) => a.name.localeCompare(b.name));
+  if (!all.length) return show(ctx, "👥 Hali o'quvchi yo'q.", [backBtn('btn_admin_panel', '◀️ Admin panel')]);
+  const per = 20;
+  const rows = all.slice(page * per, page * per + per).map((s) => {
+    const until = s.premium_until && new Date(s.premium_until) > new Date() ? ` ⭐ ${new Date(s.premium_until).toLocaleDateString('uz-UZ', { timeZone: TZ })}` : '';
+    return [Markup.button.callback(`${s.name}${until}`.slice(0, 60), `pro_s:${s.id}`)];
+  });
+  const nav = [];
+  if (page > 0) nav.push(Markup.button.callback('◀️', `admin_pro:${page - 1}`));
+  if ((page + 1) * per < all.length) nav.push(Markup.button.callback('▶️', `admin_pro:${page + 1}`));
+  if (nav.length) rows.push(nav);
+  rows.push(backBtn('btn_admin_panel', '◀️ Admin panel'));
+  return show(ctx, "⭐ <b>Pro berish</b>\n\nKimga? (⭐ — hozir Pro, sanasi bilan)", rows);
+};
+
+const proPickDays = async (ctx) => {
+  await answer(ctx);
+  if (!(isAdmin(ctx) || staffSvc.can(ctx.staff, 'premium'))) return mainMenu(ctx);
+  const s = await Student.findById(ctx.match[1]);
+  if (!s) return proStart(ctx);
+  const d = (n, label) => Markup.button.callback(label, `pro_d:${s.id}:${n}`);
+  return show(ctx, `⭐ <b>${esc(s.name)}</b> — necha kunga Pro?\n\nMuddat tugamagan bo'lsa, ustiga qo'shiladi.`, [
+    [d(10, '10 kun'), d(30, '1 oy'), d(90, '3 oy')],
+    [d(180, '6 oy'), d(365, '1 yil')],
+    [d(0, "❌ Pro'ni o'chirish")],
+    backBtn('admin_pro', '◀️ Ro\'yxat')
+  ]);
+};
+
+const proGive = async (ctx) => {
+  await answer(ctx);
+  if (!(isAdmin(ctx) || staffSvc.can(ctx.staff, 'premium'))) return mainMenu(ctx);
+  const s = await Student.findById(ctx.match[1]);
+  if (!s) return proStart(ctx);
+  const days = Number(ctx.match[2]);
+  const active = s.premium_until && new Date(s.premium_until) > new Date();
+  const from = active ? new Date(s.premium_until) : new Date();
+  const until = days === 0 ? null : new Date(from.getTime() + days * 864e5).toISOString();
+  const { error } = await supabase.from('students').update({ premium_until: until }).eq('id', s.id);
+  if (error) throw error;
+  const date = until && new Date(until).toLocaleDateString('uz-UZ', { timeZone: TZ });
+  if (until && s.telegram_id) {
+    ctx.telegram.sendMessage(s.telegram_id, `⭐ Sizga LIVO Pro berildi — ${date} gacha.\nBarcha video darslar va cheksiz masalalar ochiq.`).catch(() => {});
+  }
+  logger.info(`Pro: ${s.name} -> ${until || "o'chirildi"}`);
+  return show(ctx, until ? `✅ <b>${esc(s.name)}</b>ga Pro berildi — <b>${date}</b> gacha.` : `✅ <b>${esc(s.name)}</b>dan Pro olib tashlandi.`,
+    [[Markup.button.callback('⭐ Yana Pro berish', 'admin_pro')], backBtn('btn_admin_panel', '◀️ Admin panel')]);
+};
 
 const addLessonStart = async (ctx) => {
   await answer(ctx);
@@ -740,6 +839,11 @@ const handleText = async (ctx) => {
 
   if (!state || !(isAdmin(ctx) || ctx.staff)) return false;
 
+  if (state.type === 'student') {
+    await saveStudentStep(ctx, state, text);
+    return true;
+  }
+
   if (state.type === 'lesson') {
     if (state.step === 'title') {
       state.data.title = text;
@@ -855,5 +959,9 @@ module.exports = {
   lessonOnlineHandler,
   lessonCancelHandler,
   lessonCancelConfirmHandler,
-  lichessStart
+  lichessStart,
+  addStudentStart,
+  proStart,
+  proPickDays,
+  proGive
 };

@@ -1,0 +1,110 @@
+const { supabase } = require('../config/database');
+const logger = require('../utils/logger');
+const games = require('./games');
+const engine = require('./engine');
+const { publicPlayer, getPlayer, grantPro } = require('./players');
+
+/**
+ * Botlar — har doim o'ynashga tayyor raqiblar. Ular ochiq "bot" belgisi bilan
+ * ko'rsatiladi (odam deb aldamaymiz). Har bir bot o'z kuchida o'ynaydi:
+ * kuchi reytingiga emas, shu jadvalga bog'langan — yutqazsa ham kuchsizlanib ketmaydi.
+ *
+ * Bot bilan birinchi to'liq o'yin uchun odamga 10 kunlik Pro beriladi (bir marta).
+ */
+
+const STRENGTH = {
+  '-1001': 800, '-1002': 950, '-1003': 1100, '-1004': 1200, '-1005': 1300, '-1006': 1400, '-1007': 1500,
+  '-1008': 1600, '-1009': 1700, '-1010': 1800, '-1011': 1900, '-1012': 2000, '-1013': 2200, '-1014': 2400
+};
+const PRO_DAYS = 10;
+const PRO_MIN_MOVES = 20; // kamida 10 tadan yurish — darhol taslim bo'lib Pro olib bo'lmasin
+
+let bots = new Map(); // playerId -> { player, elo }
+let tg = null;        // o'yin botining Telegram API'si (Pro xabari uchun)
+
+const load = async () => {
+  const { data, error } = await supabase.from('players').select('*').eq('is_bot', true);
+  if (error) throw error;
+  bots = new Map(data.map((p) => [p.id, { player: p, elo: STRENGTH[String(p.telegram_id)] || p.rating }]));
+  return bots;
+};
+
+const isBot = (id) => bots.has(id);
+
+const list = async () => {
+  await load();
+  return [...bots.values()]
+    .sort((a, b) => a.elo - b.elo)
+    .map(({ player, elo }) => ({ ...publicPlayer(player), strength: elo }));
+};
+
+// Odam botni tanlab o'yin boshlaydi — ranglar tasodifiy
+const startGame = async (human, botId, base, inc) => {
+  if (!bots.size) await load();
+  if (!isBot(botId)) { const e = new Error('Bot topilmadi'); e.expose = true; throw e; }
+  const white = Math.random() < 0.5;
+  const g = await games.create({
+    creatorId: human.id, timeBase: base, inc,
+    whiteId: white ? human.id : botId, blackId: white ? botId : human.id
+  });
+  g.joined.add(botId);
+  maybeMove(g);
+  return g;
+};
+
+// Bot navbati kelganda: "o'ylash" vaqti soatga mos (bulletda tez)
+const maybeMove = (g) => {
+  if (g.status !== 'active') return;
+  const side = g.chess.turn() === 'w' ? 'white' : 'black';
+  const botId = side === 'white' ? g.whiteId : g.blackId;
+  if (!isBot(botId)) return;
+  const ply = g.moves.length;
+  if (g.botPly === ply) return; // shu yurish uchun allaqachon o'ylayapti
+  g.botPly = ply;
+  const left = side === 'white' ? g.whiteMs : g.blackMs;
+  const delay = ply < 2 ? 700 : Math.min(4000, Math.max(300, left / 45)) * (0.5 + Math.random());
+  setTimeout(async () => {
+    try {
+      if (g.status !== 'active' || g.moves.length !== ply) return;
+      const uci = await engine.bestMove(g.chess.fen(), bots.get(botId).elo);
+      if (!uci || g.status !== 'active' || g.moves.length !== ply) return;
+      await games.move(g, botId, uci);
+    } catch (e) {
+      logger.warn(`Bot yurishi (${g.id}): ${e.message}`);
+      g.botPly = null;
+    }
+  }, delay);
+  // Durang taklifiga bot javob bermaydi — taklifni rad etadi
+  if (g.drawOffer && g.drawOffer !== side) setTimeout(() => games.declineDraw(g, botId).catch(() => {}), 1200);
+};
+
+const onFinished = async (g) => {
+  const ids = [g.whiteId, g.blackId];
+  const botId = ids.find(isBot);
+  const humanId = ids.find((id) => id && !isBot(id));
+  if (!botId || !humanId || g.moves.length < PRO_MIN_MOVES) return;
+  const h = await getPlayer(humanId);
+  if (!h || h.bot_pro_given) return;
+  const { data: claimed } = await supabase.from('players').update({ bot_pro_given: true })
+    .eq('id', h.id).eq('bot_pro_given', false).select('id');
+  if (!claimed?.length) return; // boshqa jarayon allaqachon bergan
+  const p = await grantPro(h, PRO_DAYS);
+  logger.info(`⭐ ${h.name}: bot bilan o'yin uchun ${PRO_DAYS} kunlik Pro`);
+  if (tg) {
+    tg.sendMessage(h.telegram_id, `⭐ Tabriklaymiz! Bot bilan birinchi o'yiningiz uchun sizga <b>${PRO_DAYS} kunlik LIVO Pro</b> berildi — ${new Date(p.pro_until).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha.`,
+      { parse_mode: 'HTML' }).catch(() => {});
+  }
+};
+
+const init = async ({ telegram }) => {
+  tg = telegram;
+  await load().catch((e) => logger.warn(`Botlar yuklanmadi: ${e.message}`));
+  games.events.on('update', (g) => { try { maybeMove(g); } catch (_) { /* e'tiborsiz */ } });
+  games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Bot Pro: ${e.message}`)); });
+  // Dvigatelni oldindan tayyorlab qo'yamiz — birinchi o'yinchi kutib qolmasin
+  if (bots.size) engine.start().catch(() => {});
+  // Server qayta ishga tushganda navbati botda turgan o'yinlar davom etsin
+  for (const g of games.activeGames()) maybeMove(g);
+};
+
+module.exports = { init, list, startGame, isBot, PRO_DAYS };

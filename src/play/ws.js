@@ -1,7 +1,7 @@
 const { WebSocketServer } = require('ws');
 const logger = require('../utils/logger');
 const { verifyInitData, devUser } = require('./auth');
-const { ensurePlayer, publicPlayer, topPlayers } = require('./players');
+const { ensurePlayer, publicPlayer, topPlayers, refreshPodium } = require('./players');
 const games = require('./games');
 
 /**
@@ -41,6 +41,7 @@ const handlers = {
     const user = verifyInitData(m.initData) || devUser(m.dev);
     if (!user) return send(ws, { t: 'error', code: 'auth', message: 'Ilovani Telegram ichidan oching' });
     ws.player = await ensurePlayer(user);
+    await refreshPodium();
     send(ws, { t: 'me', player: publicPlayer(ws.player), controls: games.TIME_CONTROLS });
   },
 
@@ -77,6 +78,17 @@ const handlers = {
 
   async top(ws) {
     send(ws, { t: 'top', players: (await topPlayers(30)).map(publicPlayer) });
+  },
+
+  // Botlar ro'yxati va bot bilan o'yin
+  async bots(ws) {
+    send(ws, { t: 'bots', bots: await require('./bots').list() });
+  },
+  async botgame(ws, m) {
+    const g = await require('./bots').startGame(ws.player, m.botId, Number(m.base), Number(m.inc));
+    subscribe(ws, g.id);
+    await games.join(g, ws.player.id);
+    send(ws, { t: 'created', id: g.id });
   }
 };
 

@@ -76,6 +76,7 @@ const menu = async (ctx, s) => {
   rows.push([Markup.button.callback(`📅 Bugungi darslar (${today.length})`, 'st_today'), Markup.button.callback('👥 Guruhlarim', 'st_groups')]);
   rows.push([Markup.button.callback('✉️ Xabar yuborish', 'st_msg'), Markup.button.callback('📝 Vazifa berish', 'st_hw')]);
   rows.push([Markup.button.callback('✅ Davomat', 'st_att'), Markup.button.callback('📨 Yozishmalar', 'st_inbox')]);
+  if (staffSvc.can(s, 'students')) rows.push([Markup.button.callback("➕ O'quvchi qo'shish", 'admin_add_student')]);
   if (staffSvc.can(s, 'videos')) rows.push([Markup.button.callback("🎬 Video dars qo'shish", 'st_video')]);
   if (isBoss(s)) rows.push([Markup.button.callback('👑 Admin panel', 'btn_admin_panel')]);
   if (siteUrl().startsWith('https://')) rows.push([Markup.button.url('🌐 Boshqaruv sayti', `${siteUrl()}/admin`)]);

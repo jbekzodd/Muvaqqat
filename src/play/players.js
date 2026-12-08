@@ -36,11 +36,41 @@ const getPlayers = async (ids) => {
 
 const getPlayer = async (id) => (await getPlayers([id])).get(id) || null;
 
-const publicPlayer = (p) => (p ? { id: p.id, name: p.name, username: p.username, rating: p.rating } : null);
+// Reytingdagi TOP-3 (faqat odamlar) — profilda 🥇🥈🥉 belgisi uchun, 1 daqiqa keshlanadi
+let podium = { at: 0, ids: [] };
+const medalOf = (id) => ['gold', 'silver', 'bronze'][podium.ids.indexOf(id)] || null;
+const isPro = (p) => !!p?.pro_until && new Date(p.pro_until) > new Date();
+
+const publicPlayer = (p) => (p ? {
+  id: p.id, name: p.name, username: p.username, rating: p.rating,
+  bot: !!p.is_bot, pro: isPro(p), medal: p.is_bot ? null : medalOf(p.id)
+} : null);
 
 const topPlayers = async (limit = 20) => {
   const { data, error } = await supabase
-    .from('players').select('*').gt('games', 0).order('rating', { ascending: false }).limit(limit);
+    .from('players').select('*').gt('games', 0).eq('is_bot', false).order('rating', { ascending: false }).limit(limit);
+  if (error) throw error;
+  podium = { at: Date.now(), ids: data.slice(0, 3).map((p) => p.id) };
+  return data;
+};
+
+const refreshPodium = async () => {
+  if (Date.now() - podium.at < 60000) return;
+  podium.at = Date.now();
+  await topPlayers(3).catch(() => {});
+};
+
+// Pro berish: muddat tugamagan bo'lsa ustiga qo'shiladi (days = 0 — o'chirish)
+const grantPro = async (player, days) => {
+  const from = isPro(player) ? new Date(player.pro_until) : new Date();
+  const until = days > 0 ? new Date(from.getTime() + days * 864e5).toISOString() : null;
+  const { data, error } = await supabase.from('players').update({ pro_until: until }).eq('id', player.id).select('*').single();
+  if (error) throw error;
+  return data;
+};
+
+const findByUsername = async (username) => {
+  const { data, error } = await supabase.from('players').select('*').ilike('username', String(username).replace(/^@/, '')).maybeSingle();
   if (error) throw error;
   return data;
 };
@@ -63,4 +93,7 @@ const applyRating = async (white, black, result) => {
   return { white: dw, black: db };
 };
 
-module.exports = { ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName };
+module.exports = {
+  ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName,
+  isPro, grantPro, findByUsername, refreshPodium, medalOf
+};

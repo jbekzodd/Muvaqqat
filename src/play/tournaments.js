@@ -22,6 +22,10 @@ let publicUrl = null; // https://… — jadval sahifasi
 const init = ({ telegram, username, url }) => { tg = telegram; botName = username; publicUrl = url; };
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Guruhda o'yinchini belgilash (bosilsa profili ochiladi, unga bildirishnoma boradi)
+const mention = (p) => (Number(p?.telegram_id) > 0
+  ? `<a href="tg://user?id=${p.telegram_id}">${esc(p.name)}</a>`
+  : esc(p?.name || '?'));
 const tc = (t) => `${t.time_base / 60}+${t.increment}`;
 const sysName = (t) => (t.system === 'swiss' ? `Shveytsariya, ${t.rounds} tur` : 'Olimpiya tizimi');
 const fmtMin = (m) => (m >= 1440 ? `${m / 1440} kun` : m >= 60 ? `${m / 60} soat` : `${m} daqiqa`);
@@ -55,7 +59,7 @@ const get = async (id) => {
 
 const activeInChat = async (chatId) => {
   const { data, error } = await supabase.from('tournaments').select('*')
-    .eq('chat_id', chatId).in('status', ['registration', 'pending', 'running'])
+    .eq('chat_id', chatId).in('status', ['review', 'registration', 'pending', 'running'])
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
   return data;
@@ -111,17 +115,68 @@ const refreshRegistration = async (t) => {
   }).catch(() => {});
 };
 
+// ---------------- Platforma tasdig'i ----------------
+// Har bir yangi turnir avval LIVO egasiga (PLATFORM_ADMINS) boradi. Tasdiqlansa — ro'yxat ochiladi.
+const approverNames = () => (process.env.PLATFORM_ADMINS || 'bekzodd_AI,jovliyev_bekzod')
+  .split(',').map((s) => s.trim().replace(/^@/, '').toLowerCase()).filter(Boolean);
+const isApprover = (tgUser) => !!tgUser?.username && approverNames().includes(tgUser.username.toLowerCase());
+
+const approvers = async () => {
+  const names = approverNames();
+  if (!names.length) return [];
+  const { data, error } = await supabase.from('players').select('*').eq('is_bot', false).not('username', 'is', null);
+  if (error) throw error;
+  return data.filter((p) => names.includes(String(p.username).toLowerCase()));
+};
+
+const reviewText = (t, org) =>
+  `🆕 <b>Yangi turnir tasdiqlash uchun</b>\n\n<b>${esc(t.title)}</b>\nGuruh: ${esc(t.chat_title)}\n` +
+  `Tashkilotchi: ${mention(org)}${org?.username ? ` (@${esc(org.username)})` : ''}\n` +
+  `Tizim: ${sysName(t)} · ${tc(t)} · har tur ${fmtMin(t.round_minutes)}`;
+
 const create = async ({ chatId, chatTitle, organizer, title, system, rounds, base, inc, minutes, messageId }) => {
   if (await activeInChat(chatId)) fail("Bu guruhda tugallanmagan turnir bor. Avval uni yakunlang yoki bekor qiling.");
   const org = await ensurePlayer(organizer);
+  const selfApproved = isApprover(organizer);
   const { data: t, error } = await supabase.from('tournaments').insert({
     chat_id: chatId, chat_title: chatTitle, organizer_id: org.id, organizer_tg: organizer.id,
-    title, system, rounds, time_base: base, increment: inc, round_minutes: minutes, message_id: messageId
+    title, system, rounds, time_base: base, increment: inc, round_minutes: minutes, message_id: messageId,
+    status: selfApproved ? 'registration' : 'review', approved_by: selfApproved ? organizer.id : null
   }).select('*').single();
   if (error) throw error;
-  logger.info(`🏆 Turnir yaratildi: ${title} (${chatTitle})`);
-  await refreshRegistration(t);
+  logger.info(`🏆 Turnir yaratildi: ${title} (${chatTitle})${selfApproved ? '' : ' — tasdiq kutilmoqda'}`);
+  if (selfApproved) { await refreshRegistration(t); return t; }
+
+  const list = await approvers();
+  await tg.editMessageText(t.chat_id, t.message_id, undefined,
+    `🏆 <b>${esc(t.title)}</b>\n\n⏳ Turnir LIVO Chess tomonidan tasdiqlanishini kutmoqda. Tasdiqlangach shu yerda ro'yxat ochiladi.`,
+    { parse_mode: 'HTML' }).catch(() => {});
+  let sent = 0;
+  for (const a of list) {
+    const ok = await say(a.telegram_id, reviewText(t, org), { reply_markup: { inline_keyboard: [
+      [{ text: '✅ Tasdiqlash', callback_data: `pa:${t.id}` }, { text: '✖️ Rad etish', callback_data: `pr:${t.id}` }]
+    ] } });
+    if (ok) sent++;
+  }
+  if (!sent) logger.warn(`Turnir tasdiqlovchisi topilmadi: ${approverNames().join(', ')} o'yin botida /start bosishi kerak`);
   return t;
+};
+
+const platformDecision = async (tid, tgUser, ok) => {
+  if (!isApprover(tgUser)) fail("Turnirni faqat LIVO Chess ma'muriyati tasdiqlaydi");
+  const t = await get(tid);
+  if (!t) fail('Turnir topilmadi');
+  if (t.status !== 'review') fail(t.status === 'cancelled' ? 'Bu turnir rad etilgan' : 'Bu turnir allaqachon tasdiqlangan');
+  if (!ok) {
+    await supabase.from('tournaments').update({ status: 'cancelled', approved_by: tgUser.id }).eq('id', tid);
+    await tg.editMessageText(t.chat_id, t.message_id, undefined, `✖️ <b>${esc(t.title)}</b> turniri tasdiqlanmadi.`, { parse_mode: 'HTML' }).catch(() => {});
+    await say(t.organizer_tg, `✖️ “${esc(t.title)}” turniringiz LIVO Chess tomonidan tasdiqlanmadi.`);
+    return t;
+  }
+  const { data: t2 } = await supabase.from('tournaments').update({ status: 'registration', approved_by: tgUser.id }).eq('id', tid).select('*').single();
+  await refreshRegistration(t2);
+  await say(t.organizer_tg, `✅ “${esc(t.title)}” turniringiz tasdiqlandi — guruhda ro'yxat ochildi.`);
+  return t2;
 };
 
 const register = async (tid, tgUser) => {
@@ -207,7 +262,7 @@ const makeRound = async (t) => {
 const pairingLines = async (t, list) => {
   const ps = await getPlayers(list.flatMap((p) => [p.white_id, p.black_id]));
   const scores = new Map((await table(t)).map((r) => [r.id, r.score]));
-  const nm = (id) => `${esc(ps.get(id)?.name || '?')} (${scores.get(id) || 0})`;
+  const nm = (id) => `${mention(ps.get(id))} (${scores.get(id) || 0})`;
   return list.map((p) => (p.black_id
     ? `${p.board}-stol: ${nm(p.white_id)} — ${nm(p.black_id)}${p.result ? `  <b>${RES[p.result]}</b>` : ''}`
     : `${p.board}. Bay (raqibsiz, +1): ${nm(p.white_id)}`)).join('\n');
@@ -363,9 +418,9 @@ const finishTournament = async (t) => {
   let podium;
   if (t.system === 'knockout') {
     const champ = rows.find((r) => !r.eliminated) || rows[0];
-    podium = champ ? `🏆 G'olib: <b>${esc(champ.name)}</b>` : '';
+    podium = champ ? `🏆 G'olib: <b>${mention(champ)}</b>` : '';
   } else {
-    podium = rows.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} <b>${esc(r.name)}</b> — ${r.score}`).join('\n');
+    podium = rows.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} <b>${mention(r)}</b> — ${r.score}`).join('\n');
   }
   await say(t.chat_id, `🏁 <b>${esc(t.title)}</b> yakunlandi!\n\n${podium}\n\nBarchaga rahmat!`,
     { reply_markup: { inline_keyboard: [[{ text: '📊 Yakuniy jadval', url: tableUrl(t) }]] } });
@@ -494,7 +549,7 @@ const publicView = async (tid) => {
 };
 
 module.exports = {
-  init, create,
+  init, create, platformDecision: locked(platformDecision), isApprover,
   register: locked(register), leave: locked(leave), start: locked(start), approve: locked(approve),
   cancel: locked(cancel), setResult: locked(setResult), disqualify: locked(disqualify),
   get, activeInChat, lastInChat, members, pairingsOf, standingsText, publicView,
