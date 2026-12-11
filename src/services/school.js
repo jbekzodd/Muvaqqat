@@ -242,7 +242,71 @@ const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   }
   const { data, error } = await supabase.from('students').update(patch).eq('id', student.id).select('*').single();
   if (error) throw error;
+  if (patch.coins) await logCoins(student.id, 5, 'puzzle', `Masala ${pr}`);
   return { delta, state: puzzleState(data) };
+};
+
+// =====================================================
+// TANGALAR TARIXI (coin_log jadvali bo'lmasa — jim o'tamiz)
+// =====================================================
+
+const logCoins = async (studentId, amount, reason, note = null) => {
+  try {
+    const { error } = await supabase.from('coin_log').insert({ student_id: studentId, amount, reason, note });
+    if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+  } catch (e) { require('../utils/logger').warn(`Tanga tarixi yozilmadi: ${e.message}`); }
+};
+
+const coinHistory = async (studentId, limit = 30) => {
+  const { data, error } = await supabase.from('coin_log').select('amount,reason,note,created_at')
+    .eq('student_id', studentId).order('created_at', { ascending: false }).limit(limit);
+  if (error) return [];
+  return data;
+};
+
+// =====================================================
+// BOSHLANG'ICH DARAJA (Chess.com kabi)
+// =====================================================
+
+const LEVELS = [
+  { rating: 400, name: "Endi o'rganyapman", icon: '🌱', style: 'success' },
+  { rating: 800, name: 'Qoidalarni bilaman', icon: '♟', style: 'success' },
+  { rating: 1200, name: "Muntazam o'ynayman", icon: '⚔️', style: 'primary' },
+  { rating: 1600, name: "Kuchli o'yinchiman", icon: '🏆', style: 'danger' }
+];
+const LEVEL_LOCK_AFTER = 20; // shuncha masala yechilgach daraja o'zgarmaydi — reyting o'zi hisoblanadi
+
+const setLevel = async (student, rating, telegramId) => {
+  if (!LEVELS.some((l) => l.rating === rating)) return { ok: false, message: "Bunday daraja yo'q" };
+  if ((student.puzzles_solved || 0) >= LEVEL_LOCK_AFTER) {
+    return { ok: false, message: "Reytingingiz endi natijalaringizdan hisoblanadi" };
+  }
+  let { error } = await supabase.from('students').update({ puzzle_rating: rating, start_level: rating }).eq('id', student.id);
+  if (error) ({ error } = await supabase.from('students').update({ puzzle_rating: rating }).eq('id', student.id));
+  if (error) throw error;
+  // O'yin botidagi reyting ham — hali o'ynamagan bo'lsa
+  if (telegramId) {
+    await supabase.from('players').update({ rating }).eq('telegram_id', telegramId).eq('games', 0).eq('is_bot', false);
+  }
+  return { ok: true, rating };
+};
+
+// =====================================================
+// BUGUNGI O'YINLAR (o'yin botidan) — Toshkent kuni bo'yicha
+// =====================================================
+
+const tashkentMidnight = () => new Date(`${todayTashkent()}T00:00:00+05:00`).toISOString();
+
+const todayGames = async (telegramId) => {
+  const empty = { played: 0, won: 0, rating: null, total: 0 };
+  if (!telegramId) return empty;
+  const { data: p } = await supabase.from('players').select('id,rating,games').eq('telegram_id', telegramId).maybeSingle();
+  if (!p) return empty;
+  const { data } = await supabase.from('games').select('white_id,black_id,result')
+    .or(`white_id.eq.${p.id},black_id.eq.${p.id}`).eq('status', 'finished').gte('finished_at', tashkentMidnight());
+  const list = data || [];
+  const won = list.filter((g) => (g.result === '1-0' && g.white_id === p.id) || (g.result === '0-1' && g.black_id === p.id)).length;
+  return { played: list.length, won, rating: p.rating, total: p.games };
 };
 
 const league = async (limit = 10) => {
@@ -255,5 +319,6 @@ const league = async (limit = 10) => {
 module.exports = {
   isPremium, isApproved, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
   listVideos, getVideo, saveVideoDraft, updateVideo, deleteVideo, videosForStudent, deliverVideo, cleanupDeliveries,
-  puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY
+  puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY,
+  logCoins, coinHistory, LEVELS, setLevel, todayGames
 };

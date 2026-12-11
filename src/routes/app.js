@@ -39,7 +39,10 @@ router.get('/me', async (req, res) => {
     student: {
       id: s.id, name: s.name, lichess: s.lichess_id, rating: s.current_rating || 0,
       premium: school.isPremium(s), premiumUntil: s.premium_until,
-      status: s.status || 'approved'
+      status: s.status || 'approved',
+      chesscom: s.chess_com_id || null,
+      startLevel: s.start_level || null,
+      levelLocked: (s.puzzles_solved || 0) >= 20
     },
     puzzle: school.puzzleState(s),
     lessons: lessons.slice(0, 5).map((l) => ({
@@ -51,6 +54,57 @@ router.get('/me', async (req, res) => {
     videos,
     league: league.map((p) => ({ id: p.id, name: p.name, coins: p.coins, puzzleRating: p.puzzle_rating, me: p.id === s.id }))
   });
+});
+
+// ---------------- Profil: tangalar tarixi, bugungi o'yinlar, daraja ----------------
+const external = require('../services/external');
+
+router.get('/profile', async (req, res) => {
+  const s = req.student;
+  const [coins, games] = await Promise.all([school.coinHistory(s.id, 30), school.todayGames(s.telegram_id)]);
+  res.json({ success: true, coins, games, levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
+});
+
+// Ulangan Lichess / Chess.com profili (reyting va statistika)
+router.get('/ext/:site', async (req, res) => {
+  const site = req.params.site;
+  const user = site === 'lichess' ? req.student.lichess_id : site === 'chesscom' ? req.student.chess_com_id : null;
+  if (!user) return fail(res, 404, 'Akkaunt ulanmagan', 'not_linked');
+  try {
+    const p = await external.profile(site, user);
+    if (!p) return fail(res, 404, 'Profil topilmadi', 'not_found');
+    res.json({ success: true, profile: p });
+  } catch (_) {
+    fail(res, 502, "Saytga ulanib bo'lmadi, birozdan so'ng qayta urinib ko'ring", 'upstream');
+  }
+});
+
+// Lichess yoki Chess.com akkauntini ulash (bo'sh nom — uzish)
+router.post('/link', async (req, res) => {
+  const { site } = req.body || {};
+  const name = external.cleanName(req.body?.username);
+  if (!['lichess', 'chesscom'].includes(site)) return fail(res, 400, "Noto'g'ri sayt");
+  const field = site === 'lichess' ? 'lichessId' : 'chessComId';
+  if (!name) {
+    await Student.update(req.student.id, { [field]: null });
+    return res.json({ success: true, linked: null });
+  }
+  if (!external.validName(name)) return fail(res, 400, "Foydalanuvchi nomi noto'g'ri");
+  let p;
+  try { p = await external.profile(site, name); } catch (_) { return fail(res, 502, "Saytga ulanib bo'lmadi, qayta urinib ko'ring"); }
+  if (!p) return fail(res, 404, `${site === 'lichess' ? 'Lichess' : 'Chess.com'}'da "${name}" topilmadi`);
+  await Student.update(req.student.id, { [field]: p.username });
+  if (site === 'lichess') {
+    const r = external.mainRating(p);
+    if (r && r !== Number(req.student.current_rating || 0)) await Student.updateRating(req.student.id, r).catch(() => {});
+  }
+  res.json({ success: true, linked: p.username, profile: p });
+});
+
+router.post('/level', async (req, res) => {
+  const r = await school.setLevel(req.student, Number(req.body?.rating), req.student.telegram_id);
+  if (!r.ok) return fail(res, 400, r.message);
+  res.json({ success: true, rating: r.rating });
 });
 
 router.post('/puzzle/start', approvedOnly, async (req, res) => {

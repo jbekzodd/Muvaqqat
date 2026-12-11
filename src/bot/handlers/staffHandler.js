@@ -59,7 +59,13 @@ const answer = async (ctx, text) => { if (ctx.callbackQuery) { try { await ctx.a
 const show = async (ctx, text, rows) => {
   const extra = { parse_mode: 'HTML', disable_web_page_preview: true, ...Markup.inlineKeyboard(rows) };
   if (ctx.callbackQuery) {
-    try { return await ctx.editMessageText(text, extra); } catch (e) { if (String(e.description || e.message).includes('not modified')) return; }
+    // Bosh menyu logotipli rasm bo'lsa — rasm ostidagi matnni tahrirlaymiz
+    const isPhoto = !!ctx.callbackQuery.message?.photo;
+    try {
+      if (!isPhoto) return await ctx.editMessageText(text, extra);
+      if (text.length <= 1024) return await ctx.editMessageCaption(text, extra);
+      try { await ctx.deleteMessage(); } catch (_) { /* eski */ }
+    } catch (e) { if (String(e.description || e.message).includes('not modified')) return; }
   }
   return ctx.reply(text, extra);
 };

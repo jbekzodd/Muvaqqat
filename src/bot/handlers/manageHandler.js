@@ -25,14 +25,16 @@ const appUrl = () => {
   const base = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '';
   return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/` : null;
 };
-const appRow = () => (appUrl() ? [[Markup.button.webApp('♟ LIVO Chess ilovasi', appUrl())]] : []);
+// Rangli tugma (Telegram: primary — ko'k, success — yashil, danger — qizil)
+const paint = (btn, style) => ({ ...btn, style });
+const appRow = () => (appUrl() ? [[paint(Markup.button.webApp('♟ LIVO Chess ilovasi', appUrl()), 'primary')]] : []);
 // Lichess'dagi oxirgi partiyani ilovada chuqur tahlil qilish (kuniga 2 ta)
 // O'yin boti (@LivoChessPlay_bot) — tasdiqlanmagan o'quvchi ham o'ynay oladi
 const playRow = () => {
   const u = (process.env.PLAY_BOT_USERNAME || 'LivoChessPlay_bot').replace(/^@/, '');
-  return [[Markup.button.url("♟ O'yin botida o'ynash", `https://t.me/${u}`)]];
+  return [[paint(Markup.button.url("⚔️ O'yin botida o'ynash", `https://t.me/${u}`), 'success')]];
 };
-const reviewRow = () => (appUrl() ? [[Markup.button.webApp("🔍 Oxirgi o'yinni tahlil qilish", `${appUrl()}#review`)]] : []);
+const reviewRow = () => (appUrl() ? [[paint(Markup.button.webApp("🔍 Oxirgi o'yinni tahlil qilish", `${appUrl()}#review`), 'primary')]] : []);
 const TZ = 'Asia/Tashkent';
 
 // Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
@@ -65,13 +67,32 @@ const backBtn = (to = 'btn_back', label = '◀️ Orqaga') =>
 const show = async (ctx, text, rows) => {
   const extra = { parse_mode: 'HTML', ...Markup.inlineKeyboard(rows) };
   if (ctx.callbackQuery) {
+    const isPhoto = !!ctx.callbackQuery.message?.photo;
     try {
-      return await ctx.editMessageText(text, extra);
+      if (!isPhoto) return await ctx.editMessageText(text, extra);
+      if (text.length <= 1024) return await ctx.editMessageCaption(text, extra);
+      try { await ctx.deleteMessage(); } catch (_) { /* eski */ }
     } catch (e) {
       if (String(e.description || e.message).includes('not modified')) return;
     }
   }
   return ctx.reply(text, extra);
+};
+
+// /start — LIVO logotipi tushirilgan rasm bilan bosh menyu (rasm bir marta yuklanadi)
+const WELCOME_IMG = require('path').join(__dirname, '../../../public/brand/welcome.png');
+let welcomeFileId = null;
+const showHome = async (ctx, text, rows) => {
+  if (ctx.callbackQuery && !ctx.state?.freshHome) return show(ctx, text, rows);
+  const extra = { caption: text, parse_mode: 'HTML', ...Markup.inlineKeyboard(rows) };
+  try {
+    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, extra);
+    welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
+    return msg;
+  } catch (e) {
+    logger.warn(`Logotip yuborilmadi: ${e.message}`);
+    return show(ctx, text, rows);
+  }
 };
 
 const answer = async (ctx, text) => {
@@ -148,13 +169,12 @@ const mainMenu = async (ctx) => {
 
   if (isAdmin(ctx)) {
     await ensureTeacher(ctx);
-    return show(ctx,
+    return showHome(ctx,
       `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>LIVO Chess</b>\n\n🎯 Bo'limni tanlang:`,
       [
         ...appRow(),
-        [Markup.button.callback('📚 Darslar', 'btn_lessons')],
-        [Markup.button.callback('📝 Uy vazifalar', 'btn_homework')],
-        [Markup.button.callback('👑 Admin panel', 'btn_admin_panel')],
+        [paint(Markup.button.callback('📚 Darslar', 'btn_lessons'), 'success'), paint(Markup.button.callback('📝 Uy vazifalar', 'btn_homework'), 'success')],
+        [paint(Markup.button.callback('👑 Admin panel', 'btn_admin_panel'), 'danger')],
         [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
       ]);
   }
@@ -165,30 +185,36 @@ const mainMenu = async (ctx) => {
   // Ustoz hali tasdiqlamagan yoki rad etgan o'quvchi — cheklangan menyu
   if (!school.isApproved(student)) {
     const rejected = student.status === 'rejected';
-    return show(ctx,
-      `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n` +
+    return showHome(ctx,
+      `👋 <b>Assalomu alaykum, ${esc(student.name)}!</b>\n` +
+      `✨ <b>LIVO Chess Academy</b>ga xush kelibsiz\n\n` +
       (rejected
-        ? `Ustoz so'rovingizni hozircha qabul qilmadi. Savollar bo'lsa ustozga yozing.\n\n`
-        : `⏳ Ustoz sizni hali tasdiqlamadi. Tasdiqlagach, bot o'zi xabar beradi.\n\n`) +
-      `Hozircha:\n• ♟ o'yin botida boshqa o'quvchilar va botlar bilan o'ynashingiz\n• 🎬 bepul sinov darslarini ko'rishingiz mumkin.`,
+        ? `📩 Ustoz so'rovingizni hozircha qabul qilmadi. Savollar bo'lsa, pastdagi tugma orqali ustozga yozing.\n\n`
+        : `⏳ <b>Ustoz sizni tez orada tasdiqlaydi.</b>\n🔔 Tasdiqlangan zahoti bot sizga xabar beradi.\n\n`) +
+      `🎁 <b>Hozirning o'zida ochiq:</b>\n` +
+      `⚔️ O'yin botida boshqa o'quvchilar va 14 ta bot bilan o'ynash\n` +
+      `🎬 Bepul sinov video darslari\n\n` +
+      `🏆 <i>Tasdiqdan keyin: darslar, masalalar, uy vazifalari va reyting.</i>`,
       [
         ...appRow(),
         ...playRow(),
-        [Markup.button.callback('✉️ Ustozga yozish', 'btn_write')],
-        [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
+        [paint(Markup.button.callback('✉️ Ustozga yozish', 'btn_write'), 'danger'), Markup.button.callback('ℹ️ Yordam', 'btn_help')]
       ]);
   }
 
-  return show(ctx,
-    `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
+  return showHome(ctx,
+    `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n` +
+    `🧩 Masala reytingi: <b>${student.puzzle_rating || 1500}</b>` +
+    (student.lichess_id ? `\n♟ Lichess: <b>${student.current_rating || '—'}</b>` : '') +
+    `\n🔥 Seriya: <b>${student.streak || 0}</b> kun · 🪙 <b>${student.coins || 0}</b> tanga\n\n🎯 Bo'limni tanlang:`,
     [
       ...appRow(),
-      [Markup.button.callback('🗓 Jadvalim', 'btn_schedule'), Markup.button.callback('📚 Darslarim', 'btn_lessons')],
-      [Markup.button.callback('📝 Uy vazifalarim', 'btn_homework')],
-      [Markup.button.callback('📊 Statistikam', 'btn_stats')],
-      [Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess')],
+      [paint(Markup.button.callback('🗓 Jadvalim', 'btn_schedule'), 'success'), paint(Markup.button.callback('📚 Darslarim', 'btn_lessons'), 'success')],
+      [paint(Markup.button.callback('📝 Uy vazifalarim', 'btn_homework'), 'primary'), paint(Markup.button.callback('📊 Statistikam', 'btn_stats'), 'primary')],
+      [paint(Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess'), 'success')],
       ...(student.lichess_id ? reviewRow() : []),
-      [Markup.button.callback('✉️ Ustozga yozish', 'btn_write')],
+      ...playRow(),
+      [paint(Markup.button.callback('✉️ Ustozga yozish', 'btn_write'), 'danger')],
       ...(student.phone ? [] : [[Markup.button.callback('📱 Telefon raqamni ulash', 'btn_register')]]),
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
     ]);
@@ -304,9 +330,31 @@ const contactHandler = async (ctx) => {
       ]]) }).catch(() => {});
   }
 
-  await ctx.reply(
-    `✅ <b>Ro'yxatdan o'tdingiz!</b>\n\nUstoz tasdiqlagach, darslar va masalalar ochiladi. Ungacha o'yin botida o'ynab, bepul sinov darslarini ko'rishingiz mumkin.`,
-    done);
+  await ctx.reply(`✅ <b>Ro'yxatdan o'tdingiz!</b>`, done);
+  return askLevel(ctx);
+};
+
+// =====================================================
+// BOSHLANG'ICH DARAJA (Chess.com kabi: 400 dan 1600 gacha)
+// =====================================================
+
+const levelRows = () => school.LEVELS.map((l) => [paint(Markup.button.callback(`${l.icon} ${l.name} · ${l.rating}`, `lvl:${l.rating}`), l.style)]);
+
+const askLevel = async (ctx) => show(ctx,
+  `🎯 <b>Shaxmatni qanchalik bilasiz?</b>\n\nMasalalar va o'yin boti shu darajadan boshlanadi. Keyin reytingingiz natijalaringizga qarab o'zi o'zgaradi.`,
+  levelRows());
+
+const levelHandler = async (ctx) => {
+  await answer(ctx);
+  const student = await Student.findByTelegramId(ctx.from.id);
+  if (!student) return mainMenu(ctx);
+  const r = await school.setLevel(student, Number(ctx.match[1]), ctx.from.id);
+  if (!r.ok) await answer(ctx, r.message);
+  else {
+    const l = school.LEVELS.find((x) => x.rating === r.rating);
+    await show(ctx, `${l.icon} Darajangiz: <b>${l.name}</b>\n🧩 Boshlang'ich reyting: <b>${r.rating}</b>`, []);
+  }
+  ctx.state.freshHome = true; // bosh menyu yangi xabar bo'lib chiqsin
   return mainMenu(ctx);
 };
 
@@ -994,10 +1042,14 @@ const safe = (fn) => async (ctx) => {
 
 module.exports = {
   safe,
+  show,
+  paint,
   handleText,
   mainMenu,
   registerHandler,
   approveStudentHandler,
+  levelHandler,
+  askLevel,
   rejectStudentHandler,
   contactHandler,
   getTeacher,

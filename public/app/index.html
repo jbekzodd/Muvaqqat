@@ -235,6 +235,58 @@
   .skeleton { background: var(--surface-2); border-radius: 8px; aspect-ratio: 1; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .55; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* Bosilsa ochiladigan joylar */
+  .me, .rate, .pill { cursor: pointer; }
+  .me:active, .rate:active, .pill:active, .q:active, .acct:active { transform: scale(.98); }
+  /* Kunlik: o'yinlar, seriya, tangalar */
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .q { text-align: left; border: 0; font: inherit; color: #fff; border-radius: 16px; padding: 11px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .q small { font-size: 11px; font-weight: 800; opacity: .85; letter-spacing: .3px; }
+  .q b { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .q span { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q.games { background: linear-gradient(135deg, #1fa35b, #13804a); }
+  .q.streak { background: linear-gradient(135deg, #ff8a3d, #e5531a); }
+  .q.coins { background: linear-gradient(135deg, #f5b301, #c98a00); color: #1b1300; }
+  /* Profil */
+  .phead { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #1c2f63, #2f6fe4); border: 0; }
+  .phead .avatar { width: 64px; height: 64px; font-size: 26px; border: 3px solid rgba(255,255,255,.35); }
+  .phead h3 { margin: 0; font-size: 20px; font-weight: 800; color: #fff; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .badge { font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; }
+  .badge.ok { background: rgba(34,197,94,.25); } .badge.wait { background: rgba(245,179,1,.28); }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .pstats > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; min-width: 0; }
+  .pstats small { display: block; color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
+  .pstats b { font-size: 20px; font-weight: 800; }
+  .pstats .tap { cursor: pointer; }
+  .acct { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .acct:last-child { border-bottom: 0; }
+  .acct .lg { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; }
+  .acct .lg.li { background: #111; border: 1px solid #333; } .acct .lg.cc { background: #81b64c; }
+  .acct .tx { flex: 1; min-width: 0; } .acct .tx b { display: block; } .acct .tx span { color: var(--muted); font-size: 13px; }
+  .acct .rt { font-size: 20px; font-weight: 800; } .acct .chev { color: var(--muted); font-size: 20px; }
+  /* Pastdan chiqadigan oyna */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: flex-end; }
+  .sheet-bg[hidden] { display: none; }
+  .sheet { width: 100%; max-height: 86vh; overflow-y: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 16px 28px; animation: up .22s ease; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+  .sheet .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .perfs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+  .perfs div { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+  .perfs small { color: var(--muted); font-weight: 800; font-size: 12px; } .perfs b { display: block; font-size: 22px; font-weight: 800; } .perfs span { color: var(--muted); font-size: 12px; }
+  .wdl { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 6px 0 4px; background: var(--surface-2); }
+  .wdl i { display: block; } .wdl .w { background: var(--ok); } .wdl .d { background: #9aa3b2; } .wdl .l { background: var(--bad); }
+  .wdl-leg { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .coin-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .coin-row:last-child { border: 0; }
+  .coin-row .amt { flex: none; min-width: 52px; text-align: center; font-weight: 800; padding: 5px 8px; border-radius: 10px; background: rgba(245,179,1,.18); color: var(--gold); }
+  .coin-row .tx { flex: 1; min-width: 0; } .coin-row .tx span { display: block; color: var(--muted); font-size: 12px; }
+  .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; margin: 6px 0 10px; }
+  .lvl { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .lvl.on { border-color: var(--accent); background: rgba(59,130,246,.16); }
+  .lvl b { flex: 1; } .lvl span { font-weight: 800; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -268,8 +320,8 @@
   <div class="top">
     <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
     <div class="stats-top">
-      <div class="pill streak" title="Ketma-ket kunlar"><svg class="i"><use href="#i-flame"/></svg><span id="streak">0</span></div>
-      <div class="pill coins" title="Tangalar"><svg class="i"><use href="#i-coin"/></svg><span id="coins">0</span></div>
+      <div class="pill streak" title="Ketma-ket kunlar" data-sheet="streak"><svg class="i"><use href="#i-flame"/></svg><span id="streak">0</span></div>
+      <div class="pill coins" title="Tangalar" data-sheet="coins"><svg class="i"><use href="#i-coin"/></svg><span id="coins">0</span></div>
     </div>
   </div>
 
@@ -281,14 +333,14 @@
       <button class="btn primary" id="notRegBtn">Botga qaytish</button>
     </div>
     <div class="profile">
-      <div class="me">
+      <div class="me" data-go="profile" title="Profilim">
         <div class="avatar" id="avatar">L</div>
         <div style="min-width:0">
           <h3 id="uname">O'quvchi</h3>
           <p>Masala reytingi: <b id="homePz">1500</b></p>
         </div>
       </div>
-      <div class="rate">
+      <div class="rate" id="rateBox" title="Lichess profilim">
         <small>LICHESS</small>
         <b id="lichessRating">—</b>
         <span id="lichessName">ulanmagan</span>
@@ -313,6 +365,11 @@
         <p id="dailyMeta">Lichess kunlik masalasi</p>
         <button class="btn primary" id="dailyGo">Yechish</button>
       </div>
+    </div>
+    <div class="quick">
+      <button class="q games" id="qGames"><small>BUGUNGI O'YINLAR</small><b id="qGamesN">0</b><span id="qGamesW">O'ynash →</span></button>
+      <button class="q streak" data-sheet="streak"><small>SERIYA</small><b><span id="qStreak">0</span> 🔥</b><span>kun ketma-ket</span></button>
+      <button class="q coins" data-sheet="coins"><small>TANGALAR</small><b><span id="qCoins">0</span> 🪙</b><span>Tarixi →</span></button>
     </div>
 
     <div class="label">O'qish va mashq</div>
@@ -402,13 +459,32 @@
 
   <!-- ================= PROFIL ================= -->
   <section class="screen" id="s-profile">
-    <h2 class="title">Profil</h2>
-    <div class="card">
-      <div class="kv"><span>Ism</span><b id="pName">—</b></div>
-      <div class="kv"><span>Lichess</span><b id="pLichess">ulanmagan</b></div>
-      <div class="kv"><span>Masala reytingi</span><b id="pPz">1500</b></div>
-      <div class="kv"><span>Tarif</span><b id="pPlan">Bepul</b></div>
-      <div class="kv"><span>Tangalar</span><b id="pCoins">0</b></div>
+    <h2 class="title">Profilim</h2>
+    <div class="card phead">
+      <div class="avatar" id="pAvatar">L</div>
+      <div style="min-width:0">
+        <h3 id="pName">—</h3>
+        <div class="badges"><span class="badge" id="pStatus">LIVO o'quvchisi</span><span class="badge" id="pPlan">Bepul</span><span class="badge" id="pLevel" hidden></span></div>
+      </div>
+    </div>
+    <div class="pstats">
+      <div><small>Masala reytingi</small><b id="pPz">1500</b></div>
+      <div><small>Yechilgan</small><b id="pSolved">0</b></div>
+      <div class="tap" data-sheet="streak"><small>Seriya 🔥</small><b id="pStreak">0</b></div>
+      <div class="tap" data-sheet="coins"><small>Tangalar 🪙</small><b id="pCoins">0</b></div>
+      <div><small>Bugun o'yin</small><b id="pGames">0</b></div>
+      <div><small>O'yin boti</small><b id="pPlay">—</b></div>
+    </div>
+
+    <div class="label">Shaxmat akkauntlarim</div>
+    <div class="card" style="padding-top:2px;padding-bottom:2px">
+      <button class="acct" data-acct="lichess"><span class="lg li">♞</span><span class="tx"><b>Lichess</b><span id="pLichess">ulanmagan</span></span><span class="rt" id="pLichessR"></span><span class="chev">›</span></button>
+      <button class="acct" data-acct="chesscom"><span class="lg cc">♟</span><span class="tx"><b>Chess.com</b><span id="pChess">ulanmagan</span></span><span class="rt" id="pChessR"></span><span class="chev">›</span></button>
+    </div>
+
+    <div class="label">Sozlamalar</div>
+    <div class="card" style="padding-top:2px;padding-bottom:2px">
+      <button class="acct" id="pLevelBtn"><span class="lg" style="background:var(--violet)">🎯</span><span class="tx"><b>Boshlang'ich daraja</b><span id="pLevelTx">Tanlanmagan</span></span><span class="chev">›</span></button>
     </div>
 
     <div class="label">Liga — tangalar bo'yicha</div>
@@ -445,6 +521,7 @@
 </nav>
 
 <div class="toast" id="toast"></div>
+<div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div></div>
 
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
@@ -488,6 +565,8 @@ const haptic = (type) => { try { tg?.HapticFeedback?.notificationOccurred(type);
 
 const renderStats = () => {
   $('coins').textContent = state.coins; $('streak').textContent = state.streak; $('pCoins').textContent = state.coins;
+  $('qCoins').textContent = state.coins; $('qStreak').textContent = state.streak; $('pStreak').textContent = state.streak;
+  $('pSolved').textContent = state.pzSolved ?? 0;
   for (const id of ['pzRating', 'homePz', 'pPz']) $(id).textContent = state.pzRating;
   $('pzSolved').textContent = state.pzSolved;
   const unlimited = state.left === null;
@@ -504,7 +583,10 @@ const user = tg?.initDataUnsafe?.user;
 const fullName = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : 'Mehmon';
 $('uname').textContent = fullName; $('pName').textContent = fullName;
 $('avatar').textContent = fullName.trim()[0]?.toUpperCase() || 'L';
-if (user?.photo_url) { $('avatar').style.backgroundImage = `url("${user.photo_url}")`; $('avatar').textContent = ''; }
+$('pAvatar').textContent = $('avatar').textContent;
+if (user?.photo_url) {
+  for (const id of ['avatar', 'pAvatar']) { $(id).style.backgroundImage = `url("${user.photo_url}")`; $(id).textContent = ''; }
+}
 
 // ---------------- Ekranlar ----------------
 const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile'];
@@ -1084,8 +1166,160 @@ const reviewLast = async () => {
 };
 $('reviewGo').onclick = reviewLast;
 
+
+// ---------------- Pastdan chiqadigan oyna ----------------
+let sheetKind = '';
+const openSheet = (...nodes) => {
+  sheetKind = '';
+  $('sheetBody').replaceChildren(...nodes);
+  $('sheetBg').hidden = false;
+  try { tg?.HapticFeedback?.impactOccurred('light'); } catch (_) {}
+};
+const closeSheet = () => { $('sheetBg').hidden = true; };
+$('sheetBg').addEventListener('click', (e) => { if (e.target === $('sheetBg')) closeSheet(); });
+const btnEl = (text, cls, onclick) => { const b = el('button', 'btn ' + (cls || ''), text); b.onclick = onclick; return b; };
+const fmtDate = (d) => new Date(d).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const openUrl = (u) => (tg?.openLink ? tg.openLink(u) : window.open(u, '_blank'));
+const PLAY_BOT = 'https://t.me/LivoChessPlay_bot';
+const openTg = (u) => (tg?.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank'));
+
+// ---------------- Profil ma'lumotlari ----------------
+let prof = null;
+const REASONS = { puzzle: "Masala yechildi", game: "O'yin", streak: 'Seriya bonusi', daily: 'Kunlik vazifa', bonus: 'Ustozdan sovgʻa' };
+
+const loadProfile = async () => {
+  if (!me) return;
+  try { prof = await api('GET', '/profile'); } catch (_) { return; }
+  const g = prof.games || {};
+  $('qGamesN').textContent = g.played || 0;
+  $('qGamesW').textContent = g.played ? `${g.won} ta g'alaba` : "O'ynash →";
+  $('pGames').textContent = g.played || 0;
+  $('pPlay').textContent = g.rating || '—';
+  fillLevel();
+};
+
+const fillProfile = () => {
+  if (!me) return;
+  const s = me.student;
+  const pending = s.status && s.status !== 'approved';
+  if (!user?.photo_url) $('pAvatar').textContent = $('avatar').textContent;
+  $('pStatus').textContent = s.status === 'rejected' ? 'Rad etilgan' : pending ? '⏳ Tasdiq kutmoqda' : '✅ LIVO oʻquvchisi';
+  $('pStatus').className = 'badge ' + (pending ? 'wait' : 'ok');
+  $('pChess').textContent = s.chesscom || 'ulanmagan';
+  $('pLichess').textContent = s.lichess || 'ulanmagan';
+  $('pLichessR').textContent = s.lichess && s.rating ? s.rating : '';
+  if (s.chesscom) api('GET', '/ext/chesscom').then((r) => { $('pChessR').textContent = mainOf(r.profile) || ''; }).catch(() => {});
+  else $('pChessR').textContent = '';
+  fillLevel();
+};
+
+const fillLevel = () => {
+  if (!me) return;
+  const s = me.student;
+  const lv = (prof?.levels || []).find((l) => l.rating === s.startLevel);
+  $('pLevel').hidden = !lv; if (lv) $('pLevel').textContent = `${lv.icon} ${lv.rating}`;
+  $('pLevelTx').textContent = s.levelLocked ? 'Reyting endi natijalaringizdan hisoblanadi' : lv ? `${lv.name} · ${lv.rating}` : 'Tanlanmagan — bosing';
+};
+
+// Tangalar tarixi
+const showCoins = () => {
+  const list = prof?.coins || [];
+  const body = list.length ? list.map((c) => {
+    const r = el('div', 'coin-row');
+    r.append(el('div', 'amt', (c.amount > 0 ? '+' : '') + c.amount), (() => { const t = el('div', 'tx', REASONS[c.reason] || c.reason); t.append(el('span', '', `${c.note ? c.note + ' · ' : ''}${fmtDate(c.created_at)}`)); return t; })());
+    return r;
+  }) : [el('p', 'muted', "Hali tanga to'planmagan. Har bir to'g'ri yechilgan masala uchun +5 tanga beriladi.")];
+  openSheet(el('h3', '', `🪙 ${state.coins} tanga`), el('p', 'sub', 'Qachon va nima uchun olgansiz'), ...body,
+    btnEl('Masala yechish', 'primary block', () => { closeSheet(); go('puzzles'); }));
+  sheetKind = 'coins';
+};
+
+const showStreak = () => openSheet(
+  el('h3', '', `🔥 ${state.streak} kun ketma-ket`),
+  el('p', 'sub', "Har kuni kamida bitta masalani to'g'ri yeching — seriya uzilmaydi."),
+  btnEl('Bugungi masalani yechish', 'primary block', () => { closeSheet(); go('puzzles'); }));
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sheet]'); if (!t) return;
+  if (t.dataset.sheet === 'coins') { showCoins(); loadProfile().then(() => { if (sheetKind === 'coins' && !$('sheetBg').hidden) showCoins(); }); }
+  else showStreak();
+});
+$('qGames').onclick = () => openTg(PLAY_BOT);
+
+// Lichess / Chess.com profili
+const SITE = { lichess: 'Lichess', chesscom: 'Chess.com' };
+const mainOf = (p) => { const x = p && (p.perfs.find((q) => /rapid/.test(q.key)) || p.perfs.find((q) => /blitz/.test(q.key)) || p.perfs[0]); return x ? x.rating : null; };
+
+const linkForm = (site, current) => {
+  const inp = el('input', 'field'); inp.placeholder = site === 'lichess' ? 'Masalan: Ali_2012' : 'Masalan: ali2012';
+  inp.autocapitalize = 'off'; inp.value = current || '';
+  const go1 = btnEl(current ? 'Saqlash' : 'Ulash', 'primary block', async () => {
+    go1.disabled = true;
+    try {
+      const r = await api('POST', '/link', { site, username: inp.value });
+      me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = r.linked;
+      if (site === 'lichess' && r.profile) me.student.rating = mainOf(r.profile) || me.student.rating;
+      toast(r.linked ? `${SITE[site]} ulandi ✅` : 'Uzildi'); closeSheet(); fillProfile(); paintLichess();
+    } catch (e) { toast(e.message); go1.disabled = false; }
+  });
+  return [el('p', 'sub', `${SITE[site]}dagi foydalanuvchi nomingizni yozing`), inp, go1];
+};
+
+const openAcct = async (site) => {
+  const linked = site === 'lichess' ? me?.student?.lichess : me?.student?.chesscom;
+  if (!me) return toast('Avval botda roʻyxatdan oʻting');
+  if (!linked) return openSheet(el('h3', '', `${SITE[site]}ni ulash`), ...linkForm(site));
+  openSheet(el('h3', '', SITE[site]), el('p', 'sub', 'Yuklanmoqda…'));
+  try {
+    const { profile: p } = await api('GET', '/ext/' + site);
+    const perfs = el('div', 'perfs');
+    for (const x of p.perfs) {
+      const d = el('div'); d.append(el('small', '', x.name), el('b', '', x.rating ?? '—'), el('span', '', x.games != null ? `${x.games} o'yin${x.best ? ' · eng yuqori ' + x.best : ''}` : 'eng yuqori'));
+      perfs.append(d);
+    }
+    const g = p.games; const tot = Math.max(1, g.win + g.draw + g.loss);
+    const bar = el('div', 'wdl');
+    for (const [c, v] of [['w', g.win], ['d', g.draw], ['l', g.loss]]) { const i = el('i', c); i.style.width = (v / tot * 100) + '%'; bar.append(i); }
+    const leg = el('div', 'wdl-leg'); leg.append(el('span', '', `✅ ${g.win} g'alaba`), el('span', '', `🤝 ${g.draw} durang`), el('span', '', `❌ ${g.loss} mag'lub`));
+    const head = el('h3', '', `${p.title ? p.title + ' ' : ''}${p.username}`);
+    const sub = el('p', 'sub', `${SITE[site]} · ${g.all} ta o'yin${p.seenAt ? ' · oxirgi marta ' + fmtDate(p.seenAt) : ''}`);
+    const change = btnEl("Boshqa akkaunt", '', () => openSheet(el('h3', '', `${SITE[site]} akkaunti`), ...linkForm(site, linked),
+      btnEl('Uzish', 'block', async () => { try { await api('POST', '/link', { site, username: '' }); me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = null; toast('Uzildi'); closeSheet(); fillProfile(); paintLichess(); } catch (e) { toast(e.message); } })));
+    const row = el('div', 'row-btns'); row.append(btnEl('Saytda ochish', 'primary', () => openUrl(p.url)), change);
+    openSheet(head, sub, perfs, el('div', 'label', 'Natijalar'), bar, leg, row);
+  } catch (e) { openSheet(el('h3', '', SITE[site]), el('p', 'sub', e.message), ...linkForm(site, linked)); }
+};
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-acct]'); if (a) openAcct(a.dataset.acct); });
+$('rateBox').onclick = () => openAcct('lichess');
+const paintLichess = () => {
+  const s = me?.student; if (!s) return;
+  $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
+  $('lichessName').textContent = s.lichess || 'ulash →';
+  $('reviewCard').hidden = !s.lichess;
+};
+
+// Boshlang'ich daraja
+$('pLevelBtn').onclick = () => {
+  if (!me) return toast('Avval botda roʻyxatdan oʻting');
+  if (me.student.levelLocked) return toast('Reytingingiz endi natijalaringizdan hisoblanadi');
+  const list = (prof?.levels || []).map((l) => {
+    const b = el('button', 'lvl' + (l.rating === me.student.startLevel ? ' on' : ''));
+    b.append(el('span', '', l.icon), el('b', '', l.name), el('span', '', String(l.rating)));
+    b.onclick = async () => {
+      try {
+        const r = await api('POST', '/level', { rating: l.rating });
+        me.student.startLevel = r.rating; state.pzRating = r.rating; renderStats(); fillLevel(); closeSheet();
+        toast(`Daraja saqlandi: ${l.rating}`);
+      } catch (e) { toast(e.message); }
+    };
+    return b;
+  });
+  openSheet(el('h3', '', '🎯 Shaxmatni qanchalik bilasiz?'), el('p', 'sub', "Masalalar shu reytingdan boshlanadi, keyin natijalaringizga qarab o'zgaradi."), ...list);
+};
+
 renderStats();
 loadMe().then(() => {
+  fillProfile(); paintLichess(); loadProfile();
   // Botdagi "Oxirgi o'yinni tahlil qilish" tugmasi ilovani #review bilan ochadi
   if (location.hash === '#review' && me?.student?.lichess) { history.replaceState(null, '', location.pathname); reviewLast(); }
 });

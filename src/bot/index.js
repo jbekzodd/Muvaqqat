@@ -25,11 +25,12 @@ bot.action('btn_homework', m.safe(m.homeworkHandler));
 bot.action(/^hw_done:(.+)$/, m.safe(m.homeworkDoneHandler));
 bot.action('btn_stats', m.safe(m.statsHandler));
 bot.action('btn_lichess', m.safe(m.lichessStart));
+bot.action(/^lvl:(\d+)$/, m.safe(m.levelHandler));
 
 bot.action('btn_help', m.safe(async (ctx) => {
   try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ }
   const admin = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
-  return ctx.editMessageText(
+  return m.show(ctx,
     `ℹ️ <b>LIVO CHESS QO'LLANMA</b>\n\n` +
     `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
     `📱 <b>Ro'yxatdan o'tish</b> — /start bosib, telefon raqamingizni yuboring.\n\n` +
@@ -38,7 +39,7 @@ bot.action('btn_help', m.safe(async (ctx) => {
     `♟ <b>Lichess ulash</b> — akkauntingizni ulasangiz, reyting har kuni o'zi yangilanadi.\n\n` +
     `🔔 Ustoz yangi dars yoki vazifa qo'shganda bot o'zi xabar beradi.\n\n` +
     `📞 Savollar bo'yicha: @${admin}`,
-    { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('◀️ Orqaga', 'btn_back')]]) }
+    [[Markup.button.callback('◀️ Orqaga', 'btn_back')]]
   );
 }));
 
