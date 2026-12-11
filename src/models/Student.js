@@ -113,7 +113,8 @@ const Student = {
         timeManagement: 0,
         blunders: 0
       },
-      progressHistory = []
+      progressHistory = [],
+      status = 'approved'
     } = studentData;
 
 
@@ -139,7 +140,8 @@ const Student = {
         current_rating: currentRating,
         rating_history: ratingHistory,
         weak_areas: weakAreas,
-        progress_history: progressHistory
+        progress_history: progressHistory,
+        status
       })
       .select('*')
       .single();
@@ -177,6 +179,11 @@ const Student = {
 
     if (updates.teacherId !== undefined) {
       dataToUpdate.teacher_id = updates.teacherId;
+    }
+
+    if (updates.status !== undefined) {
+      dataToUpdate.status = updates.status;
+      if (updates.status === 'approved') dataToUpdate.approved_at = new Date().toISOString();
     }
 
     if (updates.chessComId !== undefined) {

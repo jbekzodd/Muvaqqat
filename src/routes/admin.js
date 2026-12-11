@@ -117,6 +117,7 @@ router.get('/summary', async (req, res) => {
     botUsername,
     students: students.length,
     linked: students.filter((s) => s.telegram_id).length,
+    pending: students.filter((s) => s.status === 'pending').length,
     upcomingLessons: lessons.length,
     openHomework: hws.filter((h) => h.status !== 'completed').length
   });
@@ -126,10 +127,11 @@ router.get('/summary', async (req, res) => {
 // O'QUVCHILAR
 // =====================================================
 
-const publicStudent = (s) => ({
+const publicStudent = (s, extra = {}) => ({
   id: s.id,
   name: s.name,
   phone: s.phone,
+  status: s.status || 'approved',
   linked: !!s.telegram_id,
   rating: s.current_rating || 0,
   lichess: s.lichess_id,
@@ -137,8 +139,27 @@ const publicStudent = (s) => ({
   premium: school.isPremium(s),
   puzzleRating: s.puzzle_rating,
   coins: s.coins,
-  createdAt: s.created_at
+  puzzlesSolved: s.puzzles_solved || 0,
+  streak: s.streak || 0,
+  lastActive: s.last_active_day || null,
+  createdAt: s.created_at,
+  ...extra
 });
+
+// Har bir o'quvchi bo'yicha uy vazifasi va davomat hisoblari
+const studentStats = async () => {
+  const [hw, att] = await Promise.all([
+    supabase.from('homeworks').select('student_id,status'),
+    supabase.from('attendance').select('student_id,is_present')
+  ]);
+  if (hw.error) throw hw.error;
+  if (att.error) throw att.error;
+  const by = {};
+  const get = (id) => (by[id] ||= { hwTotal: 0, hwDone: 0, attTotal: 0, attPresent: 0 });
+  for (const h of hw.data || []) { const x = get(h.student_id); x.hwTotal += 1; if (h.status === 'completed') x.hwDone += 1; }
+  for (const a of att.data || []) { const x = get(a.student_id); x.attTotal += 1; if (a.is_present) x.attPresent += 1; }
+  return by;
+};
 
 // Supabase "unique" xatosi — raqam boshqa o'quvchida bor
 const isDuplicate = (e) => e?.code === '23505';
@@ -152,8 +173,24 @@ const readForm = (body = {}) => {
 };
 
 router.get('/students', async (req, res) => {
-  const students = await Student.findAll();
-  res.json({ success: true, students: students.map(publicStudent) });
+  const [students, stats] = await Promise.all([Student.findAll(), studentStats()]);
+  res.json({ success: true, students: students.map((s) => publicStudent(s, stats[s.id] || { hwTotal: 0, hwDone: 0, attTotal: 0, attPresent: 0 })) });
+});
+
+// Yangi o'quvchini tasdiqlash / rad etish
+router.post('/students/:id/status', need('students'), async (req, res) => {
+  const status = req.body?.status;
+  if (!['approved', 'rejected', 'pending'].includes(status)) return fail(res, 400, "Holat noto'g'ri.");
+  const existing = await Student.findById(req.params.id);
+  if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
+  const student = await Student.update(existing.id, { status });
+  if (status === 'approved' && existing.status !== 'approved' && student.telegram_id) {
+    bot().telegram.sendMessage(student.telegram_id,
+      `🎉 <b>Ustoz sizni tasdiqladi!</b>\n\nEndi darslar, masalalar va uy vazifalari ochiq. Menyu uchun /start bosing.`,
+      { parse_mode: 'HTML' }).catch(() => {});
+  }
+  logger.info(`Saytdan o'quvchi holati: ${student.name} → ${status}`);
+  res.json({ success: true, student: publicStudent(student) });
 });
 
 router.post('/students', need('students'), async (req, res) => {

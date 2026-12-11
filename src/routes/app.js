@@ -22,16 +22,24 @@ router.use(async (req, res, next) => {
   next();
 });
 
+// Ustoz hali tasdiqlamagan o'quvchi: faqat /me va bepul darslar
+const approvedOnly = (req, res, next) => (school.isApproved(req.student)
+  ? next()
+  : fail(res, 403, "Bu bo'lim ustoz tasdiqlagandan keyin ochiladi. Hozircha o'yin botida o'ynab, bepul darslarni ko'rishingiz mumkin.", 'pending'));
+
 router.get('/me', async (req, res) => {
   const s = req.student;
+  const approved = school.isApproved(s);
   const [lessons, hws, videos, league] = await Promise.all([
-    school.lessonsForStudent(s), Homework.findByStudentId(s.id), school.videosForStudent(s), school.league(10)
+    approved ? school.lessonsForStudent(s) : [], approved ? Homework.findByStudentId(s.id) : [],
+    school.videosForStudent(s), school.league(10)
   ]);
   res.json({
     success: true,
     student: {
       id: s.id, name: s.name, lichess: s.lichess_id, rating: s.current_rating || 0,
-      premium: school.isPremium(s), premiumUntil: s.premium_until
+      premium: school.isPremium(s), premiumUntil: s.premium_until,
+      status: s.status || 'approved'
     },
     puzzle: school.puzzleState(s),
     lessons: lessons.slice(0, 5).map((l) => ({
@@ -45,11 +53,11 @@ router.get('/me', async (req, res) => {
   });
 });
 
-router.post('/puzzle/start', async (req, res) => {
+router.post('/puzzle/start', approvedOnly, async (req, res) => {
   res.json({ success: true, puzzle: await school.startPuzzle(req.student) });
 });
 
-router.post('/puzzle/finish', async (req, res) => {
+router.post('/puzzle/finish', approvedOnly, async (req, res) => {
   const b = req.body || {};
   const r = await school.finishPuzzle(req.student, { puzzleRating: b.puzzleRating, win: !!b.win, hinted: !!b.hinted });
   res.json({ success: true, ...r });
@@ -62,7 +70,7 @@ const REVIEWS_PER_DAY = 2;
 const tashkentDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 const { supabase } = require('../config/database');
 
-router.post('/lichess/last', async (req, res) => {
+router.post('/lichess/last', approvedOnly, async (req, res) => {
   const account = req.student.lichess_id;
   if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
 
@@ -109,7 +117,7 @@ router.post('/videos/:id/send', async (req, res) => {
   res.json({ success: true });
 });
 
-router.post('/homework/:id/done', async (req, res) => {
+router.post('/homework/:id/done', approvedOnly, async (req, res) => {
   const hw = await Homework.findById(req.params.id);
   if (!hw || hw.studentId !== req.student.id) return fail(res, 404, 'Vazifa topilmadi');
   await Homework.complete(hw.id);

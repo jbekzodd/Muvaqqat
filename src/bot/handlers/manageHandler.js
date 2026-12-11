@@ -9,6 +9,7 @@ const Homework = require('../../models/Homework');
 const { normalizePhone } = require('../../utils/validators');
 const staffSvc = require('../../services/staff');
 const G = require('../../services/groups');
+const school = require('../../services/school');
 
 /**
  * LIVO Chess — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
@@ -26,6 +27,11 @@ const appUrl = () => {
 };
 const appRow = () => (appUrl() ? [[Markup.button.webApp('♟ LIVO Chess ilovasi', appUrl())]] : []);
 // Lichess'dagi oxirgi partiyani ilovada chuqur tahlil qilish (kuniga 2 ta)
+// O'yin boti (@LivoChessPlay_bot) — tasdiqlanmagan o'quvchi ham o'ynay oladi
+const playRow = () => {
+  const u = (process.env.PLAY_BOT_USERNAME || 'LivoChessPlay_bot').replace(/^@/, '');
+  return [[Markup.button.url("♟ O'yin botida o'ynash", `https://t.me/${u}`)]];
+};
 const reviewRow = () => (appUrl() ? [[Markup.button.webApp("🔍 Oxirgi o'yinni tahlil qilish", `${appUrl()}#review`)]] : []);
 const TZ = 'Asia/Tashkent';
 
@@ -156,6 +162,23 @@ const mainMenu = async (ctx) => {
   const student = await Student.findByTelegramId(ctx.from.id);
   if (!student) return askPhone(ctx, name);
 
+  // Ustoz hali tasdiqlamagan yoki rad etgan o'quvchi — cheklangan menyu
+  if (!school.isApproved(student)) {
+    const rejected = student.status === 'rejected';
+    return show(ctx,
+      `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n` +
+      (rejected
+        ? `Ustoz so'rovingizni hozircha qabul qilmadi. Savollar bo'lsa ustozga yozing.\n\n`
+        : `⏳ Ustoz sizni hali tasdiqlamadi. Tasdiqlagach, bot o'zi xabar beradi.\n\n`) +
+      `Hozircha:\n• ♟ o'yin botida boshqa o'quvchilar va botlar bilan o'ynashingiz\n• 🎬 bepul sinov darslarini ko'rishingiz mumkin.`,
+      [
+        ...appRow(),
+        ...playRow(),
+        [Markup.button.callback('✉️ Ustozga yozish', 'btn_write')],
+        [Markup.button.callback('ℹ️ Yordam', 'btn_help')]
+      ]);
+  }
+
   return show(ctx,
     `♞ <b>Assalomu alaykum, ${esc(student.name)}!</b>\n\n⭐ Reyting: <b>${student.current_rating || 0}</b>\n\n🎯 Bo'limni tanlang:`,
     [
@@ -262,20 +285,54 @@ const contactHandler = async (ctx) => {
   // Ro'yxatda yo'q — yangi o'quvchi
   const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ')
     || ctx.from.username || "O'quvchi";
+  // O'zi ro'yxatdan o'tgan o'quvchi ustoz tasdiqlaguncha "pending" bo'ladi
   const student = await Student.create({
     name: name.length < 2 ? `${name}_` : name,
     phone,
     telegramId: ctx.from.id,
-    teacherId: teacher.id
+    teacherId: teacher.id,
+    status: 'pending'
   });
-  logger.info(`Yangi o'quvchi: ${student.name} (${ctx.from.id})`);
-  notifyTeacher(`🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>${uname}, ${esc(phone)}`);
+  logger.info(`Yangi o'quvchi (tasdiq kutmoqda): ${student.name} (${ctx.from.id})`);
+  if (teacher.telegram_id) {
+    ctx.telegram.sendMessage(teacher.telegram_id,
+      `🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>${uname}, ${esc(phone)}\n\n` +
+      `Tasdiqlasangiz — darslar, masalalar va uy vazifalari ochiladi. Ungacha faqat o'yin boti va bepul sinov darslari.`,
+      { parse_mode: 'HTML', ...Markup.inlineKeyboard([[
+        Markup.button.callback('✅ Tasdiqlash', `appr:${student.id}`),
+        Markup.button.callback('✖️ Rad etish', `rejs:${student.id}`)
+      ]]) }).catch(() => {});
+  }
 
   await ctx.reply(
-    `✅ <b>Ro'yxatdan o'tdingiz!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi. Ustoz yangi dars yoki vazifa qo'shganda sizga xabar keladi.`,
+    `✅ <b>Ro'yxatdan o'tdingiz!</b>\n\nUstoz tasdiqlagach, darslar va masalalar ochiladi. Ungacha o'yin botida o'ynab, bepul sinov darslarini ko'rishingiz mumkin.`,
     done);
   return mainMenu(ctx);
 };
+
+// =====================================================
+// O'QUVCHINI TASDIQLASH (ustoz xabaridagi tugma)
+// =====================================================
+
+const setStudentStatus = async (ctx, status) => {
+  await answer(ctx);
+  if (!canStudents(ctx)) return mainMenu(ctx);
+  const student = await Student.findById(ctx.match[1]);
+  if (!student) return ctx.editMessageText("O'quvchi topilmadi (o'chirilgan bo'lishi mumkin).").catch(() => {});
+  const updated = await Student.update(student.id, { status });
+  await ctx.editMessageText(status === 'approved'
+    ? `✅ <b>${esc(updated.name)}</b> tasdiqlandi. Darslar va masalalar ochildi.`
+    : `✖️ <b>${esc(updated.name)}</b> rad etildi. U faqat o'yin botidan foydalanadi.`,
+  { parse_mode: 'HTML' }).catch(() => {});
+  if (status === 'approved' && updated.telegram_id) {
+    ctx.telegram.sendMessage(updated.telegram_id,
+      `🎉 <b>Ustoz sizni tasdiqladi!</b>\n\nEndi darslar, masalalar va uy vazifalari ochiq. Menyu uchun /start bosing.`,
+      { parse_mode: 'HTML' }).catch(() => {});
+  }
+  logger.info(`O'quvchi holati: ${updated.name} → ${status}`);
+};
+const approveStudentHandler = (ctx) => setStudentStatus(ctx, 'approved');
+const rejectStudentHandler = (ctx) => setStudentStatus(ctx, 'rejected');
 
 // =====================================================
 // DARSLAR
@@ -294,7 +351,7 @@ const lessonsHandler = async (ctx) => {
 
   if (!isAdmin(ctx)) {
     const student = await Student.findByTelegramId(ctx.from.id);
-    if (!student) return mainMenu(ctx);
+    if (!student || !school.isApproved(student)) return mainMenu(ctx);
     // Bo'sh ro'yxat = guruhning hammasi uchun
     lessons = lessons.filter(l => l.studentIds.length === 0 || l.studentIds.includes(student.id));
   }
@@ -363,7 +420,7 @@ const homeworkHandler = async (ctx) => {
   if (isAdmin(ctx)) return adminHomeworkHandler(ctx);
 
   const student = await Student.findByTelegramId(ctx.from.id);
-  if (!student) return mainMenu(ctx);
+  if (!student || !school.isApproved(student)) return mainMenu(ctx);
 
   const all = await Homework.findByStudentId(student.id);
   const open = all.filter(h => h.status !== 'completed').slice(0, 8);
@@ -416,7 +473,7 @@ const homeworkDoneHandler = async (ctx) => {
 const statsHandler = async (ctx) => {
   await answer(ctx);
   const student = await Student.findByTelegramId(ctx.from.id);
-  if (!student) return mainMenu(ctx);
+  if (!student || !school.isApproved(student)) return mainMenu(ctx);
 
   const hws = await Homework.findByStudentId(student.id);
   const done = hws.filter(h => h.status === 'completed').length;
@@ -470,7 +527,7 @@ const pickRating = (perfs = {}) =>
 const lichessStart = async (ctx) => {
   await answer(ctx);
   const student = await Student.findByTelegramId(ctx.from.id);
-  if (!student) return mainMenu(ctx);
+  if (!student || !school.isApproved(student)) return mainMenu(ctx);
   pending.set(ctx.from.id, { type: 'lichess', step: 'username', data: {} });
   return show(ctx,
     `♟ <b>Lichess akkauntini ulash</b>\n\n` +
@@ -507,7 +564,7 @@ const saveLichess = async (ctx, text) => {
 
   pending.delete(ctx.from.id);
   const student = await Student.findByTelegramId(ctx.from.id);
-  if (!student) return mainMenu(ctx);
+  if (!student || !school.isApproved(student)) return mainMenu(ctx);
   await Student.update(student.id, { lichessId: user.username || username });
   const rating = pickRating(user.perfs);
   if (rating && rating !== Number(student.current_rating || 0)) {
@@ -940,6 +997,8 @@ module.exports = {
   handleText,
   mainMenu,
   registerHandler,
+  approveStudentHandler,
+  rejectStudentHandler,
   contactHandler,
   getTeacher,
   isAdminCtx: (ctx) => isAdmin(ctx),

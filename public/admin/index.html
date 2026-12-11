@@ -133,6 +133,7 @@
     <div class="stats">
       <div class="stat"><span>O'quvchilar</span><b id="sStudents">—</b></div>
       <div class="stat"><span>Botga ulangan</span><b id="sLinked">—</b></div>
+      <div class="stat"><span>Tasdiq kutmoqda</span><b id="sPending">—</b></div>
       <div class="stat"><span>Kelasi darslar</span><b id="sLessons">—</b></div>
       <div class="stat"><span>Ochiq vazifalar</span><b id="sHw">—</b></div>
     </div>
@@ -174,7 +175,7 @@
         <h2>O'quvchilar</h2>
         <p id="empty" class="muted hidden">Hali o'quvchi yo'q. Yuqoridan qo'shing.</p>
         <table id="table" class="hidden">
-          <thead><tr><th>Ism</th><th>Telefon</th><th>Bot</th><th>Tarif</th><th>Masala</th><th></th></tr></thead>
+          <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Tarif</th><th>Masalalar</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -453,7 +454,7 @@
   // ---------- Umumiy ----------
   const loadSummary = async () => {
     const s = await api('GET', '/summary');
-    $('sStudents').textContent = s.students; $('sLinked').textContent = s.linked;
+    $('sStudents').textContent = s.students; $('sLinked').textContent = s.linked; $('sPending').textContent = s.pending ?? 0;
     $('sLessons').textContent = s.upcomingLessons; $('sHw').textContent = s.openHomework;
     if (s.botUsername) { $('botLink').href = 'https://t.me/' + s.botUsername; $('botLink').textContent = '@' + s.botUsername; }
   };
@@ -463,22 +464,39 @@
     const tbody = $('rows'); tbody.replaceChildren();
     $('empty').classList.toggle('hidden', students.length > 0);
     $('table').classList.toggle('hidden', students.length === 0);
-    for (const s of students) {
+    // Tasdiq kutayotganlar ro'yxat boshida
+    const order = { pending: 0, approved: 1, rejected: 2 };
+    const list = [...students].sort((a, b) => (order[a.status] ?? 1) - (order[b.status] ?? 1));
+    const STATUS = { pending: ['Tasdiq kutmoqda', 'gold'], approved: ['Tasdiqlangan', 'on'], rejected: ['Rad etilgan', 'off'] };
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
+    for (const s of list) {
       const tr = el('tr');
       const td = (content, cls) => { const t = el('td', cls); if (content instanceof Node) t.append(content); else t.textContent = content; tr.append(t); return t; };
       const name = el('b', '', s.name); td(name);
       td(s.phone || '—');
-      td(s.linked ? 'Ulangan' : 'Kutilmoqda', 'badge ' + (s.linked ? 'on' : 'off'));
+      const [stText, stCls] = STATUS[s.status] || STATUS.approved;
+      td(stText + (s.linked ? '' : ' · botga ulanmagan'), 'badge ' + stCls);
       td(s.premium ? `Premium · ${fmtDate(s.premiumUntil)} gacha` : 'Bepul', 'badge ' + (s.premium ? 'gold' : 'muted'));
-      td(`${s.puzzleRating ?? 1500}${s.lichess ? ' · ' + s.lichess : ''}`);
+      td(`${s.puzzleRating ?? 1500} reyting · ${s.puzzlesSolved || 0} ta · seriya ${s.streak || 0}${s.lichess ? ' · ' + s.lichess : ''}`);
+      td(s.hwTotal ? `${s.hwDone}/${s.hwTotal}` : '—');
+      td(s.attTotal ? `${pct(s.attPresent, s.attTotal)} (${s.attPresent}/${s.attTotal})` : '—');
+      td(s.lastActive ? fmtDate(s.lastActive) : '—');
       const act = td('', 'actions');
       const btn = (text, cls, fn) => { const b = el('button', cls, text); b.onclick = fn; act.append(b); };
+      if (can('students') && s.status !== 'approved') btn('Tasdiqlash', 'link', () => setStatus(s, 'approved'));
+      if (can('students') && s.status === 'pending') btn('Rad etish', 'link danger', () => setStatus(s, 'rejected'));
       if (can('premium')) btn('Premium', 'link', () => premium(s));
       if (can('students')) { btn('Tahrirlash', 'link', () => startEdit(s)); btn("O'chirish", 'link danger', () => remove(s)); }
       tbody.append(tr);
     }
   };
   const loadStudents = async () => { students = (await api('GET', '/students')).students; render(); };
+
+  const setStatus = async (s, status) => {
+    if (status === 'rejected' && !confirm(`${s.name}ni rad etamizmi? U faqat o'yin botidan foydalanadi.`)) return;
+    try { await api('POST', `/students/${s.id}/status`, { status }); await Promise.all([loadStudents(), loadSummary()]); }
+    catch (e) { alert(e.message); }
+  };
 
   const premium = async (s) => {
     const ask = s.premium

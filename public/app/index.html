@@ -147,6 +147,11 @@
   .status.bad { border-color: rgba(239, 68, 68, .5); color: var(--bad); }
   .status .delta { margin-left: auto; font-weight: 800; }
   .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .topics { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+  .topics::-webkit-scrollbar { display: none; }
+  .topics button { flex: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+  .topics button.on { background: var(--accent); color: #fff; }
+  .pending-note { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
   .chip { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
   .myrating { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .myrating div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
@@ -333,6 +338,8 @@
       <div><small>Bugun qoldi</small><b id="pzLeft">5</b></div>
     </div>
 
+    <div class="topics" id="pzTopics" aria-label="Masala mavzusi"></div>
+
     <div id="pzArea">
       <div class="pz-head">
         <div class="pz-turn"><i id="pzColor" class="w"></i><span id="pzTurn">Oqlar yuradi</span></div>
@@ -353,8 +360,8 @@
 
     <div class="card locked" id="pzLocked" hidden>
       <div class="lk"><svg class="i"><use href="#i-lock"/></svg></div>
-      <h4>Bugungi bepul masalalar tugadi</h4>
-      <p>Ertaga yana 5 ta masala ochiladi. Premium bilan masalalar cheksiz.</p>
+      <h4 id="pzLockedTitle">Bugungi bepul masalalar tugadi</h4>
+      <p id="pzLockedText">Ertaga yana 5 ta masala ochiladi. Premium bilan masalalar cheksiz.</p>
       <button class="btn primary" data-go="profile">Premium haqida</button>
     </div>
   </section>
@@ -562,6 +569,24 @@ lichess('/puzzle/daily').then((p) => {
 $('dailyGo').onclick = () => { puzzles.queued = dailyPuzzle; go('puzzles'); };
 
 // ---------------- Masalalar ----------------
+// Masala mavzulari (Lichess mavzu kalitlari) va qiyinlik — o'quvchi reytingiga qarab
+const TOPICS = [
+  ['', 'Aralash'], ['mateIn1', '1 yurishda mat'], ['mateIn2', '2 yurishda mat'], ['mateIn3', '3 yurishda mat'],
+  ['fork', 'Vilka'], ['pin', "Bog'lash"], ['skewer', 'Shpil'], ['discoveredAttack', 'Ochiq hujum'],
+  ['hangingPiece', 'Himoyasiz dona'], ['sacrifice', 'Qurbon'], ['backRankMate', 'Oxirgi qatorda mat'],
+  ['opening', 'Debyut'], ['middlegame', "O'yin o'rtasi"], ['endgame', 'Endshpil'], ['pawnEndgame', 'Piyodali endshpil']
+];
+const difficultyFor = (r) => (r < 1100 ? 'easiest' : r < 1350 ? 'easier' : r < 1650 ? 'normal' : r < 1900 ? 'harder' : 'hardest');
+let topic = store.get('pzTopic', '');
+const renderTopics = () => {
+  $('pzTopics').replaceChildren(...TOPICS.map(([k, name]) => {
+    const b = el('button', k === topic ? 'on' : '', name);
+    b.onclick = () => { topic = k; store.set('pzTopic', k); renderTopics(); puzzles.p = null; puzzles.next(); };
+    return b;
+  }));
+};
+renderTopics();
+
 const puzzles = {
   cg: null, chess: null, p: null, step: 0, failed: false, done: false, hinted: false, queued: null, loading: false,
 
@@ -588,7 +613,9 @@ const puzzles = {
     if (this.loading || this.limitReached()) return;
     this.loading = true;
     this.setStatus('Masala yuklanmoqda…');
-    try { this.load(await lichess('/puzzle/next')); }
+    const q = new URLSearchParams({ difficulty: difficultyFor(state.pzRating) });
+    if (topic) q.set('angle', topic);
+    try { this.load(await lichess('/puzzle/next?' + q)); }
     catch (_) { this.setStatus('Masalani yuklab bo\'lmadi. Internetni tekshirib, "Keyingisi"ni bosing.', 'bad'); }
     this.loading = false;
   },
@@ -1016,6 +1043,20 @@ const loadMe = async () => {
   $('premiumBtn').hidden = s.premium;
   $('reviewCard').hidden = !s.lichess;
   applyPuzzle(me.puzzle);
+  if (s.status && s.status !== 'approved') {
+    // Ustoz hali tasdiqlamagan: masalalar yopiq, faqat bepul sinov darslari
+    state.left = 0; renderStats();
+    $('pzLockedTitle').textContent = 'Masalalar ustoz tasdiqlagandan keyin ochiladi';
+    $('pzLockedText').textContent = s.status === 'rejected'
+      ? "Ustoz so'rovingizni hozircha qabul qilmadi. Botdagi “Ustozga yozish” orqali bog'laning."
+      : "Hozircha o'yin botida o'ynab, bepul sinov darslarini ko'rishingiz mumkin. Ustoz tasdiqlagach bot xabar beradi.";
+    $('tileLimit').textContent = 'Tasdiqdan keyin';
+    $('pzTopics').hidden = true;
+    const note = el('div', 'pending-note', s.status === 'rejected'
+      ? "Ustoz so'rovingizni hozircha qabul qilmadi."
+      : "⏳ Ustoz sizni hali tasdiqlamadi. Hozircha bepul sinov darslari va o'yin boti ochiq.");
+    $('s-home').prepend(note);
+  }
   renderVideos(me.videos);
   renderSchedule(me.lessons);
   renderHomework(me.homework, me.homeworkDone);

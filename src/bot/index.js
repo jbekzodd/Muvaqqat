@@ -83,6 +83,8 @@ bot.action('admin_homework', m.safe(m.adminHomeworkHandler));
 bot.action('admin_stats', m.safe(m.adminStatsHandler));
 bot.action('admin_add_lesson', m.safe(m.addLessonStart));
 bot.action('admin_add_student', m.safe(m.addStudentStart));
+bot.action(/^appr:(.+)$/, m.safe(m.approveStudentHandler));   // yangi o'quvchini tasdiqlash
+bot.action(/^rejs:(.+)$/, m.safe(m.rejectStudentHandler));
 bot.action(/^admin_pro(?::(\d+))?$/, m.safe(m.proStart));
 bot.action(/^pro_s:(.+)$/, m.safe(m.proPickDays));
 bot.action(/^pro_d:(.+):(\d+)$/, m.safe(m.proGive));
