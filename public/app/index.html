@@ -451,6 +451,7 @@ import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 
 const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const tg = window.Telegram?.WebApp;
 const FREE_PUZZLES = 5;
 const STOCKFISH_URL = '/engine/sf18.js'; // Stockfish 18 (serverimiz orqali)
@@ -925,7 +926,6 @@ $('engineToggle').onclick = (e) => {
 };
 
 // ---------------- Darslar, vazifalar, liga — serverdan ----------------
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const ico = (name, cls = '') => { const d = el('div', 'ico ' + cls); d.innerHTML = `<svg class="i"><use href="#i-${name}"/></svg>`; return d; };
 const MONTHS_UZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 // "8-dekabr, 16:00" (Toshkent vaqti) — brauzer tiliga bog'liq bo'lmasin
