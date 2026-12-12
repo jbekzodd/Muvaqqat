@@ -11,6 +11,9 @@ const Student = require('../models/Student');
 
 const TZ = 'Asia/Tashkent';
 const FREE_PUZZLES_PER_DAY = 5;
+// Ustoz tasdiqlagan LIVO o'quvchilari uchun kunlik masala (Render'da STUDENT_PUZZLES_PER_DAY bilan o'zgartirsa bo'ladi)
+const STUDENT_PUZZLES_PER_DAY = Math.max(1, Number(process.env.STUDENT_PUZZLES_PER_DAY) || 50);
+const dailyPuzzles = (s) => (isApproved(s) ? STUDENT_PUZZLES_PER_DAY : FREE_PUZZLES_PER_DAY);
 const VIDEO_TTL_HOURS = 24;
 
 // Maktab botining Telegram API'si (server ishga tushgandan keyin bor)
@@ -205,8 +208,9 @@ const puzzleState = (s) => {
   return {
     rating: s.puzzle_rating, solved: s.puzzles_solved, coins: s.coins,
     streak: s.last_active_day && (s.last_active_day === today || s.last_active_day === yesterday()) ? s.streak : 0,
-    usedToday: used, limit: premium ? null : FREE_PUZZLES_PER_DAY,
-    left: premium ? null : Math.max(0, FREE_PUZZLES_PER_DAY - used)
+    usedToday: used, limit: premium ? null : dailyPuzzles(s),
+    left: premium ? null : Math.max(0, dailyPuzzles(s) - used),
+    student: isApproved(s)
   };
 };
 
@@ -216,7 +220,7 @@ const yesterday = () => new Date(Date.now() - 864e5).toLocaleDateString('en-CA',
 const startPuzzle = async (student) => {
   if (!isApproved(student)) fail("Masalalar ustoz tasdiqlagandan keyin ochiladi.", 403);
   const st = puzzleState(student);
-  if (st.left === 0) fail("Bugungi bepul masalalar tugadi. Premium bilan cheksiz.", 403);
+  if (st.left === 0) fail(`Bugungi ${st.limit} ta masala tugadi. Ertaga yana ochiladi.`, 403);
   const today = todayTashkent();
   const { data, error } = await supabase.from('students')
     .update({ puzzle_day: today, puzzles_today: st.usedToday + 1 }).eq('id', student.id).select('*').single();
@@ -319,6 +323,6 @@ const league = async (limit = 10) => {
 module.exports = {
   isPremium, isApproved, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
   listVideos, getVideo, saveVideoDraft, updateVideo, deleteVideo, videosForStudent, deliverVideo, cleanupDeliveries,
-  puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY,
+  puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY, STUDENT_PUZZLES_PER_DAY,
   logCoins, coinHistory, LEVELS, setLevel, todayGames
 };

@@ -398,7 +398,7 @@ const OPT_KEY = 'livo_board_opts';
 const opts = { lines: 3, arrows: true, badges: true, bar: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (_) {}
 const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (_) {} };
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 const haptic = (t) => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (_) {} };
 let toastT;

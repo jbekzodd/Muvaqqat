@@ -4,6 +4,7 @@ const logger = require('../utils/logger');
 const m = require('./handlers/manageHandler');
 const st = require('./handlers/staffHandler');
 const aiBot = require('./aiHandler');
+const hwPhoto = require('./homeworkPhoto');
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
 // Hamma tugmalar rangli bo'lsin (darslar, vazifalar, admin, ustoz ekranlari ham)
@@ -30,6 +31,9 @@ bot.action('btn_register', m.safe(m.registerHandler));
 bot.action('btn_lessons', m.safe(m.lessonsHandler));
 bot.action('btn_homework', m.safe(m.homeworkHandler));
 bot.action(/^hw_done:(.+)$/, m.safe(m.homeworkDoneHandler));
+bot.action(/^hw_photo:(.+)$/, m.safe(hwPhoto.start));
+bot.action('hwp_cancel', m.safe(hwPhoto.cancel));
+bot.action('hwp_done', m.safe(hwPhoto.done));
 bot.action('btn_stats', m.safe(m.statsHandler));
 bot.action('btn_lichess', m.safe(m.lichessStart));
 bot.action(/^lvl:(\d+)$/, m.safe(m.levelHandler));
@@ -41,7 +45,7 @@ bot.action('btn_help', m.safe(async (ctx) => {
     `ℹ️ <b>LIVO CHESS QO'LLANMA</b>\n\n` +
     `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
     `📱 <b>Ro'yxatdan o'tish</b> — /start bosib, telefon raqamingizni yuboring.\n\n` +
-    `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Bajarganingizdan keyin "✅ bajardim" tugmasini bosing.\n\n` +
+    `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Daftar rasmini "📷 rasm" tugmasi bilan yuboring yoki "✅ Bajardim" ni bosing.\n\n` +
     `📊 <b>Statistika</b> — reyting va vazifalar natijasi.\n\n` +
     `♟ <b>Lichess ulash</b> — akkauntingizni ulasangiz, reyting har kuni o'zi yangilanadi.\n\n` +
     `🔔 Ustoz yangi dars yoki vazifa qo'shganda bot o'zi xabar beradi.\n\n` +
@@ -108,7 +112,7 @@ bot.on('contact', m.safe(m.contactHandler));
 
 // ==================== AI YORDAMCHI: RASM (masala / daftar) ====================
 
-bot.on('photo', m.safe(async (ctx) => { await aiBot.handle(ctx); }));
+bot.on('photo', m.safe(async (ctx) => { if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
 
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 

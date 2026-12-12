@@ -8,6 +8,7 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/intro/intro.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
@@ -67,7 +68,7 @@
   #splash.out { opacity: 0; pointer-events: none; }
   #splash .stage { position: relative; width: 300px; height: 300px; }
   #splash .floor { position: absolute; left: 0; right: 0; bottom: 70px; height: 2px; background: linear-gradient(90deg, transparent, #5bea3a66, transparent); }
-  #splash .horse { position: absolute; width: 130px; height: 130px; left: 85px; mix-blend-mode: screen; border-radius: 50%; bottom: 72px; transform-origin: 50% 100%; animation: jumpIn 1.8s cubic-bezier(.3,.6,.4,1) both; }
+  #splash .horse { position: absolute; width: 130px; height: 130px; left: 85px; mix-blend-mode: screen; border-radius: 50%; bottom: 72px; transform-origin: 50% 100%; animation: jumpIn 2.8s cubic-bezier(.3,.6,.4,1) both; }
   @keyframes jumpIn {
     0% { transform: translate(-230px, 0) scale(.9, 1.05); opacity: 0 }
     8% { opacity: 1 }
@@ -82,9 +83,9 @@
   #splash .word span { display: inline-block; opacity: 0; transform: translateY(12px); animation: letter .4s ease-out forwards; }
   #splash .word span.g { color: #5bea3a; }
   @keyframes letter { to { opacity: 1; transform: none } }
-  #splash .play { position: absolute; left: 50%; top: 40px; width: 0; height: 0; transform: translateX(-50%) scale(0); border-left: 26px solid #5bea3a; border-top: 16px solid transparent; border-bottom: 16px solid transparent; animation: pop .45s 1.7s cubic-bezier(.3,1.6,.5,1) forwards; filter: drop-shadow(0 0 14px #5bea3a88); }
+  #splash .play { position: absolute; left: 50%; top: 40px; width: 0; height: 0; transform: translateX(-50%) scale(0); border-left: 26px solid #5bea3a; border-top: 16px solid transparent; border-bottom: 16px solid transparent; animation: pop .5s 2.6s cubic-bezier(.3,1.6,.5,1) forwards; filter: drop-shadow(0 0 14px #5bea3a88); }
   @keyframes pop { to { transform: translateX(-40%) scale(1) } }
-  #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .5s 2.3s forwards; }
+  #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .6s 3.5s forwards; }
   .brand .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
   .brand small { color: var(--muted); font-weight: 700; }
   .stats-top { margin-left: auto; display: flex; gap: 8px; }
@@ -140,7 +141,13 @@
   #s-puzzles .pz-turn { font-size: 22px; gap: 10px; }
   #s-puzzles .pz-turn i { width: 22px; height: 22px; border-width: 3px; }
   #s-puzzles .pz-rating b { font-size: 20px; }
-  #s-puzzles #pzStatus { font-size: 17px; min-height: 54px; }
+  #s-puzzles #pzStatus { font-size: 17px; min-height: 54px; height: 72px; overflow: hidden; }
+  /* Masala doskasi joyidan qimirlamasin: mavzular ro'yxati reyting o'rnida ochiladi, belgilar bir qatorda */
+  #s-puzzles .myrating, #s-puzzles .topics { height: 62px; margin-bottom: 12px; }
+  #s-puzzles .topics { align-items: center; padding: 0; }
+  #s-puzzles.topics-on .myrating { display: none; }
+  #s-puzzles .themes { flex-wrap: nowrap; overflow: hidden; height: 30px; }
+  #s-puzzles .board-wrap, #pzBoard { touch-action: none; }
   .pz-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .pz-top .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
   .pz-top h2 { margin: 0; font-size: 20px; font-weight: 800; }
@@ -271,6 +278,12 @@
   .premium { background: var(--surface); border: 1px solid rgba(245, 179, 1, .35); }
   .premium h4 { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 8px; }
   .premium ul { margin: 8px 0 14px; padding-left: 18px; color: var(--muted); }
+  .donate { margin-top: 10px; }
+  .donate h4 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+  .donate p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .donate small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .don-row { display: flex; gap: 8px; }
+  .don-row input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 12px; font: 700 16px/1 inherit; }
 
   /* ---------- Pastki menyu ---------- */
   nav.tabs {
@@ -430,7 +443,7 @@
 
     <div class="label">O'qish va mashq</div>
     <div class="grid">
-      <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugun 5 ta bepul</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
+      <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugungi masalalar</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
       <button class="tile blue" data-go="analysis"><h4>Tahlil</h4><p>Stockfish doskasi</p><span class="pc cg-wrap"><piece class="queen white"></piece></span></button>
       <button class="tile violet" data-go="lessons"><h4>Darslar</h4><p id="tileLessons">Video darslar</p><span class="pc cg-wrap"><piece class="rook white"></piece></span></button>
       <button class="tile dark" data-go="profile"><h4>Liga</h4><p id="tileLeague">Tangalar reytingi</p><span class="pc cg-wrap"><piece class="king white"></piece></span></button>
@@ -481,8 +494,8 @@
 
     <div class="card locked" id="pzLocked" hidden>
       <div class="lk"><svg class="i"><use href="#i-lock"/></svg></div>
-      <h4 id="pzLockedTitle">Bugungi bepul masalalar tugadi</h4>
-      <p id="pzLockedText">Ertaga yana 5 ta masala ochiladi. Premium bilan masalalar cheksiz.</p>
+      <h4 id="pzLockedTitle">Bugungi masalalar tugadi</h4>
+      <p id="pzLockedText">Ertaga yana yangi masalalar ochiladi. Premium bilan masalalar cheksiz.</p>
       <button class="btn primary" data-go="profile">Premium haqida</button>
     </div>
   </section>
@@ -572,6 +585,12 @@
       </ul>
       <button class="btn primary block" id="premiumBtn">Ustozga yozish</button>
     </div>
+    <div class="card donate" id="donateCard" hidden>
+      <h4>Donat qiling</h4>
+      <p>LIVO'ni qo'llab-quvvatlang: Premium'ni o'zingiz xohlagan summaga oling. Har qanday summa qabul qilinadi.</p>
+      <div class="don-row"><input id="donAmt" inputmode="numeric" autocomplete="off" placeholder="Summa, so'm"><button class="btn green" id="donGo">Click orqali</button></div>
+      <small>To'lov tushgach, ustoz Premium'ni yoqib beradi.</small>
+    </div>
   </section>
 
 </div>
@@ -640,7 +659,7 @@ const renderStats = () => {
 
 // ---------------- Telegram ----------------
 if (tg) {
-  tg.ready(); tg.expand();
+  tg.ready(); tg.expand(); try { tg.disableVerticalSwipes?.(); } catch (_) {}
   try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {}
 }
 const user = tg?.initDataUnsafe?.user;
@@ -988,7 +1007,7 @@ $('pzVsBot').onclick = () => puzzles.startBot();
 state.autoNext = store.get('pzAuto', false);
 $('pzAuto').classList.toggle('on', state.autoNext);
 $('pzAuto').onclick = () => { state.autoNext = !state.autoNext; store.set('pzAuto', state.autoNext); $('pzAuto').classList.toggle('on', state.autoNext); };
-$('pzTopicBtn').onclick = () => { $('pzTopics').hidden = !$('pzTopics').hidden; };
+$('pzTopicBtn').onclick = () => { $('pzTopics').hidden = !$('pzTopics').hidden; $('s-puzzles').classList.toggle('topics-on', !$('pzTopics').hidden); };
 $('pzHint').onclick = () => puzzles.hint();
 $('pzShow').onclick = () => puzzles.showSolution();
 $('pzAnalyse').onclick = () => {
@@ -1005,11 +1024,11 @@ const livoSplash = (sub = 'Stockfish 18 tayyorlanmoqda…') => {
   const el = document.createElement('div'); el.id = 'splash';
   const L = (t, d, g) => `<span${g ? ' class="g"' : ''} style="animation-delay:${d}s">${t}</span>`;
   el.innerHTML = `<div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
-    <div class="word">${L('L',1.85)}${L('I',1.95)}${L('V',2.05)}${L('O',2.15)}&nbsp;${L('C',2.3,1)}${L('H',2.37,1)}${L('E',2.44,1)}${L('S',2.51,1)}${L('S',2.58,1)}</div>
+    <div class="word">${L('L',2.8)}${L('I',2.95)}${L('V',3.1)}${L('O',3.25)}&nbsp;${L('C',3.45,1)}${L('H',3.55,1)}${L('E',3.65,1)}${L('S',3.75,1)}${L('S',3.85,1)}</div>
     <div class="sub">${sub}</div></div>`;
   document.body.appendChild(el);
   const at = Date.now(); let gone = false;
-  const close = (now) => { if (gone) return; gone = true; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, now ? 0 : Math.max(0, 3000 - (Date.now() - at))); };
+  const close = (now) => { if (gone) return; gone = true; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, now ? 0 : Math.max(0, 4500 - (Date.now() - at))); };
   el.onclick = () => close(true); setTimeout(() => close(true), 12000);
   return close;
 };
@@ -1314,7 +1333,8 @@ const loadMe = async () => {
   $('lichessName').textContent = s.lichess || 'ulanmagan';
   $('pLichess').textContent = s.lichess ? `${s.lichess} · ${s.rating}` : 'ulanmagan';
   $('pPlan').textContent = s.premium ? `Premium · ${new Date(s.premiumUntil).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha` : 'Bepul';
-  $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : 'Bepul tarifda: kuniga 5 ta masala va bepul darslar.';
+  $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : `${me.puzzle?.student ? "LIVO o'quvchisi" : 'Bepul tarif'}: kuniga ${me.puzzle?.limit ?? 5} ta masala va ochiq darslar.`;
+  $('donateCard').hidden = !me.donate;
   $('premiumBtn').hidden = s.premium;
   $('reviewCard').hidden = !s.lichess;
   applyPuzzle(me.puzzle);
@@ -1326,7 +1346,7 @@ const loadMe = async () => {
       ? "Ustoz so'rovingizni hozircha qabul qilmadi. Botdagi “Ustozga yozish” orqali bog'laning."
       : "Hozircha o'yin botida o'ynab, bepul sinov darslarini ko'rishingiz mumkin. Ustoz tasdiqlagach bot xabar beradi.";
     $('tileLimit').textContent = 'Tasdiqdan keyin';
-    $('pzTopics').hidden = true;
+    $('pzTopics').hidden = true; $('s-puzzles').classList.remove('topics-on');
     const note = el('div', 'pending-note', s.status === 'rejected'
       ? "Ustoz so'rovingizni hozircha qabul qilmadi."
       : "⏳ Ustoz sizni hali tasdiqlamadi. Hozircha bepul sinov darslari va o'yin boti ochiq.");
@@ -1373,6 +1393,17 @@ const closeSheet = () => { $('sheetBg').hidden = true; };
 $('sheetBg').addEventListener('click', (e) => { if (e.target === $('sheetBg')) closeSheet(); });
 const btnEl = (text, cls, onclick) => { const b = el('button', 'btn ' + (cls || ''), text); b.onclick = onclick; return b; };
 const fmtDate = (d) => new Date(d).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+$('donAmt').oninput = () => {
+  const d = $('donAmt').value.replace(/\D/g, '').slice(0, 9);
+  $('donAmt').value = d ? Number(d).toLocaleString('ru-RU') : '';
+};
+$('donGo').onclick = () => {
+  const amt = Number($('donAmt').value.replace(/\D/g, ''));
+  if (!me?.donate) return;
+  if (!amt || amt < 1000) { toast("Summani yozing (kamida 1 000 so'm)"); $('donAmt').focus(); return; }
+  const q = new URLSearchParams({ service_id: me.donate.serviceId, merchant_id: me.donate.merchantId, amount: String(amt), transaction_param: me.student.id });
+  openLink('https://my.click.uz/services/pay?' + q);
+};
 const openUrl = (u) => (tg?.openLink ? tg.openLink(u) : window.open(u, '_blank'));
 const PLAY_BOT = 'https://t.me/LivoChessPlay_bot';
 const openTg = (u) => (tg?.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank'));
@@ -1519,5 +1550,6 @@ loadMe().then(() => {
 });
 renderStats();
 </script>
+<script>window.livoIntro && window.livoIntro();</script>
 </body>
 </html>

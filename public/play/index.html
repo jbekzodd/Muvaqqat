@@ -7,6 +7,7 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/intro/intro.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
@@ -17,12 +18,15 @@
     --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a; --blue: #2f6fe4;
     --violet: #6c4ce0; --pink: #e0467c; --orange: #f08a24; --teal: #0ea5a4; --gold: #f5b301; --ok: #5bea3a; --bad: #ef4444;
     --sq-light: #eeeed2; --sq-dark: #769656; --radius: 20px;
-    --g-green: linear-gradient(135deg, #5bea3a, #16b82a 45%, #0a6b1c);
-    --g-blue: linear-gradient(135deg, #4f8cff, #2f6fe4 55%, #2445c8);
-    --g-violet: linear-gradient(135deg, #8b5cf6, #6c4ce0 55%, #4c2fc0);
-    --g-sun: linear-gradient(135deg, #fbbf24, #f08a24 55%, #e0467c);
-    --g-pink: linear-gradient(135deg, #f472b6, #e0467c 60%, #b8336a);
-    --g-teal: linear-gradient(135deg, #2dd4bf, #0ea5a4 60%, #0b7f86);
+    --g-green: linear-gradient(140deg, #3fd12a, #16a828 40%, #0a5c19);
+    /* Premium palitra: bitta yashil urg'u, qolgani to'q grafit-yashil qatlamlar */
+    --g-blue: linear-gradient(150deg, #1d3a26, #122619 60%, #0d1c12);
+    --g-violet: linear-gradient(150deg, #1a2a20, #111d16 60%, #0b140e);
+    --g-sun: linear-gradient(135deg, #8ff06a, #3fd12a 55%, #16b82a);
+    --g-pink: linear-gradient(150deg, #203d29, #14291b 60%, #0e1d13);
+    --g-teal: linear-gradient(150deg, #183427, #10231a 60%, #0b1a12);
+    --g-gold: linear-gradient(135deg, #f3d98b, #d4a640 55%, #a87b1c);
+    --glass: rgba(255,255,255,.035); --glass-line: rgba(255,255,255,.08);
   }
   body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
@@ -55,12 +59,12 @@
   .label a, .label button { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--accent); font-weight: 800; text-decoration: none; font-size: 13px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
   h1.big { margin: 2px 2px 4px; font-size: 28px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
-  h1.big em { font-style: normal; background: var(--g-sun); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1.big em { font-style: normal; background: linear-gradient(90deg, #8ff06a, #3fd12a); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { margin: 0 2px 14px; color: var(--muted); font-size: 14px; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 14px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); transition: transform .1s; }
   .btn:active { transform: scale(.97); }
-  .btn.primary { background: var(--g-blue); border-color: transparent; color: #fff; }
+  .btn.primary { background: var(--g-green); border-color: transparent; color: #fff; }
   .btn.green { background: var(--g-green); border-color: transparent; color: #fff; }
   .btn.sun { background: var(--g-sun); border-color: transparent; color: #fff; }
   .btn.danger { color: var(--bad); }
@@ -92,18 +96,29 @@
   .gobtn { position: relative; z-index: 1; margin-top: 12px; width: 100%; padding: 16px; border-radius: 16px; background: #fff; color: #0b7f5a; font-size: 19px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.16); }
   .gobtn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.16); }
 
+  .oi.ln { background: rgba(91,234,58,.1) !important; border: 1px solid rgba(91,234,58,.22); color: var(--lime); }
+  .oi.ln.bad { background: rgba(239,68,68,.08) !important; border-color: rgba(239,68,68,.25); color: var(--bad); }
+  .oi.ln svg.i, .mylvl .av svg.i, .tcreate .ic svg.i { width: 20px; height: 20px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .tile { position: relative; overflow: hidden; min-height: 108px; border-radius: 20px; padding: 14px; color: #fff; text-align: left; transition: transform .12s; }
-  .tile:active { transform: scale(.97); }
-  .tile h4 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
-  .tile p { margin: 3px 0 0; font-size: 12px; opacity: .9; max-width: 72%; }
-  .tile .ic { position: absolute; right: 10px; bottom: 8px; font-size: 40px; line-height: 1; opacity: .95; }
-  .tile.violet { background: var(--g-violet); } .tile.sun { background: var(--g-sun); } .tile.blue { background: var(--g-blue); } .tile.pink { background: var(--g-pink); } .tile.teal { background: var(--g-teal); }
-
+  .tile { position: relative; overflow: hidden; min-height: 112px; border-radius: 20px; padding: 14px; color: var(--text); text-align: left;
+    background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.015)) , var(--surface); border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: transform .12s, border-color .2s; display: flex; flex-direction: column; justify-content: flex-end; }
+  .tile::after { content: ""; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(91,234,58,.16), transparent); pointer-events: none; }
+  .tile:active { transform: scale(.97); border-color: rgba(91,234,58,.35); }
+  .tile h4 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
+  .tile p { margin: 3px 0 0; font-size: 12px; color: var(--muted); max-width: 92%; }
+  .tile .ic { position: absolute; left: 14px; top: 14px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(91,234,58,.1); border: 1px solid rgba(91,234,58,.22); color: var(--lime); }
+  .tile .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tile .arr { position: absolute; right: 12px; top: 14px; color: var(--muted); opacity: .7; font-size: 18px; line-height: 1; }
+  .tile.violet, .tile.sun, .tile.blue, .tile.pink, .tile.teal { background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.015)), var(--surface); }
   .tiles.three { grid-template-columns: 1fr 1fr 1fr; }
-  .tiles.three .tile { min-height: 92px; padding: 12px; }
-  .tiles.three .tile h4 { font-size: 14px; line-height: 1.15; max-width: 90%; }
-  .tiles.three .tile .ic { font-size: 30px; }
+  .tiles.three .tile { min-height: 100px; padding: 12px; }
+  .tiles.three .tile h4 { font-size: 13.5px; line-height: 1.2; max-width: 100%; }
+  .tiles.three .tile .ic { left: 12px; top: 12px; width: 34px; height: 34px; border-radius: 11px; }
+  .tiles.three .tile .ic svg { width: 18px; height: 18px; }
+  .tiles.three .tile .arr { display: none; }
   .backbtn { font-weight: 800; color: var(--muted); padding: 6px 0 10px; font-size: 15px; }
   .botcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 8px; text-align: left; }
   .botcard:active { transform: scale(.98); }
@@ -146,6 +161,8 @@
   .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; }
   .tag.bot { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
   .tag.pro { background: var(--gold); color: #111; }
+  .tag.stu { background: #1f7a3d; color: #fff; display: inline-flex; align-items: center; gap: 3px; }
+  .tag.stu img { width: 12px; height: 12px; border-radius: 3px; }
   .medal { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-left: 6px; font-size: 10px; font-weight: 800; color: #111; vertical-align: 1px; }
   .medal.gold { background: #f5c542; } .medal.silver { background: #c9ced6; } .medal.bronze { background: #d08b4f; }
   .uav { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
@@ -207,6 +224,7 @@
   .intro-cards { display: grid; gap: 8px; margin: 12px 0 14px; }
   .intro-cards div { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); }
   .intro-cards i { font-style: normal; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; flex: none; }
+  .intro-cards i.ln { background: rgba(91,234,58,.1); border: 1px solid rgba(91,234,58,.22); color: var(--lime); }
   .intro-cards small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 600; }
   .radar { width: 120px; height: 120px; margin: 6px auto 14px; border-radius: 50%; background: radial-gradient(circle, rgba(34,197,94,.35) 0 18%, transparent 19%), var(--surface-2); position: relative; overflow: hidden; }
   .radar::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg, rgba(34,197,94,.55), transparent 30%); animation: spin 1.6s linear infinite; }
@@ -419,6 +437,19 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/><path d="M2 13v3M22 13v3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v3M8 21h8M9.5 17h5l.5 4h-6z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-swords" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-knight" viewBox="0 0 24 24"><path d="M7 21h11M8 21c0-4 2-5 2-8-2 0-3 1-4 1s-2-1-1-3l4-5 1-3 2 2c3 0 6 3 6 8v8"/><circle cx="11" cy="8" r=".6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-first" viewBox="0 0 24 24"><path d="m17 18-6-6 6-6M7 6v12"/></symbol>
@@ -459,20 +490,20 @@
       <div class="news" id="news" hidden></div>
 
       <div class="playcard" style="margin-top:14px">
-        <h2>♟ O'ynash</h2>
+        <h2>O'ynash</h2>
         <p>Vaqtni tanlang, sizga darajangizga yaqin raqib topamiz.</p>
         <div class="tcs" id="tcs"></div>
         <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg>Raqib topish</button>
       </div>
 
       <div class="tiles">
-        <button class="tile violet" id="tFriend"><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p><span class="ic">🤝</span></button>
-        <button class="tile sun" id="tBot"><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p><span class="ic">🧑‍💻</span></button>
+        <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p></button>
+        <button class="tile" id="tBot"><span class="ic"><svg><use href="#i-bot"/></svg></span><span class="arr">›</span><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
       </div>
       <div class="tiles three">
-        <button class="tile blue" id="tTop"><h4>Eng kuchlilar</h4><span class="ic">🏆</span></button>
-        <button class="tile teal" id="tGames"><h4>Mening o'yinlarim</h4><span class="ic">📜</span></button>
-        <button class="tile pink" id="tTour"><h4>Musobaqa</h4><span class="ic">⚔️</span></button>
+        <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
+        <button class="tile" id="tGames"><span class="ic"><svg><use href="#i-history"/></svg></span><h4>Mening o'yinlarim</h4></button>
+        <button class="tile" id="tTour"><span class="ic"><svg><use href="#i-swords"/></svg></span><h4>Musobaqa</h4></button>
       </div>
     </div>
 
@@ -481,14 +512,14 @@
       <button class="backbtn" data-back>‹ Orqaga</button>
       <h1 class="big">Bot bilan <em>o'ynash</em></h1>
       <p class="sub">Bular LIVO'ning kompyuter raqiblari. Har biri o'z darajasida, odamga o'xshab o'ynaydi. Raqibni tanlang.</p>
-      <button class="mylvl" id="myLevelBot"><span class="av">🎯</span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
+      <button class="mylvl" id="myLevelBot"><span class="av"><svg class="i"><use href="#i-target"/></svg></span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
       <div id="botGroups"><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>
     </div>
 
     <!-- ENG KUCHLILAR -->
     <div class="pane" id="p-top">
       <button class="backbtn" data-back>‹ Orqaga</button>
-      <h1 class="big">Eng <em>kuchlilar</em> 🏆</h1>
+      <h1 class="big">Eng <em>kuchlilar</em></h1>
       <p class="sub">LIVO'dagi eng yuqori reytingli o'yinchilar.</p>
       <div class="card list" id="topList"><div class="muted">Yuklanmoqda…</div></div>
     </div>
@@ -496,16 +527,16 @@
     <!-- MENING O'YINLARIM -->
     <div class="pane" id="p-games">
       <button class="backbtn" data-back>‹ Orqaga</button>
-      <h1 class="big">Mening <em>o'yinlarim</em> 📜</h1>
+      <h1 class="big">Mening <em>o'yinlarim</em></h1>
       <p class="sub">Oxirgi o'yinlaringiz. Bosib, partiyani qayta ko'ring.</p>
       <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
     </div>
 
     <!-- MUSOBAQALAR -->
     <div class="pane" id="p-tour">
-      <h1 class="big">Musobaqalar <em>🏆</em></h1>
+      <h1 class="big"><em>Musobaqalar</em></h1>
       <p class="sub">Ochiq turnirlarga yoziling yoki o'zingiz musobaqa yarating.</p>
-      <button class="tcreate" id="tCreate"><span class="ic">✨</span><div><b>Musobaqa yaratish</b><small>Arena 1 yoki 2 soat · Shveytsariya 7 yoki 9 tur</small></div><span class="go">›</span></button>
+      <button class="tcreate" id="tCreate"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Musobaqa yaratish</b><small>Arena 1 yoki 2 soat · Shveytsariya 7 yoki 9 tur</small></div><span class="go">›</span></button>
       <div class="label">Musobaqalar</div>
       <div id="tourList"><div class="muted">Yuklanmoqda…</div></div>
       <!-- Guruhga qo'shish kartasi hozircha yashirin -->
@@ -1040,12 +1071,14 @@ const introSheet = () => {
     <h3 style="text-align:center;margin:0">LIVO Chess Play</h3>
     <p class="sub" style="text-align:center">Telegram ichida shaxmat: do'stlar, botlar va reyting</p>
     <div class="intro-cards">
-      <div><i style="background:var(--g-green)">⚡</i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
-      <div><i style="background:var(--g-blue)">🤝</i><span><b>Do'st bilan</b><small>Lobbi oching va 8 xonali kodni do'stingizga bering</small></span></div>
-      <div><i style="background:var(--g-sun)">🎓</i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
-      <div><i style="background:var(--g-violet)">🏆</i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
+      <div><i class="ln"><svg class="i"><use href="#i-play"/></svg></i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
+      <div><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Lobbi oching va 8 xonali kodni do'stingizga bering</small></span></div>
+      <div><i class="ln"><svg class="i"><use href="#i-knight"/></svg></i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
+      <div><i class="ln"><svg class="i"><use href="#i-trophy"/></svg></i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
     </div>
-    <button class="btn primary block" id="introGo">O'ynashni boshlash</button>`);
+    <button class="btn primary block" id="introGo">O'ynashni boshlash</button>
+    <button class="btn block" id="introVid" style="margin-top:8px">Kirish videosini ko'rish</button>`);
+  sh.querySelector('#introVid').onclick = () => { closeSheet(); window.livoIntro?.({ force: true }); };
   sh.querySelector('#introGo').onclick = () => { closeSheet(); $('goSeek')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 };
 document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
@@ -1053,9 +1086,9 @@ document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
 // ================= Do'st bilan: lobbi / kod / chaqirish =================
 const friendSheet = () => {
   const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
-    <button class="opt" id="fCreate"><span class="oi" style="background:var(--g-green)">🏠</span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
-    <button class="opt" id="fJoin"><span class="oi" style="background:var(--g-blue)">🔢</span><div><b>Kod kiritish</b><small>Do'stingiz ochgan lobbiga kirish</small></div></button>
-    <button class="opt" id="fInvite"><span class="oi" style="background:var(--g-violet)">🤝</span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>`);
+    <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
+    <button class="opt" id="fJoin"><span class="oi ln"><svg class="i"><use href="#i-hash"/></svg></span><div><b>Kod kiritish</b><small>Do'stingiz ochgan lobbiga kirish</small></div></button>
+    <button class="opt" id="fInvite"><span class="oi ln"><svg class="i"><use href="#i-userplus"/></svg></span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>`);
   sh.querySelector('#fCreate').onclick = () => { closeSheet(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
   sh.querySelector('#fJoin').onclick = codeSheet;
   sh.querySelector('#fInvite').onclick = inviteSheet;
@@ -1145,7 +1178,7 @@ handlers.bots = (m) => {
 
 // ================= O'yinlarim va reyting jadvali =================
 const MEDAL = { gold: '1', silver: '2', bronze: '3' };
-const badges = (p) => (p?.pro ? '<span class="tag pro">pro</span>' : '') +
+const badges = (p) => (p?.pro ? '<span class="tag pro">pro</span>' : '') + (p?.student ? '<span class="tag stu" title="LIVO o\'quvchisi"><img src="/brand/favicon-64.png" alt="">o\'quvchi</span>' : '') +
   (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
 const nameHtml = (p) => esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
 
@@ -1271,9 +1304,9 @@ const renderFriends = () => {
 };
 const friendMenu = (f) => {
   const sh = openSheet(`<h3>${esc(f.player.name)}</h3><p class="sub">Reyting ${f.player.rating}</p>
-    <button class="opt" id="fmDm"><span class="oi" style="background:var(--g-blue)">💬</span><div><b>Xabar yozish</b></div></button>
-    <button class="opt" id="fmPlay"><span class="oi" style="background:var(--g-green)">♟</span><div><b>O'yinga chaqirish</b><small>${tcName(...pickedTc)}</small></div></button>
-    <button class="opt" id="fmRm"><span class="oi" style="background:var(--surface)">🚫</span><div><b style="color:var(--bad)">Do'stlikdan o'chirish</b><small>Xabarlar ham yopiladi</small></div></button>`);
+    <button class="opt" id="fmDm"><span class="oi ln"><svg class="i"><use href="#i-msg"/></svg></span><div><b>Xabar yozish</b></div></button>
+    <button class="opt" id="fmPlay"><span class="oi ln"><svg class="i"><use href="#i-knight"/></svg></span><div><b>O'yinga chaqirish</b><small>${tcName(...pickedTc)}</small></div></button>
+    <button class="opt" id="fmRm"><span class="oi ln bad"><svg class="i"><use href="#i-ban"/></svg></span><div><b style="color:var(--bad)">Do'stlikdan o'chirish</b><small>Xabarlar ham yopiladi</small></div></button>`);
   sh.querySelector('#fmDm').onclick = () => { closeSheet(); location.hash = 'dm=' + f.player.id; };
   sh.querySelector('#fmPlay').onclick = () => { closeSheet(); send({ t: 'invite', to: f.player.id, base: pickedTc[0], inc: pickedTc[1] }); };
   sh.querySelector('#fmRm').onclick = () => {
@@ -1731,5 +1764,6 @@ fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = 
 connect();
 route();
 </script>
+<script>window.livoIntro && window.livoIntro();</script>
 </body>
 </html>

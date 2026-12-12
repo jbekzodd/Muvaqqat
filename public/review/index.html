@@ -203,7 +203,7 @@ import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 
 const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); };

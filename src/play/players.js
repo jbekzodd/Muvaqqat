@@ -32,6 +32,7 @@ const ensurePlayer = async (tgUser) => {
 };
 
 const getPlayers = async (ids) => {
+  refreshStudents();
   const list = [...new Set(ids.filter(Boolean))];
   if (!list.length) return new Map();
   const { data, error } = await supabase.from('players').select('*').in('id', list);
@@ -46,6 +47,23 @@ let podium = { at: 0, ids: [] };
 const medalOf = (id) => ['gold', 'silver', 'bronze'][podium.ids.indexOf(id)] || null;
 const isPro = (p) => !!p?.pro_until && new Date(p.pro_until) > new Date();
 
+// LIVO o'quvchilari (ustoz tasdiqlagan) — Telegram raqami bo'yicha, 5 daqiqa keshlanadi.
+// Bu Pro emas: alohida belgi, faqat o'yinchi ismi yonida ko'rinadi.
+const students = { at: 0, ids: new Set(), loading: null };
+const refreshStudents = () => {
+  if (Date.now() - students.at < 5 * 60 * 1000 || students.loading) return students.loading;
+  students.loading = (async () => {
+    try {
+      const { data } = await supabase.from('students').select('telegram_id, status').not('telegram_id', 'is', null);
+      students.ids = new Set((data || []).filter((s) => (s.status || 'approved') === 'approved').map((s) => String(s.telegram_id)));
+      students.at = Date.now();
+    } catch (_) { /* keyingi safar */ }
+    students.loading = null;
+  })();
+  return students.loading;
+};
+const isStudent = (p) => !!p && !p.is_bot && students.ids.has(String(p.telegram_id));
+
 // Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
 const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
 const SKIN_RE = /^(king|queen|knight)-(oltin|gul|zumrad|olmos)$/;
@@ -58,10 +76,11 @@ const skinOf = (p) => {
 
 const publicPlayer = (p) => (p ? {
   id: p.id, name: p.name, username: p.username, rating: p.rating,
-  bot: !!p.is_bot, pro: isPro(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p)
+  bot: !!p.is_bot, pro: isPro(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p)
 } : null);
 
 const topPlayers = async (limit = 20) => {
+  refreshStudents();
   const { data, error } = await supabase
     .from('players').select('*').gt('games', 0).eq('is_bot', false).order('rating', { ascending: false }).limit(limit);
   if (error) throw error;
@@ -110,5 +129,5 @@ const applyRating = async (white, black, result) => {
 
 module.exports = { ANON_IDS,
   ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName,
-  isPro, grantPro, findByUsername, refreshPodium, medalOf
+  isPro, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
 };

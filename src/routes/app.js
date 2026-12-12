@@ -112,6 +112,9 @@ router.get('/me', async (req, res) => {
       levelLocked: (s.puzzles_solved || 0) >= 20
     },
     puzzle: school.puzzleState(s),
+    // Donat: Click do'kon raqamlari Render'da bo'lsa ko'rinadi (bular maxfiy kalit emas)
+    donate: process.env.CLICK_SERVICE_ID && process.env.CLICK_MERCHANT_ID
+      ? { serviceId: process.env.CLICK_SERVICE_ID, merchantId: process.env.CLICK_MERCHANT_ID } : null,
     lessons: lessons.slice(0, 5).map((l) => ({
       id: l.id, title: l.title, scheduledTime: l.scheduledTime, durationMinutes: l.durationMinutes, meetingLink: l.meetingLink
     })),

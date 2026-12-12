@@ -278,11 +278,18 @@ const contactHandler = async (ctx) => {
   if (!teacher) {
     return ctx.reply("⏳ Ustoz hali botni sozlamagan. Birozdan so'ng urinib ko'ring.", done);
   }
-  const notifyTeacher = (text) => {
+  // Profilga bir bosishda o'tish: ism tg://user havola, @username bo'lsa alohida tugma
+  const profileRow = ctx.from.username
+    ? [Markup.button.url(`👤 @${ctx.from.username} profili`, `https://t.me/${ctx.from.username}`)]
+    : null;
+  const notifyTeacher = (text, rows = []) => {
     if (!teacher.telegram_id) return;
-    ctx.telegram.sendMessage(teacher.telegram_id, text, { parse_mode: 'HTML' }).catch(() => {});
+    const kb = [...rows, ...(profileRow ? [profileRow] : [])];
+    ctx.telegram.sendMessage(teacher.telegram_id, text,
+      { parse_mode: 'HTML', disable_web_page_preview: true, ...(kb.length ? Markup.inlineKeyboard(kb) : {}) }).catch(() => {});
   };
-  const uname = ctx.from.username ? ` (@${esc(ctx.from.username)})` : '';
+  const uname = ctx.from.username ? ` · @${esc(ctx.from.username)}` : '';
+  const who = (nm) => `<a href="tg://user?id=${ctx.from.id}">${esc(nm)}</a>`;
 
   const mine = await Student.findByTelegramId(ctx.from.id);
   const byPhone = await Student.findByPhone(phone);
@@ -304,7 +311,7 @@ const contactHandler = async (ctx) => {
     }
     const student = await Student.update(byPhone.id, { telegramId: ctx.from.id });
     logger.info(`O'quvchi botga ulandi: ${student.name} (${ctx.from.id})`);
-    notifyTeacher(`🔗 <b>${esc(student.name)}</b>${uname} botga ulandi.`);
+    notifyTeacher(`🔗 <b>${who(student.name)}</b>${uname} botga ulandi.\nTelefon: ${esc(phone)}`);
     await ctx.reply(`✅ <b>Xush kelibsiz, ${esc(student.name)}!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi.`, done);
     return mainMenu(ctx);
   }
@@ -321,15 +328,10 @@ const contactHandler = async (ctx) => {
     status: 'pending'
   });
   logger.info(`Yangi o'quvchi (tasdiq kutmoqda): ${student.name} (${ctx.from.id})`);
-  if (teacher.telegram_id) {
-    ctx.telegram.sendMessage(teacher.telegram_id,
-      `🆕 Yangi o'quvchi ro'yxatdan o'tdi: <b>${esc(student.name)}</b>${uname}, ${esc(phone)}\n\n` +
-      `Tasdiqlasangiz — darslar, masalalar va uy vazifalari ochiladi. Ungacha faqat o'yin boti va bepul sinov darslari.`,
-      { parse_mode: 'HTML', ...Markup.inlineKeyboard([[
-        Markup.button.callback('✅ Tasdiqlash', `appr:${student.id}`),
-        Markup.button.callback('✖️ Rad etish', `rejs:${student.id}`)
-      ]]) }).catch(() => {});
-  }
+  notifyTeacher(
+    `🆕 <b>Yangi o'quvchi</b>\n\n${who(student.name)}${uname}\nTelefon: ${esc(phone)}\n\n` +
+    `Tasdiqlasangiz: darslar, masalalar va uy vazifalari ochiladi. Ungacha faqat o'yin boti va bepul sinov darslari.`,
+    [[Markup.button.callback('✅ Tasdiqlash', `appr:${student.id}`), Markup.button.callback('✖️ Rad etish', `rejs:${student.id}`)]]);
 
   await ctx.reply(`✅ <b>Ro'yxatdan o'tdingiz!</b>`, done);
   return askLevel(ctx);
@@ -488,7 +490,7 @@ const homeworkHandler = async (ctx) => {
     text += `${i + 1}. ${late ? '🔴' : statusEmoji[h.status] || '📌'} <b>${esc(h.title)}</b>\n`;
     if (h.description) text += `   ${esc(h.description)}\n`;
     text += `   Muddat: ${fmt(h.dueDate)}${late ? " (o'tib ketgan)" : ''}\n\n`;
-    rows.push([Markup.button.callback(`✅ ${i + 1}-vazifani bajardim`, `hw_done:${h.id}`)]);
+    rows.push([Markup.button.callback(`📷 ${i + 1}-vazifa rasmi`, `hw_photo:${h.id}`), Markup.button.callback(`✅ Bajardim`, `hw_done:${h.id}`)]);
   });
   text += `Bajarilgan: ${doneCount}`;
   rows.push(backBtn());
