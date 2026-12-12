@@ -21,13 +21,13 @@ const noteMember = async (chatId, tgId) => {
   if (recent.get(key) > now - 6 * 3600e3) return;
   recent.set(key, now);
   if (recent.size > 20000) recent.delete(recent.keys().next().value);
-  const { error } = await supabase.from('group_members')
+  const { error } = await supabase.from('tg_group_members')
     .upsert({ chat_id: chatId, telegram_id: tgId, seen_at: new Date().toISOString() }, { onConflict: 'chat_id,telegram_id' });
   if (error) logger.warn(`Guruh a'zosi yozilmadi: ${error.message}`);
 };
 
 const groupTgIds = async (chatId) => {
-  const { data, error } = await supabase.from('group_members').select('telegram_id').eq('chat_id', chatId).limit(5000);
+  const { data, error } = await supabase.from('tg_group_members').select('telegram_id').eq('chat_id', chatId).limit(5000);
   if (error) throw error;
   return new Set(data.map((r) => Number(r.telegram_id)));
 };
