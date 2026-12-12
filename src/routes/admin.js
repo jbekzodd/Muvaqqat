@@ -50,7 +50,7 @@ const findForLogin = async (phoneRaw) => {
 
 router.post('/login/code', async (req, res) => {
   const s = await findForLogin(req.body?.phone);
-  if (!s) return fail(res, 404, "Bu raqam bilan xodim topilmadi. Egaga murojaat qiling.");
+  if (!s) return fail(res, 404, "Bu raqam saytda hali yozilmagan. Ega bo'lsangiz, raqam joyini bo'sh qoldirib \"Ega sifatida kirish\"ni bosing. Xodim bo'lsangiz, egaga murojaat qiling.");
   if (!s.telegram_id) return fail(res, 400, "Avval maktab botida /start bosib, telefon raqamingizni yuboring — kod o'sha yerga keladi.");
   const prev = codes.get(s.id);
   if (prev && Date.now() - prev.sentAt < RESEND_AFTER) {

@@ -36,7 +36,7 @@ O'quvchi “↩️ Javob yozish” yoki “✉️ Ustozga yozish” orqali javob
 
 ## Logo
 
-`public/brand/` — `logo.png` (maktab boti), `logo-play.png` (o'yin boti), `logo.svg`, `logo-wordmark.svg`.
+`public/brand/` — `logo.png`, `logo-play.png` (yangi LIVO ot ikonkasi), `favicon-64.png`, `livo-ot.png` (tahlil animatsiyasi), `welcome.png`, `play-welcome.png` (bot rasmlari). Asl fayllar: brend papkasidagi yangi-logo.
 Bot rasmini @BotFather → `/setuserpic` orqali qo'yiladi. Ot donasi: Colin M.L. Burnett, CC BY-SA 3.0 (lichess “cburnett”).
 
 ## O'quvchi ilovasi (Telegram Mini App)

@@ -122,7 +122,17 @@ const remove = async (id) => {
 // Xodim botda raqamini yuborganda — telefon bo'yicha ulanadi
 const linkByPhone = async (phone, tgId) => {
   const { data } = await supabase.from('staff').select('*').eq('phone', phone).eq('active', true).maybeSingle();
-  if (!data) return null;
+  if (!data) {
+    // Xodim (masalan, ega) Telegram orqali allaqachon ulangan, lekin raqami yozilmagan bo'lsa —
+    // o'z raqamini yuborganda shu raqamni saqlaymiz, keyin saytga raqam bilan ham kira oladi
+    const mine = await byTelegramId(tgId);
+    if (mine && !mine.phone) {
+      const { data: upd, error } = await supabase.from('staff').update({ phone }).eq('id', mine.id).select('*').single();
+      if (error) throw error;
+      return upd;
+    }
+    return null;
+  }
   if (data.telegram_id && Number(data.telegram_id) !== Number(tgId)) fail("Bu raqam boshqa Telegram akkauntga ulangan. Egaga murojaat qiling.");
   const { data: upd, error } = await supabase.from('staff').update({ telegram_id: tgId }).eq('id', data.id).select('*').single();
   if (error) throw error;

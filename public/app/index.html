@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>LIVO Chess</title>
 <link rel="icon" href="/brand/favicon-64.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -13,18 +14,19 @@
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115;
-    --surface: #181b21;
-    --surface-2: #21252d;
-    --line: #2a2f38;
-    --text: #eef0f3;
+    --bg: #07110a;
+    --surface: #0e1a12;
+    --surface-2: #15241a;
+    --line: #213426;
+    --text: #eef3ef;
     --muted: #8b93a1;
-    --accent: #3b82f6;
-    --green: #1fa35b;
+    --accent: #12a52a;
+    --green: #12a52a;
+    --lime: #5bea3a;
     --blue: #2f6fe4;
     --violet: #6c4ce0;
     --gold: #f5b301;
-    --ok: #22c55e;
+    --ok: #5bea3a;
     --bad: #ef4444;
     /* doska */
     --sq-light: #eeeed2;
@@ -60,6 +62,7 @@
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -.2px; }
   .brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
   .brand .mark piece { position: static; display: block; width: 24px; height: 24px; background-size: cover; }
+  .brand .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
   .brand small { color: var(--muted); font-weight: 700; }
   .stats-top { margin-left: auto; display: flex; gap: 8px; }
   .pill { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 14px; }
@@ -112,7 +115,7 @@
   .pz-top .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
   .pz-top h2 { margin: 0; font-size: 20px; font-weight: 800; }
   .pz-top .topicbtn { margin-left: auto; padding: 8px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
-  .pzbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(15, 17, 21, .96); border-top: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .pzbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(7, 17, 10, .96); border-top: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .pzbar .in { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pzbar button { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border-radius: 12px; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .pzbar button:disabled { opacity: .45; }
@@ -242,7 +245,7 @@
   /* ---------- Pastki menyu ---------- */
   nav.tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(15, 17, 21, .94);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(7, 17, 10, .94);
     border-top: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   nav.tabs button { flex: 1; max-width: 90px; display: grid; justify-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; }
@@ -262,7 +265,7 @@
   .q small { font-size: 11px; font-weight: 800; opacity: .85; letter-spacing: .3px; }
   .q b { font-size: 22px; font-weight: 800; line-height: 1.1; }
   .q span { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .q.games { background: linear-gradient(135deg, #1fa35b, #13804a); }
+  .q.games { background: linear-gradient(135deg, #16b82a, #0a6b1c); }
   .q.streak { background: linear-gradient(135deg, #ff8a3d, #e5531a); }
   .q.coins { background: linear-gradient(135deg, #f5b301, #c98a00); color: #1b1300; }
   /* Profil */
@@ -336,7 +339,7 @@
 <div class="app">
 
   <div class="top">
-    <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
+    <div class="brand"><img class="logo" src="/brand/logo.png" alt="">LIVO <small>Chess</small></div>
     <div class="stats-top">
       <div class="pill streak" title="Ketma-ket kunlar" data-sheet="streak"><svg class="i"><use href="#i-flame"/></svg><span id="streak">0</span></div>
       <div class="pill coins" title="Tangalar" data-sheet="coins"><svg class="i"><use href="#i-coin"/></svg><span id="coins">0</span></div>
@@ -608,7 +611,7 @@ const renderStats = () => {
 // ---------------- Telegram ----------------
 if (tg) {
   tg.ready(); tg.expand();
-  try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); } catch (_) {}
+  try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {}
 }
 const user = tg?.initDataUnsafe?.user;
 const fullName = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : 'Mehmon';
@@ -1029,7 +1032,7 @@ const analysis = {
         this.engine.onerror = () => { clearTimeout(t); reject(new Error('worker')); };
         this.engine.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); resolve(); } };
         this.engine.postMessage('uci');
-        this.engine.postMessage('setoption name MultiPV value 2');
+        this.engine.postMessage('setoption name MultiPV value 3');
         this.engine.postMessage('isready');
       });
       this.engine.onmessage = (e) => this.onEngine(String(e.data));
@@ -1116,6 +1119,13 @@ $('anStart').onclick = () => analysis.goto(0);
 $('anBack').onclick = () => analysis.goto(analysis.ply - 1);
 $('anFwd').onclick = () => analysis.goto(analysis.ply + 1);
 $('anFlip').onclick = () => analysis.cg.toggleOrientation();
+// Kompyuterda: ← → yurishlar, Home / End boshi va oxiri (faqat Tahlil ekranida)
+document.addEventListener('keydown', (e) => {
+  if (!$('s-analysis').classList.contains('on') || e.target.closest?.('input, textarea')) return;
+  const k = { ArrowLeft: analysis.ply - 1, ArrowRight: analysis.ply + 1, Home: 0, End: Infinity }[e.key];
+  if (k === undefined) return;
+  e.preventDefault(); analysis.goto(k === Infinity ? 9999 : k);
+});
 $('anNew').onclick = () => { analysis.reset(); analysis.cg.set({ orientation: 'white' }); };
 $('engineToggle').onclick = (e) => {
   analysis.engineOn = !analysis.engineOn;

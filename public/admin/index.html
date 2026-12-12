@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>LIVO Chess — Ustoz paneli</title>
 <link rel="icon" href="/brand/favicon-64.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +113,7 @@
     <div class="field"><label for="lPhone">Telefon raqamingiz</label><input id="lPhone" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
       <p class="muted" style="font-size:12px;margin:4px 0 0">Ega bo'lsangiz — bo'sh qoldirishingiz mumkin.</p></div>
     <button id="sendCode" class="primary" style="width:100%">Telegramga kod yuborish</button>
+    <button id="ownerCode" style="width:100%;margin-top:8px">👑 Ega sifatida kirish (raqamsiz)</button>
     <form id="codeForm" class="hidden" style="margin-top:14px">
       <label for="code">Botdan kelgan 6 xonali kod</label>
       <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
@@ -406,6 +408,7 @@
     } catch (e) { say($('loginMsg'), e.message); }
     setTimeout(() => { $('sendCode').disabled = false; }, 3000);
   };
+  $('ownerCode').onclick = () => { $('lPhone').value = ''; $('sendCode').click(); };
   $('codeForm').onsubmit = async (ev) => {
     ev.preventDefault();
     try {

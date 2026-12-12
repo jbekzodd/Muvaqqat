@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Partiya tahlili</title>
 <link rel="icon" href="/brand/favicon-64.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -13,8 +14,8 @@
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115; --surface: #181b21; --surface-2: #21252d; --line: #2a2f38;
-    --text: #eef0f3; --muted: #8b93a1; --accent: #3b82f6; --green: #1fa35b;
+    --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
+    --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a;
     --best: #22c55e; --inacc: #e8b931; --mistake: #f08c2e; --blunder: #ef4444;
     --sq-light: #eeeed2; --sq-dark: #769656; --radius: 18px;
   }
@@ -84,6 +85,54 @@
   .moment { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
   .moment:first-child { border-top: none; }
   .moment b { min-width: 64px; }
+  .moves { max-height: 300px; overflow-y: auto; position: relative; overscroll-behavior: contain; }
+  .lines { margin-bottom: 12px; padding: 10px 12px; }
+  .lines .hd { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .lines .hd .sw { margin-left: auto; width: 40px; height: 22px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); position: relative; }
+  .lines .hd .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .lines .hd .sw.on { background: var(--green); border-color: var(--green); } .lines .hd .sw.on::after { transform: translateX(18px); }
+  .lines .ln { display: flex; gap: 8px; align-items: baseline; padding: 6px 0 0; font-size: 13.5px; }
+  .lines .ln .sc { flex: none; min-width: 50px; text-align: center; font-weight: 800; padding: 2px 6px; border-radius: 7px; background: #f2f2f2; color: #111; font-size: 12.5px; }
+  .lines .ln .sc.neg { background: #2b2b2b; color: #eee; border: 1px solid #444; }
+  .lines .ln .pv { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lines .ln .pv i { font-style: normal; color: var(--muted); }
+  .lines .note { font-size: 12.5px; color: var(--muted); padding-top: 6px; }
+  .kbd { display: none; font-size: 12px; color: var(--muted); text-align: center; margin: -4px 0 10px; }
+  .progress { position: relative; overflow: visible; }
+  .progress .run { position: absolute; top: -13px; left: 0; width: 22px; height: 22px; transform: translateX(-50%); transition: left .2s; animation: hop .55s ease-in-out infinite; }
+  @keyframes hop { 0%,100% { margin-top: 0 } 50% { margin-top: -7px } }
+  .progress.done .run { display: none; }
+  /* Kompyuter: chapda doska, o'ngda tahlil */
+  @media (min-width: 960px) and (hover: hover) {
+    .app { max-width: 1120px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 22px; align-items: start; }
+    .cols .left { position: sticky; top: 12px; }
+    .kbd { display: block; }
+    .moves { max-height: 360px; }
+  }
+  /* Kirish animatsiyasi: LIVO oti sakrab keladi */
+  #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #0f3a14 0%, #071509 60%, #040a05 100%); transition: opacity .5s; }
+  #splash.out { opacity: 0; pointer-events: none; }
+  #splash .stage { position: relative; width: 300px; height: 300px; }
+  #splash .floor { position: absolute; left: 0; right: 0; bottom: 70px; height: 2px; background: linear-gradient(90deg, transparent, #5bea3a66, transparent); }
+  #splash .horse { position: absolute; width: 120px; height: 120px; left: 90px; bottom: 72px; transform-origin: 50% 100%; animation: jumpIn 1.8s cubic-bezier(.3,.6,.4,1) both; }
+  @keyframes jumpIn {
+    0% { transform: translate(-230px, 0) scale(.9, 1.05); opacity: 0 }
+    8% { opacity: 1 }
+    20% { transform: translate(-160px, -95px) rotate(-8deg) }
+    33% { transform: translate(-100px, 0) scale(1.08, .9) }
+    50% { transform: translate(-45px, -80px) rotate(-6deg) }
+    63% { transform: translate(0, 0) scale(1.12, .86) }
+    75% { transform: translate(0, -26px) scale(.96, 1.06) }
+    88%, 100% { transform: translate(0, 0) scale(1) }
+  }
+  #splash .word { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-weight: 800; font-size: 34px; letter-spacing: 3px; color: #fff; }
+  #splash .word span { display: inline-block; opacity: 0; transform: translateY(12px); animation: letter .4s ease-out forwards; }
+  #splash .word span.g { color: #5bea3a; }
+  @keyframes letter { to { opacity: 1; transform: none } }
+  #splash .play { position: absolute; left: 50%; top: 40px; width: 0; height: 0; transform: translateX(-50%) scale(0); border-left: 26px solid #5bea3a; border-top: 16px solid transparent; border-bottom: 16px solid transparent; animation: pop .45s 1.7s cubic-bezier(.3,1.6,.5,1) forwards; filter: drop-shadow(0 0 14px #5bea3a88); }
+  @keyframes pop { to { transform: translateX(-40%) scale(1) } }
+  #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .5s 2.3s forwards; }
   .err { text-align: center; padding: 40px 10px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
 </style>
@@ -97,6 +146,10 @@
   <symbol id="i-last" viewBox="0 0 24 24"><path d="M6 18l6-6-6-6M17 6v12"/></symbol>
 </svg>
 
+<div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
+  <div class="word"><span style="animation-delay:1.85s">L</span><span style="animation-delay:1.95s">I</span><span style="animation-delay:2.05s">V</span><span style="animation-delay:2.15s">O</span>&nbsp;<span class="g" style="animation-delay:2.3s">C</span><span class="g" style="animation-delay:2.37s">H</span><span class="g" style="animation-delay:2.44s">E</span><span class="g" style="animation-delay:2.51s">S</span><span class="g" style="animation-delay:2.58s">S</span></div>
+  <div class="sub">Stockfish 18 tayyorlanmoqda…</div></div></div>
+
 <div class="app">
   <div class="top">
     <button class="back" id="back" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
@@ -104,11 +157,12 @@
   </div>
 
   <div id="main" hidden>
+   <div class="cols"><div class="left">
     <div class="players">
       <div class="card pl" id="plW"></div>
       <div class="card pl" id="plB"></div>
     </div>
-    <div class="progress"><div id="prog"></div></div>
+    <div class="progress" id="progBox"><div id="prog"></div><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
     <div class="status" id="status">Stockfish 18 yuklanmoqda…</div>
 
     <div class="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
@@ -119,6 +173,9 @@
       <button id="nNext" aria-label="Oldinga"><svg class="i"><use href="#i-next"/></svg></button>
       <button id="nLast" aria-label="Oxiriga"><svg class="i"><use href="#i-last"/></svg></button>
     </div>
+    <div class="kbd">Klaviatura: ← → yurishlar, Home / End boshi va oxiri</div>
+   </div><div class="right">
+    <div class="card lines" id="lines"><div class="hd">Dvigatel variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
 
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
     <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
@@ -129,6 +186,7 @@
     <div class="label">Yurishlar</div>
     <div class="card"><div class="moves" id="moves"></div></div>
     <p class="muted" id="meta" style="font-size:12px;margin-top:14px"></p>
+   </div></div>
   </div>
 
   <div class="card err" id="error" hidden>
@@ -144,7 +202,7 @@ import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 
 const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); };
@@ -157,7 +215,7 @@ try { input = JSON.parse(sessionStorage.getItem('livo_review') || 'null'); } cat
 const hashPgn = new URLSearchParams(location.hash.slice(1)).get('pgn');
 if (!input && hashPgn) input = { pgn: hashPgn };
 
-const fail = (text) => { $('main').hidden = true; $('error').hidden = false; $('errText').textContent = text; };
+const fail = (text) => { document.getElementById('splash')?.remove(); $('main').hidden = true; $('error').hidden = false; $('errText').textContent = text; };
 
 // ---------------- Partiyani o'qish ----------------
 const game = new Chess();
@@ -258,19 +316,22 @@ const waitReady = () => new Promise((resolve, reject) => {
 });
 
 const run = async () => {
-  if (!engine) return $('status').textContent = "Bu qurilmada dvigatel ishlamadi.";
-  try { await waitReady(); } catch (_) { return $('status').textContent = "Stockfish yuklanmadi. Internetni tekshirib, sahifani qayta oching."; }
+  if (!engine) { hideSplash(); return $('status').textContent = "Bu qurilmada dvigatel ishlamadi."; }
+  try { await waitReady(); } catch (_) { hideSplash(); return $('status').textContent = "Stockfish yuklanmadi. Internetni tekshirib, sahifani qayta oching."; }
   engine.postMessage('ucinewgame');
   for (let i = 0; i < fens.length; i++) {
     evals[i] = terminal(fens[i]) || await analysePosition(fens[i]);
     if (i > 0) classify(i - 1);
-    $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%';
+    $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%'; $('progRun').style.left = Math.round(((i + 1) / fens.length) * 100) + '%';
+    if (i === 0) hideSplash();
     $('status').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
     renderMoves(); renderGraph();
     if (i === ply) showPly(ply, false);
   }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`;
+  $('progBox').classList.add('done');
   renderSummary(); renderMoments();
+  runDone = true; startLines();
   showPly(ply, false);
 };
 
@@ -334,7 +395,9 @@ const showPly = (p, animate = true) => {
   }
   document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', Number(el.dataset.i) === ply - 1));
   const cur = document.querySelector('#moves .m.cur');
-  if (cur && animate) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  // Faqat yurishlar ro'yxati ichida suramiz — sahifa (va doska) joyidan qimirlamaydi
+  if (cur) { const box = $('moves'); const top = cur.offsetTop - box.clientHeight / 2 + cur.offsetHeight / 2; box.scrollTo({ top: Math.max(0, top), behavior: animate ? 'smooth' : 'auto' }); }
+  requestLines();
   renderGraph();
 };
 
@@ -411,7 +474,89 @@ $('nFirst').onclick = () => showPly(0);
 $('nPrev').onclick = () => showPly(ply - 1);
 $('nNext').onclick = () => showPly(ply + 1);
 $('nLast').onclick = () => showPly(moves.length);
-document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') showPly(ply - 1); if (e.key === 'ArrowRight') showPly(ply + 1); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea')) return;
+  const k = { ArrowLeft: ply - 1, ArrowRight: ply + 1, ArrowUp: 0, Home: 0, ArrowDown: moves.length, End: moves.length }[e.key];
+  if (k === undefined) return;
+  e.preventDefault(); showPly(k);
+});
+
+// ---------------- Kirish animatsiyasi ----------------
+const splashAt = Date.now();
+let splashGone = false;
+function hideSplash() {
+  if (splashGone) return; splashGone = true;
+  const wait = Math.max(0, 3000 - (Date.now() - splashAt)); // animatsiya oxirigacha ko'rinsin
+  setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 600); }, wait);
+}
+$('splash').onclick = () => { splashGone = true; $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 600); };
+setTimeout(hideSplash, 12000); // har ehtimolga qarshi
+
+// ---------------- Dvigatel variantlari (3 ta) ----------------
+let runDone = false, linesOn = localStorage.getItem('livo_lines') !== '0';
+let liveBusy = false, livePending = false, liveFen = null, live = [];
+$('linesSw').classList.toggle('on', linesOn);
+$('linesSw').onclick = () => {
+  linesOn = !linesOn; localStorage.setItem('livo_lines', linesOn ? '1' : '0');
+  $('linesSw').classList.toggle('on', linesOn);
+  if (!linesOn && liveBusy) engine.postMessage('stop');
+  requestLines();
+};
+const pvSan = (fen, pv, max = 8) => {
+  const c = new Chess(fen); const out = [];
+  for (const u of pv.slice(0, max)) {
+    let m; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch (_) { break; }
+    const no = c.moveNumber() - (m.color === 'b' ? 1 : 0);
+    out.push(m.color === 'w' ? `<i>${no}.</i>${esc(m.san)}` : (out.length ? esc(m.san) : `<i>${no}…</i>${esc(m.san)}`));
+  }
+  return out.join(' ');
+};
+const drawLines = (fen, list, note) => {
+  const body = $('linesBody');
+  body.innerHTML = list.filter(Boolean).map((l) => `<div class="ln"><span class="sc${l.cp < 0 ? ' neg' : ''}">${fmtScore(l)}</span><span class="pv">${pvSan(fen, l.pv)}</span></div>`).join('') +
+    (note ? `<div class="note">${note}</div>` : '');
+};
+function requestLines() {
+  if (!linesOn) { $('linesBody').innerHTML = '<div class="note">O\'chirilgan</div>'; return; }
+  const fen = fens[ply];
+  const t = terminal(fen);
+  if (t) { drawLines(fen, [], t.mate === 0 ? 'Mat' : 'Durang'); return; }
+  if (!runDone) {
+    const e = evals[ply];
+    drawLines(fen, e && e.pv?.length ? [e] : [], 'Tahlil tugagach 3 ta variant chiqadi');
+    return;
+  }
+  liveFen = fen; live = [];
+  drawLines(fen, evals[ply]?.pv?.length ? [evals[ply]] : [], 'Hisoblanmoqda…');
+  if (liveBusy) { livePending = true; engine.postMessage('stop'); return; }
+  startLive();
+}
+function startLive() {
+  livePending = false; liveBusy = true;
+  engine.postMessage('position fen ' + liveFen);
+  engine.postMessage('go depth 18 movetime 3000');
+}
+function startLines() {
+  engine.onmessage = (e) => {
+    const line = String(e.data);
+    if (line.startsWith('bestmove')) {
+      liveBusy = false;
+      if (livePending && linesOn) startLive();
+      else if (linesOn) drawLines(liveFen, live);
+      return;
+    }
+    if (livePending || !liveBusy || !line.startsWith('info') || !line.includes(' pv ')) return;
+    const pv = line.split(' pv ')[1].trim().split(' ');
+    try { new Chess(liveFen).move({ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4), promotion: pv[0][4] || undefined }); } catch (_) { return; }
+    const k = Number((line.match(/ multipv (\d+)/) || [0, 1])[1]);
+    const sign = liveFen.split(' ')[1] === 'w' ? 1 : -1;
+    const cp = line.match(/ score cp (-?\d+)/); const mate = line.match(/ score mate (-?\d+)/);
+    if (mate) { const m = Number(mate[1]); live[k - 1] = { cp: sign * (m > 0 ? 10000 - m : -10000 - m), mate: sign * m, pv }; }
+    else if (cp) live[k - 1] = { cp: sign * Number(cp[1]), mate: null, pv };
+    if (k === 3 || live.filter(Boolean).length >= 3) drawLines(liveFen, live, `Chuqurlik ${(line.match(/ depth (\d+)/) || [])[1] || ''}`);
+  };
+  engine.postMessage('setoption name MultiPV value 3');
+}
 
 renderSummary(); renderMoves(); showPly(0, false);
 run();
