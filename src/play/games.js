@@ -43,6 +43,7 @@ const row = (g) => ({
   black_delta: g.blackDelta,
   chat: g.chat,
   tournament_id: g.tournamentId,
+  code: g.code || null,
   finished_at: g.finishedAt ? new Date(g.finishedAt).toISOString() : null
 });
 
@@ -77,6 +78,7 @@ const fromRow = (r) => {
     blackDelta: r.black_delta,
     chat: r.chat || [],
     tournamentId: r.tournament_id,
+    code: r.code || null,
     finishedAt: r.finished_at ? new Date(r.finished_at).getTime() : null,
     chess,
     joined: new Set(),
@@ -99,7 +101,7 @@ const get = async (id) => {
   return g;
 };
 
-const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true }) => {
+const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true, code = null }) => {
   const valid = TIME_CONTROLS.some(([b, i]) => b === timeBase && i === inc);
   if (!valid) throw new Error("Bunday vaqt nazorati yo'q");
   // Do'stlik o'yinida rang tasodifiy
@@ -120,6 +122,7 @@ const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null
     whiteDelta: null, blackDelta: null,
     chat: [],
     tournamentId,
+    code,
     finishedAt: null,
     chess: new Chess(),
     joined: new Set(),
@@ -250,6 +253,45 @@ const chat = async (g, player, text) => {
   events.emit('chat', g, msg);
 };
 
+// Reytingsiz bot o'yinida yurishni qaytarish (bolalar uchun): o'yinchining navbati qaytadi
+const takeback = async (g, playerId) => {
+  const color = colorOf(g, playerId);
+  if (!color || g.status !== 'active') fail("Hozir qaytarib bo'lmaydi");
+  if (g.rated) fail("Reytingli o'yinda yurish qaytarilmaydi");
+  const mine = color === 'white' ? 'w' : 'b';
+  // Kamida bitta o'z yurishini qaytaramiz va navbat o'yinchiga qaytadi
+  const hist = g.chess.history({ verbose: true });
+  let n = 0;
+  for (let i = hist.length - 1; i >= 0; i--) { n++; if (hist[i].color === mine) break; }
+  if (!hist.length || hist.every((h) => h.color !== mine)) fail("Qaytaradigan yurish yo'q");
+  for (let i = 0; i < n; i++) { g.chess.undo(); g.moves.pop(); }
+  g.drawOffer = null;
+  g.botPly = null;
+  g.takebacks = (g.takebacks || 0) + 1;
+  g.turnStartedAt = g.moves.length >= 2 ? Date.now() : null;
+  schedule(g);
+  save(g);
+  events.emit('update', g);
+};
+
+// O'yin tugagach "Yana o'ynaymiz" taklifi (ikkalasi bossa — yangi o'yin)
+const offerRematch = (g, playerId) => {
+  const color = colorOf(g, playerId);
+  if (!color || (g.status !== 'finished' && g.status !== 'aborted')) fail('Avval o\'yin tugasin');
+  g.rematch = g.rematch || [];
+  if (!g.rematch.includes(color)) g.rematch.push(color);
+  events.emit('update', g);
+  return g.rematch.length === 2;
+};
+
+const findByCode = async (code) => {
+  const c = String(code || '').replace(/\D/g, '');
+  if (c.length !== 8) return null;
+  for (const g of live.values()) if (g.code === c && g.status === 'waiting') return g;
+  const { data } = await supabase.from('games').select('id').eq('code', c).eq('status', 'waiting').order('created_at', { ascending: false }).limit(1);
+  return data?.[0] ? get(data[0].id) : null;
+};
+
 const abort = async (g) => {
   if (g.status === 'finished' || g.status === 'aborted') return;
   clearTimeout(g.timer);
@@ -335,6 +377,11 @@ const view = async (g) => {
     blackDelta: g.blackDelta,
     rated: g.rated,
     tournamentId: g.tournamentId,
+    code: g.status === 'waiting' ? g.code : null,
+    rematch: g.rematch || [],
+    hints: g.hints ?? null,
+    takebacks: g.takebacks || 0,
+    vsBot: !!g.vsBot,
     chat: g.chat.slice(-50),
     pgn: g.chess.pgn()
   };
@@ -373,6 +420,6 @@ const listForPlayer = async (playerId, limit = 15) => {
 const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
 
 module.exports = {
-  events, get, create, join, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult,
+  events, get, create, join, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
   view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
 };

@@ -1,36 +1,45 @@
--- LIVO Chess Play — v2: botlar ("bot" belgisi bilan), Pro, belgilangan vaqtdagi o'yinlar,
--- turnirlarni platforma tomonidan tasdiqlash.
--- Supabase → SQL Editor → shu faylni ishga tushiring (qayta ishga tushirish xavfsiz).
-
-alter table players add column if not exists is_bot       boolean not null default false;
-alter table players add column if not exists pro_until    timestamptz;
-alter table players add column if not exists bot_pro_given boolean not null default false;
-
--- Turnirni kim tasdiqladi (status: review → registration)
-alter table tournaments add column if not exists approved_by bigint;
-
--- Kelishilgan vaqtdagi o'yin: ikkalasi tasdiqlaydi, vaqti kelganda doska ochiladi
-create table if not exists matches (
-  id             uuid primary key default gen_random_uuid(),
-  challenger_id  uuid references players(id) on delete cascade,
-  opponent_id    uuid references players(id) on delete cascade,
-  time_base      integer not null,
-  increment      integer not null default 0,
-  start_at       timestamptz not null,
-  status         text not null default 'proposed', -- proposed | accepted | playing | done | cancelled | missed
-  game_id        text references games(id) on delete set null,
-  reminded       boolean not null default false,
-  chat_id        bigint,                            -- guruhda e'lon qilingan bo'lsa
-  created_at     timestamptz default now()
+-- LIVO Play v2: yangiliklar (akademiya va o'yin ilovasida ko'rinadi)
+create table if not exists news (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  body        text,
+  emoji       text,
+  link        text,
+  pinned      boolean not null default false,
+  created_by  text,
+  created_at  timestamptz not null default now()
 );
-create index if not exists idx_matches_status on matches(status, start_at);
-alter table matches enable row level security;
+create index if not exists news_created_idx on news (pinned desc, created_at desc);
+alter table news enable row level security;
 
--- Botlar: Telegram akkaunti yo'q (manfiy id), ismi yonida doim "bot" yoziladi
-insert into players (telegram_id, name, rating, is_bot) values
-  (-1001, 'Sardor', 800, true),  (-1002, 'Madina', 950, true),  (-1003, 'Jasur', 1100, true),
-  (-1004, 'Nilufar', 1200, true), (-1005, 'Otabek', 1300, true), (-1006, 'Dilnoza', 1400, true),
-  (-1007, 'Bobur', 1500, true),  (-1008, 'Kamola', 1600, true), (-1009, 'Aziz', 1700, true),
-  (-1010, 'Shahzod', 1800, true), (-1011, 'Malika', 1900, true), (-1012, 'Javohir', 2000, true),
-  (-1013, 'Ulug''bek', 2200, true), (-1014, 'Temur', 2400, true)
-on conflict (telegram_id) do nothing;
+-- Do'st bilan o'yin: 8 xonali lobbi kodi
+alter table games add column if not exists code text;
+create index if not exists games_code_idx on games (code) where code is not null;
+
+-- O'yinchining 8 xonali LIVO ID raqami (do'st qo'shish uchun)
+alter table players add column if not exists livo_id text;
+create unique index if not exists players_livo_id_idx on players (livo_id) where livo_id is not null;
+
+-- Do'stlar: a < b, requested_by — kim so'rov yuborgan
+create table if not exists friends (
+  a            uuid not null references players(id) on delete cascade,
+  b            uuid not null references players(id) on delete cascade,
+  requested_by uuid not null,
+  status       text not null default 'pending',   -- pending / accepted
+  created_at   timestamptz not null default now(),
+  primary key (a, b)
+);
+alter table friends enable row level security;
+
+-- Xabarlar: faqat do'stlar orasida
+create table if not exists dms (
+  id         bigserial primary key,
+  from_id    uuid not null references players(id) on delete cascade,
+  to_id      uuid not null references players(id) on delete cascade,
+  text       text not null,
+  created_at timestamptz not null default now(),
+  read_at    timestamptz
+);
+create index if not exists dms_pair_idx on dms (from_id, to_id, created_at desc);
+create index if not exists dms_to_idx on dms (to_id, read_at);
+alter table dms enable row level security;

@@ -11,6 +11,45 @@ const games = require('./games');
  */
 
 const rooms = new Map(); // gameId -> Set<socket>
+const online = new Map(); // playerId -> Set<socket>
+const social = require('./social');
+
+const toPlayer = (playerId, msg) => { for (const ws of online.get(playerId) || []) send(ws, msg); };
+const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
+
+// Ikkala o'yinchini yangi o'yinga ulash (raqib topish, qayta o'ynash)
+const seat = async (g, ids) => {
+  for (const id of ids) {
+    for (const ws of online.get(id) || []) { subscribe(ws, g.id); send(ws, { t: 'created', id: g.id }); }
+    await games.join(g, id);
+  }
+};
+
+// ---------------- Raqib topish (navbat) ----------------
+const pool = new Map(); // playerId -> { ws, base, inc, rating, at }
+const window_ = (w) => 150 + 25 * Math.floor((Date.now() - w.at) / 1000); // kutgan sari oraliq kengayadi
+const tryMatch = async () => {
+  const list = [...pool.entries()];
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const [ia, a] = list[i]; const [ib, b] = list[j];
+      if (!pool.has(ia) || !pool.has(ib)) continue;
+      if (a.base !== b.base || a.inc !== b.inc) continue;
+      if (Math.abs(a.rating - b.rating) > Math.min(window_(a), window_(b))) continue;
+      pool.delete(ia); pool.delete(ib);
+      const white = Math.random() < 0.5;
+      const g = await games.create({ creatorId: ia, timeBase: a.base, inc: a.inc, whiteId: white ? ia : ib, blackId: white ? ib : ia });
+      await seat(g, [ia, ib]);
+    }
+  }
+  for (const [, w] of pool) send(w.ws, { t: 'seeking', waited: Math.floor((Date.now() - w.at) / 1000), n: pool.size });
+};
+setInterval(() => { if (pool.size) tryMatch().catch((e) => logger.warn(`Raqib topish: ${e.message}`)); }, 2000).unref?.();
+
+const newLobbyCode = async () => {
+  for (let i = 0; i < 8; i++) { const c = social.newCode(); if (!(await games.findByCode(c))) return c; }
+  return social.newCode();
+};
 
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
 
@@ -41,12 +80,15 @@ const handlers = {
     const user = verifyInitData(m.initData) || devUser(m.dev);
     if (!user) return send(ws, { t: 'error', code: 'auth', message: 'Ilovani Telegram ichidan oching' });
     ws.player = await ensurePlayer(user);
+    if (!online.has(ws.player.id)) online.set(ws.player.id, new Set());
+    online.get(ws.player.id).add(ws);
     await refreshPodium();
-    send(ws, { t: 'me', player: publicPlayer(ws.player), controls: games.TIME_CONTROLS });
+    const livoId = await social.livoId(ws.player).catch(() => null);
+    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games }, controls: games.TIME_CONTROLS, online: online.size });
   },
 
   async create(ws, m) {
-    const g = await games.create({ creatorId: ws.player.id, timeBase: Number(m.base), inc: Number(m.inc) });
+    const g = await games.create({ creatorId: ws.player.id, timeBase: Number(m.base), inc: Number(m.inc), code: await newLobbyCode() });
     subscribe(ws, g.id);
     await games.join(g, ws.player.id);
     send(ws, { t: 'created', id: g.id });
@@ -85,10 +127,115 @@ const handlers = {
     send(ws, { t: 'bots', bots: await require('./bots').list() });
   },
   async botgame(ws, m) {
-    const g = await require('./bots').startGame(ws.player, m.botId, Number(m.base), Number(m.inc));
+    const g = await require('./bots').startGame(ws.player, m.botId, Number(m.base), Number(m.inc), { color: m.color, casual: !!m.casual });
     subscribe(ws, g.id);
     await games.join(g, ws.player.id);
     send(ws, { t: 'created', id: g.id });
+  },
+
+  // ----- Do'st bilan: 8 xonali kod -----
+  async joincode(ws, m) {
+    const g = await games.findByCode(m.code);
+    if (!g) fail("Bu kod bilan ochiq o'yin topilmadi");
+    if (games.colorOf(g, ws.player.id)) fail("Bu o'zingiz ochgan o'yin — kodni do'stingizga bering");
+    subscribe(ws, g.id);
+    await games.join(g, ws.player.id);
+    send(ws, { t: 'created', id: g.id });
+  },
+
+  // ----- Raqib topish -----
+  async seek(ws, m) {
+    const base = Number(m.base); const inc = Number(m.inc);
+    if (!games.TIME_CONTROLS.some(([b, i]) => b === base && i === inc)) fail("Bunday vaqt nazorati yo'q");
+    pool.set(ws.player.id, { ws, base, inc, rating: ws.player.rating || 1500, at: Date.now() });
+    send(ws, { t: 'seeking', waited: 0, n: pool.size });
+    await tryMatch();
+  },
+  async unseek(ws) { pool.delete(ws.player.id); send(ws, { t: 'unseeked' }); },
+
+  // ----- O'yin ichida -----
+  async rematch(ws, m) {
+    const g = await need(m.id);
+    if (g.vsBot || [g.whiteId, g.blackId].some((id) => require('./bots').isBot(id))) {
+      const n = await require('./bots').rematch(g, ws.player);
+      subscribe(ws, n.id); await games.join(n, ws.player.id); send(ws, { t: 'created', id: n.id });
+      return;
+    }
+    if (!games.offerRematch(g, ws.player.id)) return;
+    if (g.rematchGame) return;
+    g.rematchGame = true;
+    const n = await games.create({ creatorId: ws.player.id, timeBase: g.timeBase, inc: g.inc, whiteId: g.blackId, blackId: g.whiteId, rated: g.rated });
+    await seat(n, [g.whiteId, g.blackId]);
+  },
+  async hint(ws, m) {
+    const uci = await require('./bots').hint(await need(m.id), ws.player.id);
+    send(ws, { t: 'hint', id: m.id, uci });
+  },
+  async takeback(ws, m) { await games.takeback(await need(m.id), ws.player.id); },
+
+  // ----- Profil va statistika -----
+  async profile(ws, m) {
+    const id = m.id || ws.player.id;
+    const { getPlayer } = require('./players');
+    const p = await getPlayer(id);
+    if (!p) fail("O'yinchi topilmadi");
+    const { data } = await require('../config/database').supabase.from('games')
+      .select('white_id,black_id,result,white_delta,black_delta,finished_at,rated')
+      .or(`white_id.eq.${id},black_id.eq.${id}`).eq('status', 'finished').order('finished_at', { ascending: false }).limit(300);
+    const st = { win: 0, draw: 0, loss: 0, games: 0 };
+    let r = p.rating; const hist = [{ r, at: Date.now() }];
+    for (const g of data || []) {
+      const white = g.white_id === id;
+      st.games++;
+      if (g.result === '1/2-1/2') st.draw++;
+      else if ((g.result === '1-0') === white && g.result !== '0-0') st.win++; else st.loss++;
+      const d = white ? g.white_delta : g.black_delta;
+      if (g.rated && d != null) { r -= d; hist.push({ r, at: new Date(g.finished_at).getTime() }); }
+    }
+    const livoId = id === ws.player.id ? await social.livoId(ws.player).catch(() => null) : null;
+    send(ws, { t: 'profile', player: { ...publicPlayer(p), livoId, since: p.created_at }, stats: st, history: hist.reverse().slice(-60) });
+  },
+
+  // ----- Do'stlar va xabarlar -----
+  async friends(ws) { send(ws, { t: 'friends', list: await social.list(ws.player.id) }); },
+  async friendreq(ws, m) {
+    const r = await social.request(ws.player, m.code);
+    send(ws, { t: 'toast', text: r.accepted ? `${r.player.name} bilan do'st bo'ldingiz` : `So'rov yuborildi: ${r.player.name}` });
+    send(ws, { t: 'friends', list: await social.list(ws.player.id) });
+    toPlayer(r.player.id, { t: 'friendsChanged', from: publicPlayer(ws.player), request: !r.accepted });
+  },
+  async friendresp(ws, m) {
+    await social.respond(ws.player.id, m.id, !!m.accept);
+    send(ws, { t: 'friends', list: await social.list(ws.player.id) });
+    toPlayer(m.id, { t: 'friendsChanged' });
+  },
+  async unfriend(ws, m) {
+    await social.remove(ws.player.id, m.id);
+    send(ws, { t: 'friends', list: await social.list(ws.player.id) });
+    toPlayer(m.id, { t: 'friendsChanged' });
+  },
+  async dms(ws, m) { send(ws, { t: 'dms', with: m.with, list: await social.history(ws.player.id, m.with) }); },
+  async dm(ws, m) {
+    const msg = await social.sendDm(ws.player, m.to, m.text);
+    if (!msg) return;
+    send(ws, { t: 'dm', msg });
+    toPlayer(m.to, { t: 'dm', msg, from: publicPlayer(ws.player) });
+  },
+  // Do'stni o'yinga chaqirish: ilova ichida (Telegram xabarisiz)
+  async invite(ws, m) {
+    if (!(await social.areFriends(ws.player.id, m.to))) fail("Faqat do'stni chaqirish mumkin");
+    const g = await games.create({ creatorId: ws.player.id, timeBase: Number(m.base), inc: Number(m.inc), code: await newLobbyCode() });
+    subscribe(ws, g.id); await games.join(g, ws.player.id);
+    send(ws, { t: 'created', id: g.id });
+    toPlayer(m.to, { t: 'invite', from: publicPlayer(ws.player), gameId: g.id, code: g.code, base: g.timeBase, inc: g.inc });
+    if (!online.has(m.to)) send(ws, { t: 'toast', text: "Do'stingiz hozir ilovada emas. Kodni unga bering." });
+  },
+
+  // ----- Musobaqa: ilovadan ro'yxatdan o'tish -----
+  async tjoin(ws, m) {
+    const T = require('./tournaments');
+    await T.register(m.id, { id: Number(ws.player.telegram_id), first_name: ws.player.name, username: ws.player.username || undefined });
+    send(ws, { t: 'toast', text: "✅ Ro'yxatdan o'tdingiz" });
   }
 };
 
@@ -122,6 +269,11 @@ const attach = (server) => {
 
     ws.on('close', () => {
       for (const id of ws.rooms) rooms.get(id)?.delete(ws);
+      if (ws.player) {
+        const set = online.get(ws.player.id); set?.delete(ws);
+        if (set && !set.size) online.delete(ws.player.id);
+        if (pool.get(ws.player.id)?.ws === ws) pool.delete(ws.player.id);
+      }
     });
   });
 

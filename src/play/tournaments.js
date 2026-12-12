@@ -548,10 +548,34 @@ const publicView = async (tid) => {
   };
 };
 
+// Ilovadagi "Musobaqalar" bo'limi: tasdiqlangan turnirlar (ko'rib chiqilayotgan va bekor qilinganlar yo'q)
+const listPublic = async () => {
+  const { data, error } = await supabase.from('tournaments')
+    .select('id,title,chat_title,system,rounds,time_base,increment,status,current_round,created_at')
+    .in('status', ['registration', 'pending', 'running', 'finished'])
+    .order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  const ids = data.map((t) => t.id);
+  const counts = {};
+  if (ids.length) {
+    const { data: tp } = await supabase.from('tournament_players').select('tournament_id').in('tournament_id', ids);
+    for (const r of tp || []) counts[r.tournament_id] = (counts[r.tournament_id] || 0) + 1;
+  }
+  const order = { running: 0, pending: 0, registration: 1, finished: 2 };
+  return data
+    .map((t) => ({
+      id: t.id, title: t.title, chat: t.chat_title, system: t.system, rounds: t.rounds,
+      timeBase: t.time_base, inc: t.increment, status: t.status, currentRound: t.current_round,
+      players: counts[t.id] || 0, createdAt: t.created_at
+    }))
+    .sort((a, b) => order[a.status] - order[b.status])
+    .filter((t, i, all) => t.status !== 'finished' || all.filter((x) => x.status === 'finished').indexOf(t) < 8);
+};
+
 module.exports = {
   init, create, platformDecision: locked(platformDecision), isApprover,
   register: locked(register), leave: locked(leave), start: locked(start), approve: locked(approve),
   cancel: locked(cancel), setResult: locked(setResult), disqualify: locked(disqualify),
-  get, activeInChat, lastInChat, members, pairingsOf, standingsText, publicView,
+  get, activeInChat, lastInChat, members, pairingsOf, standingsText, publicView, listPublic,
   startScheduler, stopScheduler, RES
 };

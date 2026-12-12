@@ -106,6 +106,24 @@
   .btn.block { width: 100%; }
   .btn svg.i { width: 18px; height: 18px; }
   .btn:disabled { opacity: .5; }
+  /* Masala: fokus rejimi — faqat doska va pastdagi tugmalar */
+  body.focus .app > .top, body.focus nav.tabs { display: none; }
+  .pz-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pz-top .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .pz-top h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .pz-top .topicbtn { margin-left: auto; padding: 8px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
+  .pzbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(15, 17, 21, .96); border-top: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .pzbar .in { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pzbar button { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border-radius: 12px; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+  .pzbar button:disabled { opacity: .45; }
+  .pzbar button.next { background: var(--green); border-color: var(--green); color: #fff; }
+  body:not(.focus) .pzbar { display: none; }
+  .pz-extra { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .autonext { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; font-weight: 800; flex: 1; text-align: left; }
+  .autonext .tg { margin-left: auto; width: 40px; height: 24px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .autonext .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .autonext.on .tg { background: var(--ok); } .autonext.on .tg::after { transform: translateX(16px); }
+  .vsbot { margin-top: 10px; }
   .row-btns { display: flex; gap: 8px; margin-top: 12px; }
   .row-btns .btn { flex: 1; }
 
@@ -388,14 +406,18 @@
 
   <!-- ================= MASALALAR ================= -->
   <section class="screen" id="s-puzzles">
-    <h2 class="title">Masalalar</h2>
+    <div class="pz-top">
+      <button class="back" data-go="home" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <h2>Masalalar</h2>
+      <button class="topicbtn" id="pzTopicBtn">Mavzu ▾</button>
+    </div>
     <div class="myrating">
       <div><small>Reytingim</small><b id="pzRating">1500</b></div>
       <div><small>Yechilgan</small><b id="pzSolved">0</b></div>
       <div><small>Bugun qoldi</small><b id="pzLeft">5</b></div>
     </div>
 
-    <div class="topics" id="pzTopics" aria-label="Masala mavzusi"></div>
+    <div class="topics" id="pzTopics" aria-label="Masala mavzusi" hidden></div>
 
     <div id="pzArea">
       <div class="pz-head">
@@ -407,12 +429,16 @@
       </div>
       <div class="status" id="pzStatus">Eng yaxshi yurishni toping.</div>
       <div class="themes" id="pzThemes"></div>
-      <div class="row-btns">
-        <button class="btn" id="pzHint"><svg class="i"><use href="#i-bulb"/></svg>Yordam</button>
-        <button class="btn" id="pzShow"><svg class="i"><use href="#i-eye"/></svg>Yechim</button>
-        <button class="btn primary" id="pzNext">Keyingisi<svg class="i"><use href="#i-next"/></svg></button>
+      <div class="pz-extra">
+        <button class="autonext" id="pzAuto"><span>Avto-keyingisi<small style="display:block;color:var(--muted);font-weight:700;font-size:11px">To'g'ri yechsangiz o'zi o'tadi</small></span><span class="tg"></span></button>
       </div>
-      <button class="btn block" id="pzAnalyse" style="margin-top:8px"><svg class="i"><use href="#i-cpu"/></svg>Stockfish bilan tahlil qilish</button>
+      <button class="btn green block vsbot" id="pzVsBot" hidden><svg class="i"><use href="#i-play"/></svg>Shu joydan kompyuter bilan davom ettirish</button>
+      <div class="pzbar"><div class="in">
+        <button id="pzHint"><svg class="i"><use href="#i-bulb"/></svg>Yordam</button>
+        <button id="pzShow"><svg class="i"><use href="#i-eye"/></svg>Yechim</button>
+        <button id="pzAnalyse"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
+        <button id="pzNext" class="next"><svg class="i"><use href="#i-next"/></svg>Keyingisi</button>
+      </div></div>
     </div>
 
     <div class="card locked" id="pzLocked" hidden>
@@ -592,6 +618,8 @@ if (user?.photo_url) {
 const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile'];
 const go = (name) => {
   for (const s of screens) $('s-' + s).classList.toggle('on', s === name);
+  document.body.classList.toggle('focus', name === 'puzzles');
+  if (name !== 'puzzles') puzzles.stopBot?.();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
   window.scrollTo(0, 0);
   if (name === 'puzzles') puzzles.open();
@@ -712,6 +740,7 @@ const puzzles = {
       catch (e) { if (e.status === 403) { state.left = 0; renderStats(); this.limitReached(); } else toast(e.message); return; }
     } else if (state.left !== null) { state.left = Math.max(0, state.left - 1); renderStats(); }
     this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false; this.reported = false;
+    this.stopBot(); clearTimeout(this.autoT); $('pzVsBot').hidden = true;
     this.chess = new Chess(p.puzzle.fen);
     const side = colorOf(this.chess);
     this.color = side;
@@ -770,10 +799,72 @@ const puzzles = {
     this.done = true;
     this.sync();
     $('pzShow').disabled = true; $('pzHint').disabled = true;
+    $('pzVsBot').hidden = false;
+    // Avto-keyingisi: to'g'ri yechilsa 1.5 soniyadan keyin o'zi keyingisiga o'tadi
+    if (win && state.autoNext) { clearTimeout(this.autoT); this.autoT = setTimeout(() => { if (this.done && !this.vsBot && $('s-puzzles').classList.contains('on')) this.next(); }, 1500); }
     return this.report(win);
   },
 
+  // ----- Shu pozitsiyadan kompyuter bilan davom ettirish -----
+  vsBot: false, bot: null,
+  async startBot() {
+    clearTimeout(this.autoT);
+    if (!this.chess) return;
+    this.vsBot = true;
+    $('pzVsBot').hidden = true;
+    this.setStatus('Kompyuter bilan o\'ynayapsiz. "Keyingisi" — yangi masala.');
+    if (!this.bot) {
+      try {
+        this.bot = new Worker(STOCKFISH_URL);
+        this.bot.onmessage = (e) => this.onBot(String(e.data));
+        this.bot.postMessage('uci');
+      } catch (_) { this.setStatus('Kompyuter yuklanmadi. Internetni tekshiring.', 'bad'); this.vsBot = false; return; }
+    }
+    // Kompyuter o'quvchining masala reytingiga yaqin kuchda o'ynaydi
+    const elo = Math.max(1320, Math.min(2600, state.pzRating || 1500));
+    this.bot.postMessage('setoption name UCI_LimitStrength value true');
+    this.bot.postMessage('setoption name UCI_Elo value ' + elo);
+    this.bot.postMessage('ucinewgame');
+    this.done = false;
+    this.botSync();
+    if (colorOf(this.chess) !== this.color) this.botThink();
+  },
+  stopBot() { this.vsBot = false; try { this.bot?.postMessage('stop'); } catch (_) {} },
+  botSync() {
+    const over = this.chess.isGameOver();
+    const myTurn = colorOf(this.chess) === this.color && !over;
+    this.cg.set({ fen: this.chess.fen(), turnColor: colorOf(this.chess), check: this.chess.inCheck(), movable: { color: this.color, dests: myTurn ? destsOf(this.chess) : new Map() } });
+    if (over) {
+      const txt = this.chess.isCheckmate() ? (colorOf(this.chess) === this.color ? 'Kompyuter mat qo\'ydi' : 'Mat! Siz yutdingiz') : 'Durang';
+      this.setStatus(txt, this.chess.isCheckmate() && colorOf(this.chess) !== this.color ? 'ok' : this.chess.isCheckmate() ? 'bad' : undefined);
+      this.vsBot = false; this.done = true;
+    }
+  },
+  botThink() {
+    if (!this.vsBot || this.chess.isGameOver()) return;
+    this.bot.postMessage('position fen ' + this.chess.fen());
+    this.bot.postMessage('go movetime 700');
+  },
+  onBot(line) {
+    if (!this.vsBot || !line.startsWith('bestmove')) return;
+    const u = line.split(' ')[1];
+    if (!u || u === '(none)') return;
+    const m = uciMove(this.chess, u);
+    if (!m) return;
+    this.cg.move(m.from, m.to);
+    this.botSync();
+  },
+  botUserMove(orig, dest) {
+    const piece = this.chess.get(orig);
+    const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : undefined;
+    try { this.chess.move({ from: orig, to: dest, promotion: promo }); } catch (_) { return this.botSync(); }
+    haptic('move');
+    this.botSync();
+    setTimeout(() => this.botThink(), 150);
+  },
+
   async userMove(orig, dest) {
+    if (this.vsBot) return this.botUserMove(orig, dest);
     if (this.done) return;
     const expected = this.p.puzzle.solution[this.step];
     const piece = this.chess.get(orig);
@@ -840,6 +931,11 @@ const puzzles = {
   }
 };
 $('pzNext').onclick = () => puzzles.next();
+$('pzVsBot').onclick = () => puzzles.startBot();
+state.autoNext = store.get('pzAuto', false);
+$('pzAuto').classList.toggle('on', state.autoNext);
+$('pzAuto').onclick = () => { state.autoNext = !state.autoNext; store.set('pzAuto', state.autoNext); $('pzAuto').classList.toggle('on', state.autoNext); };
+$('pzTopicBtn').onclick = () => { $('pzTopics').hidden = !$('pzTopics').hidden; };
 $('pzHint').onclick = () => puzzles.hint();
 $('pzShow').onclick = () => puzzles.showSolution();
 $('pzAnalyse').onclick = () => {

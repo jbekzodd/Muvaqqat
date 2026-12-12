@@ -393,6 +393,28 @@ router.post('/groups/:id/attendance', async (req, res) => {
 // XABARLAR (bot orqali yetkaziladi va saqlanadi)
 // =====================================================
 
+// =====================================================
+// YANGILIKLAR (akademiya va o'yin ilovasida ko'rinadi)
+// =====================================================
+
+router.get('/news', need('messages'), async (req, res) => {
+  res.json({ success: true, news: await require('../services/news').list(20) });
+});
+
+router.post('/news', need('messages'), async (req, res) => {
+  try {
+    const n = await require('../services/news').create(req.body || {}, req.staff?.name);
+    res.status(201).json({ success: true, news: n });
+  } catch (e) {
+    fail(res, e.status || 500, e.status ? e.message : "Yangilikni saqlab bo'lmadi.");
+  }
+});
+
+router.delete('/news/:id', need('messages'), async (req, res) => {
+  await require('../services/news').remove(req.params.id);
+  res.json({ success: true });
+});
+
 router.get('/messages', async (req, res) => {
   const all = staffSvc.can(req.staff, 'messages') && ['owner', 'admin'].includes(req.staff.role);
   res.json({ success: true, messages: await Msg.history({ staffId: all ? null : req.staff.id, studentId: req.query.student || null, limit: 200 }) });

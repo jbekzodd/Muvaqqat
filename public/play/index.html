@@ -12,59 +12,106 @@
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115; --surface: #181b21; --surface-2: #21252d; --line: #2a2f38;
-    --text: #eef0f3; --muted: #8b93a1; --accent: #3b82f6; --green: #1fa35b; --blue: #2f6fe4;
-    --violet: #6c4ce0; --gold: #f5b301; --ok: #22c55e; --bad: #ef4444;
-    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 18px;
+    --bg: #0d1016; --surface: #171b23; --surface-2: #212632; --line: #2a303c;
+    --text: #f2f4f7; --muted: #8e97a8; --accent: #3b82f6; --green: #1fa35b; --blue: #2f6fe4;
+    --violet: #6c4ce0; --pink: #e0467c; --orange: #f08a24; --teal: #0ea5a4; --gold: #f5b301; --ok: #22c55e; --bad: #ef4444;
+    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 20px;
+    --g-green: linear-gradient(135deg, #22c55e, #0e9f6e 55%, #0b7f5a);
+    --g-blue: linear-gradient(135deg, #4f8cff, #2f6fe4 55%, #2445c8);
+    --g-violet: linear-gradient(135deg, #8b5cf6, #6c4ce0 55%, #4c2fc0);
+    --g-sun: linear-gradient(135deg, #fbbf24, #f08a24 55%, #e0467c);
+    --g-pink: linear-gradient(135deg, #f472b6, #e0467c 60%, #b8336a);
+    --g-teal: linear-gradient(135deg, #2dd4bf, #0ea5a4 60%, #0b7f86);
   }
   body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+  body[data-board="violet"] { --sq-light: #ece6fb; --sq-dark: #9a86d6; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
   body::before {
-    content: ""; position: fixed; inset: 0 0 auto 0; height: 300px; z-index: -1; pointer-events: none;
-    background: conic-gradient(rgba(255,255,255,.035) 0 25%, transparent 0 50%, rgba(255,255,255,.035) 0 75%, transparent 0) 0 0 / 56px 56px;
-    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+    content: ""; position: fixed; inset: 0 0 auto 0; height: 340px; z-index: -1; pointer-events: none;
+    background: radial-gradient(60% 80% at 15% 0%, rgba(108,76,224,.28), transparent 70%), radial-gradient(50% 70% at 95% 10%, rgba(31,163,91,.22), transparent 70%);
   }
-  button, input { font: inherit; color: inherit; }
+  button, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; border: none; background: none; }
   svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .app { max-width: 520px; margin: 0 auto; padding: 14px 16px 40px; }
+  .app { max-width: 520px; margin: 0 auto; padding: 14px 16px 96px; }
   .screen { display: none; } .screen.on { display: block; }
+  .pane { display: none; } .pane.on { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   [hidden] { display: none !important; }
-
-  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; }
-  .brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
-  .brand .mark piece { position: static; display: block; width: 24px; height: 24px; background-size: cover; }
-  .brand small { color: var(--muted); }
-  .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; }
-  .pill small { color: var(--muted); font-size: 11px; letter-spacing: .5px; }
-  .back { width: 38px; height: 38px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
-  .label { margin: 22px 2px 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
   .muted { color: var(--muted); }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; }
+  .brand img { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 18px rgba(31,163,91,.35); }
+  .brand small { display: block; font-size: 11px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+  .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
+  .pill .live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+  .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .label { display: flex; align-items: center; gap: 8px; margin: 24px 2px 10px; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .label a, .label button { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--accent); font-weight: 800; text-decoration: none; font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  h1.big { margin: 2px 2px 4px; font-size: 28px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
+  h1.big em { font-style: normal; background: var(--g-sun); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { margin: 0 2px 14px; color: var(--muted); font-size: 14px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 14px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); transition: transform .1s; }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--g-blue); border-color: transparent; color: #fff; }
+  .btn.green { background: var(--g-green); border-color: transparent; color: #fff; }
+  .btn.sun { background: var(--g-sun); border-color: transparent; color: #fff; }
   .btn.danger { color: var(--bad); }
   .btn.block { width: 100%; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 11px; }
   .btn:disabled { opacity: .45; }
 
-  /* Vaqt nazorati */
-  .tcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tc { border-radius: 14px; padding: 14px 4px; background: var(--surface); border: 1px solid var(--line); text-align: center; transition: transform .1s; }
-  .tc:active { transform: scale(.96); }
-  .tc b { display: block; font-size: 20px; font-weight: 800; }
-  .tc span { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
-  .tc.bullet b { color: #ff8a3d; } .tc.blitz b { color: var(--gold); } .tc.rapid b { color: var(--ok); }
+  /* Yangiliklar */
+  .news { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .news::-webkit-scrollbar { display: none; }
+  .nw { flex: none; width: 82%; scroll-snap-align: start; border-radius: 18px; padding: 14px; color: #fff; position: relative; overflow: hidden; }
+  .nw .em { font-size: 26px; line-height: 1; }
+  .nw b { display: block; margin-top: 8px; font-size: 16px; }
+  .nw p { margin: 4px 0 0; font-size: 13px; opacity: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+  .nw a { display: inline-block; margin-top: 8px; color: #fff; font-weight: 800; font-size: 13px; text-decoration: underline; }
+  .nw .pin { position: absolute; top: 10px; right: 12px; font-size: 11px; font-weight: 800; background: rgba(0,0,0,.25); padding: 2px 8px; border-radius: 99px; }
 
-  .hero { display: flex; gap: 12px; align-items: center; border-radius: var(--radius); padding: 16px; background: var(--green); color: #fff; }
-  .hero h3 { margin: 0; font-size: 18px; font-weight: 800; } .hero p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
-  .hero .pcs { margin-left: auto; width: 64px; height: 64px; flex: none; }
-  .hero .pcs piece { position: static; display: block; width: 100%; height: 100%; background-size: cover; }
+  /* Katta O'ynash kartasi */
+  .playcard { border-radius: 24px; padding: 18px 16px 16px; background: var(--g-green); color: #fff; position: relative; overflow: hidden; box-shadow: 0 14px 34px rgba(14,159,110,.28); }
+  .playcard::after { content: ""; position: absolute; right: -30px; top: -30px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .playcard h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.4px; }
+  .playcard p { margin: 2px 0 12px; opacity: .9; font-size: 13px; }
+  .tcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; position: relative; z-index: 1; }
+  .tc { border-radius: 12px; padding: 9px 2px; background: rgba(0,0,0,.18); text-align: center; color: #fff; border: 2px solid transparent; }
+  .tc b { display: block; font-size: 17px; font-weight: 800; }
+  .tc span { font-size: 10px; opacity: .8; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+  .tc.on { background: #fff; color: #0b7f5a; }
+  .tc.on span { opacity: 1; }
+  .gobtn { position: relative; z-index: 1; margin-top: 12px; width: 100%; padding: 16px; border-radius: 16px; background: #fff; color: #0b7f5a; font-size: 19px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.16); }
+  .gobtn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.16); }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .tile { position: relative; overflow: hidden; min-height: 108px; border-radius: 20px; padding: 14px; color: #fff; text-align: left; transition: transform .12s; }
+  .tile:active { transform: scale(.97); }
+  .tile h4 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+  .tile p { margin: 3px 0 0; font-size: 12px; opacity: .9; max-width: 72%; }
+  .tile .ic { position: absolute; right: 10px; bottom: 8px; font-size: 40px; line-height: 1; opacity: .95; }
+  .tile.violet { background: var(--g-violet); } .tile.sun { background: var(--g-sun); } .tile.blue { background: var(--g-blue); } .tile.pink { background: var(--g-pink); } .tile.teal { background: var(--g-teal); }
+
+  /* Botlar */
+  .lvl { margin: 14px 2px 8px; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .lvl i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bots { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .bots::-webkit-scrollbar { display: none; }
+  .botc { flex: none; width: 108px; padding: 12px 10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+  .botc:active { transform: scale(.96); }
+  .botc .av { width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #fff; }
+  .botc b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .botc small { color: var(--muted); font-weight: 800; font-size: 12px; }
+  .mylvl { display: flex; align-items: center; gap: 12px; width: 100%; border-radius: 20px; padding: 14px; background: var(--g-blue); color: #fff; text-align: left; }
+  .mylvl .av { width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 24px; }
+  .mylvl b { display: block; font-size: 16px; } .mylvl small { opacity: .9; font-size: 12px; }
 
   .list .item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
   .list .item:last-child { border: none; }
@@ -72,37 +119,75 @@
   .res-w { color: var(--ok); } .res-l { color: var(--bad); } .res-d { color: var(--muted); }
   .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
   .dot.w { background: #fff; } .dot.b { background: #111; }
-  .rank { width: 26px; color: var(--muted); font-weight: 800; }
-  /* Belgilar: bot, Pro, TOP-3 medal */
+  .rank { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); font-weight: 800; font-size: 13px; flex: none; }
+  .rank.r1 { background: #f5c542; color: #111; } .rank.r2 { background: #c9ced6; color: #111; } .rank.r3 { background: #d08b4f; color: #111; }
   .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; }
   .tag.bot { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
   .tag.pro { background: var(--gold); color: #111; }
   .medal { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-left: 6px; font-size: 10px; font-weight: 800; color: #111; vertical-align: 1px; }
   .medal.gold { background: #f5c542; } .medal.silver { background: #c9ced6; } .medal.bronze { background: #d08b4f; }
-  .bots { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-  .bots::-webkit-scrollbar { display: none; }
-  .botc { flex: none; width: 112px; padding: 12px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
-  .botc:active { transform: scale(.96); }
-  .botc .av { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; }
-  .botc b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .botc small { color: var(--muted); font-weight: 800; font-size: 12px; }
+  .uav { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
+
+  /* Pastki menyu */
+  nav.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(13,16,22,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  nav.tabbar button { position: relative; flex: 1; max-width: 96px; display: grid; justify-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; border-radius: 12px; }
+  nav.tabbar button.on { color: var(--text); }
+  nav.tabbar button.on svg { color: #22c55e; }
+  nav.tabbar .badge { top: -2px; right: 18%; }
+  body.ingame nav.tabbar { display: none; }
+
+  /* Pastdan chiqadigan oyna */
+  .sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+  .sheet { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 24px 24px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 4px auto 12px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 21px; font-weight: 800; }
+  .sheet .sub { margin: 0 0 14px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
+  .seg button { padding: 10px 4px; border-radius: 11px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: var(--bg); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .switch { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface-2); margin-bottom: 12px; text-align: left; width: 100%; }
+  .switch b { display: block; } .switch small { color: var(--muted); font-size: 12px; }
+  .switch .tg { margin-left: auto; width: 46px; height: 28px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .switch .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch.on .tg { background: var(--ok); } .switch.on .tg::after { transform: translateX(18px); }
+  .codebox { font: 700 34px "JetBrains Mono", monospace; letter-spacing: 6px; text-align: center; padding: 16px 8px; border-radius: 16px; background: var(--surface-2); border: 2px dashed var(--line); }
+  .codein { width: 100%; font: 700 26px "JetBrains Mono", monospace; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 16px; background: var(--surface-2); border: 2px solid var(--line); outline: none; }
+  .codein:focus { border-color: var(--accent); }
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 16px; background: var(--surface-2); margin-bottom: 8px; text-align: left; }
+  .opt .oi { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .opt b { display: block; } .opt small { color: var(--muted); font-size: 12px; }
+
+  /* Raqib qidirish */
+  .seekbox { text-align: center; padding: 8px 0 4px; }
+  .radar { width: 120px; height: 120px; margin: 6px auto 14px; border-radius: 50%; background: radial-gradient(circle, rgba(34,197,94,.35) 0 18%, transparent 19%), var(--surface-2); position: relative; overflow: hidden; }
+  .radar::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg, rgba(34,197,94,.55), transparent 30%); animation: spin 1.6s linear infinite; }
+  .radar span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px "JetBrains Mono", monospace; z-index: 1; }
 
   /* Kutish */
-  .wait { text-align: center; padding: 30px 16px; }
-  .wait .spin { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid var(--surface-2); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  .wait { text-align: center; padding: 24px 16px; }
+  .wait .spin { width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%; border: 4px solid var(--surface-2); border-top-color: var(--ok); animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .wait h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
-  .wait .btns { display: grid; gap: 8px; margin-top: 18px; }
+  .wait .btns { display: grid; gap: 8px; margin-top: 16px; }
 
   /* O'yin */
   .player { display: flex; align-items: center; gap: 10px; padding: 8px 2px; }
-  .player .av { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; flex: none; }
+  .player .av { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; flex: none; }
   .player .nm { min-width: 0; }
   .player .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
   .player .nm small { color: var(--muted); font-weight: 700; }
-  .clock { margin-left: auto; font: 700 22px "JetBrains Mono", ui-monospace, monospace; padding: 6px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 104px; text-align: center; }
+  .caps { display: flex; align-items: center; height: 18px; margin-top: 1px; }
+  .caps piece { position: static; display: inline-block; width: 17px; height: 17px; margin-right: -5px; background-size: cover; }
+  .caps em { font-style: normal; margin-left: 8px; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .clock { margin-left: auto; font: 700 22px "JetBrains Mono", ui-monospace, monospace; padding: 6px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); min-width: 104px; text-align: center; }
   .clock.run { background: #e8eaed; color: #111; border-color: #e8eaed; }
   .clock.low { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .boardwrap { position: relative; }
+  .viewing { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 5px 12px; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 800; }
+  .promo { position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.55); display: grid; place-items: center; border-radius: 6px; }
+  .promo .box { display: flex; gap: 8px; padding: 10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+  .promo button { width: 64px; height: 64px; border-radius: 14px; background: var(--sq-light); }
+  .promo button piece { position: static; display: block; width: 100%; height: 100%; background-size: cover; }
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
   .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
@@ -118,39 +203,59 @@
   cg-board square.premove-dest { background: radial-gradient(rgba(20, 30, 85, .5) 22%, transparent 0); }
   cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,0,0,1) 0%, rgba(231,0,0,1) 25%, rgba(169,0,0,0) 89%, rgba(158,0,0,0) 100%); }
 
-  .moves { display: flex; gap: 4px 6px; overflow-x: auto; white-space: nowrap; padding: 8px 2px; font-size: 14px; scrollbar-width: none; }
+  .moves { display: flex; gap: 4px 6px; overflow-x: auto; white-space: nowrap; padding: 8px 2px 4px; font-size: 14px; scrollbar-width: none; }
   .moves::-webkit-scrollbar { display: none; }
-  .moves span { padding: 2px 6px; border-radius: 6px; } .moves span.n { color: var(--muted); padding: 2px 0; }
-  .moves span.cur { background: var(--surface-2); }
-  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
-  .actions .btn { padding: 10px 6px; font-size: 13px; position: relative; }
+  .moves span { padding: 2px 6px; border-radius: 6px; cursor: pointer; } .moves span.n { color: var(--muted); padding: 2px 0; cursor: default; }
+  .moves span.cur { background: var(--accent); color: #fff; }
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
+  .nav button { padding: 8px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 2px; }
+  .actions.four { grid-template-columns: repeat(4, 1fr); }
+  .actions .btn { padding: 10px 4px; font-size: 12px; position: relative; flex-direction: column; gap: 3px; }
   .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
-  .offer { margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid rgba(245, 179, 1, .45); }
+  .offer { margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(245, 179, 1, .45); }
   .offer span { flex: 1; font-weight: 800; }
 
   .chat { margin-top: 10px; }
-  .chat .msgs { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
-  .chat .m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: var(--surface-2); font-size: 14px; word-wrap: break-word; }
-  .chat .m.mine { align-self: flex-end; background: var(--accent); color: #fff; }
-  .chat .m small { display: block; font-size: 11px; opacity: .7; font-weight: 800; }
-  .chat form { display: flex; gap: 8px; }
-  .chat input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); outline: none; }
+  .msgs { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+  .m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: var(--surface-2); font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
+  .m.mine { align-self: flex-end; background: var(--accent); color: #fff; }
+  .m small { display: block; font-size: 11px; opacity: .7; font-weight: 800; }
+  .chatform { display: flex; gap: 8px; }
+  .chatform input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--line); outline: none; }
   .quick { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
   .quick button { flex: none; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
 
-  .result { margin-top: 10px; text-align: center; padding: 18px; }
-  .result h3 { margin: 0; font-size: 24px; font-weight: 800; }
-  .result p { margin: 4px 0 14px; color: var(--muted); }
+  .result { margin-top: 10px; text-align: center; padding: 18px; border-radius: 22px; }
+  .result.win { background: var(--g-green); color: #fff; border: none; }
+  .result.loss { background: var(--g-violet); color: #fff; border: none; }
+  .result h3 { margin: 0; font-size: 26px; font-weight: 800; }
+  .result p { margin: 4px 0 14px; opacity: .85; }
   .result .delta { font-weight: 800; }
   .result .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result .btns .wide { grid-column: span 2; }
+  .result.win .btn:not(.sun), .result.loss .btn:not(.sun) { background: rgba(255,255,255,.18); border-color: transparent; color: #fff; }
 
-  /* Turnir */
+  /* Musobaqalar */
+  .tcard { display: block; width: 100%; text-align: left; border-radius: 20px; padding: 14px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); }
+  .tcard.running { background: var(--g-pink); color: #fff; border: none; }
+  .tcard.registration { background: var(--g-blue); color: #fff; border: none; }
+  .tcard b { display: block; font-size: 17px; }
+  .tcard .meta { font-size: 12px; opacity: .88; margin-top: 2px; }
+  .tcard .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.2); }
+  .tcard:not(.running):not(.registration) .chip { background: var(--surface-2); color: var(--muted); }
+  .steps { counter-reset: s; margin: 10px 0 12px; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
+  .steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 8px; background: var(--g-sun); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+  .steps code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-family: "JetBrains Mono", monospace; font-size: 13px; }
+
   .t-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
   .t-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
   .status-chip { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: var(--surface-2); }
   .status-chip.running { background: rgba(34, 197, 94, .15); color: var(--ok); }
-  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; background: var(--surface); border: 1px solid var(--line); padding: 4px; border-radius: 12px; }
-  .tabs button { flex: 1; padding: 8px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; background: var(--surface); border: 1px solid var(--line); padding: 4px; border-radius: 14px; }
+  .tabs button { flex: 1; padding: 8px; border-radius: 10px; font-weight: 800; font-size: 13px; color: var(--muted); }
   .tabs button.on { background: var(--surface-2); color: var(--text); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { padding: 9px 6px; text-align: left; border-bottom: 1px solid var(--line); }
@@ -166,59 +271,181 @@
   .act { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .act b { display: block; } .act p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
-  .toast { position: fixed; left: 50%; top: 14px; z-index: 30; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
+  /* Do'stlar */
+  .idcard { border-radius: 22px; padding: 16px; background: var(--g-violet); color: #fff; }
+  .idcard small { opacity: .85; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .idcard .code { font: 700 30px "JetBrains Mono", monospace; letter-spacing: 4px; margin: 4px 0 10px; }
+  .idcard .btn { background: rgba(255,255,255,.2); border-color: transparent; color: #fff; }
+  .addrow { display: flex; gap: 8px; margin-top: 10px; }
+  .addrow input { flex: 1; min-width: 0; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); outline: none; font: 700 17px "JetBrains Mono", monospace; letter-spacing: 2px; }
+  .fr { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fr:last-child { border: none; }
+  .fr .nm { flex: 1; min-width: 0; } .fr .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fr .nm small { color: var(--muted); font-size: 12px; }
+  .fr .on-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; margin-left: 4px; }
+  .fr .ibtn { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; position: relative; }
+  .fr .ibtn.play { background: var(--g-green); color: #fff; }
+  .dmhead { display: flex; align-items: center; gap: 10px; }
+  .dmbox { min-height: 50vh; max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 2px; }
+  .safe { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0; }
+
+  /* Profil */
+  .phead { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: var(--g-teal); color: #fff; }
+  .phead .uav { width: 60px; height: 60px; border-radius: 18px; font-size: 26px; background: rgba(255,255,255,.22); }
+  .phead b { display: block; font-size: 20px; } .phead small { opacity: .9; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .stat { border-radius: 16px; padding: 12px 6px; text-align: center; background: var(--surface); border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 21px; } .stat span { font-size: 11px; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+  .stat.w b { color: var(--ok); } .stat.l b { color: var(--bad); } .stat.r b { color: var(--gold); }
+  .graph svg { width: 100%; height: 140px; display: block; }
+  .setrow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .setrow:last-child { border: none; }
+  .setrow .si { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; flex: none; }
+  .setrow .tx { flex: 1; } .setrow .tx small { display: block; color: var(--muted); font-size: 12px; }
+  .boards { display: flex; gap: 6px; }
+  .boards button { width: 32px; height: 32px; border-radius: 9px; border: 2px solid transparent; }
+  .boards button.on { border-color: #fff; }
+  .menu a, .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; text-align: left; }
+  .menu > :last-child { border: none; }
+
+  .toast { position: fixed; left: 50%; top: 14px; z-index: 60; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
   .toast.show { transform: translate(-50%, 0); }
   .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 25; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
+  .empty { text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
+  .empty .e { font-size: 34px; display: block; margin-bottom: 6px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-first" viewBox="0 0 24 24"><path d="m17 18-6-6 6-6M7 6v12"/></symbol>
+  <symbol id="i-last" viewBox="0 0 24 24"><path d="m7 18 6-6-6-6M17 6v12"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5a2 2 0 0 1 4 0v6M12 11V4a2 2 0 0 1 4 0v7M16 11V7a2 2 0 0 1 4 0v7a8 8 0 0 1-8 8h-1a8 8 0 0 1-6.3-3.1L2 15.5a2 2 0 0 1 3-2.6L8 16"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
   <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 
 <div class="conn" id="conn" hidden>Ulanmoqda…</div>
 
 <div class="app">
 
-  <!-- ============ ASOSIY ============ -->
+  <!-- ============ ASOSIY (4 ta bo'lim) ============ -->
   <section class="screen on" id="s-home">
     <div class="top">
-      <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
-      <div class="pill"><small>REYTING</small><span id="myRating">—</span></div>
+      <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
+      <div class="pill"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</div>
     </div>
 
-    <div class="hero">
-      <div><h3>Do'stingiz bilan o'ynang</h3><p>Vaqtni tanlang — havolani do'stingizga yuborasiz</p></div>
-      <span class="pcs cg-wrap"><piece class="knight white"></piece></span>
+    <!-- O'YNASH -->
+    <div class="pane on" id="p-play">
+      <h1 class="big">Salom, <span id="hiName">do'stim</span>! <em>O'ynaymizmi?</em></h1>
+      <p class="sub">Raqib toping, do'stingizni chaqiring yoki botga qarshi mashq qiling.</p>
+
+      <div class="news" id="news" hidden></div>
+
+      <div class="playcard" style="margin-top:14px">
+        <h2>♟ O'ynash</h2>
+        <p>Vaqtni tanlang, sizga darajangizga yaqin raqib topamiz.</p>
+        <div class="tcs" id="tcs"></div>
+        <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg>Raqib topish</button>
+      </div>
+
+      <div class="tiles">
+        <button class="tile violet" id="tFriend"><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p><span class="ic">🤝</span></button>
+        <button class="tile sun" id="tBot"><h4>Bot bilan</h4><p>Darajangizga mos raqib</p><span class="ic">🤖</span></button>
+      </div>
+
+      <div class="label" id="botsLabel">Botlar</div>
+      <button class="mylvl" id="myLevelBot"><span class="av">🎯</span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
+      <div id="botGroups"><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>
+
+      <div class="label">Mening o'yinlarim</div>
+      <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
+
+      <div class="label">Eng kuchlilar</div>
+      <div class="card list" id="topList"><div class="muted">Yuklanmoqda…</div></div>
     </div>
 
-    <div class="label">Yangi o'yin</div>
-    <div class="tcs" id="tcs"></div>
+    <!-- MUSOBAQALAR -->
+    <div class="pane" id="p-tour">
+      <h1 class="big">Musobaqalar <em>🏆</em></h1>
+      <p class="sub">Ochiq turnirlarga yoziling, jadval va natijalarni kuzating.</p>
+      <div id="tourList"><div class="muted">Yuklanmoqda…</div></div>
 
-    <div class="label">Bot bilan o'ynash</div>
-    <div class="bots" id="botList"><div class="muted">Yuklanmoqda…</div></div>
-    <p class="muted" style="font-size:12px;margin:8px 2px 0">Botlar har doim tayyor. Bot bilan birinchi to'liq o'yiningiz uchun 10 kunlik Pro.</p>
+      <div class="label">Guruhingizda turnir</div>
+      <div class="card">
+        <b style="font-size:16px">Botni guruhga qo'shing, turnirni o'zingiz o'tkazing</b>
+        <ol class="steps">
+          <li><span>Pastdagi tugmani bosing va guruhingizni tanlang.</span></li>
+          <li><span>Botga xabarlarni o'chirish va pin qilish huquqini bering (tugma o'zi so'raydi).</span></li>
+          <li><span>Guruhda <code>/turnir</code> yozing. LIVO tasdiqlagach ro'yxat ochiladi.</span></li>
+          <li><span>Qur'a, natijalar va jadval avtomatik. Tezkor o'yin: <code>/oyin 3+2</code></span></li>
+        </ol>
+        <button class="btn sun block" id="addGroup">➕ Botni guruhga qo'shish</button>
+      </div>
+    </div>
 
-    <div class="label">Mening o'yinlarim</div>
-    <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
+    <!-- DO'STLAR VA XABARLAR -->
+    <div class="pane" id="p-friends">
+      <h1 class="big">Do'stlar <em>va xabarlar</em></h1>
+      <p class="sub">Do'stingiz kodingizni kiritsa, bir bosishda o'yinga chaqira olasiz.</p>
+      <div class="idcard">
+        <small>Mening LIVO kodim</small>
+        <div class="code" id="myCode">— — — —</div>
+        <button class="btn sm" id="copyMyCode"><svg class="i"><use href="#i-copy"/></svg>Nusxalash</button>
+      </div>
+      <div class="addrow">
+        <input id="friendCode" inputmode="numeric" maxlength="8" placeholder="Do'st kodi">
+        <button class="btn green" id="addFriend">Qo'shish</button>
+      </div>
+      <div id="reqBox" hidden><div class="label">So'rovlar</div><div class="card" id="reqList"></div></div>
+      <div class="label">Do'stlarim</div>
+      <div class="card" id="friendList"><div class="muted">Yuklanmoqda…</div></div>
+      <p class="safe">Xabarlar faqat do'stlar o'rtasida. Begona odam sizga yoza olmaydi.</p>
+    </div>
 
-    <div class="label">Eng kuchlilar</div>
-    <div class="card list" id="topList"><div class="muted">Yuklanmoqda…</div></div>
+    <!-- PROFIL VA SOZLAMALAR -->
+    <div class="pane" id="p-profile">
+      <div class="phead"><span class="uav" id="pAv">?</span><div><b id="pName">—</b><small id="pSub">—</small></div></div>
+      <div class="stats">
+        <div class="stat r"><b id="stR">—</b><span>Reyting</span></div>
+        <div class="stat w"><b id="stW">0</b><span>G'alaba</span></div>
+        <div class="stat"><b id="stD">0</b><span>Durang</span></div>
+        <div class="stat l"><b id="stL">0</b><span>Mag'lub.</span></div>
+      </div>
+      <div class="label">Reyting o'zgarishi</div>
+      <div class="card graph" id="graph"><div class="muted">Reytingli o'yinlardan keyin chiziq paydo bo'ladi.</div></div>
 
-    <div class="label">Guruhda turnir</div>
-    <div class="card muted" style="font-size:14px">
-      Botni guruhingizga qo'shing, <b style="color:var(--text)">admin</b> qiling va <b style="color:var(--text)">/turnir</b> yozing. Turnir LIVO Chess tomonidan tasdiqlangach
-      ro'yxat ochiladi; qur'a, natijalar va jadval avtomatik. Tezkor o'yin: <b style="color:var(--text)">/oyin 3+2</b>.
-      Kelishilgan vaqtga o'yin: botda <b style="color:var(--text)">/vaqt 13:00 5+0</b>.
+      <div class="label">Sozlamalar</div>
+      <div class="card">
+        <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
+          <div class="boards" id="boards">
+            <button data-b="green" style="background:#769656"></button><button data-b="blue" style="background:#8ca2ad"></button>
+            <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
+          </div></div>
+        <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
+        <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)">📳</span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
+      </div>
+
+      <div class="label">Qo'shimcha</div>
+      <div class="card menu">
+        <a href="/review/"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🔍</span><div>O'yin tahlili<small class="muted" style="display:block;font-size:12px">PGN qo'yib, Stockfish bilan ko'rish</small></div></a>
+        <button id="mRules"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-teal)">📘</span><div>Qoidalar va reyting<small class="muted" style="display:block;font-size:12px">Reyting qanday hisoblanadi</small></div></button>
+        <button id="mGroup"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-pink)">👥</span><div>Botni guruhga qo'shish<small class="muted" style="display:block;font-size:12px">Guruhda turnir o'tkazish</small></div></button>
+      </div>
     </div>
   </section>
 
@@ -232,46 +459,59 @@
 
     <div id="gWait" class="card wait" hidden>
       <div class="spin"></div>
-      <h3>Raqib kutilmoqda</h3>
-      <div class="muted" id="gWaitInfo">Havolani do'stingizga yuboring. U bosishi bilan o'yin boshlanadi.</div>
+      <h3>Lobbi ochildi</h3>
+      <div class="muted">Bu kodni do'stingizga ayting. U "Do'st bilan → Kod kiritish" bo'limiga yozadi.</div>
+      <div class="codebox" id="gCode" style="margin-top:14px">—</div>
       <div class="btns">
-        <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-share"/></svg>Do'stga yuborish</button>
-        <button class="btn block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Havolani nusxalash</button>
+        <button class="btn primary block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Kodni nusxalash</button>
         <button class="btn danger block" id="gCancel">Bekor qilish</button>
       </div>
     </div>
 
     <div id="gPlay">
-      <div class="player" id="pTop"><div class="av"></div><div class="nm"><b></b><small></small></div><div class="clock">0:00</div></div>
-      <div class="cg-wrap board" id="board"></div>
-      <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small></div><div class="clock">0:00</div></div>
+      <div class="player" id="pTop"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><div class="clock">0:00</div></div>
+      <div class="boardwrap">
+        <div class="cg-wrap board" id="board"></div>
+        <div class="viewing" id="viewing" hidden>Oldingi yurish ko'rilmoqda</div>
+        <div class="promo" id="promo" hidden><div class="box" id="promoBox"></div></div>
+      </div>
+      <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><div class="clock">0:00</div></div>
       <div class="moves" id="moves"></div>
+      <div class="nav">
+        <button id="nFirst" aria-label="Boshiga"><svg class="i"><use href="#i-first"/></svg></button>
+        <button id="nPrev" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+        <button id="nNext" aria-label="Oldinga"><svg class="i"><use href="#i-right"/></svg></button>
+        <button id="nLast" aria-label="Oxiriga"><svg class="i"><use href="#i-last"/></svg></button>
+      </div>
 
       <div class="offer" id="offer" hidden>
         <span>Raqib durang taklif qildi</span>
-        <button class="btn green" id="offAccept">Qabul</button>
-        <button class="btn" id="offDecline">Rad</button>
+        <button class="btn green sm" id="offAccept">Qabul</button>
+        <button class="btn sm" id="offDecline">Rad</button>
       </div>
 
       <div class="actions" id="actions">
-        <button class="btn" id="aDraw"><svg class="i"><use href="#i-hand"/></svg>Durang</button>
-        <button class="btn danger" id="aResign"><svg class="i"><use href="#i-flag"/></svg>Taslim</button>
-        <button class="btn" id="aChat"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="badge" id="unread" hidden>0</span></button>
+        <button class="btn" id="aHint" hidden><svg class="i"><use href="#i-bulb"/></svg><span>Maslahat</span></button>
+        <button class="btn" id="aBack" hidden><svg class="i"><use href="#i-undo"/></svg><span>Qaytarish</span></button>
+        <button class="btn" id="aDraw"><svg class="i"><use href="#i-hand"/></svg><span>Durang</span></button>
+        <button class="btn danger" id="aResign"><svg class="i"><use href="#i-flag"/></svg><span>Taslim</span></button>
+        <button class="btn" id="aChat"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span><span class="badge" id="unread" hidden>0</span></button>
       </div>
 
       <div class="card result" id="result" hidden>
         <h3 id="rTitle"></h3>
         <p id="rText"></p>
         <div class="btns">
+          <button class="btn sun wide" id="rRematch"><svg class="i"><use href="#i-repeat"/></svg><span>Qayta o'ynash</span></button>
           <button class="btn" id="rAnalyse"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
-          <button class="btn primary" id="rNew"><svg class="i"><use href="#i-plus"/></svg>Yangi o'yin</button>
+          <button class="btn" id="rNew"><svg class="i"><use href="#i-play"/></svg>Yangi raqib</button>
         </div>
       </div>
 
       <div class="card chat" id="chat" hidden>
         <div class="msgs" id="msgs"></div>
         <div class="quick" id="quick"></div>
-        <form id="chatForm"><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
+        <form class="chatform" id="chatForm"><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
       </div>
     </div>
   </section>
@@ -280,9 +520,10 @@
   <section class="screen" id="s-tour">
     <div class="top">
       <button class="back" id="tBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
-      <div class="brand"><span class="mark cg-wrap"><piece class="knight white"></piece></span>LIVO <small>Chess</small></div>
+      <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Musobaqa</small></div></div>
     </div>
     <div class="t-head"><h2 id="tTitle">Yuklanmoqda…</h2><p id="tInfo"></p><span class="status-chip" id="tStatus"></span></div>
+    <button class="btn green block" id="tJoin" style="margin-top:12px" hidden>✅ Ro'yxatdan o'tish</button>
     <div class="tabs" id="tTabs">
       <button data-tab="table" class="on">Jadval</button>
       <button data-tab="rounds">Turlar</button>
@@ -290,10 +531,29 @@
     </div>
     <div class="card" id="tBody"></div>
   </section>
+
+  <!-- ============ DO'ST BILAN XABAR ============ -->
+  <section class="screen" id="s-dm">
+    <div class="top dmhead">
+      <button class="back" id="dBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <span class="uav" id="dAv">?</span><div style="font-weight:800" id="dName">—</div>
+      <button class="btn green sm" id="dPlay" style="margin-left:auto">♟ O'ynash</button>
+    </div>
+    <div class="card"><div class="dmbox" id="dmBox"></div>
+      <form class="chatform" id="dmForm"><input id="dmInput" maxlength="500" placeholder="Xabar yozing…" autocomplete="off"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
+    </div>
+    <p class="safe">Haqoratli xabar yozgan do'stni "Do'stlarim" ro'yxatidan o'chirib qo'yishingiz mumkin.</p>
+  </section>
 </div>
 
-<div class="toast" id="toast"></div>
+<nav class="tabbar" id="tabbar">
+  <button data-pane="play" class="on"><svg class="i"><use href="#i-play"/></svg>O'ynash</button>
+  <button data-pane="tour"><svg class="i"><use href="#i-trophy"/></svg>Musobaqa</button>
+  <button data-pane="friends"><svg class="i"><use href="#i-users"/></svg>Do'stlar<span class="badge" id="navUnread" hidden>0</span></button>
+  <button data-pane="profile"><svg class="i"><use href="#i-user"/></svg>Profil</button>
+</nav>
 
+<div class="toast" id="toast"></div>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
@@ -301,11 +561,42 @@ import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2200); };
-const haptic = (k) => { try { k === 'move' ? tg?.HapticFeedback?.impactOccurred('light') : tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
-try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2400); };
 
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); tg.disableVerticalSwipes?.(); } catch (_) {} }
+// ================= Sozlamalar =================
+const store = {
+  get: (k, d) => { try { const v = localStorage.getItem('livo_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set: (k, v) => { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) {} }
+};
+const settings = { board: store.get('board', 'green'), sound: store.get('sound', true), vibe: store.get('vibe', true) };
+document.body.dataset.board = settings.board;
+const haptic = (k) => { if (!settings.vibe) return; try { k === 'move' ? tg?.HapticFeedback?.impactOccurred('light') : tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
+
+// ================= Ovozlar (fayl yuklamasdan, WebAudio) =================
+let actx = null;
+const unlockAudio = () => { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } actx?.resume?.(); };
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+const tone = (freq, dur, type = 'sine', vol = 0.18, at = 0) => {
+  if (!actx) return;
+  const t0 = actx.currentTime + at;
+  const o = actx.createOscillator(); const g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+};
+const sound = (kind) => {
+  if (!settings.sound || !actx) return;
+  if (kind === 'move') { tone(420, 0.07, 'triangle', 0.22); }
+  else if (kind === 'capture') { tone(220, 0.12, 'square', 0.12); tone(160, 0.1, 'triangle', 0.18, 0.02); }
+  else if (kind === 'check') { tone(880, 0.09, 'sine', 0.16); tone(660, 0.12, 'sine', 0.16, 0.1); }
+  else if (kind === 'low') { tone(1200, 0.05, 'square', 0.08); }
+  else if (kind === 'start') { tone(523, 0.1); tone(659, 0.1, 'sine', 0.18, 0.1); tone(784, 0.16, 'sine', 0.18, 0.2); }
+  else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.11)); }
+  else if (kind === 'end') { tone(392, 0.2, 'sine', 0.16); tone(330, 0.3, 'sine', 0.16, 0.18); }
+  else if (kind === 'notify') { tone(988, 0.08, 'sine', 0.14); tone(1318, 0.12, 'sine', 0.14, 0.09); }
+};
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0d1016'); tg.setBackgroundColor('#0d1016'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 
 const REASONS = {
   mate: 'Mat', resign: "Taslim bo'ldi", timeout: 'Vaqt tugadi', stalemate: 'Pat', repetition: 'Uch marta takror',
@@ -314,6 +605,8 @@ const REASONS = {
 const tcName = (b, i) => `${b / 60}+${i}`;
 const tcKind = (b) => (b < 180 ? 'bullet' : b < 600 ? 'blitz' : 'rapid');
 const KIND = { bullet: 'Bullet', blitz: 'Blits', rapid: 'Rapid' };
+const AV_COLORS = ['#1fa35b', '#2f6fe4', '#6c4ce0', '#f08a24', '#e0467c', '#0ea5a4', '#c2410c'];
+const avColor = (s) => AV_COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_COLORS.length];
 
 // ================= Aloqa (WebSocket) =================
 let ws, me = null, queue = [], retry = 0;
@@ -336,42 +629,26 @@ const connect = () => {
   };
 };
 
+let CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
+let pickedTc = store.get('tc', [300, 0]);
 handlers.me = (m) => {
   me = m.player; $('conn').hidden = true;
-  $('myRating').textContent = me.rating;
-  renderControls(m.controls);
+  $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
+  if (m.online) $('online').textContent = m.online;
+  if (me.livoId) $('myCode').textContent = me.livoId.replace(/(\d{4})(\d{4})/, '$1 $2');
+  $('myLevelTxt').textContent = `Reytingingiz ${me.rating} — bot shu kuchda o'ynaydi`;
+  CONTROLS = m.controls || CONTROLS;
+  renderControls();
   const q = queue; queue = []; q.forEach(send);
-  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' });
+  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' });
   if (game.id) send({ t: 'open', id: game.id });
 };
+handlers.toast = (m) => toast(m.text);
 
-// ================= Botlar =================
-const BOT_COLORS = ['#1fa35b', '#2f6fe4', '#6c4ce0', '#d9822b', '#c2410c', '#0e7490', '#be123c'];
-const playBot = (b) => {
-  const go = (base, inc) => send({ t: 'botgame', botId: b.id, base, inc });
-  if (tg?.showPopup) {
-    tg.showPopup({
-      title: `${b.name} (bot) · ${b.strength}`,
-      message: "Vaqt nazoratini tanlang. Ranglar tasodifiy.",
-      buttons: [{ id: '180:2', type: 'default', text: '3+2' }, { id: '300:0', type: 'default', text: '5+0' }, { id: '600:0', type: 'default', text: '10+0' }]
-    }, (id) => { if (id) { const [base, inc] = id.split(':').map(Number); go(base, inc); } });
-  } else go(300, 0);
-};
-handlers.bots = (m) => {
-  const box = $('botList');
-  if (!m.bots.length) { box.innerHTML = '<div class="muted">Botlar hozircha yo\'q.</div>'; return; }
-  box.replaceChildren(...m.bots.map((b, i) => {
-    const el = document.createElement('button'); el.className = 'botc';
-    el.innerHTML = `<div class="av" style="background:${BOT_COLORS[i % BOT_COLORS.length]}">${esc(b.name[0])}</div><b>${esc(b.name)}</b><small>${b.strength} · <span class="tag bot" style="margin:0">bot</span></small>`;
-    el.onclick = () => playBot(b);
-    return el;
-  }));
-};
 handlers.error = (m) => {
   if (m.code === 'auth') {
     spectator = true; queue = [];
     if (game.id) { send({ t: 'open', id: game.id }); return; }
-    // Jadvalni brauzerda ko'rish uchun kirish shart emas
     if ($('s-home').classList.contains('on')) { $('conn').hidden = false; $('conn').textContent = m.message; } else $('conn').hidden = true;
     return;
   }
@@ -379,38 +656,205 @@ handlers.error = (m) => {
   if (game.id && game.state) applyState(game.state); // xato yurishni qaytarish
 };
 
-// ================= Ekranlar va manzil (#g=… / #t=…) =================
-const show = (name) => { for (const s of ['home', 'game', 'tour']) $('s-' + s).classList.toggle('on', s === name); window.scrollTo(0, 0); requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); };
+// ================= Pastdan chiqadigan oyna =================
+let sheetEl = null;
+const closeSheet = () => { sheetEl?.remove(); sheetEl = null; };
+const openSheet = (html, onClose) => {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
+  bg.onclick = (e) => { if (e.target === bg) { onClose?.(); closeSheet(); } };
+  document.body.appendChild(bg); sheetEl = bg;
+  return bg.querySelector('.sheet');
+};
+const segPick = (root, sel, cb) => root.querySelectorAll(sel + ' button').forEach((b) => {
+  b.onclick = () => { root.querySelectorAll(sel + ' button').forEach((x) => x.classList.toggle('on', x === b)); cb?.(b.dataset.v); };
+});
+
+// ================= Ekranlar va manzil =================
+const show = (name) => {
+  for (const s of ['home', 'game', 'tour', 'dm']) $('s-' + s).classList.toggle('on', s === name);
+  document.body.classList.toggle('ingame', name !== 'home');
+  window.scrollTo(0, 0); requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+};
+let pane = 'play';
+const setPane = (p) => {
+  pane = p;
+  document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
+  for (const id of ['play', 'tour', 'friends', 'profile']) $('p-' + id).classList.toggle('on', id === p);
+  window.scrollTo(0, 0);
+  if (p === 'tour') loadTours();
+  if (p === 'friends') send({ t: 'friends' });
+  if (p === 'profile') send({ t: 'profile' });
+};
+document.querySelectorAll('#tabbar button').forEach((b) => { b.onclick = () => { haptic('move'); setPane(b.dataset.pane); }; });
+
 const route = () => {
   const h = new URLSearchParams(location.hash.slice(1));
   const sp = tg?.initDataUnsafe?.start_param || '';
   if (h.get('g') || sp.startsWith('g_')) return openGame(h.get('g') || sp.slice(2));
   if (h.get('t')) return openTournament(h.get('t'));
+  if (h.get('dm')) return openDm(h.get('dm'));
   if (game.id) { send({ t: 'close', id: game.id }); game.id = null; game.state = null; }
+  dm.with = null;
   show('home');
   if (me) { send({ t: 'mine' }); send({ t: 'top' }); }
   tg?.BackButton?.hide();
 };
 window.addEventListener('hashchange', route);
 const goHome = () => { history.replaceState(null, '', location.pathname + location.search); route(); };
-$('gBack').onclick = goHome; $('tBack').onclick = goHome;
+$('gBack').onclick = goHome; $('tBack').onclick = goHome; $('dBack').onclick = () => { goHome(); setPane('friends'); };
 tg?.BackButton?.onClick(goHome);
 
-// ================= Asosiy =================
-const renderControls = (list) => {
-  $('tcs').replaceChildren(...list.map(([b, i]) => {
+// ================= Yangiliklar =================
+const NEWS_BG = ['var(--g-violet)', 'var(--g-sun)', 'var(--g-blue)', 'var(--g-pink)', 'var(--g-teal)'];
+fetch('/api/play/news').then((r) => r.json()).then((r) => {
+  const list = r.news || [];
+  if (!list.length) return;
+  $('news').hidden = false;
+  $('news').innerHTML = list.slice(0, 8).map((n, i) => `<div class="nw" style="background:${NEWS_BG[i % NEWS_BG.length]}">
+    ${n.pinned ? '<span class="pin">📌 Muhim</span>' : ''}<div class="em">${esc(n.emoji || '📣')}</div><b>${esc(n.title)}</b>
+    ${n.body ? `<p>${esc(n.body)}</p>` : ''}${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener">Batafsil →</a>` : ''}</div>`).join('');
+}).catch(() => {});
+
+// ================= O'ynash: vaqt va raqib topish =================
+const renderControls = () => {
+  $('tcs').replaceChildren(...CONTROLS.map(([b, i]) => {
     const el = document.createElement('button');
-    el.className = 'tc ' + tcKind(b);
+    el.className = 'tc' + (b === pickedTc[0] && i === pickedTc[1] ? ' on' : '');
     el.innerHTML = `<b>${tcName(b, i)}</b><span>${KIND[tcKind(b)]}</span>`;
-    el.onclick = () => { el.disabled = true; send({ t: 'create', base: b, inc: i }); setTimeout(() => { el.disabled = false; }, 1500); };
+    el.onclick = () => { pickedTc = [b, i]; store.set('tc', pickedTc); haptic('move'); renderControls(); };
     return el;
   }));
 };
-handlers.created = (m) => { location.hash = 'g=' + m.id; };
+renderControls();
+
+let seekTimer = null, seekStart = 0;
+const stopSeek = (tell = true) => { clearInterval(seekTimer); seekTimer = null; if (tell) send({ t: 'unseek' }); };
+const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
+  unlockAudio();
+  if (!me) { toast('Avval Telegram orqali oching'); return; }
+  const sh = openSheet(`<div class="seekbox"><h3>Raqib qidirilmoqda</h3><p class="sub">${tcName(base, inc)} · darajangizga yaqin o'yinchi</p>
+    <div class="radar"><span id="seekSec">0</span></div>
+    <p class="muted" id="seekInfo" style="font-size:13px;margin:0 0 12px">Navbatda o'yinchilar: 1</p>
+    <button class="btn sun block" id="seekBot" hidden>🤖 Darajamdagi bot bilan o'ynash</button>
+    <button class="btn block" id="seekCancel" style="margin-top:8px">Bekor qilish</button></div>`, () => stopSeek());
+  seekStart = Date.now();
+  seekTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - seekStart) / 1000);
+    const el = sh.querySelector('#seekSec'); if (el) el.textContent = s;
+    if (s >= 30) { const b = sh.querySelector('#seekBot'); if (b?.hidden) { b.hidden = false; sh.querySelector('#seekInfo').textContent = "Hozir mos raqib yo'q. Kutishda davom etishingiz yoki bot bilan o'ynashingiz mumkin."; } }
+  }, 500);
+  sh.querySelector('#seekCancel').onclick = () => { stopSeek(); closeSheet(); };
+  sh.querySelector('#seekBot').onclick = () => { stopSeek(); closeSheet(); send({ t: 'botgame', botId: 'auto', base, inc, color: 'random' }); };
+  send({ t: 'seek', base, inc });
+};
+handlers.seeking = (m) => { const el = sheetEl?.querySelector('#seekInfo'); if (el && Date.now() - seekStart < 30000) el.textContent = `Navbatda o'yinchilar: ${m.n}`; };
+handlers.unseeked = () => {};
+$('goSeek').onclick = () => startSeek();
+
+handlers.created = (m) => { if (seekTimer) stopSeek(false); closeSheet(); location.hash = 'g=' + m.id; };
+
+// ================= Do'st bilan: lobbi / kod / chaqirish =================
+const friendSheet = () => {
+  const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
+    <button class="opt" id="fCreate"><span class="oi" style="background:var(--g-green)">🏠</span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
+    <button class="opt" id="fJoin"><span class="oi" style="background:var(--g-blue)">🔢</span><div><b>Kod kiritish</b><small>Do'stingiz ochgan lobbiga kirish</small></div></button>
+    <button class="opt" id="fInvite"><span class="oi" style="background:var(--g-violet)">🤝</span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>`);
+  sh.querySelector('#fCreate').onclick = () => { closeSheet(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
+  sh.querySelector('#fJoin').onclick = codeSheet;
+  sh.querySelector('#fInvite').onclick = inviteSheet;
+};
+const codeSheet = () => {
+  const sh = openSheet(`<h3>Lobbi kodini kiriting</h3><p class="sub">Do'stingiz aytgan 8 ta raqam</p>
+    <input class="codein" id="cIn" inputmode="numeric" maxlength="8" placeholder="00000000" autocomplete="off">
+    <button class="btn green block" id="cGo" style="margin-top:12px">Kirish</button>`);
+  const inp = sh.querySelector('#cIn'); setTimeout(() => inp.focus(), 50);
+  inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 8); };
+  sh.querySelector('#cGo').onclick = () => {
+    if (inp.value.length !== 8) { toast("Kod 8 ta raqamdan iborat"); return; }
+    send({ t: 'joincode', code: inp.value });
+  };
+};
+const inviteSheet = () => {
+  const list = friends.filter((f) => f.status === 'accepted');
+  const sh = openSheet(`<h3>Kimni chaqiramiz?</h3><p class="sub">${tcName(...pickedTc)} · do'stingizga ilova ichida taklif boradi</p>
+    <div id="invList">${list.length ? '' : '<div class="empty"><span class="e">🫂</span>Hali do\'stingiz yo\'q. "Do\'stlar" bo\'limida kod orqali qo\'shing.</div>'}</div>`);
+  const box = sh.querySelector('#invList');
+  for (const f of list) {
+    const b = document.createElement('button'); b.className = 'opt';
+    b.innerHTML = `<span class="oi" style="background:${avColor(f.player.name)};color:#fff;font-weight:800">${esc(f.player.name[0] || '?')}</span><div><b>${esc(f.player.name)}${f.online ? ' <span class="fr"><span class="on-dot"></span></span>' : ''}</b><small>${f.online ? 'Onlayn' : 'Hozir ilovada emas'}</small></div>`;
+    b.onclick = () => { closeSheet(); send({ t: 'invite', to: f.player.id, base: pickedTc[0], inc: pickedTc[1] }); };
+    box.appendChild(b);
+  }
+};
+$('tFriend').onclick = () => { unlockAudio(); friendSheet(); };
+
+handlers.invite = (m) => {
+  sound('notify'); haptic('success');
+  const sh = openSheet(`<div style="text-align:center"><div style="font-size:44px">♟</div><h3>${esc(m.from.name)} sizni o'yinga chaqirmoqda</h3>
+    <p class="sub">${tcName(m.base, m.inc)} · ${KIND[tcKind(m.base)]}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="iNo">Keyinroq</button><button class="btn green" id="iYes">Qabul qilish</button></div></div>`);
+  sh.querySelector('#iNo').onclick = closeSheet;
+  sh.querySelector('#iYes').onclick = () => { closeSheet(); send({ t: 'joincode', code: m.code }); };
+};
+
+// ================= Botlar =================
+const BOT_LEVELS = [
+  { name: "Boshlang'ich", color: '#22c55e', max: 1199 },
+  { name: "O'rta", color: '#f5b301', max: 1799 },
+  { name: 'Kuchli', color: '#ef4444', max: 99999 }
+];
+const botSheet = (b) => {
+  const auto = b === 'auto';
+  const title = auto ? 'Mening darajamdagi bot' : `${b.name} · ${b.strength}`;
+  let color = 'random', tc = '300:0', casual = store.get('casual', true);
+  const sh = openSheet(`<h3>${esc(title)}</h3><p class="sub">${auto ? `Bot sizning reytingingizda (${me?.rating || '—'}) o'ynaydi.` : 'Bot shu darajada o\'ynaydi.'}</p>
+    <div class="seg" id="bCol"><button data-v="white">♔ Oq</button><button data-v="random" class="on">🎲 Tasodifiy</button><button data-v="black">♚ Qora</button></div>
+    <div class="seg" id="bTc"><button data-v="180:2">3+2</button><button data-v="300:0" class="on">5+0</button><button data-v="600:0">10+0</button><button data-v="900:10">15+10</button></div>
+    <button class="switch${casual ? ' on' : ''}" id="bCasual"><div><b>O'quv o'yini</b><small>Reytingsiz: 3 ta maslahat va yurishni qaytarish bor</small></div><span class="tg"></span></button>
+    <button class="btn sun block" id="bGo">♟ Boshlash</button>`);
+  segPick(sh, '#bCol', (v) => { color = v; });
+  segPick(sh, '#bTc', (v) => { tc = v; });
+  sh.querySelector('#bCasual').onclick = (e) => { casual = !casual; store.set('casual', casual); e.currentTarget.classList.toggle('on', casual); };
+  sh.querySelector('#bGo').onclick = () => {
+    const [base, inc] = tc.split(':').map(Number);
+    closeSheet(); unlockAudio();
+    send({ t: 'botgame', botId: auto ? 'auto' : b.id, base, inc, color, casual });
+  };
+};
+$('myLevelBot').onclick = () => botSheet('auto');
+$('tBot').onclick = () => { $('botsLabel').scrollIntoView({ behavior: 'smooth' }); };
+handlers.bots = (m) => {
+  const box = $('botGroups');
+  if (!m.bots.length) { box.innerHTML = '<div class="muted" style="margin-top:10px">Botlar hozircha yo\'q.</div>'; return; }
+  box.replaceChildren();
+  let min = 0;
+  for (const lv of BOT_LEVELS) {
+    const list = m.bots.filter((b) => b.strength >= min && b.strength <= lv.max).sort((a, b) => a.strength - b.strength);
+    min = lv.max + 1;
+    if (!list.length) continue;
+    const h = document.createElement('div'); h.className = 'lvl'; h.innerHTML = `<i style="background:${lv.color}"></i>${lv.name}`;
+    const row = document.createElement('div'); row.className = 'bots';
+    row.replaceChildren(...list.map((b) => {
+      const el = document.createElement('button'); el.className = 'botc';
+      el.innerHTML = `<div class="av" style="background:${avColor(b.name)}">${esc(b.name[0])}</div><b>${esc(b.name)}</b><small>${b.strength}</small>`;
+      el.onclick = () => botSheet(b);
+      return el;
+    }));
+    box.append(h, row);
+  }
+};
+
+// ================= O'yinlarim va reyting jadvali =================
+const MEDAL = { gold: '1', silver: '2', bronze: '3' };
+const badges = (p) => (p?.bot ? '<span class="tag bot">bot</span>' : '') + (p?.pro ? '<span class="tag pro">pro</span>' : '') +
+  (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
+const nameHtml = (p) => esc(p?.name || '') + badges(p);
 
 handlers.mine = (m) => {
   const box = $('myGames');
-  if (!m.games.length) { box.innerHTML = '<div class="muted">Hali o\'yin yo\'q. Yuqoridan vaqtni tanlang.</div>'; return; }
+  if (!m.games.length) { box.innerHTML = '<div class="empty"><span class="e">♞</span>Hali o\'yin yo\'q. "Raqib topish"ni bosing!</div>'; return; }
   box.replaceChildren(...m.games.slice(0, 8).map((g) => {
     const mine = g.white?.id === me.id ? 'white' : 'black';
     const opp = mine === 'white' ? g.black : g.white;
@@ -427,31 +871,177 @@ handlers.mine = (m) => {
     return el;
   }));
 };
-
-// Ism + belgilar: BOT, PRO va TOP-3 medali (1, 2, 3)
-const MEDAL = { gold: '1', silver: '2', bronze: '3' };
-const badges = (p) => (p?.bot ? '<span class="tag bot">bot</span>' : '') + (p?.pro ? '<span class="tag pro">pro</span>' : '') +
-  (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
-const nameHtml = (p) => esc(p?.name || '') + badges(p);
-
 handlers.top = (m) => {
   const box = $('topList');
   if (!m.players.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
   box.replaceChildren(...m.players.slice(0, 10).map((p, i) => {
     const el = document.createElement('div'); el.className = 'item';
-    el.innerHTML = `<span class="rank">${i + 1}</span><b>${nameHtml(p)}</b><span class="r">${p.rating}</span>`;
-    if (me && p.id === me.id) el.style.color = 'var(--accent)';
+    el.innerHTML = `<span class="rank r${i + 1}">${i + 1}</span><b>${nameHtml(p)}</b><span class="r">${p.rating}</span>`;
+    if (me && p.id === me.id) el.style.color = '#4ade80';
     return el;
   }));
 };
 
+// ================= Musobaqalar =================
+const STATUS = { registration: "Ro'yxat ochiq", pending: "Qur'a tasdiqlanmoqda", running: "O'ynalmoqda", finished: 'Yakunlangan', cancelled: 'Bekor qilingan' };
+const loadTours = async () => {
+  const box = $('tourList');
+  try {
+    const r = await fetch('/api/play/tournaments').then((x) => x.json());
+    const list = r.tournaments || [];
+    if (!list.length) { box.innerHTML = '<div class="card empty"><span class="e">🏆</span>Hozir ochiq turnir yo\'q. Tez orada e\'lon qilamiz — yoki guruhingizda o\'zingiz o\'tkazing.</div>'; return; }
+    box.replaceChildren(...list.map((t) => {
+      const el = document.createElement('div'); el.className = 'tcard ' + t.status; el.style.cursor = 'pointer';
+      el.innerHTML = `<b>${t.status === 'running' ? '🔴 ' : t.status === 'registration' ? '📝 ' : '🏁 '}${esc(t.title)}</b>
+        <div class="meta">${esc(t.chat || 'LIVO Chess')} · ${t.system === 'swiss' ? `Shveytsariya, ${t.rounds} tur` : 'Olimpiya tizimi'} · ${tcName(t.timeBase, t.inc)}</div>
+        <div class="row"><span class="chip">${STATUS[t.status] || t.status}${t.status === 'running' && t.currentRound ? ` · ${t.currentRound}-tur` : ''}</span><span class="chip">👥 ${t.players}</span>
+        ${t.status === 'registration' ? '<button class="btn sm" data-join style="margin-left:auto;background:#fff;color:#2445c8">Yozilish</button>' : '<span style="margin-left:auto;font-weight:800;font-size:13px">Jadval →</span>'}</div>`;
+      el.onclick = (e) => {
+        if (e.target.closest('[data-join]')) { e.stopPropagation(); send({ t: 'tjoin', id: t.id }); setTimeout(loadTours, 800); return; }
+        location.hash = 't=' + t.id;
+      };
+      return el;
+    }));
+  } catch (_) { box.innerHTML = '<div class="muted">Yuklab bo\'lmadi</div>'; }
+};
+const groupLink = () => `https://t.me/${window.LIVO_BOT}?startgroup=true&admin=delete_messages+pin_messages`;
+const openGroupAdd = () => {
+  if (!window.LIVO_BOT) { toast('Bir soniyadan keyin qayta bosing'); return; }
+  if (tg?.openTelegramLink) tg.openTelegramLink(groupLink()); else window.open(groupLink(), '_blank');
+};
+$('addGroup').onclick = openGroupAdd; $('mGroup').onclick = openGroupAdd;
+
+// ================= Do'stlar va xabarlar =================
+let friends = [];
+handlers.friends = (m) => { friends = m.list || []; renderFriends(); };
+handlers.friendsChanged = (m) => {
+  if (m.request && m.from) { toast(`${m.from.name} sizni do'st qilmoqchi`); sound('notify'); }
+  send({ t: 'friends' });
+};
+const renderFriends = () => {
+  const reqs = friends.filter((f) => f.status === 'pending' && f.incoming);
+  const acc = friends.filter((f) => f.status === 'accepted');
+  const sent = friends.filter((f) => f.status === 'pending' && !f.incoming);
+  const unread = acc.reduce((a, f) => a + (f.unread || 0), 0) + reqs.length;
+  $('navUnread').hidden = !unread; $('navUnread').textContent = unread;
+  $('reqBox').hidden = !reqs.length;
+  $('reqList').replaceChildren(...reqs.map((f) => {
+    const el = document.createElement('div'); el.className = 'fr';
+    el.innerHTML = `<span class="uav" style="background:${avColor(f.player.name)}">${esc(f.player.name[0] || '?')}</span><div class="nm"><b>${esc(f.player.name)}</b><small>Do'stlikka so'rov yubordi</small></div>
+      <button class="btn green sm" data-a="1">Qabul</button><button class="btn sm" data-a="0">Rad</button>`;
+    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => send({ t: 'friendresp', id: f.player.id, accept: b.dataset.a === '1' }); });
+    return el;
+  }));
+  const box = $('friendList');
+  if (!acc.length && !sent.length) { box.innerHTML = '<div class="empty"><span class="e">🫂</span>Do\'stingizning LIVO kodini yuqoriga yozing. U ham sizni qo\'shsa yoki so\'rovni qabul qilsa, do\'st bo\'lasiz.</div>'; return; }
+  box.replaceChildren(...acc.map((f) => {
+    const el = document.createElement('div'); el.className = 'fr';
+    el.innerHTML = `<span class="uav" style="background:${avColor(f.player.name)}">${esc(f.player.name[0] || '?')}</span>
+      <div class="nm"><b>${nameHtml(f.player)}${f.online ? '<span class="on-dot"></span>' : ''}</b><small>Reyting ${f.player.rating}</small></div>
+      <button class="ibtn" data-dm aria-label="Xabar"><svg class="i"><use href="#i-chat"/></svg>${f.unread ? `<span class="badge">${f.unread}</span>` : ''}</button>
+      <button class="ibtn play" data-play aria-label="O'yinga chaqirish"><svg class="i"><use href="#i-play"/></svg></button>`;
+    el.querySelector('[data-dm]').onclick = () => { location.hash = 'dm=' + f.player.id; };
+    el.querySelector('[data-play]').onclick = () => send({ t: 'invite', to: f.player.id, base: pickedTc[0], inc: pickedTc[1] });
+    el.querySelector('.nm').onclick = () => friendMenu(f);
+    return el;
+  }), ...sent.map((f) => {
+    const el = document.createElement('div'); el.className = 'fr';
+    el.innerHTML = `<span class="uav" style="background:var(--surface-2)">${esc(f.player.name[0] || '?')}</span><div class="nm"><b>${esc(f.player.name)}</b><small>So'rov yuborilgan, javob kutilmoqda</small></div>`;
+    return el;
+  }));
+};
+const friendMenu = (f) => {
+  const sh = openSheet(`<h3>${esc(f.player.name)}</h3><p class="sub">Reyting ${f.player.rating}</p>
+    <button class="opt" id="fmDm"><span class="oi" style="background:var(--g-blue)">💬</span><div><b>Xabar yozish</b></div></button>
+    <button class="opt" id="fmPlay"><span class="oi" style="background:var(--g-green)">♟</span><div><b>O'yinga chaqirish</b><small>${tcName(...pickedTc)}</small></div></button>
+    <button class="opt" id="fmRm"><span class="oi" style="background:var(--surface)">🚫</span><div><b style="color:var(--bad)">Do'stlikdan o'chirish</b><small>Xabarlar ham yopiladi</small></div></button>`);
+  sh.querySelector('#fmDm').onclick = () => { closeSheet(); location.hash = 'dm=' + f.player.id; };
+  sh.querySelector('#fmPlay').onclick = () => { closeSheet(); send({ t: 'invite', to: f.player.id, base: pickedTc[0], inc: pickedTc[1] }); };
+  sh.querySelector('#fmRm').onclick = () => {
+    const go = () => { closeSheet(); send({ t: 'unfriend', id: f.player.id }); };
+    if (tg?.showConfirm) tg.showConfirm(`${f.player.name} do'stlikdan o'chirilsinmi?`, (ok) => ok && go()); else if (confirm("O'chirilsinmi?")) go();
+  };
+};
+$('friendCode').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+$('addFriend').onclick = () => {
+  const v = $('friendCode').value;
+  if (v.length !== 8) { toast("LIVO kodi 8 ta raqam"); return; }
+  send({ t: 'friendreq', code: v }); $('friendCode').value = '';
+};
+$('copyMyCode').onclick = async () => { const c = me?.livoId; if (!c) return; try { await navigator.clipboard.writeText(c); toast('Kod nusxalandi'); } catch (_) { toast(c); } };
+
+const dm = { with: null };
+const openDm = (id) => {
+  dm.with = id; show('dm'); tg?.BackButton?.show();
+  const f = friends.find((x) => x.player.id === id);
+  $('dName').textContent = f?.player.name || 'Do\'st';
+  $('dAv').textContent = (f?.player.name || '?')[0]; $('dAv').style.background = avColor(f?.player.name);
+  $('dmBox').innerHTML = '<div class="muted">Yuklanmoqda…</div>';
+  send({ t: 'dms', with: id });
+};
+const dmMsg = (msg) => {
+  const el = document.createElement('div');
+  el.className = 'm' + (me && msg.from_id === me.id ? ' mine' : '');
+  el.textContent = msg.text;
+  return el;
+};
+handlers.dms = (m) => {
+  if (m.with !== dm.with) return;
+  const box = $('dmBox');
+  box.replaceChildren(...(m.list.length ? m.list.map(dmMsg) : [Object.assign(document.createElement('div'), { className: 'empty', innerHTML: '<span class="e">👋</span>Birinchi bo\'lib salom bering!' })]));
+  box.scrollTop = 1e6;
+  send({ t: 'friends' });
+};
+handlers.dm = (m) => {
+  const other = m.msg.from_id === me?.id ? m.msg.to_id : m.msg.from_id;
+  if (dm.with === other && $('s-dm').classList.contains('on')) {
+    const box = $('dmBox'); box.querySelector('.empty')?.remove(); box.appendChild(dmMsg(m.msg)); box.scrollTop = 1e6;
+    if (m.from) send({ t: 'dms', with: other });
+  } else if (m.from) { toast(`💬 ${m.from.name}: ${m.msg.text.slice(0, 40)}`); sound('notify'); send({ t: 'friends' }); }
+};
+$('dmForm').onsubmit = (e) => { e.preventDefault(); const v = $('dmInput').value.trim(); if (!v || !dm.with) return; send({ t: 'dm', to: dm.with, text: v }); $('dmInput').value = ''; };
+$('dPlay').onclick = () => { if (dm.with) send({ t: 'invite', to: dm.with, base: pickedTc[0], inc: pickedTc[1] }); };
+
+// ================= Profil va sozlamalar =================
+handlers.profile = (m) => {
+  const p = m.player;
+  $('pAv').textContent = (p.name || '?')[0].toUpperCase();
+  $('pName').innerHTML = nameHtml(p);
+  $('pSub').textContent = (p.livoId ? `LIVO kod: ${p.livoId}` : '') + (p.since ? ` · ${new Date(p.since).getFullYear()}-yildan` : '');
+  $('stR').textContent = p.rating; $('stW').textContent = m.stats.win; $('stD').textContent = m.stats.draw; $('stL').textContent = m.stats.loss;
+  const h = m.history || [];
+  if (h.length < 2) { $('graph').innerHTML = '<div class="muted">Reytingli o\'yinlardan keyin chiziq paydo bo\'ladi.</div>'; return; }
+  const W = 320, H = 140, pad = 14;
+  const rs = h.map((x) => x.r); const lo = Math.min(...rs) - 10, hi = Math.max(...rs) + 10;
+  const pts = h.map((x, i) => [pad + (i * (W - 2 * pad)) / (h.length - 1), H - pad - ((x.r - lo) * (H - 2 * pad)) / (hi - lo)]);
+  const line = pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+  const area = `${pad},${H - pad} ${line} ${W - pad},${H - pad}`;
+  $('graph').innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:800"><span>Eng past ${Math.min(...rs)}</span><span>Eng yuqori ${Math.max(...rs)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" stop-opacity=".45"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="${area}" fill="url(#gg)"/><polyline points="${line}" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="5" fill="#22c55e"/></svg>`;
+};
+const renderSettings = () => {
+  document.querySelectorAll('#boards button').forEach((b) => b.classList.toggle('on', b.dataset.b === settings.board));
+  $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
+};
+document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; renderSettings(); }; });
+$('setSound').onclick = () => { settings.sound = !settings.sound; store.set('sound', settings.sound); unlockAudio(); renderSettings(); sound('move'); };
+$('setVibe').onclick = () => { settings.vibe = !settings.vibe; store.set('vibe', settings.vibe); renderSettings(); haptic('move'); };
+renderSettings();
+$('mRules').onclick = () => openSheet(`<h3>Reyting qanday hisoblanadi</h3>
+  <p class="sub" style="color:var(--text)">Har bir o'yinchi 1500 reyting bilan boshlaydi. Kuchliroq raqibni yutsangiz ko'proq ball olasiz, kuchsizroqqa yutqazsangiz ko'proq yo'qotasiz.</p>
+  <p class="sub" style="color:var(--text)">"O'quv o'yini" va do'st bilan reytingsiz o'yinlar reytingga ta'sir qilmaydi. Turnir o'yinlari reytingli.</p>
+  <p class="sub" style="color:var(--text)">Raqib topishda tizim avval reytingi sizga yaqin o'yinchini qidiradi. 30 soniyada topilmasa, darajangizdagi bot taklif qilinadi.</p>
+  <button class="btn block" onclick="this.closest('.sheet-bg').remove()">Tushunarli</button>`);
+
 // ================= O'yin =================
-const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chatOpen: false, unread: 0, lastPly: -1 };
+const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chatOpen: false, unread: 0, lastPly: -1, view: null, hist: [], lowWarned: false, pending: null };
 
 const openGame = (id) => {
   if (game.id && game.id !== id) send({ t: 'close', id: game.id });
-  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0;
-  $('msgs').replaceChildren(); $('unread').hidden = true;
+  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.view = null; game.lowWarned = false;
+  $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
   $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('chat').hidden = true; game.chatOpen = false;
   show('game'); tg?.BackButton?.show();
   if (!game.cg) {
@@ -468,16 +1058,34 @@ const openGame = (id) => {
 
 const destsOf = (chess) => { const d = new Map(); for (const m of chess.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); } return d; };
 
+// Piyoda oxirgi qatorga yetganda: qaysi dona bo'lishini tanlash
 function onUserMove(orig, dest) {
   const st = game.state; if (!st) return;
   const chess = new Chess(st.fen);
   const p = chess.get(orig);
-  const promo = p?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : '';
-  send({ t: 'move', id: game.id, uci: orig + dest + promo });
+  if (p?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
+    const color = p.color === 'w' ? 'white' : 'black';
+    $('promoBox').replaceChildren(...['q', 'r', 'b', 'n'].map((t) => {
+      const b = document.createElement('button');
+      b.className = 'cg-wrap';
+      b.innerHTML = `<piece class="${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[t]} ${color}"></piece>`;
+      b.onclick = () => { $('promo').hidden = true; send({ t: 'move', id: game.id, uci: orig + dest + t }); haptic('move'); };
+      return b;
+    }));
+    $('promo').hidden = false;
+    $('promo').onclick = (e) => { if (e.target.id === 'promo') { $('promo').hidden = true; applyState(game.state); } };
+    return;
+  }
+  send({ t: 'move', id: game.id, uci: orig + dest });
   haptic('move');
 }
 
 handlers.state = (m) => { if (m.game.id === game.id) applyState(m.game); };
+handlers.hint = (m) => {
+  if (m.id !== game.id || !m.uci) return;
+  game.cg.setAutoShapes([{ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'green' }]);
+  toast('💡 Yashil strelka — tavsiya etilgan yurish');
+};
 
 const fmtClock = (ms) => {
   ms = Math.max(0, ms);
@@ -486,87 +1094,166 @@ const fmtClock = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const fillPlayer = (el, p, side, st) => {
+// Urilgan donalar va material farqi
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const PNAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+const capturedBy = (hist) => {
+  const out = { white: [], black: [] };
+  for (const m of hist) if (m.captured) out[m.color === 'w' ? 'white' : 'black'].push(m.captured);
+  const order = 'qrbnp';
+  for (const k of ['white', 'black']) out[k].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return out;
+};
+
+const fillPlayer = (el, p, side, st, caps) => {
   el.querySelector('.av').textContent = (p?.name || '?')[0].toUpperCase();
   el.querySelector('.av').style.background = side === 'white' ? '#e8eaed' : '#2b2f37';
   el.querySelector('.av').style.color = side === 'white' ? '#111' : '#fff';
   el.querySelector('b').innerHTML = p ? nameHtml(p) : 'Raqib kutilmoqda';
   const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
   el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}` : '';
+  const mine = caps[side]; const theirs = caps[side === 'white' ? 'black' : 'white'];
+  const diff = mine.reduce((a, t) => a + VAL[t], 0) - theirs.reduce((a, t) => a + VAL[t], 0);
+  const oppColor = side === 'white' ? 'black' : 'white';
+  el.querySelector('.caps').innerHTML = mine.map((t) => `<piece class="${PNAME[t]} ${oppColor}"></piece>`).join('') + (diff > 0 ? `<em>+${diff}</em>` : '');
+  el.querySelector('.caps').classList.add('cg-wrap');
   el.dataset.side = side;
 };
 
-function applyState(st) {
+// Yurishlarni ko'rish (orqaga/oldinga)
+const viewPly = (ply) => {
+  const st = game.state; if (!st) return;
+  const n = game.hist.length;
+  if (ply == null || ply >= n) { game.view = null; $('viewing').hidden = true; applyState(st, true); return; }
+  ply = Math.max(0, ply);
+  game.view = ply;
+  const fen = ply === 0 ? (game.hist[0]?.before || st.fen) : game.hist[ply - 1].after;
+  const last = ply > 0 ? [game.hist[ply - 1].from, game.hist[ply - 1].to] : undefined;
+  game.cg.set({ fen, lastMove: last, check: false, movable: { color: undefined, dests: new Map() } });
+  $('viewing').hidden = false; $('viewing').textContent = ply === 0 ? "Boshlang'ich holat" : `${Math.ceil(ply / 2)}-yurish ko'rilmoqda`;
+  markMove(ply - 1);
+  sound(ply > 0 && game.hist[ply - 1].captured ? 'capture' : 'move');
+};
+const markMove = (idx) => { document.querySelectorAll('#moves span[data-i]').forEach((s) => s.classList.toggle('cur', Number(s.dataset.i) === idx)); };
+$('nFirst').onclick = () => viewPly(0);
+$('nPrev').onclick = () => viewPly((game.view ?? game.hist.length) - 1);
+$('nNext').onclick = () => viewPly((game.view ?? game.hist.length) + 1);
+$('nLast').onclick = () => viewPly(null);
+
+function applyState(st, keepView = false) {
   const first = !game.state || game.state.id !== st.id;
+  const prevPly = game.state && game.state.id === st.id ? game.state.moves.length : -1;
   game.state = st; game.receivedAt = performance.now();
   const mineColor = me && st.white?.id === me.id ? 'white' : me && st.black?.id === me.id ? 'black' : null;
   game.color = mineColor;
 
   $('gTc').textContent = tcName(st.timeBase, st.inc);
-  $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.rated ? 'Reytingli o\'yin' : "O'yin";
+  $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.vsBot ? (st.rated ? 'Bot bilan (reytingli)' : "O'quv o'yini") : st.rated ? 'Reytingli o\'yin' : "O'yin";
   const waiting = st.status === 'waiting';
   $('gWait').hidden = !waiting; $('gPlay').hidden = waiting;
-  if (waiting) return;
+  if (waiting) { $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—'; return; }
+
+  const c2 = new Chess();
+  try { c2.loadPgn(st.pgn || ''); } catch (_) {}
+  game.hist = c2.history({ verbose: true });
+  const caps = capturedBy(game.hist);
 
   const orient = mineColor || 'white';
   const top = orient === 'white' ? 'black' : 'white';
-  fillPlayer($('pTop'), st[top], top, st);
-  fillPlayer($('pBottom'), st[orient], orient, st);
+  fillPlayer($('pTop'), st[top], top, st, caps);
+  fillPlayer($('pBottom'), st[orient], orient, st, caps);
 
   const playing = st.status === 'active';
-  const chess = new Chess(st.fen);
-  const myTurn = playing && mineColor && st.turn === mineColor;
-  game.cg.set({
-    fen: st.fen, orientation: orient, turnColor: st.turn, lastMove: st.lastMove || undefined, check: st.check,
-    movable: { color: playing && mineColor ? mineColor : undefined, dests: myTurn ? destsOf(chess) : new Map() },
-    premovable: { enabled: playing && !!mineColor }
-  });
-  if (myTurn) game.cg.playPremove();
-  if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) haptic('move');
+  // Yangi yurish kelsa, ko'rish rejimidan jonli holatga qaytamiz
+  if (!keepView && game.view != null && st.moves.length !== prevPly) { game.view = null; $('viewing').hidden = true; }
+  if (game.view == null) {
+    const chess = new Chess(st.fen);
+    const myTurn = playing && mineColor && st.turn === mineColor;
+    game.cg.set({
+      fen: st.fen, orientation: orient, turnColor: st.turn, lastMove: st.lastMove || undefined, check: st.check,
+      movable: { color: playing && mineColor ? mineColor : undefined, dests: myTurn ? destsOf(chess) : new Map() },
+      premovable: { enabled: playing && !!mineColor }
+    });
+    game.cg.setAutoShapes([]);
+    if (myTurn) game.cg.playPremove();
+  }
+  // Ovoz
+  if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) {
+    const lastM = game.hist[game.hist.length - 1];
+    sound(st.check ? 'check' : lastM?.captured ? 'capture' : 'move');
+    haptic('move');
+  }
+  if (first && playing && st.moves.length === 0) sound('start');
+  if (!first && st.moves.length < game.lastPly) toast('↩️ Yurish qaytarildi');
   game.lastPly = st.moves.length;
 
-  // Yurishlar
+  // Yurishlar ro'yxati
   const mv = $('moves'); mv.replaceChildren();
   st.moves.forEach((san, i) => {
     if (i % 2 === 0) { const n = document.createElement('span'); n.className = 'n'; n.textContent = (i / 2 + 1) + '.'; mv.appendChild(n); }
-    const s = document.createElement('span'); s.textContent = san; if (i === st.moves.length - 1) s.className = 'cur'; mv.appendChild(s);
+    const s = document.createElement('span'); s.textContent = san; s.dataset.i = i;
+    s.onclick = () => viewPly(i + 1);
+    mv.appendChild(s);
   });
+  markMove(game.view == null ? st.moves.length - 1 : game.view - 1);
   mv.scrollLeft = mv.scrollWidth;
+
+  // O'quv o'yini: maslahat va qaytarish
+  const casual = st.vsBot && st.hints != null && !st.rated;
+  $('aHint').hidden = !(casual && playing && mineColor);
+  $('aBack').hidden = !(casual && playing && mineColor);
+  $('aHint').querySelector('span').textContent = `Maslahat (${st.hints ?? 0})`;
+  $('aHint').disabled = !st.hints || st.turn !== mineColor;
+  $('aBack').disabled = st.moves.length === 0;
+  $('actions').classList.toggle('four', casual && playing);
 
   // Durang taklifi
   const offerFromOpp = playing && st.drawOffer && mineColor && st.drawOffer !== mineColor;
   $('offer').hidden = !offerFromOpp;
+  $('aDraw').hidden = casual && playing;
   $('aDraw').disabled = !playing || !mineColor || st.drawOffer === mineColor;
-  $('aDraw').lastChild.textContent = st.drawOffer === mineColor ? 'Taklif qilindi' : 'Durang';
+  $('aDraw').querySelector('span').textContent = st.drawOffer === mineColor ? 'Taklif qilindi' : 'Durang';
   $('aResign').disabled = !playing || !mineColor;
-  $('aResign').lastChild.textContent = playing && st.moves.length < 2 && !st.tournamentId ? 'Bekor' : 'Taslim';
-  $('actions').hidden = !mineColor && playing;
+  $('aResign').querySelector('span').textContent = playing && st.moves.length < 2 && !st.tournamentId ? 'Bekor' : 'Taslim';
+  $('actions').hidden = !mineColor || !playing;
+  $('aChat').hidden = !mineColor || st.vsBot;
 
   // Natija
   const over = st.status === 'finished' || st.status === 'aborted';
   $('result').hidden = !over;
   if (over) {
-    let title;
+    let title, cls = '';
     if (st.status === 'aborted') title = "O'yin bekor qilindi";
-    else if (st.result === '1/2-1/2') title = 'Durang';
+    else if (st.result === '1/2-1/2') title = 'Durang 🤝';
     else if (st.result === '0-0') title = 'Ikkalasiga mag\'lubiyat';
     else {
       const winner = st.result === '1-0' ? 'white' : 'black';
-      title = mineColor ? (winner === mineColor ? "G'alaba!" : "Mag'lubiyat") : (winner === 'white' ? 'Oqlar yutdi' : 'Qoralar yutdi');
+      if (mineColor) { const won = winner === mineColor; title = won ? "G'alaba! 🎉" : "Mag'lubiyat"; cls = won ? 'win' : 'loss'; }
+      else title = winner === 'white' ? 'Oqlar yutdi' : 'Qoralar yutdi';
     }
+    $('result').className = 'card result ' + cls;
     $('rTitle').textContent = title;
     const d = mineColor === 'white' ? st.whiteDelta : mineColor === 'black' ? st.blackDelta : null;
     $('rText').innerHTML = `${esc(REASONS[st.reason] || '')}${st.result && st.result !== '0-0' ? ` · ${st.result.replace('1/2', '½').replace('1/2', '½')}` : ''}` +
-      (d != null ? ` · reyting <span class="delta ${d >= 0 ? 'res-w' : 'res-l'}">${d >= 0 ? '+' : ''}${d}</span>` : '');
+      (d != null ? ` · reyting <span class="delta">${d >= 0 ? '+' : ''}${d}</span>` : '');
     $('rAnalyse').disabled = st.moves.length < 2;
-    if (first === false && game.lastResult !== st.id) { haptic(title === "G'alaba!" ? 'success' : 'warning'); }
+    // Qayta o'ynash
+    const canRematch = mineColor && !st.tournamentId && st.status === 'finished';
+    $('rRematch').hidden = !canRematch;
+    if (canRematch) {
+      const opp = mineColor === 'white' ? 'black' : 'white';
+      const asked = st.rematch.includes(mineColor), oppAsked = st.rematch.includes(opp);
+      $('rRematch').disabled = asked && !st.vsBot;
+      $('rRematch').querySelector('span').textContent = st.vsBot ? "Qayta o'ynash" : oppAsked && !asked ? "Raqib qayta so'radi — qabul" : asked ? 'So\'rov yuborildi…' : "Qayta o'ynash";
+      if (oppAsked && !asked && !first) sound('notify');
+    }
+    if (!first && game.lastResult !== st.id) { const won = cls === 'win'; sound(won ? 'win' : 'end'); haptic(won ? 'success' : 'warning'); }
     game.lastResult = st.id;
     if (me) send({ t: 'mine' });
   }
 
   // Chat
   if (first) { $('msgs').replaceChildren(); st.chat.forEach((c) => addMsg(c, false)); }
-  $('aChat').hidden = !mineColor;
   tick();
 }
 
@@ -583,6 +1270,7 @@ function tick() {
     c.textContent = fmtClock(ms);
     c.classList.toggle('run', running && ms >= 20000);
     c.classList.toggle('low', running && ms < 20000);
+    if (running && side === game.color && ms < 10000 && !game.lowWarned) { game.lowWarned = true; sound('low'); setTimeout(() => sound('low'), 180); haptic('warning'); }
   }
 }
 setInterval(tick, 100);
@@ -590,6 +1278,8 @@ setInterval(tick, 100);
 $('aDraw').onclick = () => { send({ t: 'draw', id: game.id }); toast('Durang taklif qilindi'); };
 $('offAccept').onclick = () => send({ t: 'draw', id: game.id });
 $('offDecline').onclick = () => send({ t: 'decline', id: game.id });
+$('aHint').onclick = () => send({ t: 'hint', id: game.id });
+$('aBack').onclick = () => send({ t: 'takeback', id: game.id });
 $('aResign').onclick = () => {
   const cancel = game.state.moves.length < 2 && !game.state.tournamentId;
   const ask = cancel ? "O'yinni bekor qilasizmi?" : 'Rostdan taslim bo\'lasizmi?';
@@ -597,31 +1287,18 @@ $('aResign').onclick = () => {
   if (tg?.showConfirm) tg.showConfirm(ask, (ok) => ok && go()); else if (confirm(ask)) go();
 };
 $('gCancel').onclick = () => send({ t: 'resign', id: game.id });
-$('rNew').onclick = () => { const st = game.state; goHome(); send({ t: 'create', base: st.timeBase, inc: st.inc }); };
-// Tahlil — o'zimizning sahifamizda (Stockfish 18), Lichess'ga chiqib ketmaydi
+$('rRematch').onclick = () => { send({ t: 'rematch', id: game.id }); };
+$('rNew').onclick = () => { const st = game.state; goHome(); startSeek(st.timeBase, st.inc); };
 $('rAnalyse').onclick = () => {
   const st = game.state;
   if (!st?.moves?.length) { toast("Tahlil uchun yurishlar yo'q"); return; }
   const side = (p) => ({ name: p?.name || '?', rating: p?.rating || null });
-  try {
-    sessionStorage.setItem('livo_review', JSON.stringify({
-      pgn: st.pgn, white: side(st.white), black: side(st.black), orientation: game.color || 'white'
-    }));
-  } catch (_) {}
+  try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
   location.href = '/review/';
 };
+$('gCopy').onclick = async () => { const c = game.state?.code; if (!c) return; try { await navigator.clipboard.writeText(c); toast('Kod nusxalandi'); } catch (_) { toast(c); } };
 
-// Taklif havolasi
-const BOT = 'BOT_USERNAME_PLACEHOLDER';
-const inviteLink = () => `https://t.me/${window.LIVO_BOT || BOT}?start=g_${game.id}`;
-$('gShare').onclick = () => {
-  const text = `Keling, shaxmat o'ynaymiz! ${tcName(game.state.timeBase, game.state.inc)}`;
-  const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink())}&text=${encodeURIComponent(text)}`;
-  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
-};
-$('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(inviteLink()); toast('Havola nusxalandi'); } catch (_) { toast(inviteLink()); } };
-
-// Chat
+// O'yin ichidagi chat
 const QUICK = ['Salom!', 'Omad!', 'Zo\'r yurish', 'Rahmat, yaxshi o\'yin', 'Yana bittami?'];
 $('quick').replaceChildren(...QUICK.map((q) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => send({ t: 'chat', id: game.id, text: q }); return b; }));
 $('aChat').onclick = () => {
@@ -653,9 +1330,9 @@ const openTournament = async (id) => {
   await load();
   tourTimer = setInterval(() => { if ($('s-tour').classList.contains('on')) load(); else clearInterval(tourTimer); }, 15000);
 };
+$('tJoin').onclick = () => { if (tour) { send({ t: 'tjoin', id: tour.id }); setTimeout(() => openTournament(tour.id), 900); } };
 document.querySelectorAll('#tTabs button').forEach((b) => { b.onclick = () => { tourTab = b.dataset.tab; renderTour(); }; });
 const RES = { '1-0': '1–0', '0-1': '0–1', '1/2-1/2': '½–½', '0-0': '0–0', bye: 'bay' };
-const STATUS = { registration: "Ro'yxatdan o'tish", pending: "Qur'a tasdiqlanmoqda", running: "O'ynalmoqda", finished: 'Yakunlangan', cancelled: 'Bekor qilingan' };
 
 function renderTour() {
   const t = tour; if (!t) return;
@@ -663,6 +1340,8 @@ function renderTour() {
   $('tInfo').textContent = `${t.chat || ''} · ${t.system === 'swiss' ? `Shveytsariya, ${t.rounds} tur` : 'Olimpiya tizimi'} · ${tcName(t.timeBase, t.inc)}` + (t.currentRound ? ` · ${t.currentRound}-tur` : '');
   $('tStatus').textContent = STATUS[t.status] || t.status;
   $('tStatus').className = 'status-chip ' + t.status;
+  const inIt = me && t.standings.some((r) => r.id === me.id || r.playerId === me.id);
+  $('tJoin').hidden = !(t.status === 'registration' && me && !inIt);
   document.querySelectorAll('#tTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tourTab));
   const body = $('tBody');
 
@@ -670,7 +1349,7 @@ function renderTour() {
     if (!t.standings.length) { body.innerHTML = '<div class="muted">Hali qatnashchi yo\'q</div>'; return; }
     const swiss = t.system === 'swiss';
     body.innerHTML = `<table><thead><tr><th>#</th><th>O'yinchi</th><th class="num">Reyt.</th>${swiss ? '<th class="num">Bx</th>' : ''}<th class="num">Ochko</th></tr></thead><tbody>` +
-      t.standings.map((r, i) => `<tr class="${r.withdrawn ? 'out' : ''}"><td>${i + 1}</td><td>${esc(r.name)}${r.withdrawn ? ' <small class="muted">(chetlatilgan)</small>' : r.eliminated ? ' <small class="muted">(chiqdi)</small>' : ''}</td><td class="num">${r.rating}</td>${swiss ? `<td class="num">${r.buchholz}</td>` : ''}<td class="num"><b>${r.score}</b></td></tr>`).join('') +
+      t.standings.map((r, i) => `<tr class="${r.withdrawn ? 'out' : ''}"><td>${i < 3 && t.status === 'finished' ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(r.name)}${r.withdrawn ? ' <small class="muted">(chetlatilgan)</small>' : r.eliminated ? ' <small class="muted">(chiqdi)</small>' : ''}</td><td class="num">${r.rating}</td>${swiss ? `<td class="num">${r.buchholz}</td>` : ''}<td class="num"><b>${r.score}</b></td></tr>`).join('') +
       '</tbody></table>';
   } else if (tourTab === 'rounds') {
     if (!t.pairings.length) { body.innerHTML = '<div class="muted">Qur\'a hali tuzilmagan</div>'; return; }

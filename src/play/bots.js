@@ -38,15 +38,33 @@ const list = async () => {
     .map(({ player, elo }) => ({ ...publicPlayer(player), strength: elo }));
 };
 
-// Odam botni tanlab o'yin boshlaydi — ranglar tasodifiy
-const startGame = async (human, botId, base, inc) => {
+// O'yinchi darajasiga eng yaqin bot
+const nearest = (rating) => [...bots.values()].reduce((best, b) => (!best || Math.abs(b.elo - rating) < Math.abs(best.elo - rating) ? b : best), null);
+const clampElo = (r) => Math.max(600, Math.min(2400, Math.round(Number(r) || 1200)));
+
+// Odam botni tanlab o'yin boshlaydi.
+// botId = 'auto' — "Mening darajam": bot aynan o'yinchi reytingida o'ynaydi.
+// opts.color: 'white' | 'black' | (tasodifiy); opts.casual: reytingsiz (qaytarish va maslahat bor)
+const HINTS = 3;
+const startGame = async (human, botId, base, inc, opts = {}) => {
   if (!bots.size) await load();
+  let botElo = null;
+  if (botId === 'auto') {
+    const b = nearest(human.rating || 1200);
+    if (!b) { const e = new Error('Bot topilmadi'); e.expose = true; throw e; }
+    botId = b.player.id;
+    botElo = clampElo(human.rating);
+  }
   if (!isBot(botId)) { const e = new Error('Bot topilmadi'); e.expose = true; throw e; }
-  const white = Math.random() < 0.5;
+  const white = opts.color === 'white' ? true : opts.color === 'black' ? false : Math.random() < 0.5;
   const g = await games.create({
     creatorId: human.id, timeBase: base, inc,
-    whiteId: white ? human.id : botId, blackId: white ? botId : human.id
+    whiteId: white ? human.id : botId, blackId: white ? botId : human.id,
+    rated: !opts.casual
   });
+  g.vsBot = true;
+  if (botElo) g.botElo = botElo;
+  if (opts.casual) g.hints = HINTS;
   g.joined.add(botId);
   maybeMove(g);
   return g;
@@ -66,7 +84,7 @@ const maybeMove = (g) => {
   setTimeout(async () => {
     try {
       if (g.status !== 'active' || g.moves.length !== ply) return;
-      const uci = await engine.bestMove(g.chess.fen(), bots.get(botId).elo);
+      const uci = await engine.bestMove(g.chess.fen(), g.botElo || bots.get(botId).elo);
       if (!uci || g.status !== 'active' || g.moves.length !== ply) return;
       await games.move(g, botId, uci);
     } catch (e) {
@@ -107,4 +125,27 @@ const init = async ({ telegram }) => {
   for (const g of games.activeGames()) maybeMove(g);
 };
 
-module.exports = { init, list, startGame, isBot, PRO_DAYS };
+// Reytingsiz bot o'yinida maslahat: eng yaxshi yurish (o'yin boshiga 3 ta)
+const hint = async (g, playerId) => {
+  const color = games.colorOf(g, playerId);
+  const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
+  if (!color || g.status !== 'active') fail("Hozir maslahat berib bo'lmaydi");
+  if (g.rated || !g.hints) fail(g.rated ? "Reytingli o'yinda maslahat yo'q" : 'Maslahatlar tugadi');
+  if ((g.chess.turn() === 'w' ? 'white' : 'black') !== color) fail('Raqib navbati');
+  const uci = await engine.bestMove(g.chess.fen(), 2400);
+  if (!uci) fail("Maslahat topilmadi");
+  g.hints -= 1;
+  games.events.emit('update', g);
+  return uci;
+};
+
+// Bot bilan qayta o'ynash: ranglar almashadi, kuch va tur o'sha-o'sha
+const rematch = async (g, human) => {
+  const botId = [g.whiteId, g.blackId].find(isBot);
+  if (!botId) return null;
+  const wasWhite = g.whiteId === human.id;
+  const n = await startGame(human, g.botElo ? 'auto' : botId, g.timeBase, g.inc, { color: wasWhite ? 'black' : 'white', casual: !g.rated });
+  return n;
+};
+
+module.exports = { init, list, startGame, isBot, hint, rematch, nearest, PRO_DAYS };
