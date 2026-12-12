@@ -1,6 +1,7 @@
 const { WebSocketServer } = require('ws');
 const logger = require('../utils/logger');
 const { verifyInitData, devUser } = require('./auth');
+const gamecard = require('./gamecard');
 const { ensurePlayer, publicPlayer, topPlayers, refreshPodium } = require('./players');
 const games = require('./games');
 
@@ -77,7 +78,9 @@ const subscribe = (ws, id) => {
 
 const handlers = {
   async auth(ws, m) {
-    const user = verifyInitData(m.initData) || devUser(m.dev);
+    const gt = !m.initData && m.gt ? gamecard.verify(m.gt) : null;
+    const user = verifyInitData(m.initData) || gt?.u || devUser(m.dev);
+    if (gt) gamecard.remember(gt.u.id, gt.t);
     if (!user) return send(ws, { t: 'error', code: 'auth', message: 'Ilovani Telegram ichidan oching' });
     ws.player = await ensurePlayer(user);
     if (!online.has(ws.player.id)) online.set(ws.player.id, new Set());

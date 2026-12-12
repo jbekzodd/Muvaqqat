@@ -617,10 +617,18 @@ const send = (msg) => {
   if (ws?.readyState === 1 && (me || free)) ws.send(JSON.stringify(msg)); else if (!spectator) queue.push(msg);
 };
 const devName = new URLSearchParams(location.search).get('dev');
+// Telegram Game (o'yin kartasi) orqali ochilganda bot bergan imzoli belgi
+const gameToken = (() => {
+  const q = new URLSearchParams(location.search).get('gt');
+  try {
+    if (q) { sessionStorage.setItem('livo_gt', q); history.replaceState(null, '', location.pathname + location.hash); return q; }
+    return sessionStorage.getItem('livo_gt');
+  } catch (_) { return q; }
+})();
 
 const connect = () => {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-  ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ t: 'auth', initData: tg?.initData || '', dev: devName })); };
+  ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ t: 'auth', initData: tg?.initData || '', gt: tg?.initData ? undefined : gameToken, dev: devName })); };
   ws.onmessage = (e) => { const m = JSON.parse(e.data); handlers[m.t]?.(m); };
   ws.onclose = () => {
     if (!spectator) $('conn').hidden = false;

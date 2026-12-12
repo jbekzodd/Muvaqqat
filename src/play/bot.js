@@ -5,6 +5,7 @@ const games = require('./games');
 const T = require('./tournaments');
 const M = require('./matches');
 const bots = require('./bots');
+const gamecard = require('./gamecard');
 
 /**
  * LIVO Chess o'yin boti (ommaviy): do'st bilan o'ynash, guruhda
@@ -366,6 +367,32 @@ const proCommand = async (ctx) => {
 // =====================================================
 
 if (bot) {
+  // Telegram Game: o'yin kartasidagi "O'ynash" tugmasi (BotFather /newgame)
+  bot.on('callback_query', async (ctx, next) => {
+    const cq = ctx.callbackQuery;
+    if (!cq.game_short_name) return next();
+    if (!isHttps()) return answer(ctx, "O'yin hali sozlanmagan", true);
+    const target = gamecard.targetOf(cq);
+    gamecard.remember(cq.from.id, target);
+    const url = `${appUrl()}?gt=${gamecard.sign(cq.from, target)}`;
+    return ctx.answerCbQuery(undefined, { url }).catch((e) => logger.warn(`O'yin havolasi: ${e.message}`));
+  });
+
+  // Inline rejim: istalgan chatda @bot yozib, o'yin kartasini yuborish
+  bot.on('inline_query', async (ctx) => {
+    await ctx.answerInlineQuery([{ type: 'game', id: 'livo', game_short_name: gamecard.SHORT_NAME }], { cache_time: 300 })
+      .catch((e) => logger.warn(`Inline o'yin: ${e.message}`));
+  });
+
+  bot.command(['game', 'livo'], safe(async (ctx) => {
+    try {
+      await ctx.replyWithGame(gamecard.SHORT_NAME);
+    } catch (e) {
+      logger.warn(`O'yin kartasi: ${e.message}`);
+      await ctx.reply("O'yin kartasi hali yoqilmagan. Hozircha pastdagi \"O'ynash\" tugmasidan foydalaning.");
+    }
+  }));
+
   bot.start(safe(startHandler));
   bot.command(['oyin', 'play'], safe(async (ctx) => (isGroup(ctx) ? quickGame(ctx) : welcome(ctx))));
   bot.command(['turnir', 'tournament'], safe(turnirCommand));
@@ -451,7 +478,8 @@ const startPlayBot = async () => {
     { command: 'turnir', description: 'Guruhda turnir tuzish' },
     { command: 'jadval', description: 'Turnir jadvali' },
     { command: 'vaqt', description: "Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" },
-    { command: 'reyting', description: 'Eng kuchli o\'yinchilar' }
+    { command: 'reyting', description: 'Eng kuchli o\'yinchilar' },
+    { command: 'game', description: "O'yin kartasi: do'stlarga ulashish va reyting jadvali" }
   ]).catch(() => {});
   // Bot nomi va tavsifi (LIVO Chess Play 1)
   await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});
@@ -473,6 +501,7 @@ const startPlayBot = async () => {
   T.startScheduler();
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
+  gamecard.init(bot.telegram);
   refreshPodium().catch(() => {});
   bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));
   logger.success(`✅ O'yin boti ishga tushdi: @${bot.botInfo.username}`);
