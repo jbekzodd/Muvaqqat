@@ -16,6 +16,8 @@ const ITEMS = [
   { id: 'queen-gul', slot: 'queen', name: 'Gul farzin', price: 300 },
   { id: 'queen-zumrad', slot: 'queen', name: 'Zumrad farzin', price: 350 },
   { id: 'queen-olmos', slot: 'queen', name: 'Olmos farzin', price: 450 },
+  { id: 'knight-oltin', slot: 'knight', name: 'Oltin ot', price: 300 },
+  { id: 'knight-olmos', slot: 'knight', name: 'Olmos ot', price: 450 },
   { id: 'board-yongoq', slot: 'board', name: "Yong'oq doska", price: 150 },
   { id: 'board-muz', slot: 'board', name: 'Muz doska', price: 150 },
   { id: 'board-zumrad', slot: 'board', name: 'Zumrad doska', price: 200 },
@@ -26,7 +28,7 @@ const ITEMS = [
   { id: 'badge-toj', slot: 'badge', name: 'Toj nishoni', price: 250, icon: '👑' }
 ];
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
-const SLOTS = ['king', 'queen', 'board', 'badge'];
+const SLOTS = ['king', 'queen', 'knight', 'board', 'badge'];
 const REWARD = { win: 10, draw: 5, loss: 2 };
 const DAILY_CAP = 60;
 const MIN_PLIES = 16;
@@ -38,7 +40,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent'
 const visible = (p) => {
   const e = p?.equip || {};
   const out = {};
-  for (const s of ['king', 'queen']) if (e[s] && byId.has(e[s])) out[s] = e[s].split('-')[1];
+  for (const s of ['king', 'queen', 'knight']) if (e[s] && byId.has(e[s])) out[s] = e[s].split('-')[1];
   if (e.badge && byId.has(e.badge)) out.badge = byId.get(e.badge).icon;
   return Object.keys(out).length ? out : null;
 };

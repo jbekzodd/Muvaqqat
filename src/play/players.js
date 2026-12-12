@@ -43,10 +43,10 @@ const isPro = (p) => !!p?.pro_until && new Date(p.pro_until) > new Date();
 
 // Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
 const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
-const SKIN_RE = /^(king|queen)-(oltin|gul|zumrad|olmos)$/;
+const SKIN_RE = /^(king|queen|knight)-(oltin|gul|zumrad|olmos)$/;
 const skinOf = (p) => {
   const e = p?.equip || {}; const out = {};
-  for (const s of ['king', 'queen']) { const m = SKIN_RE.exec(e[s] || ''); if (m && m[1] === s) out[s] = m[2]; }
+  for (const s of ['king', 'queen', 'knight']) { const m = SKIN_RE.exec(e[s] || ''); if (m && m[1] === s) out[s] = m[2]; }
   if (BADGE_ICON[e.badge]) out.badge = BADGE_ICON[e.badge];
   return Object.keys(out).length ? out : null;
 };

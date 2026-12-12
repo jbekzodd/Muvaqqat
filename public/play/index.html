@@ -363,6 +363,10 @@
   .cg-wrap[data-bk="olmos"] piece.king.black { background-image: url(/play/skins/king-olmos-b.svg) !important; }
   .cg-wrap[data-wq="olmos"] piece.queen.white { background-image: url(/play/skins/queen-olmos-w.svg) !important; }
   .cg-wrap[data-bq="olmos"] piece.queen.black { background-image: url(/play/skins/queen-olmos-b.svg) !important; }
+  .cg-wrap[data-wn="oltin"] piece.knight.white { background-image: url(/play/skins/knight-oltin-w.svg) !important; }
+  .cg-wrap[data-bn="oltin"] piece.knight.black { background-image: url(/play/skins/knight-oltin-b.svg) !important; }
+  .cg-wrap[data-wn="olmos"] piece.knight.white { background-image: url(/play/skins/knight-olmos-w.svg) !important; }
+  .cg-wrap[data-bn="olmos"] piece.knight.black { background-image: url(/play/skins/knight-olmos-b.svg) !important; }
   .coinpill { border: 0; font: inherit; cursor: pointer; }
   #onlinePill { margin-left: 8px; }
   .shop-tabs { display: flex; gap: 6px; margin: 10px 0 12px; overflow-x: auto; }
@@ -715,11 +719,11 @@ const connect = () => {
 };
 
 // ================= Do'kon: skinlar LIVO tangalariga =================
-const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Farzin'], ['board', 'Doska'], ['badge', 'Nishon']];
+const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Farzin'], ['knight', 'Ot'], ['board', 'Doska'], ['badge', 'Nishon']];
 const BOARD_COLORS = { 'board-yongoq': ['#e8c99b', '#9a6a3c'], 'board-muz': ['#e6f4fb', '#7fb3d1'], 'board-zumrad': ['#eaf3e2', '#5d9b6b'], 'board-tun': ['#a99cd0', '#4b3f78'] };
 let shopData = null; let shopTab = 'king'; let shopSheet = null; let shopConfirm = null;
 const shopPrev = (it) => {
-  if (it.slot === 'king' || it.slot === 'queen') return `<img src="/play/skins/${it.id}-w.svg" alt=""><img src="/play/skins/${it.id}-b.svg" alt="">`;
+  if (it.slot === 'king' || it.slot === 'queen' || it.slot === 'knight') return `<img src="/play/skins/${it.id}-w.svg" alt=""><img src="/play/skins/${it.id}-b.svg" alt="">`;
   if (it.slot === 'board') { const [l, d] = BOARD_COLORS[it.id] || ['#eee', '#777']; return `<div class="bd" style="background:conic-gradient(${d} 0 25%, ${l} 0 50%, ${d} 0 75%, ${l} 0)"></div>`; }
   return `<span class="em">${esc(it.icon || '')}</span>`;
 };
@@ -1354,7 +1358,7 @@ function applyState(st, keepView = false) {
   const orient = mineColor || 'white';
   const top = orient === 'white' ? 'black' : 'white';
   const bd = $('board').dataset; const ws_ = st.white?.skin || {}; const bs_ = st.black?.skin || {};
-  bd.wk = ws_.king || ''; bd.wq = ws_.queen || ''; bd.bk = bs_.king || ''; bd.bq = bs_.queen || '';
+  bd.wk = ws_.king || ''; bd.wq = ws_.queen || ''; bd.bk = bs_.king || ''; bd.bq = bs_.queen || ''; bd.wn = ws_.knight || ''; bd.bn = bs_.knight || '';
   fillPlayer($('pTop'), st[top], top, st, caps);
   fillPlayer($('pBottom'), st[orient], orient, st, caps);
 
