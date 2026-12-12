@@ -2,16 +2,23 @@
  * LIVO AI yordamchi — o'quvchilarning savollariga javob beradi,
  * masala va daftar rasmini tekshiradi, lekin tayyor javobni aytmaydi.
  *
- * Ishlashi uchun Render'da ANTHROPIC_API_KEY sozlanishi kerak (ega o'zi qo'shadi).
- * Kalit bo'lmasa, yordamchi o'chiq turadi va bot uni ko'rsatmaydi.
+ * Bir nechta AI ulanadi: biri ishlamasa yoki limiti tugasa, keyingisi javob beradi.
+ * Kalitlarni ega Render'da o'zi qo'shadi (chatga yozilmaydi):
+ *   GEMINI_API_KEY     — Google Gemini (bepul limiti bor), birinchi navbatda
+ *   ANTHROPIC_API_KEY  — Claude (pullik), Gemini javob bermasa
+ * Hech bir kalit bo'lmasa, yordamchi o'chiq turadi va bot uni ko'rsatmaydi.
  *
  * Ixtiyoriy sozlamalar:
- *   AI_MODEL        — model nomi (standart: claude-opus-5-5)
+ *   AI_ORDER        — navbat (standart: gemini,claude)
+ *   GEMINI_MODEL    — Gemini modeli (standart: gemini-3.6-flash; ishlamasa gemini-3.5-flash-lite)
+ *   AI_MODEL        — Claude modeli (standart: claude-opus-5-5)
  *   AI_DAILY_LIMIT  — bir kishiga kuniga nechta savol (standart: 15)
  */
 const logger = require('../utils/logger');
 
 const MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])];
+const ORDER = (process.env.AI_ORDER || 'gemini,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 15);
 
 const SYSTEM = `Sen LIVO Chess shaxmat maktabining yordamchisisan. O'quvchilar asosan bolalar (7-16 yosh), ba'zan kattalar.
@@ -36,7 +43,70 @@ const getClient = () => {
 // Testlar uchun
 const _setClient = (c) => { client = c; };
 
-const enabled = () => !!process.env.ANTHROPIC_API_KEY || !!client;
+let fetchFn = (...a) => fetch(...a);
+const _setFetch = (f) => { fetchFn = f; };
+
+const hasClaude = () => !!process.env.ANTHROPIC_API_KEY || !!client;
+const hasGemini = () => !!process.env.GEMINI_API_KEY;
+const providers = () => ORDER.filter((p) => (p === 'gemini' && hasGemini()) || (p === 'claude' && hasClaude()));
+const enabled = () => providers().length > 0;
+
+// ---------------- Gemini (REST, qo'shimcha kutubxonasiz) ----------------
+// Natija: {text} yoki {refusal: true}; xato bo'lsa keyingi AI'ga o'tamiz
+const askGemini = async ({ prompt, image }) => {
+  const parts = [];
+  if (image) parts.push({ inline_data: { mime_type: image.mediaType || 'image/jpeg', data: image.data } });
+  parts.push({ text: prompt });
+  let lastErr;
+  for (const model of GEMINI_MODELS) {
+    const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { maxOutputTokens: 1500, temperature: 0.4 }
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    if (!res.ok) {
+      // 429 — bepul limit tugadi, 404 — bunday model yo'q: keyingi modelga, keyin Claude'ga
+      lastErr = new Error(`Gemini ${model}: HTTP ${res.status}`); lastErr.status = res.status;
+      if ([400, 401, 403].includes(res.status)) throw lastErr; // kalit noto'g'ri — boshqa model ham ishlamaydi
+      continue;
+    }
+    const j = await res.json();
+    if (j.promptFeedback?.blockReason) return { refusal: true };
+    const cand = (j.candidates || [])[0];
+    if (['SAFETY', 'PROHIBITED_CONTENT'].includes(cand?.finishReason)) return { refusal: true };
+    const text = (cand?.content?.parts || []).map((x) => x.text || '').join('').trim();
+    if (text) return { text, model };
+    lastErr = new Error(`Gemini ${model}: bo'sh javob`);
+  }
+  throw lastErr || new Error('Gemini javob bermadi');
+};
+
+// ---------------- Claude ----------------
+const askClaude = async ({ prompt, image }) => {
+  const content = [];
+  if (image) content.push({ type: 'image', source: { type: 'base64', media_type: image.mediaType || 'image/jpeg', data: image.data } });
+  content.push({ type: 'text', text: prompt });
+  const res = await getClient().beta.messages.create({
+    model: MODEL,
+    max_tokens: 2000,
+    system: SYSTEM,
+    output_config: { effort: 'medium' },
+    // Model rad etsa, server o'zi boshqa modelda qayta urinadi
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    messages: [{ role: 'user', content }]
+  });
+  if (res.stop_reason === 'refusal') return { refusal: true };
+  const text = (res.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  if (!text) throw new Error("Claude: bo'sh javob");
+  return { text, model: MODEL };
+};
+const ASK = { gemini: askGemini, claude: askClaude };
 
 const tashkentDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 
@@ -67,33 +137,23 @@ const ask = async ({ tgId, text, context, image }) => {
   const used = await usedToday(tgId).catch(() => 0);
   if (used >= DAILY_LIMIT) return { ok: false, reason: 'limit' };
 
-  const content = [];
-  if (image) content.push({ type: 'image', source: { type: 'base64', media_type: image.mediaType || 'image/jpeg', data: image.data } });
   let prompt = (text || '').trim();
   if (!prompt) prompt = image ? "Mana mening javobim (rasmda). Tekshirib bering, to'g'rimi?" : 'Salom';
   if (context) prompt = `Oldingi xabar: "${String(context).slice(0, 1500)}"\n\n${prompt}`;
-  content.push({ type: 'text', text: prompt.slice(0, 3000) });
+  prompt = prompt.slice(0, 3000);
 
-  try {
-    const res = await getClient().beta.messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      system: SYSTEM,
-      output_config: { effort: 'medium' },
-      // Model rad etsa, server o'zi boshqa modelda qayta urinadi
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      messages: [{ role: 'user', content }]
-    });
-    await markUsed(tgId).catch(() => {});
-    if (res.stop_reason === 'refusal') return { ok: false, reason: 'refusal' };
-    const answer = (res.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-    if (!answer) return { ok: false, reason: 'empty' };
-    return { ok: true, text: answer, left: Math.max(0, DAILY_LIMIT - used - 1) };
-  } catch (e) {
-    logger.error(`AI yordamchi xatosi: ${e.status || ''} ${e.message}`);
-    return { ok: false, reason: 'error' };
+  let refused = false;
+  for (const p of providers()) {
+    try {
+      const r = await ASK[p]({ prompt, image });
+      if (r.refusal) { refused = true; continue; }
+      await markUsed(tgId).catch(() => {});
+      return { ok: true, text: r.text, provider: p, left: Math.max(0, DAILY_LIMIT - used - 1) };
+    } catch (e) {
+      logger.warn(`AI yordamchi (${p}) ishlamadi: ${e.status || ''} ${e.message}`);
+    }
   }
+  return { ok: false, reason: refused ? 'refusal' : 'error' };
 };
 
-module.exports = { ask, enabled, DAILY_LIMIT, MODEL, SYSTEM, _setClient };
+module.exports = { ask, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };

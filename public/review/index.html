@@ -185,6 +185,7 @@
 
     <div class="label">Yurishlar</div>
     <div class="card"><div class="moves" id="moves"></div></div>
+    <button class="btn" id="toBoard" style="width:100%;margin-top:12px">Tahlil doskasida ochish — o'z variantlaringizni sinang</button>
     <p class="muted" id="meta" style="font-size:12px;margin-top:14px"></p>
    </div></div>
   </div>
@@ -470,6 +471,10 @@ const renderMoments = () => {
   }
 };
 
+$('toBoard').onclick = () => {
+  try { sessionStorage.setItem('livo_board_in', JSON.stringify({ pgn: input.pgn, orientation, atEnd: false })); } catch (_) {}
+  location.href = '/board/';
+};
 $('nFirst').onclick = () => showPly(0);
 $('nPrev').onclick = () => showPly(ply - 1);
 $('nNext').onclick = () => showPly(ply + 1);

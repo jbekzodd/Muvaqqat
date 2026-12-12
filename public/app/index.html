@@ -662,7 +662,14 @@ else if (tg?.initData || devName) {
 
 // ---------------- Ekranlar ----------------
 const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile'];
+// Tahlil — alohida to'liq doska sahifasi (variantlar, PGN/FEN, debyutlar, 3 ta dvigatel varianti)
+const openBoard = (input) => {
+  try { if (input) sessionStorage.setItem('livo_board_in', JSON.stringify(input)); } catch (_) {}
+  puzzles.stopBot?.();
+  location.href = '/board/';
+};
 const go = (name) => {
+  if (name === 'analysis') { openBoard(analysis.queuedFen ? { fen: analysis.queuedFen, orientation: analysis.queuedOrientation || 'white' } : null); analysis.queuedFen = null; return; }
   for (const s of screens) $('s-' + s).classList.toggle('on', s === name);
   document.body.classList.toggle('focus', name === 'puzzles');
   if (name !== 'puzzles') puzzles.stopBot?.();

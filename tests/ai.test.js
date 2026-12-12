@@ -50,3 +50,47 @@ test('guruhda faqat /ai, eslatish yoki botga javob qaratilgan', () => {
   h._modes.set(5, Date.now() + 60000);
   expect(h.addressed(p({ text: 'salom' }))).toBe(true);
 });
+
+describe('Gemini birinchi, tugasa Claude', () => {
+  const hits = [];
+  let mode = 'ok';
+  beforeAll(() => {
+    process.env.GEMINI_API_KEY = 'test-gemini';
+    ai._setFetch(async (url, opt) => {
+      hits.push({ url, body: JSON.parse(opt.body), key: opt.headers['x-goog-api-key'] });
+      if (mode === 'limit') return { ok: false, status: 429, json: async () => ({}) };
+      if (mode === 'blocked') return { ok: true, status: 200, json: async () => ({ promptFeedback: { blockReason: 'SAFETY' } }) };
+      return { ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Filga qarang.' }] } }] }) };
+    });
+  });
+  afterAll(() => { delete process.env.GEMINI_API_KEY; });
+
+  test('navbat: gemini, claude', () => {
+    expect(ai.providers()).toEqual(['gemini', 'claude']);
+  });
+
+  test('Gemini javob beradi, rasm ham yuboriladi', async () => {
+    calls.length = 0; hits.length = 0; mode = 'ok';
+    const r = await ai.ask({ tgId: 21, text: 'Tekshiring', image: { data: 'BBB', mediaType: 'image/png' } });
+    expect(r).toMatchObject({ ok: true, provider: 'gemini', text: 'Filga qarang.' });
+    expect(hits[0].url).toContain(`${ai.GEMINI_MODELS[0]}:generateContent`);
+    expect(hits[0].key).toBe('test-gemini');
+    expect(hits[0].body.contents[0].parts[0].inline_data).toEqual({ mime_type: 'image/png', data: 'BBB' });
+    expect(hits[0].body.systemInstruction.parts[0].text).toMatch(/AYTMA/);
+    expect(calls.length).toBe(0);
+  });
+
+  test('Gemini limiti tugasa (429), ikkinchi modelni sinab, Claude javob beradi', async () => {
+    calls.length = 0; hits.length = 0; mode = 'limit';
+    const r = await ai.ask({ tgId: 22, text: 'Savol' });
+    expect(r).toMatchObject({ ok: true, provider: 'claude', text: 'Otga qarang.' });
+    expect(hits.length).toBe(ai.GEMINI_MODELS.length);
+    expect(calls.length).toBe(1);
+  });
+
+  test('Gemini rad etsa ham Claude sinab ko\'riladi', async () => {
+    calls.length = 0; mode = 'blocked';
+    const r = await ai.ask({ tgId: 23, text: 'Savol' });
+    expect(r.provider).toBe('claude');
+  });
+});

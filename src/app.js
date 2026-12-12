@@ -33,6 +33,18 @@ app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
 // Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
 app.use('/engine', require('./routes/engine'));
 app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review')));
+// Lichess uslubidagi tahlil doskasi (variantlar, PGN/FEN, debyut nomlari)
+// Debyutlar ro'yxati katta — oldindan siqilgan nusxasini beramiz
+app.get('/board/openings.json', (req, res) => {
+  const dir = path.join(__dirname, '..', 'public', 'board');
+  res.set({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800', Vary: 'Accept-Encoding' });
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    res.set('Content-Encoding', 'gzip');
+    return res.sendFile(path.join(dir, 'openings.json.gz'));
+  }
+  return res.sendFile(path.join(dir, 'openings.json'));
+});
+app.use('/board', express.static(path.join(__dirname, '..', 'public', 'board')));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));
