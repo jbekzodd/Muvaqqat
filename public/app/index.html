@@ -62,6 +62,29 @@
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -.2px; }
   .brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
   .brand .mark piece { position: static; display: block; width: 24px; height: 24px; background-size: cover; }
+  /* Kirish animatsiyasi: LIVO oti sakrab keladi */
+  #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #0f3a14 0%, #071509 60%, #040a05 100%); transition: opacity .5s; }
+  #splash.out { opacity: 0; pointer-events: none; }
+  #splash .stage { position: relative; width: 300px; height: 300px; }
+  #splash .floor { position: absolute; left: 0; right: 0; bottom: 70px; height: 2px; background: linear-gradient(90deg, transparent, #5bea3a66, transparent); }
+  #splash .horse { position: absolute; width: 130px; height: 130px; left: 85px; mix-blend-mode: screen; border-radius: 50%; bottom: 72px; transform-origin: 50% 100%; animation: jumpIn 1.8s cubic-bezier(.3,.6,.4,1) both; }
+  @keyframes jumpIn {
+    0% { transform: translate(-230px, 0) scale(.9, 1.05); opacity: 0 }
+    8% { opacity: 1 }
+    20% { transform: translate(-160px, -95px) rotate(-8deg) }
+    33% { transform: translate(-100px, 0) scale(1.08, .9) }
+    50% { transform: translate(-45px, -80px) rotate(-6deg) }
+    63% { transform: translate(0, 0) scale(1.12, .86) }
+    75% { transform: translate(0, -26px) scale(.96, 1.06) }
+    88%, 100% { transform: translate(0, 0) scale(1) }
+  }
+  #splash .word { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-weight: 800; font-size: 34px; letter-spacing: 3px; color: #fff; }
+  #splash .word span { display: inline-block; opacity: 0; transform: translateY(12px); animation: letter .4s ease-out forwards; }
+  #splash .word span.g { color: #5bea3a; }
+  @keyframes letter { to { opacity: 1; transform: none } }
+  #splash .play { position: absolute; left: 50%; top: 40px; width: 0; height: 0; transform: translateX(-50%) scale(0); border-left: 26px solid #5bea3a; border-top: 16px solid transparent; border-bottom: 16px solid transparent; animation: pop .45s 1.7s cubic-bezier(.3,1.6,.5,1) forwards; filter: drop-shadow(0 0 14px #5bea3a88); }
+  @keyframes pop { to { transform: translateX(-40%) scale(1) } }
+  #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .5s 2.3s forwards; }
   .brand .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
   .brand small { color: var(--muted); font-weight: 700; }
   .stats-top { margin-left: auto; display: flex; gap: 8px; }
@@ -111,6 +134,13 @@
   .btn:disabled { opacity: .5; }
   /* Masala: fokus rejimi — faqat doska va pastdagi tugmalar */
   body.focus .app > .top, body.focus nav.tabs { display: none; }
+  /* Masala ekrani: doska kattaroq (yon bo'shliq kamroq), kimning yurishi va topshiriq yirikroq */
+  body.focus .app { max-width: 600px; padding-left: 6px; padding-right: 6px; }
+  body.focus .pz-top, body.focus .pz-head, body.focus #pzStatus, body.focus .pz-extra { margin-left: 6px; margin-right: 6px; }
+  #s-puzzles .pz-turn { font-size: 22px; gap: 10px; }
+  #s-puzzles .pz-turn i { width: 22px; height: 22px; border-width: 3px; }
+  #s-puzzles .pz-rating b { font-size: 20px; }
+  #s-puzzles #pzStatus { font-size: 17px; min-height: 54px; }
   .pz-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .pz-top .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
   .pz-top h2 { margin: 0; font-size: 20px; font-weight: 800; }
@@ -355,7 +385,7 @@
     </div>
     <div class="card notice" id="staffNote" hidden>
       <h4 id="staffTitle">Ega ko'rinishi</h4>
-      <p>Siz o'quvchi emas, ustoz sifatida kirdingiz. Hamma bo'limni o'quvchi ko'zi bilan ko'rib chiqishingiz mumkin. Masala natijalari va tangalar saqlanmaydi, reytingda ham chiqmaysiz.</p>
+      <p>Siz o'quvchi emas, ustoz sifatida kirdingiz. Hamma bo'limni o'quvchi ko'zi bilan ko'rib chiqishingiz mumkin. Masala natijalari va tangalar saqlanmaydi, reytingda ham chiqmaysiz. O'quvchilar bu yozuvni ko'rmaydi. Lichess va daraja sozlamangiz saqlanib qoladi.</p>
       <a class="btn primary" id="staffAdmin" href="/admin/" target="_blank" rel="noopener">Boshqaruv saytini ochish</a>
     </div>
     <div class="profile">
@@ -618,8 +648,16 @@ const fullName = user ? [user.first_name, user.last_name].filter(Boolean).join('
 $('uname').textContent = fullName; $('pName').textContent = fullName;
 $('avatar').textContent = fullName.trim()[0]?.toUpperCase() || 'L';
 $('pAvatar').textContent = $('avatar').textContent;
-if (user?.photo_url) {
-  for (const id of ['avatar', 'pAvatar']) { $(id).style.backgroundImage = `url("${user.photo_url}")`; $(id).textContent = ''; }
+const setAvatar = (url) => {
+  for (const id of ['avatar', 'pAvatar']) { $(id).style.backgroundImage = `url("${url}")`; $(id).textContent = ''; }
+};
+if (user?.photo_url) setAvatar(user.photo_url);
+else if (tg?.initData || devName) {
+  // Telegram'dagi profil rasmi (server bot orqali oladi; rasm bo'lmasa harf qoladi)
+  fetch('/api/app/avatar', { headers: { 'X-Telegram-Init-Data': tg?.initData || '', ...(devName ? { 'X-Dev-User': devName } : {}) } })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((b) => { if (b && b.size) setAvatar(URL.createObjectURL(b)); })
+    .catch(() => {});
 }
 
 // ---------------- Ekranlar ----------------
@@ -954,6 +992,20 @@ $('pzAnalyse').onclick = () => {
 };
 
 // ---------------- Tahlil (Stockfish) ----------------
+
+// LIVO kirish animatsiyasi: ot sakrab keladi va "LIVO CHESS" yozuvini chiqaradi (kamida 3 soniya, bossa yopiladi)
+const livoSplash = (sub = 'Stockfish 18 tayyorlanmoqda…') => {
+  const el = document.createElement('div'); el.id = 'splash';
+  const L = (t, d, g) => `<span${g ? ' class="g"' : ''} style="animation-delay:${d}s">${t}</span>`;
+  el.innerHTML = `<div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
+    <div class="word">${L('L',1.85)}${L('I',1.95)}${L('V',2.05)}${L('O',2.15)}&nbsp;${L('C',2.3,1)}${L('H',2.37,1)}${L('E',2.44,1)}${L('S',2.51,1)}${L('S',2.58,1)}</div>
+    <div class="sub">${sub}</div></div>`;
+  document.body.appendChild(el);
+  const at = Date.now(); let gone = false;
+  const close = (now) => { if (gone) return; gone = true; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, now ? 0 : Math.max(0, 3000 - (Date.now() - at))); };
+  el.onclick = () => close(true); setTimeout(() => close(true), 12000);
+  return close;
+};
 const analysis = {
   cg: null, chess: null, startFen: null, line: [], ply: 0, engine: null, engineOn: true, queuedFen: null, queuedOrientation: null,
 
@@ -966,6 +1018,7 @@ const analysis = {
         drawable: { enabled: true }
       });
       this.reset();
+      this.splashDone = livoSplash();
       this.loadEngine();
     }
     if (this.queuedFen) {
@@ -1036,9 +1089,11 @@ const analysis = {
         this.engine.postMessage('isready');
       });
       this.engine.onmessage = (e) => this.onEngine(String(e.data));
+      this.splashDone?.();
       $('engineMeta').textContent = 'Stockfish 18 tayyor';
       this.analyse();
     } catch (_) {
+      this.splashDone?.(true);
       $('engineMeta').textContent = 'Stockfish yuklanmadi. Internetni tekshiring.';
     }
   },
@@ -1247,7 +1302,7 @@ const loadMe = async () => {
   $('notReg').hidden = true;
   if (s.staff) { $('staffNote').hidden = false; $('staffTitle').textContent = `${s.staff.roleName} ko'rinishi`; }
   $('uname').textContent = s.name; $('pName').textContent = s.name;
-  if (!user?.photo_url) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
+  if (!$('avatar').style.backgroundImage) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
   $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
   $('lichessName').textContent = s.lichess || 'ulanmagan';
   $('pLichess').textContent = s.lichess ? `${s.lichess} · ${s.rating}` : 'ulanmagan';
@@ -1334,7 +1389,7 @@ const fillProfile = () => {
   if (!me) return;
   const s = me.student;
   const pending = s.status && s.status !== 'approved';
-  if (!user?.photo_url) $('pAvatar').textContent = $('avatar').textContent;
+  if (!$('pAvatar').style.backgroundImage) $('pAvatar').textContent = $('avatar').textContent;
   $('pStatus').textContent = s.status === 'rejected' ? 'Rad etilgan' : pending ? '⏳ Tasdiq kutmoqda' : '✅ LIVO oʻquvchisi';
   $('pStatus').className = 'badge ' + (pending ? 'wait' : 'ok');
   $('pChess').textContent = s.chesscom || 'ulanmagan';

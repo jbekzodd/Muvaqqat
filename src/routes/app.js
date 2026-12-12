@@ -42,6 +42,12 @@ const staffView = (user, staff) => {
       coins: 0, streak: 0, last_active_day: null,
       lichess_id: null, chess_com_id: null, current_rating: 0
     };
+    // Saqlangan sozlamalar (server qayta ishga tushsa ham yo'qolmasin)
+    const saved = staff?.profile || {};
+    for (const k of ['lichess_id', 'chess_com_id', 'current_rating', 'puzzle_rating', 'start_level']) {
+      if (saved[k] !== undefined && saved[k] !== null) v[k] = saved[k];
+    }
+    v.staffId = staff?.id || null;
     staffViews.set(user.id, v);
   }
   return v;
@@ -117,6 +123,45 @@ router.get('/me', async (req, res) => {
   });
 });
 
+// ---------------- Profil rasmi (Telegram'dagi rasm, bot orqali) ----------------
+// Mini App har doim ham rasm manzilini bermaydi, shuning uchun server botdan so'raydi.
+// Rasm faqat o'sha foydalanuvchining o'ziga qaytadi va xotirada 12 soat saqlanadi.
+const avatarCache = new Map(); // telegramId -> { buf, type, at } | { none: true, at }
+const AVATAR_TTL = 12 * 3600e3;
+const tgApi = (method, params) => {
+  const token = process.env.BOT_TOKEN;
+  const qs = new URLSearchParams(params).toString();
+  return fetch(`https://api.telegram.org/bot${token}/${method}?${qs}`).then((r) => r.json());
+};
+router.get('/avatar', async (req, res) => {
+  const tgId = req.student.telegram_id;
+  if (!tgId || !process.env.BOT_TOKEN) return res.status(404).end();
+  const hit = avatarCache.get(tgId);
+  if (hit && Date.now() - hit.at < AVATAR_TTL) {
+    if (hit.none) return res.status(404).end();
+    res.set('Content-Type', hit.type).set('Cache-Control', 'private, max-age=43200');
+    return res.send(hit.buf);
+  }
+  try {
+    const ph = await tgApi('getUserProfilePhotos', { user_id: tgId, limit: 1 });
+    const sizes = ph?.result?.photos?.[0] || [];
+    const pick = sizes.find((x) => x.width >= 160) || sizes[sizes.length - 1];
+    if (!pick) { avatarCache.set(tgId, { none: true, at: Date.now() }); return res.status(404).end(); }
+    const f = await tgApi('getFile', { file_id: pick.file_id });
+    const path = f?.result?.file_path;
+    if (!path) return res.status(404).end();
+    const r = await fetch(`https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${path}`);
+    if (!r.ok) return res.status(404).end();
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (avatarCache.size > 500) avatarCache.delete(avatarCache.keys().next().value);
+    avatarCache.set(tgId, { buf, type: 'image/jpeg', at: Date.now() });
+    res.set('Content-Type', 'image/jpeg').set('Cache-Control', 'private, max-age=43200');
+    res.send(buf);
+  } catch (_) {
+    res.status(404).end();
+  }
+});
+
 // ---------------- Profil: tangalar tarixi, bugungi o'yinlar, daraja ----------------
 const external = require('../services/external');
 
@@ -148,7 +193,11 @@ router.post('/link', async (req, res) => {
   const field = site === 'lichess' ? 'lichessId' : 'chessComId';
   const col = site === 'lichess' ? 'lichess_id' : 'chess_com_id';
   if (!name) {
-    if (req.staffView) { req.student[col] = null; return res.json({ success: true, linked: null }); }
+    if (req.staffView) {
+      req.student[col] = null;
+      await staffSvc.saveProfile(req.student.staffId, { [col]: null });
+      return res.json({ success: true, linked: null });
+    }
     await Student.update(req.student.id, { [field]: null });
     return res.json({ success: true, linked: null });
   }
@@ -159,6 +208,7 @@ router.post('/link', async (req, res) => {
   if (req.staffView) {
     req.student[col] = p.username;
     if (site === 'lichess') req.student.current_rating = external.mainRating(p) || 0;
+    await staffSvc.saveProfile(req.student.staffId, { [col]: p.username, current_rating: req.student.current_rating });
     return res.json({ success: true, linked: p.username, profile: p });
   }
   await Student.update(req.student.id, { [field]: p.username });
@@ -174,6 +224,7 @@ router.post('/level', async (req, res) => {
     const r = Math.max(400, Math.min(1600, Number(req.body?.rating) || 0));
     if (!r) return fail(res, 400, 'Darajani tanlang');
     req.student.puzzle_rating = r; req.student.start_level = r;
+    await staffSvc.saveProfile(req.student.staffId, { puzzle_rating: r, start_level: r });
     return res.json({ success: true, rating: r });
   }
   const r = await school.setLevel(req.student, Number(req.body?.rating), req.student.telegram_id);

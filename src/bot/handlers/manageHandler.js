@@ -214,6 +214,7 @@ const mainMenu = async (ctx) => {
       [paint(Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess'), 'success')],
       ...(student.lichess_id ? reviewRow() : []),
       ...playRow(),
+      ...require('../aiHandler').menuRow(paint),
       [paint(Markup.button.callback('✉️ Ustozga yozish', 'btn_write'), 'danger')],
       ...(student.phone ? [] : [[Markup.button.callback('📱 Telefon raqamni ulash', 'btn_register')]]),
       [Markup.button.callback('ℹ️ Yordam', 'btn_help')]

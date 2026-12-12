@@ -144,4 +144,21 @@ const publicStaff = (s) => s && ({
   linked: !!s.telegram_id, active: s.active
 });
 
-module.exports = { PERMISSIONS, ROLES, ROLE_DEFAULTS, can, byTelegramId, byId, owner, list, create, update, remove, linkByPhone, publicStaff };
+// Ilovadagi shaxsiy sozlamalar (Lichess, Chess.com, daraja) — staff.profile ustunida.
+// Ustun hali qo'shilmagan bo'lsa, jim o'tadi (sozlama faqat xotirada qoladi).
+const saveProfile = async (id, patch) => {
+  if (!id || !patch) return null;
+  try {
+    const s = await byId(id);
+    if (!s || !('profile' in s)) return null;
+    const profile = { ...(s.profile || {}), ...patch };
+    const { error } = await supabase.from('staff').update({ profile }).eq('id', id);
+    if (error) throw error;
+    return profile;
+  } catch (e) {
+    require('../utils/logger').warn(`Xodim profili saqlanmadi: ${e.message}`);
+    return null;
+  }
+};
+
+module.exports = { saveProfile, PERMISSIONS, ROLES, ROLE_DEFAULTS, can, byTelegramId, byId, owner, list, create, update, remove, linkByPhone, publicStaff };

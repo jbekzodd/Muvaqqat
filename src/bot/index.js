@@ -3,8 +3,11 @@ const logger = require('../utils/logger');
 
 const m = require('./handlers/manageHandler');
 const st = require('./handlers/staffHandler');
+const aiBot = require('./aiHandler');
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
+// Hamma tugmalar rangli bo'lsin (darslar, vazifalar, admin, ustoz ekranlari ham)
+require('./colorButtons').install(bot.telegram);
 
 // Kim yozyapti: xodim bo'lsa ctx.staff (rol va ruxsatlar bilan)
 bot.use(st.middleware);
@@ -15,6 +18,10 @@ bot.use(st.relayMiddleware);
 
 bot.command('start', m.safe(m.mainMenu));
 bot.command('menu', m.safe(m.mainMenu));
+// AI yordamchi: /ai savol (shaxsiy chatda ham, guruhda ham)
+bot.command('ai', m.safe(async (ctx) => { if (!(await aiBot.handle(ctx))) return aiBot.start(ctx); }));
+bot.action('btn_ai', m.safe(aiBot.start));
+bot.action('ai_off', m.safe(aiBot.stop));
 
 // ==================== MAIN MENU ====================
 
@@ -99,6 +106,10 @@ bot.action(/^lesson_cancel_ok:(.+)$/, m.safe(m.lessonCancelConfirmHandler));
 
 bot.on('contact', m.safe(m.contactHandler));
 
+// ==================== AI YORDAMCHI: RASM (masala / daftar) ====================
+
+bot.on('photo', m.safe(async (ctx) => { await aiBot.handle(ctx); }));
+
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 
 bot.on(['video', 'document'], m.safe(async (ctx) => {
@@ -120,7 +131,10 @@ bot.on(['video', 'document'], m.safe(async (ctx) => {
 // ==================== TEXT MESSAGES ====================
 
 bot.on('text', m.safe(async (ctx) => {
+  // Guruhda faqat yordamchiga qaratilgan xabarlarga javob beramiz
+  if (ctx.chat?.type !== 'private') { await aiBot.handle(ctx); return; }
   if (await m.handleText(ctx)) return;
+  if (await aiBot.handle(ctx)) return;
 
   const text = ctx.message.text.toLowerCase();
 
@@ -149,7 +163,8 @@ const initializeBot = async () => {
   require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'maktab');
 
   await bot.telegram.setMyCommands([
-    { command: 'start', description: 'Bosh menyu' }
+    { command: 'start', description: 'Bosh menyu' },
+    ...(require('../services/aiHelper').enabled() ? [{ command: 'ai', description: 'AI yordamchi: savol yoki masala rasmi' }] : [])
   ]).catch(() => {});
 
   // Bot nomi va tavsifi (LIVO Chess v1)

@@ -7,7 +7,7 @@ const { supabase } = require('../config/database');
 const logger = require('./logger');
 
 const AVATAR = path.join(__dirname, '../../public/brand/bot-avatar.jpg');
-const VERSION = 'v1-2026-12-12';
+const VERSION = 'v2-asl-logo';
 
 const setBotAvatarOnce = async (telegram, who) => {
   const key = `bot-avatar:${who}:${VERSION}`;
