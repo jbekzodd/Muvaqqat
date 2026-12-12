@@ -1040,29 +1040,47 @@ const analysis = {
     }
   },
 
+  // Dvigatel bir vaqtda bitta pozitsiyani tahlil qiladi. Yangi yurish kelsa, eskisi to'xtatiladi va
+  // uning kech kelgan natijalari (eski strelka, eski variant) yangi pozitsiyaga chizilmaydi.
   analyse() {
     if (!this.engine || !this.engineOn) return;
     this.lines = [];
     this.fenNow = this.chess.fen();
     this.whiteToMove = this.chess.turn() === 'w';
+    this.cg.setAutoShapes([]);
+    $('engineLines').replaceChildren();
     if (this.chess.isGameOver()) {
-      this.cg.setAutoShapes([]);
+      if (this.searching) { this.pending = false; this.engine.postMessage('stop'); }
       const txt = this.chess.isCheckmate() ? 'Mat' : 'Durang';
       $('engineLines').textContent = txt; $('engineMeta').textContent = '';
       this.setBar(this.chess.isCheckmate() ? (this.whiteToMove ? -1 : 1) * 10000 : 0, txt);
       return;
     }
-    this.engine.postMessage('stop');
+    $('engineMeta').textContent = 'Hisoblanmoqda…';
+    if (this.searching) { this.pending = true; this.engine.postMessage('stop'); return; }
+    this.startSearch();
+  },
+
+  startSearch() {
+    this.pending = false; this.searching = true;
     this.engine.postMessage('position fen ' + this.fenNow);
     this.engine.postMessage('go depth 16');
   },
 
   onEngine(line) {
+    if (line.startsWith('bestmove')) {
+      this.searching = false;
+      if (this.pending && this.engineOn) this.startSearch();
+      return;
+    }
+    if (this.pending || !this.searching) return; // eski qidiruvning kech kelgan satri
     if (!line.startsWith('info') || !line.includes(' pv ')) return;
     const get = (k) => { const m = line.match(new RegExp(' ' + k + ' (-?\\d+)')); return m ? Number(m[1]) : null; };
     const depth = get('depth'); const multipv = get('multipv') || 1;
     const cp = get('cp'); const mate = get('mate');
     const pv = line.split(' pv ')[1].trim().split(' ');
+    // Birinchi yurish shu pozitsiyada mumkin bo'lmasa — bu boshqa pozitsiyaning natijasi
+    try { uciMove(new Chess(this.fenNow), pv[0]); } catch (_) { return; }
     // Baho har doim oqlar nuqtai nazaridan
     const sign = this.whiteToMove ? 1 : -1;
     const score = mate !== null ? sign * (mate > 0 ? 10000 - mate : -10000 - mate) : sign * cp;

@@ -99,6 +99,27 @@
   .tile .ic { position: absolute; right: 10px; bottom: 8px; font-size: 40px; line-height: 1; opacity: .95; }
   .tile.violet { background: var(--g-violet); } .tile.sun { background: var(--g-sun); } .tile.blue { background: var(--g-blue); } .tile.pink { background: var(--g-pink); } .tile.teal { background: var(--g-teal); }
 
+  .tiles.three { grid-template-columns: 1fr 1fr 1fr; }
+  .tiles.three .tile { min-height: 92px; padding: 12px; }
+  .tiles.three .tile h4 { font-size: 14px; line-height: 1.15; max-width: 90%; }
+  .tiles.three .tile .ic { font-size: 30px; }
+  .backbtn { font-weight: 800; color: var(--muted); padding: 6px 0 10px; font-size: 15px; }
+  .botcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 8px; text-align: left; }
+  .botcard:active { transform: scale(.98); }
+  .botcard .av { width: 54px; height: 54px; flex: none; border-radius: 16px; overflow: hidden; }
+  .botcard b { font-size: 16px; display: block; }
+  .botcard small { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+  .botcard .lv { margin-left: auto; font-weight: 800; font-size: 15px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2); }
+  .readybox { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(8,10,14,.72); backdrop-filter: blur(3px); border-radius: 6px; }
+  .readybox .rb { width: min(86%, 330px); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+  .readybox h3 { margin: 0 0 4px; font-size: 20px; }
+  .readybox .vs { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0; }
+  .readybox .vs .av { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: var(--surface-2); overflow: hidden; }
+  .readybox .vs small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; margin-top: 4px; }
+  .readybox .go { width: 100%; padding: 14px; border-radius: 16px; background: #22c55e; color: #fff; font-size: 18px; font-weight: 800; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+  .readybox .go:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+  .readybox .cnt { margin-top: 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
+
   /* Botlar */
   .lvl { margin: 14px 2px 8px; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
   .lvl i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
@@ -271,7 +292,18 @@
   .tcard .meta { font-size: 12px; opacity: .88; margin-top: 2px; }
   .tcard .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
   .chip { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.2); }
-  .tcard:not(.running):not(.registration) .chip { background: var(--surface-2); color: var(--muted); }
+  .tcard.finished, .tcard.cancelled { background: var(--g-violet); color: #fff; border: none; }
+  .tcard.pending { background: var(--g-sun); color: #fff; border: none; }
+  .tcard:nth-child(3n+2).registration { background: var(--g-teal); }
+  .tcreate { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 16px; border-radius: 22px; background: var(--g-sun); color: #fff; box-shadow: 0 12px 30px rgba(240,138,36,.3); margin: 4px 0 6px; }
+  .tcreate .ic { font-size: 28px; width: 48px; height: 48px; display: grid; place-items: center; background: rgba(255,255,255,.22); border-radius: 16px; flex: none; }
+  .tcreate b { display: block; font-size: 18px; } .tcreate small { font-size: 12.5px; opacity: .92; font-weight: 700; }
+  .tcreate .go { margin-left: auto; font-size: 30px; font-weight: 800; }
+  .fmt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .fmt button { padding: 12px 10px; border-radius: 16px; background: var(--surface-2); border: 2px solid transparent; text-align: left; }
+  .fmt button b { display: block; font-size: 15px; } .fmt button small { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .fmt button.on { border-color: #f08a24; background: rgba(240,138,36,.14); }
+  .tcard .chip { background: rgba(255,255,255,.22); color: #fff; }
   .steps { counter-reset: s; margin: 10px 0 12px; padding: 0; list-style: none; }
   .steps li { counter-increment: s; display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
   .steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 8px; background: var(--g-sun); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
@@ -434,37 +466,49 @@
 
       <div class="tiles">
         <button class="tile violet" id="tFriend"><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p><span class="ic">🤝</span></button>
-        <button class="tile sun" id="tBot"><h4>Bot bilan</h4><p>Darajangizga mos raqib</p><span class="ic">🤖</span></button>
+        <button class="tile sun" id="tBot"><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p><span class="ic">🧑‍💻</span></button>
       </div>
+      <div class="tiles three">
+        <button class="tile blue" id="tTop"><h4>Eng kuchlilar</h4><span class="ic">🏆</span></button>
+        <button class="tile teal" id="tGames"><h4>Mening o'yinlarim</h4><span class="ic">📜</span></button>
+        <button class="tile pink" id="tTour"><h4>Musobaqa</h4><span class="ic">⚔️</span></button>
+      </div>
+    </div>
 
-      <div class="label" id="botsLabel">Botlar</div>
+    <!-- BOT BILAN O'YNASH (alohida oyna) -->
+    <div class="pane" id="p-bots">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Bot bilan <em>o'ynash</em></h1>
+      <p class="sub">Bular LIVO'ning kompyuter raqiblari. Har biri o'z darajasida, odamga o'xshab o'ynaydi. Raqibni tanlang.</p>
       <button class="mylvl" id="myLevelBot"><span class="av">🎯</span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
       <div id="botGroups"><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>
+    </div>
 
-      <div class="label">Mening o'yinlarim</div>
-      <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
-
-      <div class="label">Eng kuchlilar</div>
+    <!-- ENG KUCHLILAR -->
+    <div class="pane" id="p-top">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Eng <em>kuchlilar</em> 🏆</h1>
+      <p class="sub">LIVO'dagi eng yuqori reytingli o'yinchilar.</p>
       <div class="card list" id="topList"><div class="muted">Yuklanmoqda…</div></div>
+    </div>
+
+    <!-- MENING O'YINLARIM -->
+    <div class="pane" id="p-games">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Mening <em>o'yinlarim</em> 📜</h1>
+      <p class="sub">Oxirgi o'yinlaringiz. Bosib, partiyani qayta ko'ring.</p>
+      <div class="card list" id="myGames"><div class="muted">Yuklanmoqda…</div></div>
     </div>
 
     <!-- MUSOBAQALAR -->
     <div class="pane" id="p-tour">
       <h1 class="big">Musobaqalar <em>🏆</em></h1>
-      <p class="sub">Ochiq turnirlarga yoziling, jadval va natijalarni kuzating.</p>
+      <p class="sub">Ochiq turnirlarga yoziling yoki o'zingiz musobaqa yarating.</p>
+      <button class="tcreate" id="tCreate"><span class="ic">✨</span><div><b>Musobaqa yaratish</b><small>Arena 1 yoki 2 soat · Shveytsariya 7 yoki 9 tur</small></div><span class="go">›</span></button>
+      <div class="label">Musobaqalar</div>
       <div id="tourList"><div class="muted">Yuklanmoqda…</div></div>
-
-      <div class="label">Guruhingizda turnir</div>
-      <div class="card">
-        <b style="font-size:16px">Botni guruhga qo'shing, turnirni o'zingiz o'tkazing</b>
-        <ol class="steps">
-          <li><span>Pastdagi tugmani bosing va guruhingizni tanlang.</span></li>
-          <li><span>Botga xabarlarni o'chirish va pin qilish huquqini bering (tugma o'zi so'raydi).</span></li>
-          <li><span>Guruhda <code>/turnir</code> yozing. LIVO tasdiqlagach ro'yxat ochiladi.</span></li>
-          <li><span>Qur'a, natijalar va jadval avtomatik. Tezkor o'yin: <code>/oyin 3+2</code></span></li>
-        </ol>
-        <button class="btn sun block" id="addGroup">➕ Botni guruhga qo'shish</button>
-      </div>
+      <!-- Guruhga qo'shish kartasi hozircha yashirin -->
+      <button id="addGroup" hidden></button>
     </div>
 
     <!-- DO'STLAR VA XABARLAR -->
@@ -675,17 +719,72 @@ const tcName = (b, i) => `${b / 60}+${i}`;
 const tcKind = (b) => (b < 180 ? 'bullet' : b < 600 ? 'blitz' : 'rapid');
 const KIND = { bullet: 'Bullet', blitz: 'Blits', rapid: 'Rapid' };
 const AV_COLORS = ['#1fa35b', '#2f6fe4', '#6c4ce0', '#f08a24', '#e0467c', '#0ea5a4', '#c2410c'];
-// LIVO o'yinchilari (botlar) uchun robot rasmi: har ismga o'z rangi va ko'zlari
-const robotAv = (name) => {
+// LIVO o'yinchilari (kompyuter raqiblar) uchun chizma odamcha rasmlari — har ismga o'z qiyofasi.
+// Haqiqiy odam surati emas, multfilm uslubidagi chizma.
+const PERSONA = {
+  Sardor:   { g: 'm', skin: '#f3c99d', hair: '#2b1b12', style: 'spiky', shirt: '#22c55e', bg: '#c9f2da' },
+  Madina:   { g: 'f', skin: '#f6d2b0', hair: '#3b2416', style: 'scarf', scarf: '#ec4899', shirt: '#ec4899', bg: '#fde2ef' },
+  Zarina:   { g: 'f', skin: '#eec39a', hair: '#1f140d', style: 'braids', shirt: '#f59e0b', bg: '#fdecc8' },
+  Nilufar:  { g: 'f', skin: '#f6d2b0', hair: '#5a3420', style: 'long', shirt: '#8b5cf6', bg: '#e6ddff', flower: true },
+  Otabek:   { g: 'm', skin: '#e9b98c', hair: '#1a120c', style: 'side', shirt: '#3b82f6', bg: '#d6e6ff' },
+  Dilnoza:  { g: 'f', skin: '#f3c99d', hair: '#2a1a10', style: 'bun', shirt: '#14b8a6', bg: '#cdf3ee' },
+  Bobur:    { g: 'm', skin: '#e2ad7f', hair: '#120d09', style: 'curly', shirt: '#f97316', bg: '#ffe0c7' },
+  Kamola:   { g: 'f', skin: '#f6d2b0', hair: '#6b3a1e', style: 'ponytail', shirt: '#ef4444', bg: '#ffd9d9' },
+  Aziz:     { g: 'm', skin: '#eec39a', hair: '#3a2516', style: 'side', shirt: '#0ea5e9', bg: '#d2f0ff', glasses: true },
+  Gulnoza:  { g: 'f', skin: '#eec39a', hair: '#1f140d', style: 'scarf', scarf: '#6366f1', shirt: '#6366f1', bg: '#e0e2ff' },
+  Malika:   { g: 'f', skin: '#f3c99d', hair: '#4a2a17', style: 'long', shirt: '#d946ef', bg: '#f7dcfb', crown: true },
+  Javohir:  { g: 'm', skin: '#e2ad7f', hair: '#1a120c', style: 'short', shirt: '#1f2937', bg: '#e2e8f0', beard: true },
+  "Ulug'bek": { g: 'm', skin: '#eec39a', hair: '#9ca3af', style: 'short', shirt: '#7c3aed', bg: '#ece3ff', glasses: true, beard: true },
+  Temur:    { g: 'm', skin: '#e2ad7f', hair: '#120d09', style: 'cap', shirt: '#b91c1c', bg: '#ffe1e1', beard: true }
+};
+const personaOf = (name) => {
+  if (PERSONA[name]) return PERSONA[name];
   const h = [...String(name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const body = ['#3dbb6e', '#4b8df8', '#8b5cf6', '#f59e0b', '#ef5d8b', '#14b8a6', '#f97316'][h % 7];
-  const eye = h % 3 === 0 ? '<rect x="12" y="17" width="6" height="4" rx="2" fill="#0f172a"/><rect x="22" y="17" width="6" height="4" rx="2" fill="#0f172a"/>'
-    : '<circle cx="15" cy="19" r="3" fill="#0f172a"/><circle cx="25" cy="19" r="3" fill="#0f172a"/><circle cx="16" cy="18" r="1" fill="#fff"/><circle cx="26" cy="18" r="1" fill="#fff"/>';
-  const mouth = h % 2 ? '<path d="M15 26 q5 4 10 0" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<rect x="15" y="25" width="10" height="3" rx="1.5" fill="#0f172a"/>';
-  return `<svg viewBox="0 0 40 40" width="100%" height="100%" aria-label="robot"><rect width="40" height="40" rx="10" fill="${body}"/>`
-    + `<line x1="20" y1="4" x2="20" y2="9" stroke="#fff" stroke-width="2"/><circle cx="20" cy="4" r="2.5" fill="#fff"/>`
-    + `<rect x="7" y="9" width="26" height="23" rx="7" fill="#eef2f7"/><rect x="4" y="16" width="3" height="8" rx="1.5" fill="#eef2f7"/><rect x="33" y="16" width="3" height="8" rx="1.5" fill="#eef2f7"/>`
-    + eye + mouth + '</svg>';
+  const keys = Object.keys(PERSONA); return PERSONA[keys[h % keys.length]];
+};
+const robotAv = (name) => {
+  const p = personaOf(name);
+  const H = p.hair; let back = '', front = '', extra = '';
+  if (p.style === 'long') {
+    back = `<path d="M9.6 19 C8.6 6.5 31.4 6.5 30.4 19 L31.2 31.5 C26 34 14 34 8.8 31.5Z" fill="${H}"/>`;
+    front = `<path d="M11 18 C11.5 9.5 28.5 9.5 29 18 C27.4 13.2 23.5 12.2 20.5 13.4 C17.5 12.2 13.2 13.4 11 18Z" fill="${H}"/>`;
+  } else if (p.style === 'braids') {
+    back = `<ellipse cx="10.2" cy="25" rx="2.6" ry="6.5" fill="${H}"/><ellipse cx="29.8" cy="25" rx="2.6" ry="6.5" fill="${H}"/><circle cx="10.2" cy="31.5" r="1.6" fill="#f43f5e"/><circle cx="29.8" cy="31.5" r="1.6" fill="#f43f5e"/>`;
+    front = `<path d="M10.8 19 C10 8.5 30 8.5 29.2 19 C28 13.5 24 12.6 20 12.8 C16 12.6 12 13.5 10.8 19Z" fill="${H}"/><path d="M20 9.6 V13" stroke="#00000033" stroke-width=".8"/>`;
+  } else if (p.style === 'bun') {
+    back = `<circle cx="20" cy="7.4" r="4.2" fill="${H}"/>`;
+    front = `<path d="M10.8 18.5 C10 8.5 30 8.5 29.2 18.5 C27.5 13.6 23.5 12.4 20 12.7 C16.5 12.4 12.5 13.6 10.8 18.5Z" fill="${H}"/>`;
+  } else if (p.style === 'ponytail') {
+    back = `<path d="M28 12 C35 13 35.5 24 31.5 29 C32 22 31 17 27 15Z" fill="${H}"/>`;
+    front = `<path d="M10.8 18.5 C10 8.5 30 8.5 29.2 18.5 C27 14 21 11.6 13.5 14.6 C12.4 15.6 11.5 16.8 10.8 18.5Z" fill="${H}"/><circle cx="28.6" cy="12.6" r="1.5" fill="#fbbf24"/>`;
+  } else if (p.style === 'scarf') {
+    back = `<path d="M7.8 22 C6.6 5.6 33.4 5.6 32.2 22 C32.2 30.5 27.5 34.5 20 34.5 C12.5 34.5 7.8 30.5 7.8 22Z" fill="${p.scarf}"/>`;
+    front = `<path d="M11.2 16.2 C12.6 10.4 27.4 10.4 28.8 16.2 C26 13.8 14 13.8 11.2 16.2Z" fill="${p.scarf}"/><path d="M11.2 16.2 C14 13.8 26 13.8 28.8 16.2" stroke="#ffffff66" stroke-width=".8" fill="none"/>`;
+  } else if (p.style === 'curly') {
+    front = [[11.5, 16], [13.4, 12.2], [16.6, 10], [20.2, 9.4], [23.8, 10], [26.8, 12.2], [28.6, 16]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.3" fill="${H}"/>`).join('');
+  } else if (p.style === 'spiky') {
+    front = `<path d="M10.8 18.5 C10.4 13 11.5 11 13 10.2 L13.6 7.6 L16 9.4 L18 6.6 L20.4 8.8 L22.8 6.4 L24.4 9.2 L27 8 L27.2 10.8 C29 12.4 29.6 15 29.2 18.5 C27.6 14.4 24 13 20 13 C16 13 12.4 14.4 10.8 18.5Z" fill="${H}"/>`;
+  } else if (p.style === 'side') {
+    front = `<path d="M10.8 18.5 C10 8.6 30 8.2 29.2 18 C28.6 15.4 27.6 13.6 26 12.6 C22 14.6 16.5 14.8 12.4 13.6 C11.6 15 11.1 16.6 10.8 18.5Z" fill="${H}"/>`;
+  } else if (p.style === 'cap') {
+    front = `<path d="M10.6 16.5 C10.6 8.2 29.4 8.2 29.4 16.5Z" fill="#1f2937"/><path d="M10 16.5 H33 C33 18 31.5 18.4 29.5 18.4 H10Z" fill="#111827"/><circle cx="20" cy="9.2" r="1" fill="#f8fafc"/>`;
+  } else {
+    front = `<path d="M10.8 18.5 C10 8.8 30 8.8 29.2 18.5 C27.6 14.2 24 12.8 20 12.8 C16 12.8 12.4 14.2 10.8 18.5Z" fill="${H}"/>`;
+  }
+  if (p.flower) extra += `<g transform="translate(27.5 11.5)"><circle r="2.4" fill="#fde047"/><circle cx="0" cy="-2.6" r="1.6" fill="#f472b6"/><circle cx="2.5" cy="0" r="1.6" fill="#f472b6"/><circle cx="0" cy="2.6" r="1.6" fill="#f472b6"/><circle cx="-2.5" cy="0" r="1.6" fill="#f472b6"/><circle r="1.2" fill="#fde047"/></g>`;
+  if (p.crown) extra += `<path d="M14.5 9.6 L15.6 5.6 L18 8.2 L20 4.8 L22 8.2 L24.4 5.6 L25.5 9.6Z" fill="#fbbf24" stroke="#d97706" stroke-width=".5"/>`;
+  const beard = p.beard ? `<path d="M12.6 21.5 C13.2 28.6 26.8 28.6 27.4 21.5 C25.8 24.6 23.4 25.6 20 25.6 C16.6 25.6 14.2 24.6 12.6 21.5Z" fill="${H}" opacity=".9"/>` : '';
+  const glasses = p.glasses ? `<g fill="none" stroke="#111827" stroke-width=".9"><circle cx="16.4" cy="19.3" r="2.5"/><circle cx="23.6" cy="19.3" r="2.5"/><path d="M18.9 19.2 H21.1"/></g>` : '';
+  const mouth = p.beard ? `<path d="M17.6 23.4 Q20 24.8 22.4 23.4" stroke="#7c2d12" stroke-width="1" fill="none" stroke-linecap="round"/>`
+    : `<path d="M17 22.6 Q20 25.6 23 22.6" stroke="#7c2d12" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 40 40" width="100%" height="100%" aria-label="${esc(name || '')}"><rect width="40" height="40" rx="10" fill="${p.bg}"/>`
+    + back
+    + `<path d="M5 41 C5 32.5 11 29.5 20 29.5 C29 29.5 35 32.5 35 41Z" fill="${p.shirt}"/><rect x="17.4" y="25" width="5.2" height="5.4" rx="2" fill="${p.skin}"/>`
+    + `<ellipse cx="11" cy="19.6" rx="1.4" ry="2" fill="${p.skin}"/><ellipse cx="29" cy="19.6" rx="1.4" ry="2" fill="${p.skin}"/>`
+    + `<ellipse cx="20" cy="18.6" rx="8.8" ry="9.4" fill="${p.skin}"/>`
+    + `<circle cx="16.4" cy="19.4" r="1.15" fill="#1f2937"/><circle cx="23.6" cy="19.4" r="1.15" fill="#1f2937"/><circle cx="16.8" cy="19" r=".35" fill="#fff"/><circle cx="24" cy="19" r=".35" fill="#fff"/>`
+    + `<circle cx="14.4" cy="22.6" r="1.5" fill="#fb7185" opacity=".3"/><circle cx="25.6" cy="22.6" r="1.5" fill="#fb7185" opacity=".3"/>`
+    + beard + mouth + front + glasses + extra + '</svg>';
 };
 const avColor = (s) => AV_COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_COLORS.length];
 
@@ -840,13 +939,17 @@ let pane = 'play';
 const setPane = (p) => {
   pane = p;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
-  for (const id of ['play', 'tour', 'friends', 'profile']) $('p-' + id).classList.toggle('on', id === p);
+  for (const id of ['play', 'tour', 'friends', 'profile', 'bots', 'top', 'games']) $('p-' + id).classList.toggle('on', id === p);
   window.scrollTo(0, 0);
   if (p === 'tour') loadTours();
   if (p === 'friends') send({ t: 'friends' });
   if (p === 'profile') send({ t: 'profile' });
 };
 document.querySelectorAll('#tabbar button').forEach((b) => { b.onclick = () => { haptic('move'); setPane(b.dataset.pane); }; });
+document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { haptic('move'); setPane('play'); }; });
+$('tTop').onclick = () => { haptic('move'); setPane('top'); send({ t: 'top' }); };
+$('tGames').onclick = () => { haptic('move'); setPane('games'); send({ t: 'mine' }); };
+$('tTour').onclick = () => { haptic('move'); setPane('tour'); };
 
 const route = () => {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -1015,7 +1118,7 @@ const botSheet = (b) => {
   };
 };
 $('myLevelBot').onclick = () => botSheet('auto');
-$('tBot').onclick = () => { $('botsLabel').scrollIntoView({ behavior: 'smooth' }); };
+$('tBot').onclick = () => { haptic('move'); setPane('bots'); send({ t: 'bots' }); };
 let botList = [];
 handlers.bots = (m) => {
   botList = m.bots || [];
@@ -1028,10 +1131,10 @@ handlers.bots = (m) => {
     min = lv.max + 1;
     if (!list.length) continue;
     const h = document.createElement('div'); h.className = 'lvl'; h.innerHTML = `<i style="background:${lv.color}"></i>${lv.name}`;
-    const row = document.createElement('div'); row.className = 'bots';
+    const row = document.createElement('div');
     row.replaceChildren(...list.map((b) => {
-      const el = document.createElement('button'); el.className = 'botc';
-      el.innerHTML = `<div class="av" style="overflow:hidden">${robotAv(b.name)}</div><b>${esc(b.name)}</b><small>${b.strength}</small>`;
+      const el = document.createElement('button'); el.className = 'botcard';
+      el.innerHTML = `<div class="av">${robotAv(b.name)}</div><div><b>${esc(b.name)}</b><small>${esc(b.about || lv.name + ' daraja')} · kompyuter</small></div><span class="lv" style="color:${lv.color}">${b.strength}</span>`;
       el.onclick = () => botSheet(b);
       return el;
     }));
@@ -1103,6 +1206,28 @@ const openGroupAdd = () => {
   if (tg?.openTelegramLink) tg.openTelegramLink(groupLink()); else window.open(groupLink(), '_blank');
 };
 $('addGroup').onclick = openGroupAdd; $('mGroup').onclick = openGroupAdd;
+const TFORMATS = [
+  { v: 'arena60', b: 'Arena · 1 soat', s: "Ko'p o'yin, ochko yig'ish" },
+  { v: 'arena120', b: 'Arena · 2 soat', s: "Ko'p o'yin, ochko yig'ish" },
+  { v: 'swiss7', b: 'Shveytsariya · 7 tur', s: 'Har turda teng raqib' },
+  { v: 'swiss9', b: 'Shveytsariya · 9 tur', s: 'Har turda teng raqib' },
+  { v: 'knockout', b: 'Olimpiya tizimi', s: 'Yutqazgan chiqadi' },
+  { v: 'rr', b: 'Hamma hammaga', s: '10 kishigacha' }
+];
+$('tCreate').onclick = () => {
+  haptic('move');
+  let fmt = 'arena60', tc = '180:2', where = 'app';
+  const sh = openSheet(`<h3 style="margin:0 0 2px">Musobaqa yaratish</h3><div class="muted" style="font-size:13px">Turini, vaqtini va qayerda o'tishini tanlang</div>
+    <div class="fmt" id="tfFmt">${TFORMATS.map((f, i) => `<button data-v="${f.v}" class="${i ? '' : 'on'}"><b>${f.b}</b><small>${f.s}</small></button>`).join('')}</div>
+    <div class="label">Vaqt nazorati</div>
+    <div class="seg" id="tfTc"><button data-v="60:0">1+0</button><button data-v="180:2" class="on">3+2</button><button data-v="300:0">5+0</button><button data-v="600:0">10+0</button></div>
+    <div class="label">Qayerda</div>
+    <div class="seg" id="tfWhere"><button data-v="app" class="on">Ilovada</button><button data-v="group">Telegram guruhda</button></div>
+    <button class="btn sun block" id="tfGo" style="margin-top:14px">Yaratish</button>`);
+  sh.querySelectorAll('#tfFmt button').forEach((b) => { b.onclick = () => { sh.querySelectorAll('#tfFmt button').forEach((x) => x.classList.toggle('on', x === b)); fmt = b.dataset.v; }; });
+  segPick(sh, '#tfTc', (v) => { tc = v; }); segPick(sh, '#tfWhere', (v) => { where = v; });
+  sh.querySelector('#tfGo').onclick = () => { closeSheet(); toast("Musobaqa yaratish keyingi bosqichda ishga tushadi"); };
+};
 
 // ================= Do'stlar va xabarlar =================
 let friends = [];
@@ -1300,6 +1425,12 @@ const capturedBy = (hist) => {
 
 const fillPlayer = (el, p, side, st, caps) => {
   const av = el.querySelector('.av');
+  // Ikkalasi "Boshlash"ni bosmaguncha raqib noma'lum
+  if (p && st.ready && game.color && side !== game.color) {
+    av.textContent = '?'; av.style.background = 'var(--surface-2)'; av.style.color = 'var(--muted)';
+    el.querySelector('b').textContent = "Noma'lum raqib"; el.querySelector('small').textContent = '';
+    el.querySelector('.caps').innerHTML = ''; el.dataset.side = side; return;
+  }
   if (p?.bot) { av.innerHTML = robotAv(p.name); av.style.background = 'none'; av.style.overflow = 'hidden'; }
   else {
     av.textContent = (p?.name || '?')[0].toUpperCase();
@@ -1417,12 +1548,15 @@ function applyState(st, keepView = false) {
   $('actions').hidden = !mineColor || !playing;
   $('aChat').hidden = !mineColor || st.vsBot;
 
+  // Boshlash oynasi
+  renderReady(st, mineColor);
+
   // Natija
   const over = st.status === 'finished' || st.status === 'aborted';
   $('result').hidden = !over;
   if (over) {
     let title, cls = '';
-    if (st.status === 'aborted') title = "O'yin bekor qilindi";
+    if (st.status === 'aborted') title = st.noReady ? "Raqib tayyor bo'lmadi" : "O'yin bekor qilindi";
     else if (st.result === '1/2-1/2') title = 'Durang 🤝';
     else if (st.result === '0-0') title = 'Ikkalasiga mag\'lubiyat';
     else {
@@ -1454,6 +1588,33 @@ function applyState(st, keepView = false) {
   // Chat
   if (first) { $('msgs').replaceChildren(); st.chat.forEach((c) => addMsg(c, false)); }
   tick();
+}
+
+// "Boshlash" oynasi: ikkala o'yinchi bosmaguncha taxta yopiq
+let readyTimer = null;
+function renderReady(st, mineColor) {
+  let box = $('readyBox');
+  const need = st.status === 'active' && st.ready && mineColor;
+  if (!need) { box?.remove(); clearInterval(readyTimer); readyTimer = null; return; }
+  if (!box) {
+    box = document.createElement('div'); box.id = 'readyBox'; box.className = 'readybox';
+    box.innerHTML = `<div class="rb"><h3>O'yinga tayyormisiz?</h3><div class="muted" style="font-size:13px;font-weight:700" id="rbTc"></div>
+      <div class="vs"><div><div class="av" id="rbMe"></div><small>Siz</small></div><b style="font-size:18px">vs</b><div><div class="av">?</div><small id="rbOpp"></small></div></div>
+      <button class="go" id="rbGo">▶ Boshlash</button><div class="cnt" id="rbCnt"></div></div>`;
+    document.querySelector('#gPlay .boardwrap').appendChild(box);
+    $('rbGo').onclick = () => { haptic('move'); send({ t: 'ready', id: st.id }); $('rbGo').disabled = true; $('rbGo').textContent = 'Raqib kutilmoqda…'; };
+  }
+  const iReady = st.ready[mineColor]; const oppReady = st.ready[mineColor === 'white' ? 'black' : 'white'];
+  $('rbTc').textContent = tcName(st.timeBase, st.inc) + (st.rated ? ' · reytingli' : '');
+  $('rbMe').textContent = (me?.name || '?')[0].toUpperCase();
+  $('rbOpp').textContent = oppReady ? 'Tayyor ✓' : "Noma'lum raqib";
+  $('rbGo').disabled = iReady; $('rbGo').textContent = iReady ? 'Raqib kutilmoqda…' : '▶ Boshlash';
+  clearInterval(readyTimer);
+  const upd = () => {
+    const left = st.ready.until ? Math.max(0, Math.ceil((st.ready.until - Date.now()) / 1000)) : null;
+    $('rbCnt') && ($('rbCnt').textContent = left == null ? 'Ikkalangiz ham bosgach soat yuradi' : `${left} soniya ichida bosilmasa, o'yin bekor bo'ladi (reytingga ta'sir qilmaydi)`);
+  };
+  upd(); if (st.ready.until) readyTimer = setInterval(upd, 500);
 }
 
 // Soat: server vaqtidan hisoblab, har 100 ms yangilanadi

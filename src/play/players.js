@@ -7,7 +7,12 @@ const { supabase } = require('../config/database');
 const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username || "O'yinchi";
 
 // Telegram foydalanuvchisini topadi yoki yaratadi; ismi o'zgargan bo'lsa yangilaydi
+// Telegram'ning xizmat hisoblari: anonim admin (GroupAnonymousBot), kanal nomidan yozish, Telegram xabarlari
+const ANON_IDS = new Set([1087968824, 136817688, 777000]);
 const ensurePlayer = async (tgUser) => {
+  if (ANON_IDS.has(Number(tgUser?.id))) {
+    const e = new Error("Anonim hisob bilan o'ynab bo'lmaydi — o'z nomingiz bilan yozing"); e.expose = true; throw e;
+  }
   const name = fullName(tgUser).slice(0, 64);
   const username = tgUser.username || null;
   const { data: existing, error } = await supabase
@@ -103,7 +108,7 @@ const applyRating = async (white, black, result) => {
   return { white: dw, black: db };
 };
 
-module.exports = {
+module.exports = { ANON_IDS,
   ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName,
   isPro, grantPro, findByUsername, refreshPodium, medalOf
 };

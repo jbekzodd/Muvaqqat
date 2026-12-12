@@ -63,42 +63,96 @@ const start = () => {
   return ready;
 };
 
-// Kuch: 1320+ — Stockfish'ning o'z Elo cheklovi; undan pasti — Skill Level va sayoz chuqurlik
-const strengthCommands = (elo) => {
-  if (elo >= 1350) {
-    return [`setoption name Skill Level value 20`, 'setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${Math.min(3190, elo)}`];
+// ---------------- Botning kuchi ----------------
+// 2200+ botlar: Stockfish'ning o'z Elo cheklovi.
+// Undan pastdagilar odamga o'xshab o'ynaydi: dvigatel eng yaxshi 8 yurishni baholaydi,
+// bot esa darajasiga qarab ba'zan yomonroq yurishni tanlaydi, ba'zan esa qo'pol xato qiladi.
+// Shunda 1100 li bot 1100 li o'quvchidek, 1500 li bot 1500 li o'yinchidek bir xil maromda o'ynaydi.
+const { Chess } = require('chess.js');
+const HUMAN_MAX = 2100;
+// [elo, "harorat" (santipeshka), qo'pol xato ehtimoli har yurishda]
+const CURVE = [[600, 320, 0.16], [800, 260, 0.12], [1000, 200, 0.085], [1200, 150, 0.06], [1400, 110, 0.04],
+  [1600, 80, 0.025], [1800, 55, 0.015], [2000, 35, 0.008], [2100, 28, 0.005]];
+const curve = (elo) => {
+  const e = Math.max(CURVE[0][0], Math.min(CURVE[CURVE.length - 1][0], elo));
+  for (let i = 1; i < CURVE.length; i++) {
+    const [e1, t1, b1] = CURVE[i]; const [e0, t0, b0] = CURVE[i - 1];
+    if (e <= e1) { const k = (e - e0) / (e1 - e0); return { temp: t0 + k * (t1 - t0), blunder: b0 + k * (b1 - b0) }; }
   }
-  const skill = Math.max(0, Math.min(5, Math.round((elo - 700) / 120)));
-  return ['setoption name UCI_LimitStrength value false', `setoption name Skill Level value ${skill}`];
+  return { temp: CURVE[CURVE.length - 1][1], blunder: CURVE[CURVE.length - 1][2] };
+};
+const depthFor = (elo) => (elo < 1000 ? 6 : elo < 1500 ? 8 : 10);
+
+// Baholangan yurishlardan darajaga mos tanlash (sof funksiya — test qilinadi)
+const choose = (cands, elo, legal, rnd = Math.random) => {
+  if (!cands.length) return legal[0] || null;
+  const { temp, blunder } = curve(elo);
+  // Qo'pol xato: tasodifiy yurish (lekin mat qo'yib turgan bo'lsa emas)
+  if (legal.length > 1 && rnd() < blunder && cands[0].cp < 9000) return legal[Math.floor(rnd() * legal.length)];
+  const best = cands[0].cp;
+  const w = cands.map((c) => Math.exp(-Math.max(0, best - c.cp) / temp));
+  let r = rnd() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < cands.length; i++) { r -= w[i]; if (r <= 0) return cands[i].move; }
+  return cands[0].move;
+};
+
+const scoreOf = (line) => {
+  const m = / score (cp|mate) (-?\d+)/.exec(line);
+  if (!m) return null;
+  const v = Number(m[2]);
+  return m[1] === 'cp' ? v : (v > 0 ? 10000 - v : -10000 - v);
 };
 
 /**
  * Pozitsiyada yurish tanlaydi. elo — botning kuchi.
+ * O'ylash vaqti soatga bog'liq emas: har bot doim bir xil kuchda o'ynaydi.
  * Qaytaradi: UCI yurish ("e2e4") yoki null.
  */
-const bestMove = (fen, elo, budgetMs = 600) => {
+const bestMove = (fen, elo) => {
+  const human = elo < HUMAN_MAX;
+  let legal = [];
+  if (human) {
+    try { legal = new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')); } catch (_) {}
+  }
   const run = queue.then(async () => {
     await start();
     if (!proc) return null;
     return new Promise((resolve) => {
       const t = setTimeout(() => { send('stop'); }, 9000);
+      const lines = new Map(); // multipv -> { depth, cp, move }
       listener = (line) => {
+        if (human && line.startsWith('info ') && line.includes(' multipv ') && line.includes(' pv ')) {
+          const k = Number(/ multipv (\d+)/.exec(line)[1]);
+          const d = Number(/ depth (\d+)/.exec(line)?.[1] || 0);
+          const cp = scoreOf(line);
+          const move = line.split(' pv ')[1].split(' ')[0];
+          if (cp != null && move) lines.set(k, { depth: d, cp, move });
+          return;
+        }
         if (!line.startsWith('bestmove')) return;
         clearTimeout(t); listener = null;
-        const m = line.split(' ')[1];
-        resolve(m && m !== '(none)' ? m : null);
+        const bm = line.split(' ')[1];
+        if (!human) return resolve(bm && bm !== '(none)' ? bm : null);
+        const cands = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v).sort((a, b) => b.cp - a.cp);
+        resolve(choose(cands, elo, legal) || (bm && bm !== '(none)' ? bm : null));
       };
-      for (const c of strengthCommands(elo)) send(c);
+      if (human) {
+        send('setoption name UCI_LimitStrength value false');
+        send('setoption name Skill Level value 20');
+        send(`setoption name MultiPV value ${Math.min(8, Math.max(1, legal.length))}`);
+      } else {
+        send('setoption name MultiPV value 1');
+        send('setoption name Skill Level value 20');
+        send('setoption name UCI_LimitStrength value true');
+        send(`setoption name UCI_Elo value ${Math.min(3190, elo)}`);
+      }
       send('ucinewgame');
       send('position fen ' + fen);
-      // Kuchsiz botlar sayoz o'ylaydi, kuchlilari ko'proq
-      // Kuchli botlarga soatga qarab ko'proq vaqt: sekin serverda ham o'z darajasida o'ynashi uchun
-      const ms = Math.max(300, Math.min(3000, Math.round(budgetMs)));
-      send(elo < 1350 ? `go depth ${Math.max(1, Math.round((elo - 600) / 150))} movetime 400` : `go movetime ${ms}`);
+      send(human ? `go depth ${depthFor(elo)} movetime 700` : 'go movetime 900');
     });
   });
   queue = run.catch(() => null);
   return run;
 };
 
-module.exports = { bestMove, start };
+module.exports = { bestMove, start, choose, curve };

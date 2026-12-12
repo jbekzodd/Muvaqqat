@@ -101,7 +101,7 @@ const get = async (id) => {
   return g;
 };
 
-const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true, code = null }) => {
+const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true, code = null, ready = true, readyMs = null }) => {
   const valid = TIME_CONTROLS.some(([b, i]) => b === timeBase && i === inc);
   if (!valid) throw new Error("Bunday vaqt nazorati yo'q");
   // Do'stlik o'yinida rang tasodifiy
@@ -129,6 +129,7 @@ const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null
     drawOffer: null,
     timer: null
   };
+  if (whiteId && blackId && ready) askReady(g, readyMs ?? (tournamentId ? 0 : READY_MS));
   live.set(g.id, g);
   await save(g);
   return g;
@@ -168,13 +169,42 @@ const colorOf = (g, playerId) => (g.whiteId === playerId ? 'white' : g.blackId =
 
 const fail = (message) => { const e = new Error(message); e.expose = true; throw e; };
 
+// ---------------- Tayyorlik ("Boshlash") ----------------
+// Raqib topilgach o'yin darrov boshlanmaydi: ikkala o'yinchi "Boshlash"ni bosishi kerak.
+// Shu paytgacha doska yopiq, yurib bo'lmaydi, soat yurmaydi. Belgilangan vaqtda
+// bosilmasa — o'yin reytingsiz bekor qilinadi (turnir va kelishilgan o'yinda bekor qilinmaydi,
+// u yerda o'z kelmaganlik qoidalari bor).
+const READY_MS = 25000;
+const READY_LOBBY_MS = 45000;
+const askReady = (g, ms) => {
+  g.ready = new Set();
+  g.readyBy = ms ? Date.now() + ms : null;
+  clearTimeout(g.readyTimer);
+  if (ms) {
+    g.readyTimer = setTimeout(() => {
+      if (g.ready && g.status === 'active' && g.moves.length === 0) { g.noReady = true; abort(g).catch(() => {}); }
+    }, ms);
+    g.readyTimer.unref?.();
+  }
+};
+const markReady = (g, playerId) => {
+  if (!g.ready || !colorOf(g, playerId)) return false;
+  g.ready.add(playerId);
+  if (g.ready.has(g.whiteId) && g.ready.has(g.blackId)) { g.ready = null; g.readyBy = null; clearTimeout(g.readyTimer); }
+  events.emit('update', g);
+  return true;
+};
+const pendingReady = (g) => !!g.ready && g.status === 'active';
+
 // Ochiq taklifga ikkinchi o'yinchi qo'shiladi
 const join = async (g, playerId) => {
   g.joined.add(playerId);
   if (g.status === 'waiting' && !colorOf(g, playerId)) {
     if (!g.whiteId) g.whiteId = playerId; else g.blackId = playerId;
     g.status = 'active';
+    askReady(g, READY_LOBBY_MS);
     await save(g);
+    events.emit('joined', g, playerId);
   }
   events.emit('update', g);
 };
@@ -183,6 +213,7 @@ const move = async (g, playerId, uci) => {
   const color = colorOf(g, playerId);
   if (g.status !== 'active') fail("O'yin faol emas");
   if (!color) fail('Siz bu o\'yinda emassiz');
+  if (pendingReady(g)) fail("O'yin hali boshlanmadi — ikkalangiz ham \"Boshlash\"ni bosing");
   if (sideToMove(g) !== color) fail('Hozir raqibning navbati');
   if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(uci))) fail("Noto'g'ri yurish");
 
@@ -294,7 +325,7 @@ const findByCode = async (code) => {
 
 const abort = async (g) => {
   if (g.status === 'finished' || g.status === 'aborted') return;
-  clearTimeout(g.timer);
+  clearTimeout(g.timer); clearTimeout(g.readyTimer);
   g.status = 'aborted';
   g.reason = 'abort';
   g.finishedAt = Date.now();
@@ -382,6 +413,8 @@ const view = async (g) => {
     hints: g.hints ?? null,
     takebacks: g.takebacks || 0,
     vsBot: !!g.vsBot,
+    ready: pendingReady(g) ? { white: g.ready.has(g.whiteId), black: g.ready.has(g.blackId), until: g.readyBy } : null,
+    noReady: !!g.noReady,
     chat: g.chat.slice(-50),
     pgn: g.chess.pgn()
   };
@@ -420,6 +453,6 @@ const listForPlayer = async (playerId, limit = 15) => {
 const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
 
 module.exports = {
-  events, get, create, join, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
+  events, get, create, join, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
   view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
 };

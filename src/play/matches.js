@@ -136,7 +136,7 @@ const tick = async () => {
       const white = Math.random() < 0.5;
       const g = await games.create({
         creatorId: c.id, timeBase: m.time_base, inc: m.increment,
-        whiteId: white ? c.id : o.id, blackId: white ? o.id : c.id
+        whiteId: white ? c.id : o.id, blackId: white ? o.id : c.id, readyMs: 0
       });
       await supabase.from('matches').update({ status: 'playing', game_id: g.id }).eq('id', m.id);
       for (const [me, opp, color] of [[c, o, white ? 'oqlar' : 'qoralar'], [o, c, white ? 'qoralar' : 'oqlar']]) {

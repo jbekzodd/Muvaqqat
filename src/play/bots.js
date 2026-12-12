@@ -65,8 +65,11 @@ const startGame = async (human, botId, base, inc, opts = {}) => {
   const g = await games.create({
     creatorId: human.id, timeBase: base, inc,
     whiteId: white ? human.id : botId, blackId: white ? botId : human.id,
-    rated: !opts.casual && !opts.unrated
+    rated: !opts.casual && !opts.unrated,
+    // Raqib topishda kelgan LIVO o'yinchisi: odam "Boshlash"ni bosguncha kutadi (o'zi tayyor)
+    ready: !!opts.autoMatch
   });
+  if (g.ready) g.ready.add(botId);
   g.vsBot = true;
   if (botElo) g.botElo = botElo;
   if (opts.casual) g.hints = HINTS;
@@ -77,7 +80,7 @@ const startGame = async (human, botId, base, inc, opts = {}) => {
 
 // Bot navbati kelganda: "o'ylash" vaqti soatga mos (bulletda tez)
 const maybeMove = (g) => {
-  if (g.status !== 'active') return;
+  if (g.status !== 'active' || games.pendingReady(g)) return;
   const side = g.chess.turn() === 'w' ? 'white' : 'black';
   const botId = side === 'white' ? g.whiteId : g.blackId;
   if (!isBot(botId)) return;
@@ -88,12 +91,11 @@ const maybeMove = (g) => {
   // Odamga o'xshab o'ylash vaqti; dvigatel vaqti shu ichiga kiradi
   const think = ply < 2 ? 700 : Math.min(4000, Math.max(300, left / 45)) * (0.5 + Math.random());
   const elo = g.botElo || bots.get(botId).elo;
-  const budget = Math.min(3000, Math.max(300, left / 40));
   setTimeout(async () => {
     try {
-      if (g.status !== 'active' || g.moves.length !== ply) return;
+      if (g.status !== 'active' || g.moves.length !== ply || games.pendingReady(g)) return;
       const t0 = Date.now();
-      const uci = await engine.bestMove(g.chess.fen(), elo, budget);
+      const uci = await engine.bestMove(g.chess.fen(), elo);
       const rest = think - (Date.now() - t0);
       if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       if (!uci || g.status !== 'active' || g.moves.length !== ply) return;

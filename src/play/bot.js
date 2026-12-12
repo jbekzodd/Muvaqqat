@@ -21,6 +21,12 @@ const baseUrl = () => (process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL
 const appUrl = (hash = '') => `${baseUrl()}/play/${hash}`;
 const isHttps = () => baseUrl().startsWith('https://');
 const isGroup = (ctx) => ['group', 'supergroup'].includes(ctx.chat?.type);
+// Guruhda anonim admin yoki kanal nomidan yozilgan xabar: Telegram haqiqiy odamni ko'rsatmaydi
+// ("Group" degan umumiy hisob keladi), shuning uchun bunday xabardan o'yin yoki turnir ochmaymiz.
+const { ANON_IDS } = require('./players');
+const isAnon = (ctx) => ANON_IDS.has(Number(ctx.from?.id)) || !!ctx.message?.sender_chat;
+const ANON_TEXT = "🙈 Siz guruhda anonim admin sifatida yozdingiz, shuning uchun bot sizni taniy olmaydi.\n" +
+  "O'z nomingiz bilan yozing: guruh sozlamalari → Administratorlar → o'zingiz → \"Anonim qolish\"ni o'chiring.";
 const link = (payload) => `https://t.me/${bot.botInfo.username}?start=${payload}`;
 
 // Mini App tugmasi (faqat https'da ishlaydi; kompyuterda sinashda oddiy havola)
@@ -203,6 +209,7 @@ const ratingHandler = (ctx) => showBoard(ctx, { scope: isGroup(ctx) ? 'g' : 'a',
 // =====================================================
 
 const quickGame = async (ctx) => {
+  if (isAnon(ctx)) return ctx.reply(ANON_TEXT);
   const arg = (ctx.message.text.split(/\s+/)[1] || '3+2').replace(/[^\d+]/g, '');
   const tc = TC[arg];
   if (!tc) return ctx.reply(`Vaqt nazoratini tanlang: ${Object.keys(TC).join(', ')}\nMasalan: /oyin 5+0`);
@@ -250,6 +257,7 @@ const botIsAdmin = async (ctx) => {
 };
 
 const turnirCommand = async (ctx) => {
+  if (isAnon(ctx)) return ctx.reply(ANON_TEXT);
   if (!isGroup(ctx)) return ctx.reply("Turnir guruhda tuziladi: botni guruhga qo'shing, admin qiling va u yerda /turnir yozing.");
   if (!(await botIsAdmin(ctx))) {
     return ctx.reply("Turnir o'tkazish uchun avval meni shu guruhda <b>admin</b> qiling (Guruh sozlamalari → Administratorlar → Qo'shish). Keyin /turnir ni qayta yozing.", { parse_mode: 'HTML' });

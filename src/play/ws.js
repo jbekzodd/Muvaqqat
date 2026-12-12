@@ -60,7 +60,7 @@ const tryMatch = async () => {
       if (!B.pickForMatch(w.rating)) await B.load();
       const b = B.pickForMatch(w.rating);
       if (!b) { pool.set(id, w); continue; }
-      const g = await B.startGame(w.ws.player, b.player.id, w.base, w.inc, { unrated: true });
+      const g = await B.startGame(w.ws.player, b.player.id, w.base, w.inc, { unrated: true, autoMatch: true });
       for (const ws of online.get(id) || []) { subscribe(ws, g.id); send(ws, { t: 'created', id: g.id }); }
       await games.join(g, id);
     } catch (e) { logger.warn(`LIVO o'yinchisi: ${e.message}`); }
@@ -141,6 +141,9 @@ const handlers = {
     if (ws.player && (g.status === 'waiting' || games.colorOf(g, ws.player.id))) await games.join(g, ws.player.id);
     else send(ws, { t: 'state', game: await games.view(g) });
   },
+
+  // "Boshlash": o'yinchi tayyor. Ikkalasi bosgach o'yin boshlanadi.
+  async ready(ws, m) { games.markReady(await need(m.id), ws.player.id); },
 
   async close(ws, m) {
     rooms.get(m.id)?.delete(ws);
