@@ -592,6 +592,7 @@ const startPlayBot = async () => {
     { command: 'vaqt', description: "⏰ Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" }
   ], { scope: { type: 'all_group_chats' } }).catch(() => {});
   await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});
+  require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'play');
   await bot.telegram.callApi('setMyShortDescription', {
     short_description: "Telegram ichida shaxmat: do'stlar, botlar, guruh reytingi."
   }).catch(() => {});

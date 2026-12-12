@@ -146,6 +146,7 @@ bot.catch(async (err, ctx) => {
 
 const initializeBot = async () => {
   await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+  require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'maktab');
 
   await bot.telegram.setMyCommands([
     { command: 'start', description: 'Bosh menyu' }
