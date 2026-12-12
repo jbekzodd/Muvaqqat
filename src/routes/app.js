@@ -2,6 +2,7 @@ const express = require('express');
 const { verifyInitData, devUser } = require('../play/auth');
 const Student = require('../models/Student');
 const Homework = require('../models/Homework');
+const Lesson = require('../models/Lesson');
 const school = require('../services/school');
 
 /**
@@ -13,14 +14,72 @@ const router = express.Router();
 
 const fail = (res, status, message, code) => res.status(status).json({ success: false, message, code });
 
+// ---------------- Ega / xodim ko'rinishi ----------------
+// Ega (yoki boshqa xodim) o'quvchi emas, shuning uchun bazada o'quvchi yozuvi yo'q.
+// Ilovadan "ro'yxatdan o'ting" deb chiqarib yubormaslik uchun unga xotiradagi
+// sinov profili beriladi: hamma bo'lim ko'rinadi, masala yechsa ishlaydi,
+// lekin hech narsa o'quvchilar jadvaliga yozilmaydi va reytinglarda chiqmaydi.
+const staffSvc = require('../services/staff');
+const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
+const staffViews = new Map(); // telegramId -> sinov profili
+
+const staffFor = async (user) => {
+  const s = await staffSvc.byTelegramId(user.id).catch(() => null);
+  if (s) return s;
+  if (user.username && user.username === ADMIN_USERNAME) return staffSvc.owner().catch(() => null);
+  return null;
+};
+
+const staffView = (user, staff) => {
+  let v = staffViews.get(user.id);
+  if (!v) {
+    v = {
+      id: null, staff: true, staffRole: staff?.role || 'owner',
+      name: staff?.name || [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Ustoz',
+      telegram_id: user.id, status: 'approved',
+      premium_until: new Date(Date.now() + 3650 * 864e5).toISOString(),
+      puzzle_rating: 1500, start_level: null, puzzles_solved: 0, puzzles_today: 0, puzzle_day: null,
+      coins: 0, streak: 0, last_active_day: null,
+      lichess_id: null, chess_com_id: null, current_rating: 0
+    };
+    staffViews.set(user.id, v);
+  }
+  return v;
+};
+
 router.use(async (req, res, next) => {
   const user = verifyInitData(req.get('X-Telegram-Init-Data')) || devUser(req.get('X-Dev-User'));
   if (!user) return fail(res, 401, 'Ilovani Telegram ichidan oching', 'auth');
   const student = await Student.findByTelegramId(user.id);
-  if (!student) return fail(res, 403, "Avval botda /start bosib, telefon raqamingizni yuboring", 'not_registered');
-  req.student = student;
+  if (student) { req.student = student; return next(); }
+  const staff = await staffFor(user);
+  if (!staff) return fail(res, 403, "Avval botda /start bosib, telefon raqamingizni yuboring", 'not_registered');
+  req.student = staffView(user, staff);
+  req.staffView = true;
   next();
 });
+
+// Sinov profilida yozuvlar faqat xotirada o'zgaradi
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+const viewPuzzleStart = (v) => {
+  const d = today();
+  if (v.puzzle_day !== d) { v.puzzle_day = d; v.puzzles_today = 0; }
+  v.puzzles_today += 1;
+  return school.puzzleState(v);
+};
+const viewPuzzleFinish = (v, { puzzleRating, win, hinted }) => {
+  const pr = Math.max(400, Math.min(3500, Number(puzzleRating) || 1500));
+  const e = 1 / (1 + 10 ** ((pr - v.puzzle_rating) / 400));
+  const k = v.puzzles_solved < 20 ? 40 : 20;
+  const delta = Math.round(k * ((win && !hinted ? 1 : 0) - e));
+  v.puzzle_rating = Math.max(400, v.puzzle_rating + delta);
+  if (win) {
+    v.puzzles_solved += 1;
+    if (!hinted) v.coins += 5;
+    if (v.last_active_day !== today()) { v.streak += 1; v.last_active_day = today(); }
+  }
+  return { delta, state: school.puzzleState(v) };
+};
 
 // Ustoz hali tasdiqlamagan o'quvchi: faqat /me va bepul darslar
 const approvedOnly = (req, res, next) => (school.isApproved(req.student)
@@ -31,7 +90,8 @@ router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
   const [lessons, hws, videos, league] = await Promise.all([
-    approved ? school.lessonsForStudent(s) : [], approved ? Homework.findByStudentId(s.id) : [],
+    req.staffView ? Lesson.findUpcoming() : approved ? school.lessonsForStudent(s) : [],
+    approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
     school.videosForStudent(s), school.league(10)
   ]);
   res.json({
@@ -40,6 +100,7 @@ router.get('/me', async (req, res) => {
       id: s.id, name: s.name, lichess: s.lichess_id, rating: s.current_rating || 0,
       premium: school.isPremium(s), premiumUntil: s.premium_until,
       status: s.status || 'approved',
+      staff: req.staffView ? { role: s.staffRole, roleName: staffSvc.ROLES[s.staffRole] || 'Ustoz' } : null,
       chesscom: s.chess_com_id || null,
       startLevel: s.start_level || null,
       levelLocked: (s.puzzles_solved || 0) >= 20
@@ -61,7 +122,7 @@ const external = require('../services/external');
 
 router.get('/profile', async (req, res) => {
   const s = req.student;
-  const [coins, games] = await Promise.all([school.coinHistory(s.id, 30), school.todayGames(s.telegram_id)]);
+  const [coins, games] = await Promise.all([req.staffView ? [] : school.coinHistory(s.id, 30), school.todayGames(s.telegram_id)]);
   res.json({ success: true, coins, games, levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
 });
 
@@ -85,7 +146,9 @@ router.post('/link', async (req, res) => {
   const name = external.cleanName(req.body?.username);
   if (!['lichess', 'chesscom'].includes(site)) return fail(res, 400, "Noto'g'ri sayt");
   const field = site === 'lichess' ? 'lichessId' : 'chessComId';
+  const col = site === 'lichess' ? 'lichess_id' : 'chess_com_id';
   if (!name) {
+    if (req.staffView) { req.student[col] = null; return res.json({ success: true, linked: null }); }
     await Student.update(req.student.id, { [field]: null });
     return res.json({ success: true, linked: null });
   }
@@ -93,6 +156,11 @@ router.post('/link', async (req, res) => {
   let p;
   try { p = await external.profile(site, name); } catch (_) { return fail(res, 502, "Saytga ulanib bo'lmadi, qayta urinib ko'ring"); }
   if (!p) return fail(res, 404, `${site === 'lichess' ? 'Lichess' : 'Chess.com'}'da "${name}" topilmadi`);
+  if (req.staffView) {
+    req.student[col] = p.username;
+    if (site === 'lichess') req.student.current_rating = external.mainRating(p) || 0;
+    return res.json({ success: true, linked: p.username, profile: p });
+  }
   await Student.update(req.student.id, { [field]: p.username });
   if (site === 'lichess') {
     const r = external.mainRating(p);
@@ -102,17 +170,25 @@ router.post('/link', async (req, res) => {
 });
 
 router.post('/level', async (req, res) => {
+  if (req.staffView) {
+    const r = Math.max(400, Math.min(1600, Number(req.body?.rating) || 0));
+    if (!r) return fail(res, 400, 'Darajani tanlang');
+    req.student.puzzle_rating = r; req.student.start_level = r;
+    return res.json({ success: true, rating: r });
+  }
   const r = await school.setLevel(req.student, Number(req.body?.rating), req.student.telegram_id);
   if (!r.ok) return fail(res, 400, r.message);
   res.json({ success: true, rating: r.rating });
 });
 
 router.post('/puzzle/start', approvedOnly, async (req, res) => {
+  if (req.staffView) return res.json({ success: true, puzzle: viewPuzzleStart(req.student) });
   res.json({ success: true, puzzle: await school.startPuzzle(req.student) });
 });
 
 router.post('/puzzle/finish', approvedOnly, async (req, res) => {
   const b = req.body || {};
+  if (req.staffView) return res.json({ success: true, ...viewPuzzleFinish(req.student, { puzzleRating: b.puzzleRating, win: !!b.win, hinted: !!b.hinted }) });
   const r = await school.finishPuzzle(req.student, { puzzleRating: b.puzzleRating, win: !!b.win, hinted: !!b.hinted });
   res.json({ success: true, ...r });
 });
@@ -172,6 +248,7 @@ router.post('/videos/:id/send', async (req, res) => {
 });
 
 router.post('/homework/:id/done', approvedOnly, async (req, res) => {
+  if (req.staffView) return fail(res, 403, "Bu o'quvchi uchun tugma — siz ustoz ko'rinishidasiz.", 'staff');
   const hw = await Homework.findById(req.params.id);
   if (!hw || hw.studentId !== req.student.id) return fail(res, 404, 'Vazifa topilmadi');
   await Homework.complete(hw.id);
