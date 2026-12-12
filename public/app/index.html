@@ -350,6 +350,11 @@
       <p>Botda <b>/start</b> bosib, telefon raqamingizni yuboring — shunda darslar, vazifalar va reytingingiz shu yerda saqlanadi.</p>
       <button class="btn primary" id="notRegBtn">Botga qaytish</button>
     </div>
+    <div class="card notice" id="staffNote" hidden>
+      <h4 id="staffTitle">Ega ko'rinishi</h4>
+      <p>Siz o'quvchi emas, ustoz sifatida kirdingiz. Hamma bo'limni o'quvchi ko'zi bilan ko'rib chiqishingiz mumkin. Masala natijalari va tangalar saqlanmaydi, reytingda ham chiqmaysiz.</p>
+      <a class="btn primary" id="staffAdmin" href="/admin/" target="_blank" rel="noopener">Boshqaruv saytini ochish</a>
+    </div>
     <div class="profile">
       <div class="me" data-go="profile" title="Profilim">
         <div class="avatar" id="avatar">L</div>
@@ -1211,6 +1216,8 @@ const loadMe = async () => {
     return;
   }
   const s = me.student;
+  $('notReg').hidden = true;
+  if (s.staff) { $('staffNote').hidden = false; $('staffTitle').textContent = `${s.staff.roleName} ko'rinishi`; }
   $('uname').textContent = s.name; $('pName').textContent = s.name;
   if (!user?.photo_url) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
   $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
@@ -1241,6 +1248,7 @@ const loadMe = async () => {
   renderLeague(me.league);
 };
 
+$('staffAdmin').onclick = (e) => { e.preventDefault(); openLink(location.origin + '/admin/'); };
 $('notRegBtn').onclick = () => (tg ? tg.close() : null);
 $('premiumBtn').onclick = () => {
   if (tg?.openTelegramLink) tg.openTelegramLink('https://t.me/jovliyev_bekzod');

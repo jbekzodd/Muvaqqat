@@ -39,6 +39,11 @@ const list = async () => {
 };
 
 // O'yinchi darajasiga eng yaqin bot
+// Raqib topishda (odam topilmasa) — darajaga yaqin 3 botdan biri, tasodifiy
+const pickForMatch = (rating) => {
+  const near = [...bots.values()].sort((a, b) => Math.abs(a.elo - rating) - Math.abs(b.elo - rating)).slice(0, 3);
+  return near.length ? near[Math.floor(Math.random() * near.length)] : null;
+};
 const nearest = (rating) => [...bots.values()].reduce((best, b) => (!best || Math.abs(b.elo - rating) < Math.abs(best.elo - rating) ? b : best), null);
 const clampElo = (r) => Math.max(600, Math.min(2400, Math.round(Number(r) || 1200)));
 
@@ -60,7 +65,7 @@ const startGame = async (human, botId, base, inc, opts = {}) => {
   const g = await games.create({
     creatorId: human.id, timeBase: base, inc,
     whiteId: white ? human.id : botId, blackId: white ? botId : human.id,
-    rated: !opts.casual
+    rated: !opts.casual && !opts.unrated
   });
   g.vsBot = true;
   if (botElo) g.botElo = botElo;
@@ -154,4 +159,4 @@ const rematch = async (g, human) => {
   return n;
 };
 
-module.exports = { init, list, startGame, isBot, hint, rematch, nearest, PRO_DAYS };
+module.exports = { init, list, load, startGame, isBot, hint, rematch, nearest, pickForMatch, PRO_DAYS };

@@ -14,6 +14,13 @@ const games = require('./games');
 const rooms = new Map(); // gameId -> Set<socket>
 const online = new Map(); // playerId -> Set<socket>
 const social = require('./social');
+const staffSvc = require('../services/staff');
+const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
+const isAdmin = async (user) => {
+  if (user?.username && user.username === ADMIN_USERNAME) return true;
+  const s = await staffSvc.byTelegramId(user?.id).catch(() => null);
+  return !!s && ['owner', 'admin'].includes(s.role);
+};
 
 const toPlayer = (playerId, msg) => { for (const ws of online.get(playerId) || []) send(ws, msg); };
 const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
@@ -43,9 +50,30 @@ const tryMatch = async () => {
       await seat(g, [ia, ib]);
     }
   }
+  // Odam topilmasa ~9 soniyadan keyin LIVO o'yinchisi (robot) qo'shiladi.
+  // Bunday o'yin reytingsiz, raqib esa robot rasmi va "LIVO o'yinchisi" yozuvi bilan ko'rinadi.
+  for (const [id, w] of [...pool.entries()]) {
+    if (Date.now() - w.at < BOT_AFTER || !pool.has(id)) continue;
+    pool.delete(id);
+    try {
+      const B = require('./bots');
+      if (!B.pickForMatch(w.rating)) await B.load();
+      const b = B.pickForMatch(w.rating);
+      if (!b) { pool.set(id, w); continue; }
+      const g = await B.startGame(w.ws.player, b.player.id, w.base, w.inc, { unrated: true });
+      for (const ws of online.get(id) || []) { subscribe(ws, g.id); send(ws, { t: 'created', id: g.id }); }
+      await games.join(g, id);
+    } catch (e) { logger.warn(`LIVO o'yinchisi: ${e.message}`); }
+  }
   for (const [, w] of pool) send(w.ws, { t: 'seeking', waited: Math.floor((Date.now() - w.at) / 1000), n: pool.size });
 };
-setInterval(() => { if (pool.size) tryMatch().catch((e) => logger.warn(`Raqib topish: ${e.message}`)); }, 2000).unref?.();
+const BOT_AFTER = 9000;
+let matching = false;
+setInterval(() => {
+  if (!pool.size || matching) return;
+  matching = true;
+  tryMatch().catch((e) => logger.warn(`Raqib topish: ${e.message}`)).finally(() => { matching = false; });
+}, 2000).unref?.();
 
 const newLobbyCode = async () => {
   for (let i = 0; i < 8; i++) { const c = social.newCode(); if (!(await games.findByCode(c))) return c; }
@@ -87,7 +115,9 @@ const handlers = {
     online.get(ws.player.id).add(ws);
     await refreshPodium();
     const livoId = await social.livoId(ws.player).catch(() => null);
-    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games }, controls: games.TIME_CONTROLS, online: online.size });
+    ws.isAdmin = await isAdmin(user);
+    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games }, controls: games.TIME_CONTROLS,
+      ...(ws.isAdmin ? { admin: true, online: online.size } : {}) });
   },
 
   async create(ws, m) {
@@ -119,6 +149,20 @@ const handlers = {
 
   async mine(ws) {
     send(ws, { t: 'mine', games: await games.listForPlayer(ws.player.id) });
+  },
+
+  // Faqat ega/admin: hozir ilovada turgan haqiqiy o'yinchilar ro'yxati
+  async onlinelist(ws) {
+    if (!ws.isAdmin) fail("Bu bo'lim faqat admin uchun");
+    const busy = new Map();
+    for (const [gid, set] of rooms) for (const s of set) if (s.player) busy.set(s.player.id, gid);
+    const list = [];
+    for (const [pid, set] of online) {
+      const s = [...set][0]; const p = s?.player; if (!p || p.is_bot) continue;
+      list.push({ ...publicPlayer(p), state: pool.has(pid) ? 'seeking' : busy.has(pid) ? 'game' : 'menu' });
+    }
+    list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    send(ws, { t: 'onlinelist', players: list });
   },
 
   async top(ws) {
