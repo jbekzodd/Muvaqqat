@@ -80,18 +80,24 @@ const maybeMove = (g) => {
   if (g.botPly === ply) return; // shu yurish uchun allaqachon o'ylayapti
   g.botPly = ply;
   const left = side === 'white' ? g.whiteMs : g.blackMs;
-  const delay = ply < 2 ? 700 : Math.min(4000, Math.max(300, left / 45)) * (0.5 + Math.random());
+  // Odamga o'xshab o'ylash vaqti; dvigatel vaqti shu ichiga kiradi
+  const think = ply < 2 ? 700 : Math.min(4000, Math.max(300, left / 45)) * (0.5 + Math.random());
+  const elo = g.botElo || bots.get(botId).elo;
+  const budget = Math.min(3000, Math.max(300, left / 40));
   setTimeout(async () => {
     try {
       if (g.status !== 'active' || g.moves.length !== ply) return;
-      const uci = await engine.bestMove(g.chess.fen(), g.botElo || bots.get(botId).elo);
+      const t0 = Date.now();
+      const uci = await engine.bestMove(g.chess.fen(), elo, budget);
+      const rest = think - (Date.now() - t0);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       if (!uci || g.status !== 'active' || g.moves.length !== ply) return;
       await games.move(g, botId, uci);
     } catch (e) {
       logger.warn(`Bot yurishi (${g.id}): ${e.message}`);
       g.botPly = null;
     }
-  }, delay);
+  }, 60);
   // Durang taklifiga bot javob bermaydi — taklifni rad etadi
   if (g.drawOffer && g.drawOffer !== side) setTimeout(() => games.declineDraw(g, botId).catch(() => {}), 1200);
 };

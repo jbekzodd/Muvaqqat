@@ -76,12 +76,12 @@ const strengthCommands = (elo) => {
  * Pozitsiyada yurish tanlaydi. elo — botning kuchi.
  * Qaytaradi: UCI yurish ("e2e4") yoki null.
  */
-const bestMove = (fen, elo) => {
+const bestMove = (fen, elo, budgetMs = 600) => {
   const run = queue.then(async () => {
     await start();
     if (!proc) return null;
     return new Promise((resolve) => {
-      const t = setTimeout(() => { send('stop'); }, 8000);
+      const t = setTimeout(() => { send('stop'); }, 9000);
       listener = (line) => {
         if (!line.startsWith('bestmove')) return;
         clearTimeout(t); listener = null;
@@ -92,7 +92,9 @@ const bestMove = (fen, elo) => {
       send('ucinewgame');
       send('position fen ' + fen);
       // Kuchsiz botlar sayoz o'ylaydi, kuchlilari ko'proq
-      send(elo < 1350 ? `go depth ${Math.max(1, Math.round((elo - 600) / 150))} movetime 400` : `go movetime ${elo >= 2000 ? 900 : 600}`);
+      // Kuchli botlarga soatga qarab ko'proq vaqt: sekin serverda ham o'z darajasida o'ynashi uchun
+      const ms = Math.max(300, Math.min(3000, Math.round(budgetMs)));
+      send(elo < 1350 ? `go depth ${Math.max(1, Math.round((elo - 600) / 150))} movetime 400` : `go movetime ${ms}`);
     });
   });
   queue = run.catch(() => null);

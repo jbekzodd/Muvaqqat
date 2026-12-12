@@ -6,6 +6,7 @@ const T = require('./tournaments');
 const M = require('./matches');
 const bots = require('./bots');
 const gamecard = require('./gamecard');
+const LB = require('./leaderboard');
 
 /**
  * LIVO Chess o'yin boti (ommaviy): do'st bilan o'ynash, guruhda
@@ -26,6 +27,13 @@ const link = (payload) => `https://t.me/${bot.botInfo.username}?start=${payload}
 const appButton = (text, hash = '') => (isHttps()
   ? Markup.button.webApp(text, appUrl(hash))
   : Markup.button.url(text, appUrl(hash) || 'https://t.me'));
+
+// Rangli tugma (Telegram Bot API: style = success | primary | danger)
+const paint = (btn, style) => ({ ...btn, style });
+// Guruhda Mini App tugmasi ishlamaydi, shuning uchun bot orqali ochiladi
+const playButton = (ctx, text = "♟ O'ynash") => paint(isGroup(ctx)
+  ? Markup.button.url(text, link('play'))
+  : appButton(text), 'success');
 
 const answer = async (ctx, text, alert = false) => {
   try { await ctx.answerCbQuery(text, { show_alert: alert }); } catch (_) { /* eski tugma */ }
@@ -49,24 +57,46 @@ const TC = { '1+0': [60, 0], '3+0': [180, 0], '3+2': [180, 2], '5+0': [300, 0], 
 // SHAXSIY CHAT
 // =====================================================
 
-const welcome = (ctx) => ctx.reply(
-  `♟ <b>LIVO Chess</b>\n\n` +
-  `• Do'stingiz bilan Telegram ichida o'ynang — havola yuborasiz, u bosadi, o'yin boshlanadi.\n` +
-  `• Guruhda <b>/oyin 3+2</b> — raqib qidirish.\n` +
-  `• Guruhda <b>/turnir</b> — Shveytsariya yoki Olimpiya tizimida turnir: qur'a, natijalar va jadval avtomatik.\n` +
-  `• <b>/vaqt 13:00 5+0</b> — kelishilgan vaqtga o'yin: havolani raqibga yuborasiz, vaqti kelganda doska ochiladi.\n` +
-  `• Ilovada <b>botlar</b> bilan istalgan payt o'ynash mumkin (800 dan 2400 gacha). Birinchi o'yin uchun — 10 kunlik Pro.\n\n` +
-  `Pastdagi tugma bilan ilovani oching 👇`,
-  {
-    parse_mode: 'HTML',
-    ...Markup.inlineKeyboard([
-      [appButton("♟ O'ynash")],
-      [Markup.button.url("➕ Guruhga qo'shish", `https://t.me/${bot.botInfo.username}?startgroup=true`)]
-    ])
-  });
+const WELCOME_IMG = require('path').join(__dirname, '../../public/brand/play-welcome.png');
+let welcomeFileId = null;
+
+const WELCOME_TEXT =
+  `♞ <b>LIVO Chess Play</b>\n` +
+  `Telegram ichida shaxmat: do'stlar, botlar va reyting.\n\n` +
+  `<b>Qanday o'ynaladi?</b>\n` +
+  `⚡ <b>Raqib topish</b> — vaqtni tanlaysiz, darajangizga yaqin o'yinchi topiladi.\n` +
+  `🤝 <b>Do'st bilan</b> — lobbi ochasiz va 8 xonali kodni do'stingizga berasiz.\n` +
+  `🤖 <b>Bot bilan</b> — 800 dan 2400 gacha botlar, o'quv o'yinida maslahat ham bor.\n` +
+  `👥 <b>Guruhda</b> — <code>/oyin 3+2</code> yozing, kim birinchi bossa o'ynaydi.\n` +
+  `🏆 <b>Top</b> — <code>/top</code>: LIVO va guruhingizdagi eng kuchlilar.\n\n` +
+  `🎁 Birinchi o'yiningiz uchun 10 kunlik Pro.`;
+
+const welcomeRows = (ctx) => [
+  [playButton(ctx)],
+  [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')],
+  [Markup.button.url("➕ Guruhga qo'shish", `https://t.me/${bot.botInfo.username}?startgroup=true&admin=delete_messages+pin_messages`)]
+];
+
+const welcome = async (ctx) => {
+  const extra = { caption: WELCOME_TEXT, parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) };
+  try {
+    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, extra);
+    welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
+    return msg;
+  } catch (e) {
+    logger.warn(`O'yin boti rasmi yuborilmadi: ${e.message}`);
+    return ctx.reply(WELCOME_TEXT, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) });
+  }
+};
+
+const GROUP_HELLO =
+  `♞ <b>LIVO Chess guruhda!</b>\n\n` +
+  `⚡ <code>/oyin 3+2</code> — tezkor o'yin: kim birinchi bossa, o'sha o'ynaydi.\n` +
+  `🏆 <code>/top</code> — guruhdagi va butun LIVO'dagi eng kuchlilar.\n` +
+  `🎮 <code>/game</code> — o'yin kartasi va guruh rekordlari.`;
 
 const startHandler = async (ctx) => {
-  if (isGroup(ctx)) return ctx.reply('Turnir uchun /turnir, tezkor o\'yin uchun /oyin 3+2');
+  if (isGroup(ctx)) return ctx.reply(GROUP_HELLO, { parse_mode: 'HTML' });
   await ensurePlayer(ctx.from);
   const payload = ctx.payload || '';
 
@@ -114,11 +144,59 @@ const startHandler = async (ctx) => {
   return welcome(ctx);
 };
 
-const ratingHandler = async (ctx) => {
-  const top = await topPlayers(10);
-  if (!top.length) return ctx.reply("Hali reytingda hech kim yo'q — birinchi o'yinni o'ynang!");
-  return ctx.reply(`🏆 <b>Eng kuchlilar</b>\n\n${top.map((p, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${esc(p.name)} — <b>${p.rating}</b>`).join('\n')}`, { parse_mode: 'HTML' });
+// =====================================================
+// TOP: LIVO va guruh reytingi (hafta / oy / yil / hammasi)
+// =====================================================
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+const lbText = (rows, { scope, kind, period }) => {
+  const where = scope === 'g' ? 'Guruh' : 'LIVO';
+  const head = kind === 'g'
+    ? `📈 <b>${where}: eng ko'p o'sganlar</b> · ${LB.PERIODS[period].label}`
+    : `🏆 <b>${where}: eng kuchlilar</b> · ${LB.PERIODS[period].label}`;
+  if (!rows.length) {
+    return `${head}\n\n${scope === 'g'
+      ? "Bu guruhdan hali hech kim o'ynamagan. <code>/oyin 3+2</code> yozib, birinchi bo'ling!"
+      : "Bu davrda hali o'yin bo'lmagan. Birinchi bo'ling!"}`;
+  }
+  const lines = rows.map((r, i) => `${MEDALS[i] || `<b>${i + 1}.</b>`} ${esc(r.name)} — <b>${kind === 'g' ? '+' : ''}${r.value}</b>`);
+  return `${head}\n\n${lines.join('\n')}`;
 };
+
+const lbKeyboard = (ctx, { scope, kind, period }) => {
+  const on = (cond, text) => (cond ? `• ${text} •` : text);
+  const cb = (s, k, p) => `lb:${s}:${k}:${p}`;
+  const rows = [
+    [
+      paint(Markup.button.callback(on(kind === 'r', '🏆 Reyting'), cb(scope, 'r', period)), kind === 'r' ? 'primary' : undefined),
+      paint(Markup.button.callback(on(kind === 'g', "📈 O'sish"), cb(scope, 'g', period === 'a' ? 'm' : period)), kind === 'g' ? 'primary' : undefined)
+    ],
+    ['w', 'm', 'y', ...(kind === 'r' ? ['a'] : [])].map((p) => Markup.button.callback(on(p === period, LB.PERIODS[p].label), cb(scope, kind, p)))
+  ];
+  if (isGroup(ctx)) {
+    rows.push([
+      paint(Markup.button.callback(on(scope === 'g', '👥 Shu guruh'), cb('g', kind, period)), scope === 'g' ? 'success' : undefined),
+      paint(Markup.button.callback(on(scope === 'a', '🌍 Butun LIVO'), cb('a', kind, period)), scope === 'a' ? 'success' : undefined)
+    ]);
+  }
+  rows.push([playButton(ctx)]);
+  return rows.map((r) => r.map((b) => (b.style ? b : (({ style, ...rest }) => rest)(b))));
+};
+
+const showBoard = async (ctx, opts) => {
+  const rows = await LB.board({ scope: opts.scope === 'g' ? 'group' : 'all', chatId: ctx.chat?.id, kind: opts.kind, period: opts.period });
+  const text = lbText(rows, opts);
+  const extra = { parse_mode: 'HTML', ...Markup.inlineKeyboard(lbKeyboard(ctx, opts)) };
+  if (ctx.callbackQuery) {
+    await answer(ctx);
+    const m = ctx.callbackQuery.message;
+    if (m?.photo) return ctx.reply(text, extra);
+    return ctx.editMessageText(text, extra).catch(() => {});
+  }
+  return ctx.reply(text, extra);
+};
+
+const ratingHandler = (ctx) => showBoard(ctx, { scope: isGroup(ctx) ? 'g' : 'a', kind: 'r', period: isGroup(ctx) ? 'm' : 'a' });
 
 // =====================================================
 // GURUH: TEZKOR O'YIN
@@ -131,7 +209,7 @@ const quickGame = async (ctx) => {
   const me = await ensurePlayer(ctx.from);
   const g = await games.create({ creatorId: me.id, timeBase: tc[0], inc: tc[1] });
   return ctx.reply(`♟ <b>${esc(me.name)}</b> (${me.rating}) raqib qidiryapti · <b>${arg}</b>\nKim birinchi bossa — o'sha o'ynaydi.`, {
-    parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.url('♟ Qabul qilish', link(`g_${g.id}`))]])
+    parse_mode: 'HTML', ...Markup.inlineKeyboard([[paint(Markup.button.url('♟ Qabul qilish', link(`g_${g.id}`)), 'success')]])
   });
 };
 
@@ -367,6 +445,27 @@ const proCommand = async (ctx) => {
 // =====================================================
 
 if (bot) {
+  // Guruhda ko'rilgan o'yinchilarni eslab qolamiz (guruh reytingi uchun)
+  bot.use(async (ctx, next) => {
+    if (isGroup(ctx) && ctx.from && !ctx.from.is_bot) LB.noteMember(ctx.chat.id, ctx.from.id).catch(() => {});
+    return next();
+  });
+
+  // Bot guruhga qo'shilganda salom
+  bot.on('my_chat_member', async (ctx) => {
+    const st = ctx.myChatMember?.new_chat_member?.status;
+    const old = ctx.myChatMember?.old_chat_member?.status;
+    if (isGroup(ctx) && ['member', 'administrator'].includes(st) && ['left', 'kicked'].includes(old)) {
+      await ctx.reply(GROUP_HELLO, { parse_mode: 'HTML' }).catch(() => {});
+    }
+  });
+
+  bot.action(/^lb:(a|g):(r|g):(w|m|y|a)$/, safe(async (ctx) => {
+    const [, scope, kind, period] = ctx.match;
+    if (scope === 'g' && !isGroup(ctx)) return answer(ctx, "Guruh reytingi faqat guruhda ko'rinadi");
+    return showBoard(ctx, { scope, kind, period: kind === 'g' && period === 'a' ? 'm' : period });
+  }));
+
   // Telegram Game: o'yin kartasidagi "O'ynash" tugmasi (BotFather /newgame)
   bot.on('callback_query', async (ctx, next) => {
     const cq = ctx.callbackQuery;
@@ -472,26 +571,29 @@ const startPlayBot = async () => {
   if (!bot) { logger.info("PLAY_BOT_TOKEN yo'q — o'yin boti o'chiq"); return null; }
   await bot.telegram.deleteWebhook({ drop_pending_updates: true });
   bot.botInfo = await bot.telegram.getMe();
+  // Turnir buyruqlari ishlaydi, lekin hozircha menyuda ko'rsatilmaydi
   await bot.telegram.setMyCommands([
-    { command: 'start', description: 'Boshlash' },
-    { command: 'oyin', description: "Guruhda tezkor o'yin: /oyin 3+2" },
-    { command: 'turnir', description: 'Guruhda turnir tuzish' },
-    { command: 'jadval', description: 'Turnir jadvali' },
-    { command: 'vaqt', description: "Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" },
-    { command: 'reyting', description: 'Eng kuchli o\'yinchilar' },
-    { command: 'game', description: "O'yin kartasi: do'stlarga ulashish va reyting jadvali" }
+    { command: 'start', description: "♟ O'ynash va yo'riqnoma" },
+    { command: 'top', description: "🏆 Eng kuchli o'yinchilar" },
+    { command: 'game', description: "🎮 O'yin kartasi: do'stlarga ulashish" }
   ]).catch(() => {});
-  // Bot nomi va tavsifi (LIVO Chess Play 1)
+  await bot.telegram.setMyCommands([
+    { command: 'oyin', description: "⚡ Tezkor o'yin: /oyin 3+2" },
+    { command: 'top', description: "🏆 Guruh va LIVO reytingi" },
+    { command: 'game', description: "🎮 O'yin kartasi va guruh rekordlari" },
+    { command: 'vaqt', description: "⏰ Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" }
+  ], { scope: { type: 'all_group_chats' } }).catch(() => {});
   await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});
   await bot.telegram.callApi('setMyShortDescription', {
-    short_description: "Do'stingiz bilan Telegram ichida shaxmat o'ynang va guruhda turnir o'tkazing."
+    short_description: "Telegram ichida shaxmat: do'stlar, botlar, guruh reytingi."
   }).catch(() => {});
   await bot.telegram.callApi('setMyDescription', {
-    description: '♞ LIVO Chess Play 1\n\n' +
-      "• Do'st bilan o'yin — havola yuborasiz, o'yin Telegram ichida boshlanadi\n" +
-      '• Soat, chat, durang taklifi, reyting\n' +
-      "• Guruhda turnir: Shveytsariya yoki Olimpiya tizimi, qur'a va jadval avtomatik\n\n" +
-      "Botni guruhga qo'shing va /turnir yozing."
+    description: '♞ LIVO Chess Play\n\n' +
+      "⚡ Raqib topish: darajangizga yaqin o'yinchi bilan o'ynang\n" +
+      "🤝 Do'st bilan: 8 xonali kod bilan lobbi\n" +
+      "🤖 Botlar: 800 dan 2400 gacha, o'quv o'yinida maslahat\n" +
+      "👥 Guruhda: /oyin 3+2 va /top reytingi\n\n" +
+      "Boshlash uchun pastdagi tugmani bosing."
   }).catch(() => {});
   if (isHttps()) {
     await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: "O'ynash", web_app: { url: appUrl() } } })
