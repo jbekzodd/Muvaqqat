@@ -197,13 +197,25 @@
   .opt b { display: block; } .opt small { color: var(--muted); font-size: 12px; }
 
   /* Raqib qidirish */
+  /* Kutish animatsiyasi: ikki ot navbat bilan sakraydi */
+  .duel { position: relative; width: 200px; height: 96px; margin: 0 auto 8px; }
+  .duel::before { content: ""; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 10px; border-radius: 3px; opacity: .55;
+    background: repeating-linear-gradient(90deg, #eeeed2 0 21.5px, #769656 21.5px 43px); }
+  .duel img { position: absolute; bottom: 14px; width: 68px; height: 68px; border-radius: 50%; mix-blend-mode: screen; transform-origin: 50% 100%; }
+  .duel .w { left: 8px; animation: duelW 3.4s cubic-bezier(.45,0,.55,1) infinite; }
+  .duel .b { right: 8px; filter: hue-rotate(-25deg) saturate(1.5) brightness(.62); animation: duelB 3.4s cubic-bezier(.45,0,.55,1) infinite; }
+  @keyframes duelW { 0%, 8% { transform: none; } 18% { transform: translate(22px, -40px) rotate(-10deg); } 27% { transform: translate(44px, 0) scale(1.1, .88); }
+    32%, 52% { transform: translate(44px, 0); } 62% { transform: translate(22px, -26px) rotate(6deg); } 72%, 100% { transform: none; } }
+  @keyframes duelB { 0%, 40% { transform: scaleX(-1); } 50% { transform: translate(-22px, -40px) scaleX(-1) rotate(-10deg); } 59% { transform: translate(-44px, 0) scaleX(-1) scale(1.1, .88); }
+    64%, 84% { transform: translate(-44px, 0) scaleX(-1); } 92% { transform: translate(-22px, -26px) scaleX(-1) rotate(6deg); } 100% { transform: scaleX(-1); } }
+  @media (prefers-reduced-motion: reduce) { .duel img { animation: none !important; } }
   .seekbox { text-align: center; padding: 8px 0 4px; }
   .seekview { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); gap: 12px; }
   .seekview .sv-top { display: flex; align-items: center; justify-content: space-between; }
   .seekview .sv-top h3 { margin: 0; font-size: 18px; }
   .seekview .sv-board { position: relative; width: 100%; max-width: 520px; margin: 0 auto; }
   .seekview .sv-board .board { pointer-events: none; filter: saturate(.85); }
-  .seekview .sv-veil { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10,12,18,.42); border-radius: 12px; }
+  .seekview .sv-veil { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,12,7,.62); border-radius: 12px; }
   .seekview .sv-veil div { text-align: center; color: #fff; }
   .seekview .sv-veil b { display: block; font-size: 20px; }
   .seekview .sv-veil span { font: 700 30px "JetBrains Mono", monospace; display: block; margin-top: 6px; }
@@ -603,7 +615,7 @@
     </div>
 
     <div id="gWait" class="card wait" hidden>
-      <div class="spin"></div>
+      <div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>
       <h3>Lobbi ochildi</h3>
       <div class="muted">Bu kodni do'stingizga ayting. U "Do'st bilan → Kod kiritish" bo'limiga yozadi.</div>
       <div class="codebox" id="gCode" style="margin-top:14px">—</div>
@@ -1036,7 +1048,7 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
   seekView = document.createElement('div'); seekView.className = 'seekview';
   seekView.innerHTML = `<div class="sv-top"><h3>${tcName(base, inc)} · ${KIND[tcKind(base)]}</h3>${isAdmin ? `<div class="pill"><span class="live"></span>${$('online').textContent} onlayn</div>` : ''}</div>
     <div class="sv-board"><div class="cg-wrap board" id="svBoard"></div>
-      <div class="sv-veil"><div><b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
+      <div class="sv-veil"><div><div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div><b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
     <p class="sv-info" id="seekInfo">Darajangizga yaqin o'yinchi qidirilyapti</p>
     <div class="sv-row"><button class="btn" id="seekCancel">Bekor qilish</button>
       ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO o'yinchisi · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
