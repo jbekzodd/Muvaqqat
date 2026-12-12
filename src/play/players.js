@@ -41,9 +41,19 @@ let podium = { at: 0, ids: [] };
 const medalOf = (id) => ['gold', 'silver', 'bronze'][podium.ids.indexOf(id)] || null;
 const isPro = (p) => !!p?.pro_until && new Date(p.pro_until) > new Date();
 
+// Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
+const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
+const SKIN_RE = /^(king|queen)-(oltin|gul|zumrad|olmos)$/;
+const skinOf = (p) => {
+  const e = p?.equip || {}; const out = {};
+  for (const s of ['king', 'queen']) { const m = SKIN_RE.exec(e[s] || ''); if (m && m[1] === s) out[s] = m[2]; }
+  if (BADGE_ICON[e.badge]) out.badge = BADGE_ICON[e.badge];
+  return Object.keys(out).length ? out : null;
+};
+
 const publicPlayer = (p) => (p ? {
   id: p.id, name: p.name, username: p.username, rating: p.rating,
-  bot: !!p.is_bot, pro: isPro(p), medal: p.is_bot ? null : medalOf(p.id)
+  bot: !!p.is_bot, pro: isPro(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p)
 } : null);
 
 const topPlayers = async (limit = 20) => {

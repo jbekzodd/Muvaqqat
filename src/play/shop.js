@@ -1,0 +1,111 @@
+const { supabase } = require('../config/database');
+const logger = require('../utils/logger');
+
+/**
+ * Skinlar do'koni. Faqat LIVO tangalari bilan (haqiqiy pul yo'q).
+ * Shoh, farzin va nishon hammaga ko'rinadi; doska rangi faqat egasiga.
+ * Tangalar o'yindan keladi: yutish 10, durang 5, mag'lubiyat 2 (kuniga ko'pi bilan 60).
+ */
+
+const ITEMS = [
+  { id: 'king-oltin', slot: 'king', name: 'Oltin shoh', price: 300 },
+  { id: 'king-gul', slot: 'king', name: 'Gul shoh', price: 400 },
+  { id: 'king-zumrad', slot: 'king', name: 'Zumrad shoh', price: 400 },
+  { id: 'king-olmos', slot: 'king', name: 'Olmos shoh', price: 500 },
+  { id: 'queen-oltin', slot: 'queen', name: 'Oltin farzin', price: 250 },
+  { id: 'queen-gul', slot: 'queen', name: 'Gul farzin', price: 300 },
+  { id: 'queen-zumrad', slot: 'queen', name: 'Zumrad farzin', price: 350 },
+  { id: 'queen-olmos', slot: 'queen', name: 'Olmos farzin', price: 450 },
+  { id: 'board-yongoq', slot: 'board', name: "Yong'oq doska", price: 150 },
+  { id: 'board-muz', slot: 'board', name: 'Muz doska', price: 150 },
+  { id: 'board-zumrad', slot: 'board', name: 'Zumrad doska', price: 200 },
+  { id: 'board-tun', slot: 'board', name: 'Tungi doska', price: 200 },
+  { id: 'badge-yulduz', slot: 'badge', name: 'Yulduz nishoni', price: 100, icon: '⭐' },
+  { id: 'badge-olov', slot: 'badge', name: 'Olov nishoni', price: 100, icon: '🔥' },
+  { id: 'badge-chaqmoq', slot: 'badge', name: 'Chaqmoq nishoni', price: 150, icon: '⚡' },
+  { id: 'badge-toj', slot: 'badge', name: 'Toj nishoni', price: 250, icon: '👑' }
+];
+const byId = new Map(ITEMS.map((i) => [i.id, i]));
+const SLOTS = ['king', 'queen', 'board', 'badge'];
+const REWARD = { win: 10, draw: 5, loss: 2 };
+const DAILY_CAP = 60;
+const MIN_PLIES = 16;
+
+const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+
+// Boshqalarga ko'rinadigan bezaklar (doska emas)
+const visible = (p) => {
+  const e = p?.equip || {};
+  const out = {};
+  for (const s of ['king', 'queen']) if (e[s] && byId.has(e[s])) out[s] = e[s].split('-')[1];
+  if (e.badge && byId.has(e.badge)) out.badge = byId.get(e.badge).icon;
+  return Object.keys(out).length ? out : null;
+};
+
+const state = (p) => ({
+  coins: p.coins ?? 0, owned: p.owned || [], equip: p.equip || {},
+  earnedToday: p.coins_day === today() ? p.coins_today : 0, dailyCap: DAILY_CAP, reward: REWARD
+});
+
+const fresh = async (id) => {
+  const { data, error } = await supabase.from('players').select('*').eq('id', id).single();
+  if (error) throw error;
+  return data;
+};
+
+const save = async (p, patch, expectCoins) => {
+  let q = supabase.from('players').update(patch).eq('id', p.id);
+  if (expectCoins !== undefined) q = q.eq('coins', expectCoins);
+  const { data, error } = await q.select('*');
+  if (error) throw error;
+  if (!data?.length) fail("Qayta urinib ko'ring");
+  return data[0];
+};
+
+const buy = async (playerId, itemId) => {
+  const it = byId.get(itemId);
+  if (!it) fail('Bunday narsa yo\'q');
+  const p = await fresh(playerId);
+  if ((p.owned || []).includes(it.id)) fail('Bu sizda allaqachon bor');
+  if ((p.coins ?? 0) < it.price) fail(`Tanga yetmaydi: kerak ${it.price}, sizda ${p.coins ?? 0}`);
+  const owned = [...(p.owned || []), it.id];
+  const equip = { ...(p.equip || {}), [it.slot]: it.id };
+  return save(p, { coins: p.coins - it.price, owned, equip }, p.coins);
+};
+
+const equip = async (playerId, slot, itemId) => {
+  if (!SLOTS.includes(slot)) fail("Noto'g'ri joy");
+  const p = await fresh(playerId);
+  const e = { ...(p.equip || {}) };
+  if (!itemId) delete e[slot];
+  else {
+    const it = byId.get(itemId);
+    if (!it || it.slot !== slot) fail("Noto'g'ri narsa");
+    if (!(p.owned || []).includes(itemId)) fail('Avval sotib oling');
+    e[slot] = itemId;
+  }
+  return save(p, { equip: e });
+};
+
+// O'yin tugaganda odam o'yinchilarga tanga
+const award = async (g) => {
+  const got = [];
+  if (!g.whiteId || !g.blackId || (g.moves?.length || 0) < MIN_PLIES || !g.result || g.result === '0-0') return got;
+  const d = today();
+  for (const [id, color] of [[g.whiteId, 'white'], [g.blackId, 'black']]) {
+    try {
+      const p = await fresh(id);
+      if (!p || p.is_bot) continue;
+      const kind = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (color === 'white') ? 'win' : 'loss';
+      const done = p.coins_day === d ? p.coins_today : 0;
+      const add = Math.min(REWARD[kind], Math.max(0, DAILY_CAP - done));
+      if (!add) continue;
+      const n = await save(p, { coins: (p.coins ?? 0) + add, coins_day: d, coins_today: done + add }, p.coins);
+      got.push({ playerId: id, add, coins: n.coins });
+    } catch (e) { logger.warn(`Tanga: ${e.message}`); }
+  }
+  return got;
+};
+
+module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh };

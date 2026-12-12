@@ -94,6 +94,12 @@ const broadcast = (g) => {
 };
 
 games.events.on('update', (g) => { broadcast(g).catch((e) => logger.error(`WS: ${e.message}`)); });
+// O'yin tugagach tanga beriladi va o'yinchiga darrov aytiladi
+games.events.on('finished', (g) => {
+  require('./shop').award(g)
+    .then((got) => { for (const x of got) toPlayer(x.playerId, { t: 'coins', add: x.add, coins: x.coins }); })
+    .catch((e) => logger.warn(`Tanga: ${e.message}`));
+});
 games.events.on('chat', (g, msg) => {
   for (const ws of rooms.get(g.id) || []) send(ws, { t: 'chat', id: g.id, msg });
 });
@@ -116,7 +122,7 @@ const handlers = {
     await refreshPodium();
     const livoId = await social.livoId(ws.player).catch(() => null);
     ws.isAdmin = await isAdmin(user);
-    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games }, controls: games.TIME_CONTROLS,
+    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games, coins: ws.player.coins ?? 0, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
       ...(ws.isAdmin ? { admin: true, online: online.size } : {}) });
   },
 
@@ -149,6 +155,23 @@ const handlers = {
 
   async mine(ws) {
     send(ws, { t: 'mine', games: await games.listForPlayer(ws.player.id) });
+  },
+
+  // ----- Do'kon: skinlar faqat LIVO tangalariga -----
+  async shop(ws) {
+    const shop = require('./shop');
+    const p = await shop.fresh(ws.player.id);
+    send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(p) });
+  },
+  async buy(ws, m) {
+    const shop = require('./shop');
+    const p = await shop.buy(ws.player.id, String(m.id || ''));
+    send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(p), bought: m.id });
+  },
+  async equip(ws, m) {
+    const shop = require('./shop');
+    const p = await shop.equip(ws.player.id, String(m.slot || ''), m.id ? String(m.id) : null);
+    send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(p) });
   },
 
   // Faqat ega/admin: hozir ilovada turgan haqiqiy o'yinchilar ro'yxati

@@ -343,6 +343,41 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   #onlinePill { border: 0; font: inherit; cursor: pointer; }
   .ol-list { display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
+  body[data-board="yongoq"] { --sq-light: #e8c99b; --sq-dark: #9a6a3c; }
+  body[data-board="muz"] { --sq-light: #e6f4fb; --sq-dark: #7fb3d1; }
+  body[data-board="zumrad"] { --sq-light: #eaf3e2; --sq-dark: #5d9b6b; }
+  body[data-board="tun"] { --sq-light: #a99cd0; --sq-dark: #4b3f78; }
+  .cg-wrap[data-wk="oltin"] piece.king.white { background-image: url(/play/skins/king-oltin-w.svg) !important; }
+  .cg-wrap[data-bk="oltin"] piece.king.black { background-image: url(/play/skins/king-oltin-b.svg) !important; }
+  .cg-wrap[data-wq="oltin"] piece.queen.white { background-image: url(/play/skins/queen-oltin-w.svg) !important; }
+  .cg-wrap[data-bq="oltin"] piece.queen.black { background-image: url(/play/skins/queen-oltin-b.svg) !important; }
+  .cg-wrap[data-wk="gul"] piece.king.white { background-image: url(/play/skins/king-gul-w.svg) !important; }
+  .cg-wrap[data-bk="gul"] piece.king.black { background-image: url(/play/skins/king-gul-b.svg) !important; }
+  .cg-wrap[data-wq="gul"] piece.queen.white { background-image: url(/play/skins/queen-gul-w.svg) !important; }
+  .cg-wrap[data-bq="gul"] piece.queen.black { background-image: url(/play/skins/queen-gul-b.svg) !important; }
+  .cg-wrap[data-wk="zumrad"] piece.king.white { background-image: url(/play/skins/king-zumrad-w.svg) !important; }
+  .cg-wrap[data-bk="zumrad"] piece.king.black { background-image: url(/play/skins/king-zumrad-b.svg) !important; }
+  .cg-wrap[data-wq="zumrad"] piece.queen.white { background-image: url(/play/skins/queen-zumrad-w.svg) !important; }
+  .cg-wrap[data-bq="zumrad"] piece.queen.black { background-image: url(/play/skins/queen-zumrad-b.svg) !important; }
+  .cg-wrap[data-wk="olmos"] piece.king.white { background-image: url(/play/skins/king-olmos-w.svg) !important; }
+  .cg-wrap[data-bk="olmos"] piece.king.black { background-image: url(/play/skins/king-olmos-b.svg) !important; }
+  .cg-wrap[data-wq="olmos"] piece.queen.white { background-image: url(/play/skins/queen-olmos-w.svg) !important; }
+  .cg-wrap[data-bq="olmos"] piece.queen.black { background-image: url(/play/skins/queen-olmos-b.svg) !important; }
+  .coinpill { border: 0; font: inherit; cursor: pointer; }
+  #onlinePill { margin-left: 8px; }
+  .shop-tabs { display: flex; gap: 6px; margin: 10px 0 12px; overflow-x: auto; }
+  .shop-tabs button { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; font-size: 14px; }
+  .shop-tabs button.on { background: var(--g-green, #22c55e); color: #fff; border-color: transparent; }
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .shop-item { border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); padding: 12px; text-align: center; }
+  .shop-item.eq { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(34,197,94,.25); }
+  .shop-prev { height: 76px; display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 6px; border-radius: 14px; background: conic-gradient(#b58863 0 25%, #f0d9b5 0 50%, #b58863 0 75%, #f0d9b5 0); background-size: 50% 50%; }
+  .shop-prev img { width: 64px; height: 64px; }
+  .shop-prev .bd { width: 64px; height: 64px; border-radius: 10px; background-size: 50% 50% !important; }
+  .shop-prev .em { font-size: 44px; }
+  .shop-item b { display: block; font-size: 14px; }
+  .shop-item .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: 14px; }
+  .nbadge { margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -375,6 +410,7 @@
   <section class="screen on" id="s-home">
     <div class="top">
       <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
+      <button class="pill coinpill" id="coinPill" title="Do'kon">🪙 <span id="coinN">0</span></button>
       <button class="pill" id="onlinePill" hidden title="Faqat siz ko'rasiz"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</button>
     </div>
 
@@ -678,6 +714,61 @@ const connect = () => {
   };
 };
 
+// ================= Do'kon: skinlar LIVO tangalariga =================
+const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Farzin'], ['board', 'Doska'], ['badge', 'Nishon']];
+const BOARD_COLORS = { 'board-yongoq': ['#e8c99b', '#9a6a3c'], 'board-muz': ['#e6f4fb', '#7fb3d1'], 'board-zumrad': ['#eaf3e2', '#5d9b6b'], 'board-tun': ['#a99cd0', '#4b3f78'] };
+let shopData = null; let shopTab = 'king'; let shopSheet = null; let shopConfirm = null;
+const shopPrev = (it) => {
+  if (it.slot === 'king' || it.slot === 'queen') return `<img src="/play/skins/${it.id}-w.svg" alt=""><img src="/play/skins/${it.id}-b.svg" alt="">`;
+  if (it.slot === 'board') { const [l, d] = BOARD_COLORS[it.id] || ['#eee', '#777']; return `<div class="bd" style="background:conic-gradient(${d} 0 25%, ${l} 0 50%, ${d} 0 75%, ${l} 0)"></div>`; }
+  return `<span class="em">${esc(it.icon || '')}</span>`;
+};
+const renderShop = () => {
+  if (!shopSheet || !shopData) return;
+  const d = shopData;
+  const body = shopSheet.querySelector('.shop-body');
+  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. O'yindan keladi: yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss} (kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}).</p>
+    <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
+    <div class="shop-grid">${d.items.filter((i) => i.slot === shopTab).map((it) => {
+      const own = d.owned.includes(it.id); const eq = d.equip[it.slot] === it.id;
+      const btn = eq ? `<button class="btn" data-unequip="${it.slot}">Kiyilgan ✓</button>`
+        : own ? `<button class="btn primary" data-equip="${it.id}" data-slot="${it.slot}">Kiyish</button>`
+        : shopConfirm === it.id ? `<button class="btn primary" data-buy="${it.id}">Olaymi? 🪙 ${it.price}</button>`
+        : `<button class="btn${d.coins < it.price ? '' : ' primary'}" data-ask="${it.id}">🪙 ${it.price}</button>`;
+      return `<div class="shop-item${eq ? ' eq' : ''}"><div class="shop-prev">${shopPrev(it)}</div><b>${esc(it.name)}</b>${btn}</div>`;
+    }).join('')}</div>`;
+  body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { shopTab = b.dataset.tab; shopConfirm = null; renderShop(); }; });
+  body.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => {
+    const it = d.items.find((i) => i.id === b.dataset.ask);
+    if (d.coins < it.price) { toast(`Yana ${it.price - d.coins} tanga kerak. O'ynab yig'ing!`); return; }
+    shopConfirm = it.id; renderShop();
+  }; });
+  body.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { shopConfirm = null; send({ t: 'buy', id: b.dataset.buy }); }; });
+  body.querySelectorAll('[data-equip]').forEach((b) => { b.onclick = () => send({ t: 'equip', slot: b.dataset.slot, id: b.dataset.equip }); });
+  body.querySelectorAll('[data-unequip]').forEach((b) => { b.onclick = () => send({ t: 'equip', slot: b.dataset.unequip, id: null }); });
+};
+const openShop = () => {
+  if (!me) { toast('Avval Telegram orqali oching'); return; }
+  shopConfirm = null;
+  shopSheet = openSheet(`<h3>🛍 LIVO do'koni</h3><div class="shop-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { shopSheet = null; });
+  send({ t: 'shop' });
+};
+$('coinPill').onclick = openShop;
+handlers.shop = (m) => {
+  shopData = m;
+  if (me) { me.coins = m.coins; me.equip = m.equip; }
+  $('coinN').textContent = m.coins;
+  const b = m.equip.board; if (b) document.body.dataset.board = b.replace('board-', ''); else document.body.dataset.board = settings.board;
+  if (m.bought) { const it = m.items.find((i) => i.id === m.bought); toast(`${it?.name || 'Skin'} sizniki! Kiyildi.`); }
+  renderShop();
+};
+handlers.coins = (m) => {
+  if (me) me.coins = m.coins;
+  $('coinN').textContent = m.coins;
+  toast(`+${m.add} tanga 🪙`);
+};
+
 // ================= Onlayn o'yinchilar (faqat ega/admin) =================
 let isAdmin = false;
 const ONLINE_STATE = { game: "o'ynayapti", seeking: 'raqib qidiryapti', menu: 'menyuda' };
@@ -694,6 +785,8 @@ let pickedTc = store.get('tc', [300, 0]);
 handlers.me = (m) => {
   me = m.player; $('conn').hidden = true;
   $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
+  $('coinN').textContent = me.coins ?? 0;
+  if (me.equip?.board) document.body.dataset.board = me.equip.board.replace('board-', '');
   isAdmin = !!m.admin;
   $('onlinePill').hidden = !isAdmin;
   if (isAdmin && m.online) $('online').textContent = m.online;
@@ -946,7 +1039,7 @@ handlers.bots = (m) => {
 const MEDAL = { gold: '1', silver: '2', bronze: '3' };
 const badges = (p) => (p?.pro ? '<span class="tag pro">pro</span>' : '') +
   (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
-const nameHtml = (p) => esc(p?.name || '') + badges(p);
+const nameHtml = (p) => esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
 
 handlers.mine = (m) => {
   const box = $('myGames');
@@ -1121,7 +1214,7 @@ const renderSettings = () => {
   document.querySelectorAll('#boards button').forEach((b) => b.classList.toggle('on', b.dataset.b === settings.board));
   $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
 };
-document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; renderSettings(); }; });
+document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; if (me?.equip?.board) { me.equip.board = null; send({ t: 'equip', slot: 'board', id: null }); } renderSettings(); }; });
 $('setSound').onclick = () => { settings.sound = !settings.sound; store.set('sound', settings.sound); unlockAudio(); renderSettings(); sound('move'); };
 $('setVibe').onclick = () => { settings.vibe = !settings.vibe; store.set('vibe', settings.vibe); renderSettings(); haptic('move'); };
 renderSettings();
@@ -1260,6 +1353,8 @@ function applyState(st, keepView = false) {
 
   const orient = mineColor || 'white';
   const top = orient === 'white' ? 'black' : 'white';
+  const bd = $('board').dataset; const ws_ = st.white?.skin || {}; const bs_ = st.black?.skin || {};
+  bd.wk = ws_.king || ''; bd.wq = ws_.queen || ''; bd.bk = bs_.king || ''; bd.bq = bs_.queen || '';
   fillPlayer($('pTop'), st[top], top, st, caps);
   fillPlayer($('pBottom'), st[orient], orient, st, caps);
 
