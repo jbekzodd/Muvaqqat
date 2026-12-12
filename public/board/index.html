@@ -218,6 +218,23 @@
   .io .lb:first-child { margin-top: 0; }
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: #1d3324; border: 1px solid var(--green); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: .25s; z-index: 60; pointer-events: none; max-width: 90vw; text-align: center; }
   .toast.on { opacity: 1; transform: translateX(-50%); }
+  [hidden] { display: none !important; }
+  .linkish { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+  .nav.n7 { grid-template-columns: repeat(7, 1fr); }
+  .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet .bg { position: absolute; inset: 0; background: #000a; }
+  .sheet .sh { position: relative; width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 12px 14px calc(18px + env(safe-area-inset-bottom)); }
+  .sh-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .sh-tabs button { padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); }
+  .sh-tabs button.on { background: var(--green); color: #fff; }
+  .sh-tabs .x { margin-left: auto; width: 40px; height: 40px; padding: 0; font-size: 22px; line-height: 1; }
+  .sh .io { border: 0; padding: 0; background: none; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 15px; }
+  .opt:last-child { border-bottom: 0; }
+  .opt small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+  .opt .seg { margin-left: auto; }
+  .vbar.hide { display: none; }
+  .bwrap.nobar .bbox { width: 100%; }
 
   /* Promotion tanlash */
   .promo { position: absolute; inset: 0; z-index: 20; background: #000a; display: grid; place-items: center; }
@@ -253,6 +270,7 @@
   <symbol id="i-last" viewBox="0 0 24 24"><path d="M6 18l6-6-6-6M17 6v12"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13"/></symbol>
 </svg>
 
@@ -275,13 +293,14 @@
       <div class="bbox" id="bbox"><div class="cg-wrap board" id="board"></div><div id="badge"></div></div>
     </div>
 
-    <div class="nav analysis-only">
+    <div class="nav n7 analysis-only">
       <button id="nFirst" aria-label="Boshiga"><svg class="i"><use href="#i-first"/></svg></button>
       <button id="nPrev" aria-label="Orqaga"><svg class="i"><use href="#i-prev"/></svg></button>
       <button id="nNext" aria-label="Oldinga"><svg class="i"><use href="#i-next"/></svg></button>
       <button id="nLast" aria-label="Oxiriga"><svg class="i"><use href="#i-last"/></svg></button>
       <button id="nFlip" aria-label="Doskani aylantirish"><svg class="i"><use href="#i-flip"/></svg></button>
       <button id="nBook" aria-label="Debyutlar"><svg class="i"><use href="#i-book"/></svg></button>
+      <button id="nMenu" aria-label="Ulashish va sozlamalar"><svg class="i"><use href="#i-menu"/></svg></button>
     </div>
     <div class="kbd analysis-only">Klaviatura: ← → yurish, ↑ ↓ boshi va oxiri, F aylantirish, L dvigatel</div>
     <div class="note analysis-only" id="note"></div>
@@ -307,7 +326,7 @@
     <div class="card eng" id="eng">
       <div class="hd">
         <div class="score" id="engScore">—</div>
-        <div class="meta" id="engMeta">Stockfish 18<br>yuklanmoqda…</div>
+        <div class="meta" id="engMeta">Stockfish<br>yuklanmoqda…</div>
         <button class="sw on" id="engSw" aria-label="Dvigatelni yoqish yoki o'chirish"></button>
       </div>
       <div id="engLines"></div>
@@ -327,8 +346,18 @@
     </div>
     <div class="status" id="fullStatus"></div>
 
-    <div class="label">PGN va FEN</div>
-    <div class="card io">
+    <p class="muted" style="font-size:12px;margin-top:14px"><span id="engFoot">Dvigatel: Stockfish</span> · debyut nomlari: Lichess ochiq bazasi · <button class="linkish" id="openMenu" style="color:var(--green);font-weight:800">Ulashish va sozlamalar</button></p>
+  </div></div>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div class="bg" data-close></div>
+  <div class="sh" role="dialog" aria-label="Ulashish va sozlamalar">
+    <div class="sh-tabs"><button data-tab="share" class="on">Ulashish</button><button data-tab="set">Sozlamalar</button><button class="x" data-close aria-label="Yopish">×</button></div>
+    <div data-p="share">
+    <div class="io">
+      <div class="lb">Havola</div>
+      <input id="linkIn" readonly>
+      <div class="row"><button class="btn primary" id="linkCopy">Havolani nusxalash</button><button class="btn" id="linkShare">Telegram'da yuborish</button><a class="btn" id="lichessA" target="_blank" rel="noopener">Lichess'da ochish</a></div>
       <div class="lb">FEN</div>
       <input id="fenIn" spellcheck="false" autocomplete="off">
       <div class="row"><button class="btn" id="fenLoad">FEN'ni ochish</button><button class="btn" id="fenCopy">Nusxa olish</button></div>
@@ -336,8 +365,16 @@
       <textarea id="pgnIn" spellcheck="false" placeholder="PGN'ni shu yerga qo'ying (variantlar bilan ham bo'ladi)"></textarea>
       <div class="row"><button class="btn primary" id="pgnLoad">PGN'ni ochish</button><button class="btn" id="pgnCopy">Nusxa olish</button></div>
     </div>
-    <p class="muted" style="font-size:12px;margin-top:14px">Dvigatel: Stockfish 18 · debyut nomlari: Lichess ochiq bazasi</p>
-  </div></div>
+    </div>
+    <div data-p="set" hidden>
+      <div class="opt"><span>Dvigatel<small>Stockfish baholaydi va variant ko'rsatadi</small></span><button class="sw" id="oEng" aria-label="Dvigatel"></button></div>
+      <div class="opt"><span>Variantlar soni</span><span class="seg" id="oLines"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></span></div>
+      <div class="opt"><span>Strelkalar<small>Dvigatelning eng yaxshi yurishlari doskada</small></span><button class="sw" id="oArrows" aria-label="Strelkalar"></button></div>
+      <div class="opt"><span>Yurish belgilari<small>★ ✓ ?! ? ?? katakda</small></span><button class="sw" id="oBadges" aria-label="Yurish belgilari"></button></div>
+      <div class="opt"><span>Baho chizig'i<small>Doska yonidagi oq-qora ustun</small></span><button class="sw" id="oBar" aria-label="Baho chizig'i"></button></div>
+      <div class="opt"><span>Pozitsiya tuzish<small>Donalarni o'zingiz terib chiqing</small></span><button class="btn" id="oEdit" style="margin-left:auto">Ochish</button></div>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -349,14 +386,25 @@ import { START_FEN, epdOf, winChance, fmtScore, createTree, parsePgn, toPgn, cla
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tg = window.Telegram?.WebApp;
-const ENGINE_URL = window.LIVO_ENGINE_URL || '/engine/sf18.js';
+const sfBlob = (u) => { try { return URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(u)});`], { type: 'text/javascript' })); } catch (_) { return null; } };
+// Birinchisi ishlamasa keyingisi: Stockfish 18 (o'z serverimiz) -> Stockfish 10 (zaxira, CDN)
+const ENGINES = (window.LIVO_ENGINES || [
+  { url: '/engine/sf18.js', name: 'Stockfish 18', wait: 60000 },
+  { cdn: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', name: 'Stockfish 10', wait: 40000 },
+  { cdn: 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js', name: 'Stockfish 10', wait: 40000 }
+]).map((e) => ({ ...e, url: e.url || sfBlob(e.cdn) })).filter((e) => e.url);
+const SITE = window.LIVO_SITE || location.origin;
+const OPT_KEY = 'livo_board_opts';
+const opts = { lines: 3, arrows: true, badges: true, bar: true };
+try { Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (_) {}
+const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (_) {} };
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 const haptic = (t) => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (_) {} };
 let toastT;
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); };
 
-const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); else location.href = '/app/'; };
+const goBack = () => { const sh = document.getElementById('sheet'); if (sh && !sh.hidden) { sh.hidden = true; return; } if (history.length > 1) history.back(); else if (tg) tg.close(); else location.href = '/app/'; };
 $('back').onclick = goBack;
 tg?.BackButton?.show(); tg?.BackButton?.onClick(goBack);
 
@@ -386,7 +434,13 @@ const load = () => {
     if (input?.pgn) {
       const r = parsePgn(Chess, input.pgn);
       setTree(r.tree, r.headers);
-      if (input.atEnd !== false) cur = tree.lineEnd(tree.root);
+      if (Number.isInteger(input.ply)) {
+        // O'yin tahlilidan: shu yurishgacha borib, sinov yurishlarini variant qilib qo'shamiz
+        let n = tree.root;
+        for (let i = 0; i < input.ply && n.children[0]; i++) n = n.children[0];
+        for (const u of input.moves || []) { try { n = tree.play(n, { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch (_) { break; } }
+        cur = n;
+      } else if (input.atEnd !== false) cur = tree.lineEnd(tree.root);
     } else if (input?.fen) setTree(createTree(Chess, new Chess(input.fen).fen()));
     if (input?.orientation) orientation = input.orientation;
     if (tree) return;
@@ -452,7 +506,7 @@ const sync = (animate = true) => {
 // Yurish bahosi belgisi doskadagi katakda (Chess.com'dagi kabi)
 const drawBadge = () => {
   const box = $('badge'); box.innerHTML = '';
-  if (!cur.kind || !cur.to) return;
+  if (!opts.badges || !cur.kind || !cur.to) return;
   const f = cur.to.charCodeAt(0) - 97, r = Number(cur.to[1]) - 1;
   const x = orientation === 'white' ? f : 7 - f, y = orientation === 'white' ? 7 - r : r;
   box.innerHTML = `<div class="badge-sq" style="left:${x * 12.5}%;top:${y * 12.5}%"><i class="k-${cur.kind}" title="${LABEL[cur.kind]}">${cur.kind === 'book' ? BOOK_SVG : SYMBOL[cur.kind]}</i></div>`;
@@ -496,24 +550,39 @@ const terminalEv = (fen) => {
   return null;
 };
 
-const engInit = () => new Promise((resolve) => {
-  if (eng.w || eng.failed) return resolve();
-  try { eng.w = new Worker(ENGINE_URL); } catch (_) { eng.failed = true; return resolve(); }
-  const t = setTimeout(() => { eng.failed = true; resolve(); }, 90000);
-  eng.w.onerror = () => { clearTimeout(t); eng.failed = true; resolve(); };
-  eng.w.onmessage = (e) => {
-    const line = String(e.data);
-    if (!eng.ready) {
-      if (line.startsWith('readyok')) { eng.ready = true; clearTimeout(t); resolve(); }
+const tryEngine = (c) => new Promise((resolve) => {
+  let w;
+  try { w = new Worker(c.url); } catch (_) { return resolve(null); }
+  let done = false;
+  const end = (ok) => { if (done) return; done = true; clearTimeout(t); if (!ok) { try { w.terminate(); } catch (_) {} } resolve(ok ? w : null); };
+  const t = setTimeout(() => end(false), c.wait || 40000);
+  w.onerror = () => end(false);
+  w.onmessage = (e) => { if (String(e.data).startsWith('readyok')) end(true); };
+  w.postMessage('uci');
+  w.postMessage('isready');
+});
+let engLoading = null;
+const engInit = () => {
+  if (eng.w || eng.failed) return Promise.resolve();
+  if (engLoading) return engLoading;
+  engLoading = (async () => {
+    for (const c of ENGINES) {
+      eng.name = c.name; drawEngine();
+      const w = await tryEngine(c);
+      if (!w) continue;
+      eng.w = w; eng.url = c.url; eng.name = c.name;
+      w.onerror = null;
+      w.onmessage = (e) => onEngine(String(e.data));
+      w.postMessage('setoption name Hash value 32');
+      w.postMessage('setoption name MultiPV value 3');
+      eng.ready = true;
+      $('engFoot').textContent = 'Dvigatel: ' + c.name;
       return;
     }
-    onEngine(line);
-  };
-  eng.w.postMessage('uci');
-  eng.w.postMessage('setoption name Hash value 32');
-  eng.w.postMessage('setoption name MultiPV value 3');
-  eng.w.postMessage('isready');
-});
+    eng.failed = true;
+  })();
+  return engLoading;
+};
 
 let drawQueued = false;
 const queueDraw = () => { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; drawEngine(); }); };
@@ -585,22 +654,22 @@ function drawEngine() {
     score = term.over; meta = term.over === 'Mat' ? 'Partiya tugadi' : 'Durang holat';
     setBar(term);
   } else if (eng.failed) {
-    score = '—'; meta = "Stockfish yuklanmadi.<br>Internetni tekshiring."; setBar(cur.ev);
+    score = '—'; meta = 'Dvigatel ochilmadi.<br><button class="linkish" id="engRetry" style="color:var(--green);font-weight:800">Qayta urinish</button>'; setBar(cur.ev);
   } else if (!eng.on) {
     score = cur.ev ? fmtScore(cur.ev) : '—'; meta = 'Dvigatel o\'chirilgan'; vb.classList.add('off'); setBar(cur.ev);
   } else if (!eng.ready) {
-    meta = 'Stockfish 18<br>yuklanmoqda…'; setBar(cur.ev);
+    meta = `${eng.name || 'Stockfish'}<br>yuklanmoqda…`; setBar(cur.ev);
   } else {
     vb.classList.remove('off');
-    const ls = eng.node === cur ? eng.lines.filter(Boolean) : [];
+    const ls = (eng.node === cur ? eng.lines.filter(Boolean) : []).slice(0, opts.lines);
     const top = ls[0] || (cur.ev && cur.ev.depth >= 10 ? cur.ev : null);
     score = top ? fmtScore(top) : '…';
     setBar(top);
     const kn = eng.nps ? ` · ${Math.round(eng.nps / 1000)} kN/s` : '';
-    meta = `Stockfish 18<br><b>chuqurlik ${eng.depth || (top?.depth ?? 0)}</b>${eng.busy ? kn : ' · tayyor'}`;
+    meta = `${eng.name}<br><b>chuqurlik ${eng.depth || (top?.depth ?? 0)}</b>${eng.busy ? kn : ' · tayyor'}`;
     linesHtml = ls.map((l, i) => `<div class="pvl"><span class="dot"></span><span class="sc${l.cp < 0 ? ' neg' : ''}" data-k="${i}" data-i="0">${fmtScore(l)}</span><span class="pv">${pvHtml(cur.fen, l.pv, i)}</span></div>`).join('');
     if (!ls.length) linesHtml = '<div class="wait">Hisoblanmoqda…</div>';
-    ls.slice(0, 3).forEach((l, i) => { const u = l.pv[0]; if (u) shapes.push({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'e' + (i + 1) }); });
+    if (opts.arrows) ls.forEach((l, i) => { const u = l.pv[0]; if (u) shapes.push({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'e' + (i + 1) }); });
   }
   if (!term && eng.on) vb.classList.remove('off');
   $('engScore').textContent = score;
@@ -753,7 +822,9 @@ $('fullBtn').onclick = async () => {
   const list = [tree.root, ...tree.mainline()];
   if (list.length < 3) { toast('Avval bir nechta yurish qiling yoki PGN oching'); return; }
   let w;
-  try { w = new Worker(ENGINE_URL); } catch (_) { toast('Dvigatel ishlamadi'); return; }
+  await engInit();
+  if (!eng.url) { toast('Dvigatel ochilmadi'); return; }
+  try { w = new Worker(eng.url); } catch (_) { toast('Dvigatel ishlamadi'); return; }
   const run = fullRun = { stop: false };
   $('fullBtn').textContent = "To'xtatish"; $('progBox').hidden = false; $('progBox').classList.remove('done');
   const ask = (n) => new Promise((resolve) => {
@@ -777,7 +848,7 @@ $('fullBtn').onclick = async () => {
     if (n.parent) classify(n, openings ? isBook : null);
     const pct = Math.round((i + 1) / list.length * 100);
     $('prog').style.width = pct + '%'; $('progRun').style.left = pct + '%';
-    $('fullStatus').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${list.length}`;
+    $('fullStatus').textContent = `${eng.name} tahlil qilmoqda… ${i + 1}/${list.length}`;
     if (i % 3 === 0) { renderTree(); renderGraph(); }
   }
   w.terminate(); fullRun = null;
@@ -791,7 +862,15 @@ $('fullBtn').onclick = async () => {
 $('newBtn').onclick = () => { setTree(createTree(Chess)); fullDone = false; goTo(tree.root, false); toast('Yangi doska'); };
 
 // ---------------- PGN / FEN ----------------
-const fillIo = () => { $('fenIn').value = cur.fen; if (document.activeElement !== $('pgnIn')) $('pgnIn').value = toPgn(tree, pickHeaders()); };
+const linkOf = () => {
+  const pgn = toPgn(tree, pickHeaders());
+  return pgn.length < 1800 && cur !== tree.root ? `${SITE}/board/#pgn=${encodeURIComponent(pgn)}` : `${SITE}/board/#fen=${encodeURIComponent(cur.fen)}`;
+};
+const fillIo = () => {
+  if ($('sheet').hidden) return;
+  $('linkIn').value = linkOf();
+  $('lichessA').href = 'https://lichess.org/analysis/' + cur.fen.replace(/ /g, '_');
+  $('fenIn').value = cur.fen; if (document.activeElement !== $('pgnIn')) $('pgnIn').value = toPgn(tree, pickHeaders()); };
 const pickHeaders = () => { const h = {}; for (const k of ['White', 'Black', 'Result', 'Date', 'WhiteElo', 'BlackElo']) if (headers[k]) h[k] = headers[k]; return h; };
 const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Nusxa olindi'); } catch (_) { toast('Nusxa olib bo\'lmadi — matnni qo\'lda belgilang'); } };
 $('fenCopy').onclick = () => copy(cur.fen);
@@ -822,13 +901,56 @@ $('nBook').onclick = () => {
   toast(op ? op : (openings ? 'Bu pozitsiya debyut kitobida yo\'q' : 'Debyutlar yuklanmoqda…'));
 };
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest?.('input, textarea') || editing) return;
+  if (e.key === 'Escape' && !$('sheet').hidden) { closeSheet(); return; }
+  if (e.target.closest?.('input, textarea') || editing || !$('sheet').hidden) return;
   const map = { ArrowLeft: () => goTo(cur.parent), ArrowRight: () => goTo(cur.children[0]), ArrowUp: () => goTo(tree.root), Home: () => goTo(tree.root), ArrowDown: () => goTo(tree.lineEnd(cur)), End: () => goTo(tree.lineEnd(cur)), f: flip, F: flip, l: () => $('engSw').click(), L: () => $('engSw').click() };
   const fn = map[e.key]; if (!fn) return;
   e.preventDefault(); fn();
 });
 // Doska ustida g'ildirak bilan yurishlarni aylantirish (kompyuterda)
 $('bbox').addEventListener('wheel', (e) => { if (editing) return; e.preventDefault(); e.deltaY > 0 ? goTo(cur.children[0]) : goTo(cur.parent); }, { passive: false });
+
+// ---------------- Ulashish va sozlamalar menyusi (Lichess kabi bitta tugma ortida) ----------------
+const openSheet = (tab = 'share') => {
+  $('sheet').hidden = false;
+  document.querySelectorAll('.sh-tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('.sh [data-p]').forEach((p) => { p.hidden = p.dataset.p !== tab; });
+  fillIo(); syncOpts();
+};
+const closeSheet = () => { $('sheet').hidden = true; };
+$('nMenu').onclick = () => openSheet('share');
+$('openMenu').onclick = () => openSheet('share');
+$('sheet').onclick = (e) => {
+  if (e.target.closest('[data-close]')) return closeSheet();
+  const t = e.target.closest('[data-tab]'); if (t) openSheet(t.dataset.tab);
+};
+$('linkCopy').onclick = () => copy($('linkIn').value);
+$('linkShare').onclick = () => {
+  const u = 'https://t.me/share/url?url=' + encodeURIComponent($('linkIn').value) + '&text=' + encodeURIComponent('LIVO tahlil doskasi');
+  try { if (tg?.openTelegramLink) return tg.openTelegramLink(u); } catch (_) {}
+  window.open(u, '_blank');
+};
+$('lichessA').onclick = (e) => { if (tg?.openLink) { e.preventDefault(); tg.openLink($('lichessA').href); } };
+const syncOpts = () => {
+  $('oEng').classList.toggle('on', eng.on);
+  $('oArrows').classList.toggle('on', opts.arrows);
+  $('oBadges').classList.toggle('on', opts.badges);
+  $('oBar').classList.toggle('on', opts.bar);
+  document.querySelectorAll('#oLines button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === opts.lines));
+  $('vbar').classList.toggle('hide', !opts.bar);
+};
+const setOpt = (k, v) => { opts[k] = v; saveOpts(); syncOpts(); drawEngine(); drawBadge(); };
+$('oEng').onclick = () => { $('engSw').click(); syncOpts(); };
+$('oArrows').onclick = () => setOpt('arrows', !opts.arrows);
+$('oBadges').onclick = () => setOpt('badges', !opts.badges);
+$('oBar').onclick = () => setOpt('bar', !opts.bar);
+$('oLines').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) setOpt('lines', Number(b.dataset.v)); };
+$('oEdit').onclick = () => { closeSheet(); $('editBtn').click(); };
+$('engLines').parentElement.addEventListener('click', (e) => {
+  if (!e.target.closest('#engRetry')) return;
+  eng.failed = false; engLoading = null; drawEngine(); engInit().then(() => engStart());
+});
+syncOpts();
 
 function render() {
   if (editing) return;

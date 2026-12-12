@@ -286,7 +286,7 @@ const classify = (i) => {
 const DEPTH = 16;
 const MOVETIME = 2500; // telefon sekin bo'lsa ham bitta pozitsiyaga 2.5 soniyadan ko'p ketmaydi
 let engine;
-try { engine = new Worker('/engine/sf18.js'); } catch (_) { engine = null; }
+try { engine = new Worker(window.LIVO_ENGINE_URL || '/engine/sf18.js'); } catch (_) { engine = null; }
 
 const analysePosition = (fen) => new Promise((resolve) => {
   let last = null;
@@ -327,18 +327,28 @@ const run = async () => {
     if (i === 0) hideSplash();
     $('status').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
     renderMoves(); renderGraph();
-    if (i === ply) showPly(ply, false);
+    if (i === ply && !sand) showPly(ply, false);
   }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`;
   $('progBox').classList.add('done');
   renderSummary(); renderMoments();
   runDone = true; startLines();
-  showPly(ply, false);
+  if (sand) drawSand(); else showPly(ply, false);
 };
 
 // ---------------- Doska va ko'rinish ----------------
+const turnOf = (fen) => (fen.split(' ')[1] === 'w' ? 'white' : 'black');
+const destsOf = (fen) => {
+  const m = new Map();
+  try { for (const mv of new Chess(fen).moves({ verbose: true })) { if (!m.has(mv.from)) m.set(mv.from, []); m.get(mv.from).push(mv.to); } } catch (_) {}
+  return m;
+};
+// "Agar shu yurishni qilsam nima bo'lardi?" — o'yin ichida sinov varianti (Lichess kabi)
+let sand = null; // { base, fens: [], moves: [] }
+const shownFen = () => (sand && sand.fens.length ? sand.fens[sand.fens.length - 1] : fens[ply]);
 const cg = Chessground($('board'), {
-  viewOnly: true, orientation, coordinates: true,
+  orientation, coordinates: true,
+  movable: { free: false, showDests: true, events: { after: (from, to) => onUserMove(from, to) } },
   highlight: { lastMove: true, check: true }, animation: { duration: 180 },
   drawable: { enabled: false, visible: true }
 });
@@ -358,11 +368,12 @@ const setBar = (e) => {
 };
 
 const showPly = (p, animate = true) => {
+  sand = null;
   ply = Math.max(0, Math.min(p, moves.length));
   const last = moves[ply - 1];
   const fen = fens[ply];
   const c = new Chess(fen);
-  cg.set({ fen, lastMove: last ? [last.from, last.to] : undefined, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false, animation: { enabled: animate } });
+  cg.set({ fen, turnColor: turnOf(fen), lastMove: last ? [last.from, last.to] : undefined, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false, animation: { enabled: animate }, movable: { color: c.isGameOver() ? undefined : turnOf(fen), dests: destsOf(fen) } });
   setBar(evals[ply]);
 
   // O'qlar: yashil — eng yaxshi yurish (shu pozitsiyadan oldin), qizil — o'ynalgan xato yurish
@@ -401,6 +412,48 @@ const showPly = (p, animate = true) => {
   requestLines();
   renderGraph();
 };
+
+function onUserMove(from, to) {
+  const fen = shownFen();
+  const c = new Chess(fen);
+  let m; try { m = c.move({ from, to, promotion: 'q' }); } catch (_) { m = null; }
+  if (!m) { if (sand) drawSand(); else showPly(ply, false); return; }
+  // O'yindagi keyingi yurishning o'zi bo'lsa — shunchaki oldinga
+  if (!sand && moves[ply] && moves[ply].from === from && moves[ply].to === to) { showPly(ply + 1); return; }
+  if (!sand) sand = { base: ply, fens: [], moves: [] };
+  sand.fens.push(c.fen()); sand.moves.push(m);
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (_) {}
+  drawSand();
+}
+function sandBack() {
+  if (!sand) return showPly(ply - 1);
+  sand.fens.pop(); sand.moves.pop();
+  if (!sand.fens.length) return showPly(sand.base);
+  drawSand();
+}
+function drawSand() {
+  const fen = shownFen(); const c = new Chess(fen);
+  const last = sand.moves[sand.moves.length - 1];
+  cg.set({ fen, turnColor: turnOf(fen), lastMove: [last.from, last.to], check: c.inCheck() ? turnOf(fen) : false, movable: { color: c.isGameOver() ? undefined : turnOf(fen), dests: destsOf(fen) } });
+  cg.setAutoShapes([]);
+  const start = new Chess(fens[sand.base]);
+  const line = sand.moves.map((m, i) => {
+    const no = start.moveNumber() + Math.floor(((start.turn() === 'b' ? 1 : 0) + i) / 2);
+    return m.color === 'w' ? `${no}. ${esc(m.san)}` : (i === 0 ? `${no}… ${esc(m.san)}` : esc(m.san));
+  }).join(' ');
+  $('coach').innerHTML = `<h3>Sinov varianti <span class="tag good">o'yinda emas</span></h3><p><b>${line}</b></p>` +
+    `<p style="margin-top:6px">${runDone ? 'Dvigatel bahosi va eng yaxshi davomi pastda.' : 'Partiya tahlili tugagach dvigatel shu variantni ham baholaydi. Hozir baholatish uchun doskada oching.'}</p>` +
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="sandExit">O'yinga qaytish</button><button class="btn" id="sandBoard">Tahlil doskasida davom ettirish</button></div>`;
+  $('sandExit').onclick = () => showPly(sand.base);
+  $('sandBoard').onclick = () => openOnBoard();
+  document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', false));
+  requestLines();
+}
+function openOnBoard() {
+  const data = { pgn: input.pgn, orientation, ply: sand ? sand.base : ply, moves: sand ? sand.moves.map((m) => m.from + m.to + (m.promotion || '')) : [] };
+  try { sessionStorage.setItem('livo_board_in', JSON.stringify(data)); } catch (_) {}
+  location.href = window.LIVO_BOARD_URL || '/board/';
+}
 
 const renderMoves = () => {
   const box = $('moves'); box.replaceChildren();
@@ -471,16 +524,14 @@ const renderMoments = () => {
   }
 };
 
-$('toBoard').onclick = () => {
-  try { sessionStorage.setItem('livo_board_in', JSON.stringify({ pgn: input.pgn, orientation, atEnd: false })); } catch (_) {}
-  location.href = '/board/';
-};
+$('toBoard').onclick = () => openOnBoard();
 $('nFirst').onclick = () => showPly(0);
-$('nPrev').onclick = () => showPly(ply - 1);
+$('nPrev').onclick = () => sandBack();
 $('nNext').onclick = () => showPly(ply + 1);
 $('nLast').onclick = () => showPly(moves.length);
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea')) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); sandBack(); return; }
   const k = { ArrowLeft: ply - 1, ArrowRight: ply + 1, ArrowUp: 0, Home: 0, ArrowDown: moves.length, End: moves.length }[e.key];
   if (k === undefined) return;
   e.preventDefault(); showPly(k);
@@ -518,21 +569,23 @@ const pvSan = (fen, pv, max = 8) => {
 };
 const drawLines = (fen, list, note) => {
   const body = $('linesBody');
+  if (sand && list[0]) setBar(list[0]);
   body.innerHTML = list.filter(Boolean).map((l) => `<div class="ln"><span class="sc${l.cp < 0 ? ' neg' : ''}">${fmtScore(l)}</span><span class="pv">${pvSan(fen, l.pv)}</span></div>`).join('') +
     (note ? `<div class="note">${note}</div>` : '');
 };
 function requestLines() {
   if (!linesOn) { $('linesBody').innerHTML = '<div class="note">O\'chirilgan</div>'; return; }
-  const fen = fens[ply];
+  const fen = shownFen();
   const t = terminal(fen);
   if (t) { drawLines(fen, [], t.mate === 0 ? 'Mat' : 'Durang'); return; }
   if (!runDone) {
+    if (sand) { drawLines(fen, [], 'Partiya tahlili tugagach chiqadi'); return; }
     const e = evals[ply];
     drawLines(fen, e && e.pv?.length ? [e] : [], 'Tahlil tugagach 3 ta variant chiqadi');
     return;
   }
   liveFen = fen; live = [];
-  drawLines(fen, evals[ply]?.pv?.length ? [evals[ply]] : [], 'Hisoblanmoqda…');
+  drawLines(fen, !sand && evals[ply]?.pv?.length ? [evals[ply]] : [], 'Hisoblanmoqda…');
   if (liveBusy) { livePending = true; engine.postMessage('stop'); return; }
   startLive();
 }
