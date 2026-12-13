@@ -22,7 +22,8 @@ const school = require('../../services/school');
 // Telegram Mini App faqat https manzilda ochiladi (Render beradi)
 const appUrl = () => {
   const base = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '';
-  return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/` : null;
+  // ?v=... har yangilanishda o'zgaradi, Telegram ilovani eski nusxadan emas, yangidan ochadi
+  return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/${process.env.RENDER_GIT_COMMIT ? `?v=${process.env.RENDER_GIT_COMMIT.slice(0, 7)}` : ''}` : null;
 };
 // Rangli tugma (Telegram: primary — ko'k, success — yashil, danger — qizil)
 const paint = (btn, style) => ({ ...btn, style });

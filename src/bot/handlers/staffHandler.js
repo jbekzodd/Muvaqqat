@@ -13,7 +13,7 @@ const Student = require('../../models/Student');
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const siteUrl = () => (process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '').replace(/\/$/, '');
-const appUrl = () => (siteUrl().startsWith('https://') ? `${siteUrl()}/app/` : null);
+const appUrl = () => (siteUrl().startsWith('https://') ? `${siteUrl()}/app/${process.env.RENDER_GIT_COMMIT ? `?v=${process.env.RENDER_GIT_COMMIT.slice(0, 7)}` : ''}` : null);
 
 // Yozishma kutilmoqda: telegramId -> { type: 'to_students' | 'to_staff', groupId?, studentId?, staffId? }
 const relay = new Map();

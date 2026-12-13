@@ -26,24 +26,26 @@ app.get('/health', (req, res) => {
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
 app.use('/brand', express.static(path.join(__dirname, '..', 'public', 'brand'), { maxAge: '7d' }));
-app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
+// Sahifalar (HTML) har ochilganda yangisi tekshiriladi: Telegram ilovasi va brauzer eski nusxani ko'rsatib qolmasin
+const fresh = { setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache, must-revalidate'); } };
+app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin'), fresh));
 // O'quvchilar uchun Telegram Mini App va uning API'si
 // Faol daqiqalarni yozib borish (Owner Panel: "necha soat faol")
 const activity = require('./services/activity');
 app.use('/api/app', activity.middleware('app'));
 app.use('/api/play', activity.middleware('play'));
 app.use('/api/app', require('./routes/app'));
-app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
+app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app'), fresh));
 // Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
 app.use('/engine', require('./routes/engine'));
-app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review')));
+app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review'), fresh));
 // Jonli dars xonasi: sahifa /class, fayllar /api/class/..., aloqa /class/ws
 app.use('/api/class', require('./routes/classFiles'));
-app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class')));
+app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class'), fresh));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));
-app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play')));
+app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play'), fresh));
 app.get('/', (req, res) => res.redirect('/admin'));
 
 // 404 handler
