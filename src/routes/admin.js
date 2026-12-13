@@ -26,9 +26,13 @@ const SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const CODE_TTL = 5 * 60 * 1000;
 const RESEND_AFTER = 60 * 1000;
 const MAX_TRIES = 5;
+const MAX_CODES_PER_HOUR = 5; // bir xodimga soatiga ko'pi bilan 5 ta kod (taxmin qilish va spamdan himoya)
 
 // Har bir xodimning faol kodi: staffId -> { code, expires, sentAt, tries }
 const codes = new Map();
+// Oxirgi bir soatda yuborilgan kodlar vaqti: staffId -> [vaqt, ...]
+const sentLog = new Map();
+const recentSends = (id) => (sentLog.get(id) || []).filter((t) => Date.now() - t < 60 * 60 * 1000);
 
 // Bot server ishga tushgandan keyin kerak bo'ladi — shuning uchun kech yuklaymiz
 const bot = () => require('../bot').bot;
@@ -56,11 +60,16 @@ router.post('/login/code', async (req, res) => {
   if (prev && Date.now() - prev.sentAt < RESEND_AFTER) {
     return fail(res, 429, "Kod yaqinda yuborildi. 1 daqiqadan so'ng qayta urinib ko'ring.");
   }
+  const sends = recentSends(s.id);
+  if (sends.length >= MAX_CODES_PER_HOUR) {
+    return fail(res, 429, "Bir soatda juda ko'p kod so'raldi. Birozdan keyin qayta urinib ko'ring.");
+  }
   const code = String(crypto.randomInt(100000, 1000000));
   await bot().telegram.sendMessage(s.telegram_id,
     `🔐 Saytga kirish kodi: <code>${code}</code>\n\n5 daqiqa amal qiladi. Agar siz so'ramagan bo'lsangiz — e'tibor bermang.`,
     { parse_mode: 'HTML' });
   codes.set(s.id, { code, expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
+  sentLog.set(s.id, [...sends, Date.now()]);
   logger.info(`Saytga kirish kodi yuborildi: ${s.name}`);
   res.json({ success: true });
 });
@@ -172,9 +181,19 @@ const readForm = (body = {}) => {
   return { name, phone };
 };
 
+// Ro'yxatni hamma xodim ko'radi (video, vazifa yuborishda ism tanlash uchun),
+// lekin telefon raqamlarni faqat "O'quvchilar" ruxsati borlar ko'radi.
 router.get('/students', async (req, res) => {
   const [students, stats] = await Promise.all([Student.findAll(), studentStats()]);
-  res.json({ success: true, students: students.map((s) => publicStudent(s, stats[s.id] || { hwTotal: 0, hwDone: 0, attTotal: 0, attPresent: 0 })) });
+  const showPhone = staffSvc.can(req.staff, 'students');
+  res.json({
+    success: true,
+    students: students.map((s) => {
+      const row = publicStudent(s, stats[s.id] || { hwTotal: 0, hwDone: 0, attTotal: 0, attPresent: 0 });
+      if (!showPhone) row.phone = null;
+      return row;
+    })
+  });
 });
 
 // Yangi o'quvchini tasdiqlash / rad etish
