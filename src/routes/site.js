@@ -87,7 +87,7 @@ router.get('/llms.txt', async (req, res) => {
     '- Free diagnostic first lesson to find the starting level.',
     '- Students can join from any city in Uzbekistan, including Tashkent, and from abroad.',
     '- Online lessons are live with the coach; homework is checked; no travel needed, so students in villages and other cities learn from the same coach. A stable mobile or home internet connection is enough. Children aged 5-6 join with a parent next to them; younger children learn at home with parent guides.',
-    '- Course pages: Uzbek (Latin and Cyrillic), Russian, English, German. Lessons are taught in Uzbek and Russian.',
+    '- Course pages: Uzbek (Latin and Cyrillic), Russian, English, German.',
     '',
     '## Pages',
     `- [Onlayn shaxmat kursi (o'zbekcha)](${site}${course.PATHS['uz-Latn']})`,
