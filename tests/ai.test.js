@@ -94,3 +94,30 @@ describe('Gemini birinchi, tugasa Claude', () => {
     expect(r.provider).toBe('claude');
   });
 });
+
+describe('Gemini bo\'lmasa, bepul Mistral javob beradi', () => {
+  const hits = [];
+  beforeAll(() => {
+    process.env.MISTRAL_API_KEY = 'test-mistral';
+    ai._setFetch(async (url, opt) => {
+      hits.push({ url, body: JSON.parse(opt.body), auth: opt.headers.Authorization });
+      return { ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: 'Ruxga qarang.' } }] }) };
+    });
+  });
+  afterAll(() => { delete process.env.MISTRAL_API_KEY; });
+
+  test('navbat: mistral, claude', () => {
+    expect(ai.providers()).toEqual(['mistral', 'claude']);
+  });
+
+  test('Mistral rasm va savolni oladi', async () => {
+    calls.length = 0; hits.length = 0;
+    const r = await ai.ask({ tgId: 31, text: 'Tekshiring', image: { data: 'CCC', mediaType: 'image/jpeg' } });
+    expect(r).toMatchObject({ ok: true, provider: 'mistral', text: 'Ruxga qarang.' });
+    expect(hits[0].url).toBe('https://api.mistral.ai/v1/chat/completions');
+    expect(hits[0].auth).toBe('Bearer test-mistral');
+    expect(hits[0].body.messages[0].content).toMatch(/AYTMA/);
+    expect(hits[0].body.messages[1].content[0].image_url).toBe('data:image/jpeg;base64,CCC');
+    expect(calls.length).toBe(0);
+  });
+});

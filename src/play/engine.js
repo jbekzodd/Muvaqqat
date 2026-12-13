@@ -82,11 +82,17 @@ const curve = (elo) => {
   return { temp: CURVE[CURVE.length - 1][1], blunder: CURVE[CURVE.length - 1][2] };
 };
 const depthFor = (elo) => (elo < 1000 ? 6 : elo < 1500 ? 8 : 10);
+// Ega so'rovi (13-dekabr): botlar juda ko'p yutyapti. Odamga o'xshash botlar
+// nomidagi reytingdan taxminan EASE ochko pastroq o'ynaydi.
+const EASE = Number(process.env.BOT_EASE ?? 250) || 0;
+// Bot ancha ustun bo'lsa (+3 piyoda va undan ko'p), bo'shashadi: odamga qaytib olish imkoni qoladi.
+const RELAX_FROM = 300;
 
 // Baholangan yurishlardan darajaga mos tanlash (sof funksiya — test qilinadi)
 const choose = (cands, elo, legal, rnd = Math.random) => {
   if (!cands.length) return legal[0] || null;
-  const { temp, blunder } = curve(elo);
+  let { temp, blunder } = curve(elo - EASE);
+  if (cands[0].cp >= RELAX_FROM && cands[0].cp < 9000) { temp *= 1.6; blunder *= 1.5; }
   // Qo'pol xato: tasodifiy yurish (lekin mat qo'yib turgan bo'lsa emas)
   if (legal.length > 1 && rnd() < blunder && cands[0].cp < 9000) return legal[Math.floor(rnd() * legal.length)];
   const best = cands[0].cp;
@@ -144,15 +150,15 @@ const bestMove = (fen, elo) => {
         send('setoption name MultiPV value 1');
         send('setoption name Skill Level value 20');
         send('setoption name UCI_LimitStrength value true');
-        send(`setoption name UCI_Elo value ${Math.min(3190, elo)}`);
+        send(`setoption name UCI_Elo value ${Math.max(1320, Math.min(3190, elo - EASE))}`);
       }
       send('ucinewgame');
       send('position fen ' + fen);
-      send(human ? `go depth ${depthFor(elo)} movetime 700` : 'go movetime 900');
+      send(human ? `go depth ${depthFor(elo - EASE)} movetime 700` : 'go movetime 900');
     });
   });
   queue = run.catch(() => null);
   return run;
 };
 
-module.exports = { bestMove, start, choose, curve };
+module.exports = { bestMove, start, choose, curve, EASE };

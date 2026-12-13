@@ -3,22 +3,26 @@
  * masala va daftar rasmini tekshiradi, lekin tayyor javobni aytmaydi.
  *
  * Bir nechta AI ulanadi: biri ishlamasa yoki limiti tugasa, keyingisi javob beradi.
- * Kalitlarni ega Render'da o'zi qo'shadi (chatga yozilmaydi):
- *   GEMINI_API_KEY     — Google Gemini (bepul limiti bor), birinchi navbatda
- *   ANTHROPIC_API_KEY  — Claude (pullik), Gemini javob bermasa
+ * Avval bepullari ishlatiladi. Kalitlarni ega Render'da o'zi qo'shadi (chatga yozilmaydi):
+ *   GEMINI_API_KEY (yoki GOOGLE_API_KEY) — Google Gemini (bepul limiti bor)
+ *   MISTRAL_API_KEY    — Mistral (bepul "Experiment" rejasi bor)
+ *   GROQ_API_KEY       — Groq (bepul limiti bor)
+ *   ANTHROPIC_API_KEY  — Claude (pullik), oxirgi navbatda
  * Hech bir kalit bo'lmasa, yordamchi o'chiq turadi va bot uni ko'rsatmaydi.
+ * Qo'shimcha kutubxona kerak emas: hammasi oddiy HTTP so'rov (fetch).
  *
  * Ixtiyoriy sozlamalar:
- *   AI_ORDER        — navbat (standart: gemini,claude)
- *   GEMINI_MODEL    — Gemini modeli (standart: gemini-3.6-flash; ishlamasa gemini-3.5-flash-lite)
- *   AI_MODEL        — Claude modeli (standart: claude-opus-5-5)
+ *   AI_ORDER        — navbat (standart: gemini,mistral,groq,claude)
+ *   GEMINI_MODEL, MISTRAL_MODEL, GROQ_MODEL, AI_MODEL (Claude) — modellar
  *   AI_DAILY_LIMIT  — bir kishiga kuniga nechta savol (standart: 15)
  */
 const logger = require('../utils/logger');
 
 const MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
-const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-3.5-flash-lite'])];
-const ORDER = (process.env.AI_ORDER || 'gemini,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])];
+const MISTRAL_MODEL = process.env.MISTRAL_MODEL || 'mistral-small-latest';
+const GROQ_MODELS = [...new Set([process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'])];
+const ORDER = (process.env.AI_ORDER || 'gemini,mistral,groq,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 15);
 
 const SYSTEM = `Sen LIVO Chess shaxmat maktabining yordamchisisan. O'quvchilar asosan bolalar (7-16 yosh), ba'zan kattalar.
@@ -33,22 +37,47 @@ Asosiy qoida: tayyor javobni, to'g'ri yurishni yoki yechimni AYTMA. O'quvchi o'z
 Uslub: o'zbek tilida (o'quvchi rus tilida yozsa, rus tilida), sodda va iliq, 2-6 gap. Yurishlarni shaxmat yozuvida (Nf3, e4, O-O) yozishing mumkin, lekin yechimning o'zini emas.
 Faqat shaxmat va darslar haqida gaplash. Boshqa mavzuda so'rasa, muloyimlik bilan shaxmatga qaytar. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
 
+let fetchFn = (...a) => fetch(...a);
+const _setFetch = (f) => { fetchFn = f; };
+
+// Claude: rasmiy kutubxonasiz, to'g'ridan-to'g'ri Messages API'ga so'rov
 let client = null;
 const getClient = () => {
   if (client) return client;
-  const Anthropic = require('@anthropic-ai/sdk');
-  client = new Anthropic(); // ANTHROPIC_API_KEY muhit o'zgaruvchisidan olinadi
+  client = {
+    beta: {
+      messages: {
+        create: async ({ betas, ...body }) => {
+          const res = await fetchFn('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-api-key': process.env.ANTHROPIC_API_KEY,
+              'anthropic-version': '2023-06-01',
+              ...(betas && betas.length ? { 'anthropic-beta': betas.join(',') } : {})
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(60000)
+          });
+          if (!res.ok) { const e = new Error(`Claude: HTTP ${res.status}`); e.status = res.status; throw e; }
+          return res.json();
+        }
+      }
+    }
+  };
   return client;
 };
 // Testlar uchun
 const _setClient = (c) => { client = c; };
 
-let fetchFn = (...a) => fetch(...a);
-const _setFetch = (f) => { fetchFn = f; };
-
-const hasClaude = () => !!process.env.ANTHROPIC_API_KEY || !!client;
-const hasGemini = () => !!process.env.GEMINI_API_KEY;
-const providers = () => ORDER.filter((p) => (p === 'gemini' && hasGemini()) || (p === 'claude' && hasClaude()));
+const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+const HAS = {
+  gemini: () => !!geminiKey(),
+  mistral: () => !!process.env.MISTRAL_API_KEY,
+  groq: () => !!process.env.GROQ_API_KEY,
+  claude: () => !!process.env.ANTHROPIC_API_KEY || !!client
+};
+const providers = () => ORDER.filter((p) => HAS[p] && HAS[p]());
 const enabled = () => providers().length > 0;
 
 // ---------------- Gemini (REST, qo'shimcha kutubxonasiz) ----------------
@@ -61,7 +90,7 @@ const askGemini = async ({ prompt, image }) => {
   for (const model of GEMINI_MODELS) {
     const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey() },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts }],
@@ -106,7 +135,46 @@ const askClaude = async ({ prompt, image }) => {
   if (!text) throw new Error("Claude: bo'sh javob");
   return { text, model: MODEL };
 };
-const ASK = { gemini: askGemini, claude: askClaude };
+// ---------------- Mistral va Groq (OpenAI uslubidagi API) ----------------
+const askChat = async ({ url, key, models, imageAsString }, { prompt, image }) => {
+  const content = [];
+  if (image) {
+    const dataUrl = `data:${image.mediaType || 'image/jpeg'};base64,${image.data}`;
+    content.push({ type: 'image_url', image_url: imageAsString ? dataUrl : { url: dataUrl } });
+  }
+  content.push({ type: 'text', text: prompt });
+  let lastErr;
+  for (const model of models) {
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content }],
+        max_tokens: 1500,
+        temperature: 0.4
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    if (!res.ok) {
+      lastErr = new Error(`${url.split('/')[2]} ${model}: HTTP ${res.status}`); lastErr.status = res.status;
+      if ([401, 403].includes(res.status)) throw lastErr; // kalit noto'g'ri
+      continue; // 429 (limit), 404 (model yo'q), 400 (rasmni qabul qilmaydi) — keyingi model
+    }
+    const j = await res.json();
+    const ch = (j.choices || [])[0];
+    if (ch?.finish_reason === 'content_filter') return { refusal: true };
+    const msg = ch?.message?.content;
+    const text = (Array.isArray(msg) ? msg.map((x) => x.text || '').join('') : String(msg || '')).trim();
+    if (text) return { text, model };
+    lastErr = new Error(`${model}: bo'sh javob`);
+  }
+  throw lastErr || new Error('AI javob bermadi');
+};
+const askMistral = (q) => askChat({ url: 'https://api.mistral.ai/v1/chat/completions', key: process.env.MISTRAL_API_KEY, models: [MISTRAL_MODEL], imageAsString: true }, q);
+const askGroq = (q) => askChat({ url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, models: GROQ_MODELS }, q);
+
+const ASK = { gemini: askGemini, mistral: askMistral, groq: askGroq, claude: askClaude };
 
 const tashkentDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 

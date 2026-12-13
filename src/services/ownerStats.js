@@ -265,6 +265,7 @@ const system = () => ({
     claude: !!process.env.ANTHROPIC_API_KEY,
     gemini: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
     mistral: !!process.env.MISTRAL_API_KEY,
+    groq: !!process.env.GROQ_API_KEY,
     schoolBot: !!process.env.BOT_TOKEN,
     playBot: !!process.env.PLAY_BOT_TOKEN
   }
