@@ -172,6 +172,7 @@
       <button data-tab="videos" data-perm="videos">Video darslar</button>
       <button data-tab="messages">Xabarlar</button>
       <button data-tab="staff" data-perm="staff">Xodimlar</button>
+      <button data-tab="class" data-teach>🎥 Jonli dars</button>
       <button data-tab="owner" data-perm="owner">👑 Owner Panel</button>
     </nav>
 
@@ -210,6 +211,19 @@
     </div>
 
     <!-- ===== O'QUVCHILAR ===== -->
+    <div data-pane="class" class="hidden">
+      <div class="card">
+        <h2>🎥 Jonli dars</h2>
+        <p class="muted">Dars yangi oynada ochiladi: doska, o'quvchilar kamerasi yon panelda, fayllar tepada. O'quvchi ismi yonidagi "Navbat ber" tugmasi doskani o'sha o'quvchiga beradi. Video bevosita siz va o'quvchi o'rtasida yuradi, yozib olinmaydi.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <select id="clGroup" style="min-width:200px"><option value="">Guruhni tanlang</option></select>
+          <input id="clTitle" placeholder="Dars mavzusi (ixtiyoriy)" maxlength="60" style="flex:1;min-width:180px">
+          <button class="primary" id="clStart">Darsni boshlash</button>
+        </div>
+        <p id="clMsg" class="msg"></p>
+      </div>
+      <div class="card"><h2>Ochiq darslar</h2><div id="clList"><p class="muted">Yuklanmoqda…</p></div></div>
+    </div>
     <div data-pane="students">
       <div class="card" data-perm="students">
         <h2 id="formTitle">O'quvchi qo'shish</h2>
@@ -493,6 +507,7 @@
     if (t === 'messages') loadMessages();
     if (t === 'staff') loadStaff();
     if (t === 'owner') loadOwner();
+    if (t === 'class') loadClass();
   };
   document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
 
@@ -952,11 +967,49 @@
     } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
   };
 
+  // ---------- Jonli dars ----------
+  const loadClass = async () => {
+    const sel = $('clGroup');
+    try {
+      const g = (await api('GET', '/groups')).groups || [];
+      const cur = sel.value;
+      sel.replaceChildren(new Option('Guruhni tanlang', ''), ...g.filter((x) => x.active).map((x) => new Option(`${x.name} guruh (${x.memberIds.length} o'quvchi)`, x.id)));
+      sel.value = cur;
+    } catch (_) {}
+    const box = $('clList');
+    try {
+      const r = await api('GET', '/class');
+      box.replaceChildren();
+      if (!r.rooms.length) { box.append(el('p', 'muted', "Hozir ochiq dars yo'q.")); return; }
+      for (const room of r.rooms) {
+        const it = el('div', 'item');
+        it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.mine ? '' : ' · ustoz: ' + room.host}`));
+        const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+        const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
+        if (room.mine) b('Ochish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/open`)).url, '_blank'); } catch (e) { alert(e.message); } });
+        if (room.groupId) b("O'quvchilarga botda taklif", '', async () => { try { const x = await api('POST', `/class/${room.code}/invite`); alert(`${x.sent} / ${x.total} o'quvchiga yuborildi.`); } catch (e) { alert(e.message); } });
+        b('Yopish', 'danger', async () => { if (!confirm('Dars yopilsinmi? Hamma chiqariladi.')) return; try { await api('DELETE', '/class/' + room.code); loadClass(); } catch (e) { alert(e.message); } });
+        it.append(acts); box.append(it);
+      }
+    } catch (e) { box.replaceChildren(el('p', 'msg err', e.message)); }
+  };
+  $('clStart').onclick = async () => {
+    if (!$('clGroup').value) return say($('clMsg'), "Avval guruhni tanlang: taklif shu guruh o'quvchilariga boradi.");
+    const w = window.open('', '_blank');
+    try {
+      const r = await api('POST', '/class', { groupId: $('clGroup').value || undefined, title: $('clTitle').value.trim() });
+      if (w) w.location = r.url; else location.href = r.url;
+      say($('clMsg'), 'Dars ochildi. Endi "O\'quvchilarga botda taklif" tugmasini bosing.', true);
+      loadClass();
+    } catch (e) { w?.close(); say($('clMsg'), e.message); }
+  };
+
   // ---------- Ruxsatlar ----------
   let me = null; let PERMS = {};
   const can = (p) => me && (me.role === 'owner' || me.permissions.includes(p));
   const applyPerms = () => {
     document.querySelectorAll('[data-perm]').forEach((x) => x.classList.toggle('hidden', !can(x.dataset.perm)));
+    document.querySelectorAll('[data-teach]').forEach((x) => x.classList.toggle('hidden', !['owner', 'admin', 'teacher'].includes(me?.role)));
     if (!document.querySelector(`#tabs button[data-tab="${tab}"]:not(.hidden)`)) tab = 'students';
   };
 

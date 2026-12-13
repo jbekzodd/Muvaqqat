@@ -37,6 +37,9 @@ app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
 // Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
 app.use('/engine', require('./routes/engine'));
 app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review')));
+// Jonli dars xonasi: sahifa /class, fayllar /api/class/..., aloqa /class/ws
+app.use('/api/class', require('./routes/classFiles'));
+app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class')));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));

@@ -1,0 +1,308 @@
+const crypto = require('crypto');
+const { Chess } = require('chess.js');
+
+/**
+ * Onlayn dars xonasi: doska, navbat, fayllar va chat holati.
+ * Hammasi server xotirasida turadi (bazaga hech narsa yozilmaydi).
+ * Dars yopilganda yoki 3 soat harakatsiz qolganda xona va fayllar o'chadi.
+ *
+ * Ishtirokchi "pid" bilan tanilad:
+ *   'host'       — darsni ochgan ustoz
+ *   's:<id>'     — o'quvchi (students jadvalidagi id)
+ */
+
+const SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+const IDLE_MS = 3 * 60 * 60 * 1000;
+const KEY_TTL = 6 * 60 * 60 * 1000;
+const MAX_ROOMS = 20;
+const FILE_MAX = 5 * 1024 * 1024;         // bitta fayl: 5 MB
+const ROOM_FILES_MAX = 25 * 1024 * 1024;  // bitta xonada: 25 MB
+const ALL_FILES_MAX = 60 * 1024 * 1024;   // hamma xonalarda: 60 MB (bepul serverning xotirasi kichik)
+const MAX_FILES = 15;
+const CHAT_KEEP = 100;
+
+// Ruxsat etilgan fayllar. HTML va SVG yo'q: ular sahifada kod ishlatishi mumkin.
+const FILE_TYPES = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  pgn: 'text/plain; charset=utf-8',
+  txt: 'text/plain; charset=utf-8',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+
+const rooms = new Map(); // code -> room
+
+const fail = (message, status = 400) => { const e = new Error(message); e.expose = true; e.status = status; throw e; };
+const now = () => Date.now();
+
+// ---------------- Kalitlar (imzo bilan, bazasiz) ----------------
+const sign = (payload) => {
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const mac = crypto.createHmac('sha256', SECRET).update(`class.${body}`).digest('base64url');
+  return `${body}.${mac}`;
+};
+const verify = (key) => {
+  if (typeof key !== 'string' || key.length > 600) return null;
+  const [body, mac] = key.split('.');
+  if (!body || !mac) return null;
+  const good = crypto.createHmac('sha256', SECRET).update(`class.${body}`).digest('base64url');
+  if (good.length !== mac.length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(mac))) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString());
+    return p.exp > now() ? p : null;
+  } catch (_) { return null; }
+};
+const hostKey = (room) => sign({ c: room.code, p: 'host', n: room.nonce, exp: now() + KEY_TTL });
+const studentKey = (room, student) => sign({ c: room.code, p: `s:${student.id}`, name: student.name, t: student.telegram_id || null, n: room.nonce, exp: now() + KEY_TTL });
+// Kalit faqat shu xona uchun va xona qayta ochilsa eskiradi
+const checkKey = (room, key) => {
+  const p = verify(key);
+  return p && p.c === room.code && p.n === room.nonce ? p : null;
+};
+
+// ---------------- Xona ----------------
+const newCode = () => {
+  for (let i = 0; i < 20; i++) {
+    const c = String(crypto.randomInt(100000, 1000000));
+    if (!rooms.has(c)) return c;
+  }
+  return crypto.randomBytes(4).toString('hex');
+};
+
+const filesTotal = () => [...rooms.values()].reduce((s, r) => s + r.filesSize, 0);
+
+const create = ({ staff, title, group = null }) => {
+  sweep();
+  const mine = [...rooms.values()].filter((r) => r.hostId === staff.id);
+  for (const r of mine) close(r); // bitta ustozda bitta faol dars
+  if (rooms.size >= MAX_ROOMS) fail("Hozir juda ko'p dars ochiq. Birozdan keyin urinib ko'ring.", 429);
+  const room = {
+    code: newCode(),
+    nonce: crypto.randomBytes(6).toString('hex'),
+    title: String(title || '').trim().slice(0, 60) || 'Jonli dars',
+    hostId: staff.id,
+    hostName: staff.name,
+    groupId: group?.id || null,
+    groupName: group?.name || null,
+    memberIds: group ? new Set((group.memberIds || []).map(String)) : null,
+    createdAt: now(),
+    touched: now(),
+    chess: new Chess(),
+    lastMove: null,
+    history: [],
+    shapes: [],
+    turn: 'host',
+    people: new Map(), // pid -> { pid, name, role, sockets: Set, hand, cam, mic, telegramId }
+    files: [],
+    filesSize: 0,
+    chat: [],
+    closed: false
+  };
+  rooms.set(room.code, room);
+  return room;
+};
+
+const get = (code) => {
+  const r = rooms.get(String(code || ''));
+  return r && !r.closed ? r : null;
+};
+
+const byHost = (staffId) => [...rooms.values()].filter((r) => !r.closed && r.hostId === staffId);
+
+const close = (room) => {
+  room.closed = true;
+  room.files = [];
+  room.filesSize = 0;
+  rooms.delete(room.code);
+};
+
+const sweep = () => {
+  for (const r of [...rooms.values()]) if (now() - r.touched > IDLE_MS) close(r);
+};
+
+// O'quvchi shu darsga kira oladimi
+const mayJoin = (room, student) => {
+  if (!student) return "Siz maktab o'quvchilari ro'yxatida topilmadingiz.";
+  if (student.status && student.status !== 'approved') return "Ustoz sizni hali tasdiqlamagan.";
+  if (room.memberIds && !room.memberIds.has(String(student.id))) return `Bu dars ${room.groupName || 'boshqa'} guruh uchun.`;
+  return null;
+};
+
+// ---------------- Ishtirokchilar ----------------
+const enter = (room, { pid, name, role, telegramId = null }, socket) => {
+  let p = room.people.get(pid);
+  if (!p) {
+    p = { pid, name: String(name || "O'quvchi").slice(0, 40), role, sockets: new Set(), hand: false, cam: false, mic: false, telegramId };
+    room.people.set(pid, p);
+  }
+  p.sockets.add(socket);
+  room.touched = now();
+  return p;
+};
+
+// Oxirgi ulanishi yopilsa ishtirokchi chiqib ketgan hisoblanadi
+const leave = (room, pid, socket) => {
+  const p = room.people.get(pid);
+  if (!p) return false;
+  p.sockets.delete(socket);
+  if (p.sockets.size) return false;
+  room.people.delete(pid);
+  if (room.turn === pid) room.turn = 'host';
+  return true;
+};
+
+const people = (room) => [...room.people.values()].map(({ pid, name, role, hand, cam, mic }) => ({ pid, name, role, hand, cam, mic }));
+
+// ---------------- Doska ----------------
+const isHost = (pid) => pid === 'host';
+const canMove = (room, pid) => isHost(pid) || room.turn === pid;
+
+const board = (room) => ({
+  fen: room.chess.fen(),
+  lastMove: room.lastMove,
+  history: room.history.slice(-200),
+  turn: room.turn,
+  shapes: room.shapes
+});
+
+const move = (room, pid, m) => {
+  if (!canMove(room, pid)) fail('Hozir sizning navbatingiz emas.');
+  const sq = /^[a-h][1-8]$/;
+  if (!sq.test(m?.from) || !sq.test(m?.to)) fail("Yurish noto'g'ri.");
+  const promotion = ['q', 'r', 'b', 'n'].includes(m.promotion) ? m.promotion : undefined;
+  let res;
+  try { res = room.chess.move({ from: m.from, to: m.to, promotion }); } catch (_) { fail("Bu yurish qoidaga to'g'ri kelmaydi."); }
+  room.lastMove = [res.from, res.to];
+  room.history.push({ san: res.san, by: pid });
+  room.shapes = [];
+  room.touched = now();
+  return res;
+};
+
+const undo = (room, pid) => {
+  if (!isHost(pid)) fail('Faqat ustoz orqaga qaytara oladi.');
+  if (!room.chess.undo()) return false;
+  room.history.pop();
+  const prev = room.chess.history({ verbose: true }).pop();
+  room.lastMove = prev ? [prev.from, prev.to] : null;
+  room.touched = now();
+  return true;
+};
+
+const setFen = (room, pid, fen) => {
+  if (!isHost(pid)) fail("Faqat ustoz holatni o'zgartira oladi.");
+  const f = String(fen || '').trim();
+  let c;
+  try { c = f ? new Chess(f) : new Chess(); } catch (_) { fail("FEN noto'g'ri yozilgan."); }
+  room.chess = c;
+  room.lastMove = null;
+  room.history = [];
+  room.shapes = [];
+  room.touched = now();
+};
+
+// Ustoz chizgan strelka va doiralar (faqat ustoz)
+const COLORS = ['green', 'red', 'blue', 'yellow'];
+const setShapes = (room, pid, shapes) => {
+  if (!isHost(pid)) fail('Faqat ustoz chiza oladi.');
+  const sq = /^[a-h][1-8]$/;
+  room.shapes = (Array.isArray(shapes) ? shapes : []).slice(0, 40)
+    .filter((s) => sq.test(s?.orig) && (!s.dest || sq.test(s.dest)))
+    .map((s) => ({ orig: s.orig, ...(s.dest ? { dest: s.dest } : {}), brush: COLORS.includes(s.brush) ? s.brush : 'green' }));
+};
+
+// "Qani Ali, nima yuramiz?" — doskani o'quvchiga berish yoki qaytarib olish
+const giveTurn = (room, pid, to) => {
+  if (!isHost(pid)) fail('Navbatni faqat ustoz beradi.');
+  if (!to || to === 'host') { room.turn = 'host'; return; }
+  if (!room.people.has(to) || isHost(to)) fail("Bu o'quvchi hozir darsda emas.");
+  room.turn = to;
+  const p = room.people.get(to);
+  p.hand = false;
+};
+
+// ---------------- Holat belgilari ----------------
+const setFlags = (room, pid, f) => {
+  const p = room.people.get(pid);
+  if (!p) return null;
+  if (typeof f.hand === 'boolean' && !isHost(pid)) p.hand = f.hand;
+  if (typeof f.cam === 'boolean') p.cam = f.cam;
+  if (typeof f.mic === 'boolean') p.mic = f.mic;
+  return p;
+};
+
+// ---------------- Chat ----------------
+const say = (room, pid, text) => {
+  const p = room.people.get(pid);
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!p || !t) return null;
+  const msg = { id: crypto.randomBytes(4).toString('hex'), pid, name: p.name, text: t, at: now() };
+  room.chat.push(msg);
+  if (room.chat.length > CHAT_KEEP) room.chat.shift();
+  room.touched = now();
+  return msg;
+};
+
+// ---------------- Fayllar ----------------
+const extOf = (name) => (String(name).toLowerCase().match(/\.([a-z0-9]{1,5})$/) || [])[1];
+const cleanName = (name) => String(name || 'fayl').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || 'fayl';
+
+const addFile = (room, pid, { name, buf }) => {
+  if (!isHost(pid)) fail('Fayl faqat ustoz yuklaydi.');
+  const ext = extOf(name);
+  if (!FILE_TYPES[ext]) fail("Bu turdagi faylni yuklab bo'lmaydi. PDF, rasm, PGN, Word, PowerPoint yoki Excel yuklang.");
+  if (!buf?.length) fail("Fayl bo'sh.");
+  if (buf.length > FILE_MAX) fail('Fayl 5 MB dan katta.', 413);
+  if (room.files.length >= MAX_FILES) fail('Bu darsda fayllar soni chegarasiga yetdi (15 ta).', 413);
+  if (room.filesSize + buf.length > ROOM_FILES_MAX) fail("Bu darsdagi fayllar hajmi 25 MB dan oshib ketadi.", 413);
+  if (filesTotal() + buf.length > ALL_FILES_MAX) fail("Server xotirasi to'lgan. Eski darslarni yoping yoki keyinroq urinib ko'ring.", 507);
+  const file = { id: crypto.randomBytes(6).toString('hex'), name: cleanName(name), ext, type: FILE_TYPES[ext], size: buf.length, buf, at: now() };
+  room.files.push(file);
+  room.filesSize += buf.length;
+  room.touched = now();
+  return file;
+};
+
+const publicFile = ({ id, name, ext, size, at }) => ({ id, name, ext, size, at });
+
+const snapshot = (room) => ({
+  code: room.code,
+  title: room.title,
+  hostName: room.hostName,
+  groupName: room.groupName,
+  board: board(room),
+  people: people(room),
+  files: room.files.map(publicFile),
+  chat: room.chat.slice(-50),
+  hostOnline: room.people.has('host')
+});
+
+const summary = (room) => ({
+  code: room.code,
+  title: room.title,
+  groupId: room.groupId,
+  groupName: room.groupName,
+  createdAt: new Date(room.createdAt).toISOString(),
+  students: [...room.people.keys()].filter((p) => p !== 'host').length,
+  files: room.files.length
+});
+
+setInterval(sweep, 10 * 60 * 1000).unref?.();
+
+module.exports = {
+  create, get, byHost, close, sweep, mayJoin, enter, leave, people,
+  canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, say,
+  addFile, publicFile, snapshot, summary,
+  hostKey, studentKey, checkKey,
+  FILE_TYPES, FILE_MAX,
+  _rooms: rooms
+};
