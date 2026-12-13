@@ -60,7 +60,8 @@ app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class'), 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));
 app.use('/play', express.static(path.join(__dirname, '..', 'public', 'play'), fresh));
-app.get('/', (req, res) => res.redirect('/admin'));
+// Ochiq bosh sahifa (Google qidiruvi uchun), robots.txt, sitemap.xml
+app.use('/', require('./routes/site'));
 
 // 404 handler
 app.use((req, res) => {
