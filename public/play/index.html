@@ -9,6 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
+<script src="/play/ot3d.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
@@ -50,6 +51,26 @@
   .muted { color: var(--muted); }
 
   .top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  /* Chap menyu va profil kartasi */
+  .menubtn { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .menubtn i { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; }
+  .drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .drawer-bg.on { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(300px, 84vw); background: var(--bg); z-index: 91; transform: translateX(-104%); transition: transform .25s ease; padding: calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border-right: 1px solid var(--line); }
+  .drawer.on { transform: none; }
+  .pcard { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #15301c, #0d1a10); border: 1px solid rgba(91,234,58,.28); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+  .pcard .av { width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; font: 800 22px system-ui; background: #1f4d27; overflow: hidden; }
+  .pcard .av img { width: 100%; height: 100%; object-fit: cover; }
+  .pcard b { font-size: 16px; } .pcard small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+  .pstats div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 11px; color: var(--muted); }
+  .pstats b { display: block; font-size: 16px; color: var(--text); }
+  .mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: 0; background: none; color: var(--text); font: 600 15px/1.2 inherit; font-family: inherit; border-radius: 12px; cursor: pointer; text-align: left; }
+  .mi:active, .mi:hover { background: var(--surface); }
+  .mi .ic { width: 28px; text-align: center; font-size: 18px; }
+  .kcont { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px; margin-bottom: 12px; border-radius: 16px; background: linear-gradient(135deg, #15241a, #0e1a12); border: 1px solid rgba(91,234,58,.25); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+  .kcont .ic { font-size: 24px; } .kcont small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; } .kcont .go { margin-left: auto; font-weight: 800; color: var(--lime); }
+  .sv-ot { display: grid; place-items: center; margin-bottom: 4px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; }
   .brand img { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 18px rgba(31,163,91,.35); }
   .brand small { display: block; font-size: 11px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
@@ -541,6 +562,7 @@
   <!-- ============ ASOSIY (4 ta bo'lim) ============ -->
   <section class="screen on" id="s-home">
     <div class="top">
+      <button class="menubtn" id="menuBtn" aria-label="Menyu"><i></i></button>
       <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
       <button class="pill coinpill" id="coinPill" title="Do'kon">🪙 <span id="coinN">0</span></button>
       <button class="pill" id="onlinePill" hidden title="Faqat siz ko'rasiz"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</button>
@@ -627,8 +649,9 @@
 
     <!-- REJA: kunlik chek-list -->
     <div class="pane" id="p-plan">
-      <h1 class="big">Bugungi <em>reja</em></h1>
-      <p class="sub">Har kuni shu ishlarni bajaring. Har belgilangan ish uchun tanga olasiz.</p>
+      <h1 class="big">Bugungi <em>kundalik</em></h1>
+      <p class="sub">Qolgan joydan davom eting va har kuni shu ishlarni bajaring. Har belgilangan ish uchun tanga olasiz (kuniga 3 tagacha).</p>
+      <button class="kcont" id="kCont"><span class="ic">♞</span><span><b id="kContT">Qolgan joydan davom eting</b><small id="kContS">Raqib toping yoki botga qarshi mashq qiling</small></span><span class="go">›</span></button>
       <div class="card plan-head"><div class="ring" id="planRing">0/0</div><div><b id="planTitle">Boshlaymiz!</b><small id="planSub">Bugun hali hech narsa belgilanmagan</small></div></div>
       <div class="label">Vazifalar</div>
       <div class="card" id="planList"></div>
@@ -804,11 +827,27 @@
 <nav class="tabbar" id="tabbar">
   <button data-pane="play" class="on"><svg class="i"><use href="#i-play"/></svg>O'ynash</button>
   <button data-pane="tour"><svg class="i"><use href="#i-trophy"/></svg>Musobaqa</button>
-  <button data-pane="plan"><svg class="i"><use href="#i-list"/></svg>Reja<span class="badge" id="navPlan" hidden>!</span></button>
+  <button data-pane="plan"><svg class="i"><use href="#i-list"/></svg>Kundalik<span class="badge" id="navPlan" hidden>!</span></button>
   <button data-pane="friends"><svg class="i"><use href="#i-chat"/></svg>Xabarlar<span class="badge" id="navUnread" hidden>0</span></button>
   <button data-pane="profile"><svg class="i"><use href="#i-user"/></svg>Profil</button>
 </nav>
 
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-label="Menyu">
+  <button class="pcard" id="dProfile"><div class="av" id="dAv">L</div><div><b id="dName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
+  <div class="pstats"><div><b id="dRating">—</b>Reyting</div><div><b id="dCoins">0</b>Tanga</div><div><b id="dGames">—</b>O'yinlar</div></div>
+  <button class="mi" data-m="play"><span class="ic">♟</span>O'ynash</button>
+  <button class="mi" data-m="tour"><span class="ic">🏆</span>Musobaqalar</button>
+  <button class="mi" data-m="plan"><span class="ic">📒</span>Kundalik</button>
+  <button class="mi" data-m="bots"><span class="ic">🤖</span>Bot bilan o'ynash</button>
+  <button class="mi" data-m="top"><span class="ic">🥇</span>Eng kuchlilar</button>
+  <button class="mi" data-m="games"><span class="ic">📜</span>Mening o'yinlarim</button>
+  <button class="mi" data-m="prep"><span class="ic">🎯</span>Musobaqa repertuari</button>
+  <button class="mi" data-m="friends"><span class="ic">💬</span>Xabarlar va do'stlar</button>
+  <button class="mi" data-m="shop"><span class="ic">🪙</span>Tangalar va do'kon</button>
+  <button class="mi" data-m="profile"><span class="ic">👤</span>Profil va sozlamalar</button>
+  <button class="mi" data-m="help"><span class="ic">❓</span>Yordam</button>
+</aside>
 <div class="toast" id="toast"></div>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
@@ -1084,7 +1123,7 @@ const setPane = (p) => {
   pane = p;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games']) $('p-' + id).classList.toggle('on', id === p);
-  if (p === 'plan') renderPlan();
+  if (p === 'plan') { renderPlan(); renderContinue(); }
   window.scrollTo(0, 0);
   if (p === 'tour') { if ($('appBox').hidden) loadEvents(); else loadTours(); }
   if (p === 'friends') send({ t: 'friends' });
@@ -1151,11 +1190,12 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
   seekView = document.createElement('div'); seekView.className = 'seekview';
   seekView.innerHTML = `<div class="sv-top"><h3>${tcName(base, inc)} · ${KIND[tcKind(base)]}</h3>${isAdmin ? `<div class="pill"><span class="live"></span>${$('online').textContent} onlayn</div>` : ''}</div>
     <div class="sv-board"><div class="cg-wrap board" id="svBoard"></div>
-      <div class="sv-veil"><div><div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div><b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
+      <div class="sv-veil"><div>${window.livoOt3D ? '<div class="sv-ot" id="svOt"></div>' : '<div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>'}<b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
     <p class="sv-info" id="seekInfo">Darajangizga yaqin o'yinchi qidirilyapti</p>
     <div class="sv-row"><button class="btn" id="seekCancel">Bekor qilish</button>
       ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO o'yinchisi · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
   document.body.appendChild(seekView);
+  try { const ot = seekView.querySelector('#svOt'); if (ot) window.livoOt3D(ot, { size: 110, medal: true, src: '/brand/ot-asl-512.png' }); } catch (_) {}
   try { Chessground(seekView.querySelector('#svBoard'), { viewOnly: true, coordinates: false, orientation: Math.random() < .5 ? 'white' : 'black' }); } catch (_) {}
   seekStart = Date.now();
   const tick = () => {
@@ -1645,6 +1685,7 @@ const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chat
 
 const openGame = (id) => {
   if (game.id && game.id !== id) send({ t: 'close', id: game.id });
+  store.set('lastGame', { id, at: Date.now() });
   game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
   $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('chat').hidden = true; game.chatOpen = false;
@@ -2034,6 +2075,61 @@ function renderTour() {
 
 // ================= Boshlash =================
 fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = c.bot; }).catch(() => {});
+// ================= Chap menyu: profil kartasi va bo'limlar =================
+const drawer = $('drawer'), drawerBg = $('drawerBg');
+const closeMenu = () => { drawer.classList.remove('on'); drawerBg.classList.remove('on'); };
+const fillMenu = () => {
+  const u = tg?.initDataUnsafe?.user || {};
+  const name = me?.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || "O'yinchi";
+  $('dName').textContent = name;
+  $('dSub').textContent = me?.username ? '@' + me.username + ' · profilni ochish' : 'Profilni ochish';
+  const av = $('dAv');
+  if (u.photo_url && /^https:\/\//.test(u.photo_url)) av.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`; else av.textContent = (name[0] || 'L').toUpperCase();
+  $('dRating').textContent = me?.rating ?? '—';
+  $('dCoins').textContent = $('coinN').textContent;
+  const g = me?.games ?? me?.gamesPlayed ?? ((me?.wins ?? 0) + (me?.losses ?? 0) + (me?.draws ?? 0));
+  $('dGames').textContent = Number.isFinite(g) && g > 0 ? g : '—';
+};
+const openMenu = () => { fillMenu(); drawer.classList.add('on'); drawerBg.classList.add('on'); haptic('move'); };
+$('menuBtn').onclick = openMenu;
+drawerBg.onclick = closeMenu;
+$('dProfile').onclick = () => { closeMenu(); setPane('profile'); };
+const helpSheet = () => openSheet(`<h3 style="margin:0 0 8px">Yordam</h3>
+  <div class="muted" style="font-size:14px;line-height:1.55">
+  <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan o'ynash uchun 8 xonali kod bilan lobbi oching.<br><br>
+  <b style="color:var(--text)">Kundalik.</b> Qolgan o'yiningizga qaytish va bugungi vazifalar. Har belgilangan vazifa +1 tanga (kuniga 3 tagacha).<br><br>
+  <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi.<br><br>
+  <b style="color:var(--text)">Musobaqalar.</b> O'zbekistondagi jonli turnirlar chess-results.com'dan, onlayn turnirlar Lichess'dan avtomatik olinadi. Ustozlar ham e'lon qo'sha oladi.<br><br>
+  Savol bo'lsa, ustozga Telegram orqali yozing.</div>`);
+drawer.querySelectorAll('[data-m]').forEach((b) => {
+  b.onclick = () => {
+    const m = b.dataset.m; closeMenu();
+    if (document.body.classList.contains('ingame') && !['shop', 'help'].includes(m)) goHome();
+    setTimeout(() => {
+      if (m === 'shop') $('coinPill').click();
+      else if (m === 'help') helpSheet();
+      else if (m === 'top') $('tTop').click();
+      else if (m === 'games') $('tGames').click();
+      else if (m === 'bots') $('tBot').click();
+      else if (m === 'prep') $('tPrep').click();
+      else setPane(m);
+    }, 80);
+  };
+});
+// Chap chetdan o'ngga surilsa menyu ochiladi
+let swX = null;
+document.addEventListener('touchstart', (e) => { const t = e.touches[0]; swX = !document.body.classList.contains('ingame') && t.clientX < 24 ? t.clientX : null; }, { passive: true });
+document.addEventListener('touchend', (e) => { if (swX != null && e.changedTouches[0].clientX - swX > 60) openMenu(); swX = null; }, { passive: true });
+
+// Kundalik: qolgan joydan davom etish
+const renderContinue = () => {
+  const last = store.get('lastGame', null);
+  const fresh = last && Date.now() - last.at < 3 * 86400000;
+  $('kContT').textContent = fresh ? 'Qolgan joydan davom eting' : 'Bugungi birinchi o\'yin';
+  $('kContS').textContent = fresh ? 'Oxirgi o\'yiningizni ochish' : 'Raqib toping yoki botga qarshi mashq qiling';
+  $('kCont').onclick = () => { haptic('move'); if (fresh) location.hash = 'g=' + last.id; else setPane('play'); };
+};
+
 // ================= Reja: kunlik chek-list, oylik maqsad =================
 const PLAN_DEFAULT = [
   { id: 'puz', t: '5 ta masala yechish' },
