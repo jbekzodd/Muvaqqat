@@ -18,12 +18,12 @@ const school = require('../../services/school');
  * (_ * [ ]) Markdown'ni buzmasligi uchun.
  */
 
-const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
 
 // Telegram Mini App faqat https manzilda ochiladi (Render beradi)
 const appUrl = () => {
   const base = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '';
-  return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/` : null;
+  // ?v=... har yangilanishda o'zgaradi, Telegram ilovani eski nusxadan emas, yangidan ochadi
+  return base.startsWith('https://') ? `${base.replace(/\/$/, '')}/app/${process.env.RENDER_GIT_COMMIT ? `?v=${process.env.RENDER_GIT_COMMIT.slice(0, 7)}` : ''}` : null;
 };
 // Rangli tugma (Telegram: primary — ko'k, success — yashil, danger — qizil)
 const paint = (btn, style) => ({ ...btn, style });
@@ -41,7 +41,9 @@ const TZ = 'Asia/Tashkent';
 const pending = new Map();
 
 // Ega yoki admin (ctx.staff — xodimlar jadvalidan, bot middleware'i qo'yadi)
-const isAdmin = (ctx) => ctx.from?.username === ADMIN_USERNAME || ['owner', 'admin'].includes(ctx.staff?.role);
+// Ega va adminlar faqat bazadagi Telegram ID bo'yicha taniladi (username o'zgarishi yoki
+// boshqaga o'tishi mumkin, shuning uchun unga ishonilmaydi).
+const isAdmin = (ctx) => ['owner', 'admin'].includes(ctx.staff?.role);
 
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;')

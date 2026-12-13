@@ -15,9 +15,8 @@ const rooms = new Map(); // gameId -> Set<socket>
 const online = new Map(); // playerId -> Set<socket>
 const social = require('./social');
 const staffSvc = require('../services/staff');
-const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
+// Admin faqat bazadagi Telegram ID bo'yicha (username bo'yicha emas)
 const isAdmin = async (user) => {
-  if (user?.username && user.username === ADMIN_USERNAME) return true;
   const s = await staffSvc.byTelegramId(user?.id).catch(() => null);
   return !!s && ['owner', 'admin'].includes(s.role);
 };

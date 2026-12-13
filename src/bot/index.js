@@ -15,6 +15,9 @@ bot.use(st.middleware);
 // Ustoz ↔ o'quvchi yozishmasi kutilayotgan bo'lsa — har qanday xabar turi yetkaziladi
 bot.use(st.relayMiddleware);
 
+// Ota-ona havolasi (/start p...) va hisobot tugmalari — oddiy /start dan oldin
+require('./handlers/parentHandler').install(bot, m.safe);
+
 // ==================== COMMANDS ====================
 
 bot.command('start', m.safe(m.mainMenu));

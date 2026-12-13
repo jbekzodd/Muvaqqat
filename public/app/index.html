@@ -143,8 +143,7 @@
   #s-puzzles .pz-rating b { font-size: 20px; }
   #s-puzzles #pzStatus { font-size: 17px; min-height: 54px; height: 72px; overflow: hidden; }
   /* Masala doskasi joyidan qimirlamasin: mavzular ro'yxati reyting o'rnida ochiladi, belgilar bir qatorda */
-  #s-puzzles .myrating, #s-puzzles .topics { height: 62px; margin-bottom: 12px; }
-  #s-puzzles .topics { align-items: center; padding: 0; }
+  #s-puzzles .myrating { height: 62px; margin-bottom: 12px; }
   #s-puzzles.topics-on .myrating { display: none; }
   #s-puzzles .themes { flex-wrap: nowrap; overflow: hidden; height: 30px; }
   #s-puzzles .board-wrap, #pzBoard { touch-action: none; }
@@ -205,10 +204,19 @@
   .status.bad { border-color: rgba(239, 68, 68, .5); color: var(--bad); }
   .status .delta { margin-left: auto; font-weight: 800; }
   .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .topics { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-  .topics::-webkit-scrollbar { display: none; }
-  .topics button { flex: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
-  .topics button.on { background: var(--accent); color: #fff; }
+  .topics { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 12px; max-height: 64vh; overflow-y: auto; }
+  .topics .tsearch { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
+  .topics h4 { margin: 14px 2px 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .topics .tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .topics .tgrid button { text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 8px 10px; font: inherit; cursor: pointer; }
+  .topics .tgrid button b { display: block; font-size: 13px; }
+  .topics .tgrid button small { display: block; font-size: 11px; line-height: 1.3; color: var(--muted); margin-top: 2px; }
+  .topics .tgrid button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .topics .tgrid button.on small { color: #fff; opacity: .85; }
+  .pz-explore { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 14px; line-height: 1.45; }
+  .pz-explore .evl b { font-size: 16px; }
+  .pz-explore .exbtns { display: flex; gap: 8px; margin-top: 8px; }
+  .pz-explore .exbtns button { flex: 1; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 8px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .pending-note { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
   .chip { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
   .myrating { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -479,6 +487,10 @@
         <div class="cg-wrap board" id="pzBoard"></div>
       </div>
       <div class="status" id="pzStatus">Eng yaxshi yurishni toping.</div>
+      <div class="pz-explore" id="pzExplore" hidden>
+        <div class="evl" id="pzEval"></div>
+        <div class="exbtns" id="pzExBtns" hidden><button id="pzExBack">← Bitta orqaga</button><button id="pzExReset">Masala holatiga qaytish</button></div>
+      </div>
       <div class="themes" id="pzThemes"></div>
       <div class="pz-extra">
         <button class="autonext" id="pzAuto"><span>Avto-keyingisi<small style="display:block;color:var(--muted);font-weight:700;font-size:11px">To'g'ri yechsangiz o'zi o'tadi</small></span><span class="tg"></span></button>
@@ -753,20 +765,125 @@ $('dailyGo').onclick = () => { puzzles.queued = dailyPuzzle; go('puzzles'); };
 
 // ---------------- Masalalar ----------------
 // Masala mavzulari (Lichess mavzu kalitlari) va qiyinlik — o'quvchi reytingiga qarab
-const TOPICS = [
-  ['', 'Aralash'], ['mateIn1', '1 yurishda mat'], ['mateIn2', '2 yurishda mat'], ['mateIn3', '3 yurishda mat'],
-  ['fork', 'Vilka'], ['pin', "Bog'lash"], ['skewer', 'Shpil'], ['discoveredAttack', 'Ochiq hujum'],
-  ['hangingPiece', 'Himoyasiz dona'], ['sacrifice', 'Qurbon'], ['backRankMate', 'Oxirgi qatorda mat'],
-  ['opening', 'Debyut'], ['middlegame', "O'yin o'rtasi"], ['endgame', 'Endshpil'], ['pawnEndgame', 'Piyodali endshpil']
+// Lichess'dagi barcha mavzular, guruhlarga bo'lingan. Kalitlar Lichess API'dagi "angle" qiymati.
+const TOPIC_GROUPS = [
+  ['Tavsiya etiladi', [
+    ['', 'Aralash', 'Har xil mavzudan, reytingingizga mos'],
+    ['mateIn1', '1 yurishda mat', 'Bir yurishda mat qo\'ying'],
+    ['mateIn2', '2 yurishda mat', 'Ikki yurishli mat kombinatsiyasi'],
+    ['fork', 'Vilka', 'Bitta dona ikki narsaga hujum qiladi'],
+    ['pin', 'Bog\'lash', 'Dona qimirlay olmaydi, orqasida qimmatroq dona bor'],
+    ['hangingPiece', 'Himoyasiz dona', 'Himoyalanmagan donani oling']
+  ]],
+  ['O\'yin bosqichlari', [
+    ['opening', 'Debyut', 'O\'yinning birinchi bosqichidagi taktika'],
+    ['middlegame', 'Mittelshpil', 'O\'yin o\'rtasidagi taktika'],
+    ['endgame', 'Endshpil', 'O\'yin oxiridagi taktika'],
+    ['rookEndgame', 'Ladya endshpili', 'Faqat ladyalar va piyodalar'],
+    ['bishopEndgame', 'Fil endshpili', 'Faqat fillar va piyodalar'],
+    ['pawnEndgame', 'Piyoda endshpili', 'Faqat shohlar va piyodalar'],
+    ['knightEndgame', 'Ot endshpili', 'Faqat otlar va piyodalar'],
+    ['queenEndgame', 'Farzin endshpili', 'Faqat farzinlar va piyodalar'],
+    ['queenRookEndgame', 'Farzin va ladya', 'Farzin, ladya va piyodalar']
+  ]],
+  ['Taktik usullar', [
+    ['advancedPawn', 'Ilg\'or piyoda', 'Piyoda aylanishga yaqin turibdi'],
+    ['attackingF2F7', 'f2/f7 ga hujum', 'Shoh yonidagi eng zaif katakka hujum'],
+    ['capturingDefender', 'Himoyachini olish', 'Himoya qilayotgan donani yo\'q qiling'],
+    ['discoveredAttack', 'Ochiq hujum', 'Dona surilib, orqadagi donaning yo\'li ochiladi'],
+    ['doubleCheck', 'Qo\'sh shoh', 'Ikki dona birdaniga shoh beradi'],
+    ['exposedKing', 'Ochiq shoh', 'Himoyasiz qolgan shohga hujum'],
+    ['fork', 'Vilka', 'Bitta dona ikki narsaga hujum qiladi'],
+    ['hangingPiece', 'Himoyasiz dona', 'Himoyalanmagan donani oling'],
+    ['kingsideAttack', 'Shoh qanotiga hujum', 'Qisqa rokirovka qilgan shohga hujum'],
+    ['pin', 'Bog\'lash', 'Dona qimirlay olmaydi, orqasida qimmatroq dona bor'],
+    ['queensideAttack', 'Farzin qanotiga hujum', 'Uzun rokirovka qilgan shohga hujum'],
+    ['sacrifice', 'Qurbon', 'Dona berib, katta foyda olish'],
+    ['skewer', 'Shampur', 'Qimmat dona qochadi, orqadagisi olinadi'],
+    ['trappedPiece', 'Tutilgan dona', 'Donaning qochadigan joyi yo\'q']
+  ]],
+  ['Murakkab usullar', [
+    ['attraction', 'Jalb qilish', 'Donani yomon katakka tortib kelish'],
+    ['clearance', 'Yo\'l ochish', 'Katak yoki chiziqni bo\'shatish'],
+    ['defensiveMove', 'Himoya yurishi', 'Yutqazmaslik uchun aniq himoya'],
+    ['deflection', 'Chalg\'itish', 'Himoyachini vazifasidan chalg\'itish'],
+    ['interference', 'To\'siq qo\'yish', 'Ikki raqib donasi orasiga dona qo\'yish'],
+    ['intermezzo', 'Oraliq yurish', 'Kutilgan yurishdan oldin kuchliroq yurish'],
+    ['quietMove', 'Tinch yurish', 'Shohsiz va olishsiz, lekin kuchli yurish'],
+    ['xRayAttack', 'Rentgen', 'Dona raqib donasi orqali ta\'sir qiladi'],
+    ['zugzwang', 'Sugsvang', 'Raqib har qanday yurishda yomonlashadi']
+  ]],
+  ['Matlar', [
+    ['mate', 'Mat', 'O\'yinni mat bilan yuting'],
+    ['mateIn1', '1 yurishda mat', 'Bir yurishda mat qo\'ying'],
+    ['mateIn2', '2 yurishda mat', 'Ikki yurishli mat'],
+    ['mateIn3', '3 yurishda mat', 'Uch yurishli mat'],
+    ['mateIn4', '4 yurishda mat', 'To\'rt yurishli mat'],
+    ['mateIn5', '5+ yurishda mat', 'Uzun mat kombinatsiyasi'],
+    ['backRankMate', 'Oxirgi qatorda mat', 'O\'z piyodalari to\'sib qo\'ygan shoh'],
+    ['smotheredMate', 'Bo\'g\'ilgan mat', 'O\'z donalari o\'rab olgan shohga ot bilan mat'],
+    ['anastasiaMate', 'Anastasiya mati', 'Ot va ladya chetdagi shohni tutadi'],
+    ['arabianMate', 'Arab mati', 'Ot va ladya burchakdagi shohga'],
+    ['bodenMate', 'Boden mati', 'Ikki fil kesishgan diagonallarda'],
+    ['doubleBishopMate', 'Ikki fil mati', 'Yonma-yon diagonallardagi ikki fil'],
+    ['dovetailMate', 'Qaldirg\'och mati', 'Farzin yonma-yon turib mat qo\'yadi'],
+    ['hookMate', 'Ilmoq mati', 'Ladya, ot va piyoda birgalikda'],
+    ['killBoxMate', 'Quti mati', 'Ladya va farzin shohni qutiga qamaydi'],
+    ['vukovicMate', 'Vukovich mati', 'Ladya va ot, ot shohni yopadi']
+  ]],
+  ['Maxsus yurishlar', [
+    ['castling', 'Rokirovka', 'Shohni xavfsiz joyga olib, ladyani ishga tushiring'],
+    ['enPassant', 'O\'tishda olish', 'Ikki katak yurgan piyodani olish qoidasi'],
+    ['promotion', 'Piyoda aylanishi', 'Piyoda farzinga yoki boshqa donaga aylanadi'],
+    ['underPromotion', 'Kichik aylanish', 'Piyoda ot, fil yoki ladyaga aylanadi']
+  ]],
+  ['Maqsad', [
+    ['equality', 'Tenglik', 'Yomon holatdan durangga qutulish'],
+    ['advantage', 'Ustunlik', 'Aniq ustunlikka erishing'],
+    ['crushing', 'Hal qiluvchi ustunlik', 'Raqibni butunlay yenging']
+  ]],
+  ['Uzunligi', [
+    ['oneMove', 'Bir yurish', 'Faqat bitta yurish'],
+    ['short', 'Qisqa', 'Ikki yurish'],
+    ['long', 'Uzun', 'Uch yurish'],
+    ['veryLong', 'Juda uzun', 'To\'rt va undan ko\'p yurish']
+  ]],
+  ['Kimning partiyasidan', [
+    ['master', 'Ustalar partiyalari', 'Unvonli o\'yinchilar partiyalaridan'],
+    ['masterVsMaster', 'Usta va usta', 'Ikki unvonli o\'yinchi partiyasidan'],
+    ['superGM', 'Super grossmeysterlar', 'Dunyoning eng kuchli o\'yinchilari partiyalaridan']
+  ]]
 ];
+for (const [, items] of TOPIC_GROUPS) for (const [k, n] of items) if (k && !THEMES[k]) THEMES[k] = n;
+const topicName = (k) => (k ? THEMES[k] || k : 'Aralash');
 const difficultyFor = (r) => (r < 1100 ? 'easiest' : r < 1350 ? 'easier' : r < 1650 ? 'normal' : r < 1900 ? 'harder' : 'hardest');
 let topic = store.get('pzTopic', '');
+let topicQuery = '';
 const renderTopics = () => {
-  $('pzTopics').replaceChildren(...TOPICS.map(([k, name]) => {
-    const b = el('button', k === topic ? 'on' : '', name);
-    b.onclick = () => { topic = k; store.set('pzTopic', k); renderTopics(); puzzles.p = null; puzzles.next(); };
-    return b;
-  }));
+  $('pzTopicBtn').textContent = topicName(topic) + ' ▾';
+  const search = document.createElement('input');
+  search.className = 'tsearch'; search.type = 'search'; search.placeholder = 'Mavzu qidirish (masalan: mat, vilka)'; search.value = topicQuery;
+  const q = topicQuery.trim().toLowerCase();
+  const parts = [search];
+  for (const [title, items] of TOPIC_GROUPS) {
+    const shown = items.filter(([, n, d]) => !q || (n + ' ' + d).toLowerCase().includes(q));
+    if (!shown.length) continue;
+    const h = document.createElement('h4'); h.textContent = title;
+    const grid = document.createElement('div'); grid.className = 'tgrid';
+    grid.append(...shown.map(([k, n, d]) => {
+      const b = document.createElement('button');
+      if (k === topic) b.className = 'on';
+      const bt = document.createElement('b'); bt.textContent = n;
+      const sm = document.createElement('small'); sm.textContent = d;
+      b.append(bt, sm);
+      b.onclick = () => { topic = k; topicQuery = ''; store.set('pzTopic', k); $('pzTopics').hidden = true; $('s-puzzles').classList.remove('topics-on'); renderTopics(); puzzles.p = null; puzzles.next(); };
+      return b;
+    }));
+    parts.push(h, grid);
+  }
+  if (parts.length === 1) { const e = document.createElement('p'); e.className = 'chip'; e.textContent = 'Bunday mavzu topilmadi'; parts.push(e); }
+  $('pzTopics').replaceChildren(...parts);
+  search.oninput = () => { topicQuery = search.value; const pos = search.selectionStart; renderTopics(); const ns = $('pzTopics').querySelector('.tsearch'); ns.focus(); ns.setSelectionRange(pos, pos); };
 };
 renderTopics();
 
@@ -813,6 +930,7 @@ const puzzles = {
     } else if (state.left !== null) { state.left = Math.max(0, state.left - 1); renderStats(); }
     this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false; this.reported = false;
     this.stopBot(); clearTimeout(this.autoT); $('pzVsBot').hidden = true;
+    this.ex = null; this.playing = false; this.stopEval(); $('pzExplore').hidden = true; $('pzExBtns').hidden = true;
     this.chess = new Chess(p.puzzle.fen);
     const side = colorOf(this.chess);
     this.color = side;
@@ -841,10 +959,103 @@ const puzzles = {
   },
 
   sync() {
+    // Masala tugagach doska bo'shatiladi: ikkala tomon uchun ham erkin yurish mumkin
+    const free = this.done && !this.playing && !this.vsBot;
     this.cg.set({
       fen: this.chess.fen(), turnColor: colorOf(this.chess), check: this.chess.inCheck(),
-      movable: { color: this.done ? undefined : this.color, dests: this.done ? new Map() : destsOf(this.chess) }
+      movable: free ? { color: 'both', dests: destsOf(this.chess) } : { color: this.done ? undefined : this.color, dests: this.done ? new Map() : destsOf(this.chess) }
     });
+  },
+
+  // ----- "Bunday yursam nima bo'ladi?" — erkin yurish va Stockfish bahosi -----
+  ex: null, playing: false, eng: null, engWant: null, engNow: null,
+  startExplore() {
+    this.ex = { base: this.chess.fen(), stack: [] };
+    $('pzExplore').hidden = false; $('pzExBtns').hidden = false;
+    this.sync();
+    this.evalNow('explore');
+  },
+  exploreMove(orig, dest) {
+    if (!this.ex) this.startExplore();
+    const before = this.chess.fen();
+    const piece = this.chess.get(orig);
+    const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : undefined;
+    try { this.chess.move({ from: orig, to: dest, promotion: promo }); } catch (_) { return this.sync(); }
+    this.ex.stack.push(before);
+    haptic('move');
+    this.cg.setAutoShapes([]);
+    this.sync();
+    this.evalNow('explore');
+  },
+  exploreBack() {
+    if (!this.ex || !this.ex.stack.length) return;
+    this.chess = new Chess(this.ex.stack.pop());
+    this.cg.setAutoShapes([]); this.sync(); this.evalNow('explore');
+  },
+  exploreReset() {
+    if (!this.ex) return;
+    this.chess = new Chess(this.ex.base); this.ex.stack = [];
+    this.cg.setAutoShapes([]); this.sync(); this.evalNow('explore');
+  },
+  stopEval() { this.engWant = null; this.engNow = null; try { this.eng?.postMessage('stop'); } catch (_) {} },
+  // Baho doim o'quvchi tomonidan aytiladi: + siz uchun yaxshi, - raqib uchun
+  evalNow(mode, extra) {
+    const fen = this.chess.fen();
+    $('pzExplore').hidden = false;
+    if (this.chess.isGameOver()) {
+      this.engWant = null;
+      const txt = this.chess.isCheckmate() ? (colorOf(this.chess) === this.color ? 'Bu pozitsiyada sizga mat.' : 'Mat! Bu pozitsiyada siz yutdingiz.') : 'Durang.';
+      $('pzEval').textContent = txt;
+      return;
+    }
+    if (!this.eng) {
+      try {
+        this.eng = new Worker(STOCKFISH_URL);
+        this.eng.onmessage = (e) => this.onEval(String(e.data));
+        this.eng.postMessage('uci');
+      } catch (_) { $('pzEval').textContent = 'Stockfish yuklanmadi. Internetni tekshiring.'; return; }
+    }
+    this.engWant = { fen, mode, extra: extra || '' };
+    $('pzEval').textContent = (extra ? extra + ' ' : '') + 'Stockfish o\'ylayapti…';
+    this.eng.postMessage('stop');
+    this.eng.postMessage('isready');
+  },
+  onEval(line) {
+    if (line === 'readyok') {
+      if (!this.engWant) return;
+      this.engNow = this.engWant; this.engWant = null;
+      this.eng.postMessage('position fen ' + this.engNow.fen);
+      this.eng.postMessage('go depth 18');
+      return;
+    }
+    const job = this.engNow;
+    if (!job || this.engWant || !line.startsWith('info') || !line.includes(' pv ')) return;
+    if (/ multipv [2-9]/.test(line)) return;
+    const depth = +(line.match(/ depth (\d+)/) || [])[1] || 0;
+    const cp = line.match(/ score cp (-?\d+)/);
+    const mt = line.match(/ score mate (-?\d+)/);
+    const pv = (line.split(' pv ')[1] || '').split(' ');
+    if ((!cp && !mt) || depth < 6) return;
+    const stm = job.fen.split(' ')[1] === 'w' ? 'white' : 'black';
+    const sign = stm === this.color ? 1 : -1;
+    let txt;
+    if (mt) {
+      const m = +mt[1] * sign;
+      txt = m > 0 ? `<b>Mat ${Math.abs(+mt[1])} yurishda</b> — siz yutasiz` : `<b>Raqib ${Math.abs(+mt[1])} yurishda mat qo'yadi</b>`;
+    } else {
+      const v = (+cp[1] * sign) / 100;
+      const word = v > 1.5 ? 'siz katta ustunlikdasiz' : v > 0.5 ? 'siz biroz yaxshiroq' : v < -1.5 ? 'raqib katta ustunlikda' : v < -0.5 ? 'raqib biroz yaxshiroq' : 'taxminan teng';
+      txt = `<b>${v > 0 ? '+' : ''}${v.toFixed(1)}</b> — ${word}`;
+    }
+    let best = '';
+    try { const c = new Chess(job.fen); const m = uciMove(c, pv[0]); if (m) best = m.san; } catch (_) {}
+    const who = stm === this.color ? 'Siz uchun eng yaxshi yurish' : 'Raqibning eng yaxshi javobi';
+    const el = $('pzEval');
+    el.innerHTML = `Stockfish bahosi: ${txt}${best ? `<br>${who}: <b>${best}</b>` : ''} <small style="color:var(--muted)">(chuqurlik ${depth})</small>`;
+    if (job.extra) el.prepend(document.createTextNode(job.extra + ' '));
+    if (job.mode === 'explore' && pv[0] && this.chess.fen() === job.fen) {
+      this.cg.setAutoShapes([{ orig: pv[0].slice(0, 2), dest: pv[0].slice(2, 4), brush: 'green' }]);
+    }
   },
 
   // Natija serverga bir marta yuboriladi: reyting, tanga va seriya o'sha yerda hisoblanadi
@@ -872,6 +1083,7 @@ const puzzles = {
     this.sync();
     $('pzShow').disabled = true; $('pzHint').disabled = true;
     $('pzVsBot').hidden = false;
+    if (!this.playing) this.startExplore();
     // Avto-keyingisi: to'g'ri yechilsa 1.5 soniyadan keyin o'zi keyingisiga o'tadi
     if (win && state.autoNext) { clearTimeout(this.autoT); this.autoT = setTimeout(() => { if (this.done && !this.vsBot && $('s-puzzles').classList.contains('on')) this.next(); }, 1500); }
     return this.report(win);
@@ -884,6 +1096,7 @@ const puzzles = {
     if (!this.chess) return;
     this.vsBot = true;
     $('pzVsBot').hidden = true;
+    this.stopEval(); $('pzExplore').hidden = true; this.cg.setAutoShapes([]);
     this.setStatus('Kompyuter bilan o\'ynayapsiz. "Keyingisi" — yangi masala.');
     if (!this.bot) {
       try {
@@ -937,7 +1150,7 @@ const puzzles = {
 
   async userMove(orig, dest) {
     if (this.vsBot) return this.botUserMove(orig, dest);
-    if (this.done) return;
+    if (this.done) return this.exploreMove(orig, dest);
     const expected = this.p.puzzle.solution[this.step];
     const piece = this.chess.get(orig);
     const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? (expected?.[4] || 'q') : undefined;
@@ -947,11 +1160,12 @@ const puzzles = {
     if (uci === expected || this.chess.isCheckmate()) {
       this.step += 1;
       this.cg.setAutoShapes([]);
+      this.stopEval(); $('pzExplore').hidden = true;
       if (this.step >= this.p.puzzle.solution.length || this.chess.isCheckmate()) {
         haptic('success');
         this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok');
         const d = await this.finish(true);
-        return this.setStatus(this.hinted ? 'Yechildi (yordam bilan)' : 'To\'g\'ri! Masala yechildi', 'ok', d);
+        return this.setStatus(this.hinted ? 'Yechildi (yordam bilan). Endi doskada erkin yurib ko\'ring.' : 'To\'g\'ri! Masala yechildi. Endi doskada erkin yurib ko\'ring.', 'ok', d);
       }
       this.setStatus('To\'g\'ri, davom eting…');
       // Raqib javobi
@@ -964,8 +1178,9 @@ const puzzles = {
       }, 380);
       return;
     }
-    // Noto'g'ri — yurishni qaytaramiz
+    // Noto'g'ri — Stockfish shu yurishni baholaydi, keyin yurish qaytariladi
     this.chess.undo();
+    { const c = new Chess(this.chess.fen()); c.move({ from: orig, to: dest, promotion: promo }); const keep = this.chess; this.chess = c; this.evalNow('mistake', `${move.san} dan keyin:`); this.chess = keep; }
     haptic('error');
     if (!this.failed) {
       this.failed = true;
@@ -994,15 +1209,17 @@ const puzzles = {
     const rest = this.p.puzzle.solution.slice(this.step);
     let i = 0;
     const play = () => {
-      if (i >= rest.length) { this.finish(false); return this.setStatus('Yechim ko\'rsatildi', 'bad'); }
+      if (i >= rest.length) { this.playing = false; this.finish(false); return this.setStatus('Yechim ko\'rsatildi. Endi doskada o\'zingiz yurib ko\'ring.', 'bad'); }
       const m = uciMove(this.chess, rest[i++]);
       this.cg.move(m.from, m.to); this.sync();
       setTimeout(play, 650);
     };
-    this.done = true; this.sync(); play();
+    this.done = true; this.playing = true; this.stopEval(); $('pzExplore').hidden = true; this.sync(); play();
   }
 };
 $('pzNext').onclick = () => puzzles.next();
+$('pzExBack').onclick = () => puzzles.exploreBack();
+$('pzExReset').onclick = () => puzzles.exploreReset();
 $('pzVsBot').onclick = () => puzzles.startBot();
 state.autoNext = store.get('pzAuto', false);
 $('pzAuto').classList.toggle('on', state.autoNext);
