@@ -2,7 +2,7 @@
  * O'zbek lotin yozuvidan kirill yozuviga o'girish (sahifa matni uchun).
  * Brend va texnik so'zlar (LIVO Chess, Telegram, Stockfish ...) o'zgarmaydi.
  */
-const KEEP = /(LIVO Chess|BEKZODCHESS|Telegram['’]?|Stockfish|Lichess|Chess\.com|LIVO|@[A-Za-z0-9_]+|https?:\/\/\S+|\{\{[^}]+\}\})/g;
+const KEEP = /(LIVO Chess Maktab|LIVO Chess Play|LIVO Chess|BEKZODCHESS|Telegram['’]?|Stockfish|Lichess|Chess\.com|LIVO|@[A-Za-z0-9_]+|https?:\/\/\S+|\{\{[^}]+\}\})/g;
 const APOS = "['’‘ʻʼ`]";
 const PAIRS = [
   [new RegExp('O' + APOS, 'g'), 'Ў'], [new RegExp('o' + APOS, 'g'), 'ў'],
