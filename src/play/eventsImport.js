@@ -101,14 +101,20 @@ const fromChessResults = async () => {
 };
 
 // ---------- Lichess ----------
-const FREQ = { daily: 'Kunlik', weekly: 'Haftalik', monthly: 'Oylik', yearly: 'Yillik', marathon: 'Marafon', shield: 'Shield', unique: 'Maxsus' };
+const FREQ = { hourly: 'Har soatlik', eastern: 'Kunlik', daily: 'Kunlik', weekly: 'Haftalik', monthly: 'Oylik', yearly: 'Yillik', marathon: 'Marafon', shield: 'Shield', unique: 'Maxsus' };
 const SPEED = { bullet: 'Bullet', blitz: 'Blits', rapid: 'Rapid', classical: 'Klassik', hyperBullet: 'Bullet', superBlitz: 'Blits' };
 const fromLichess = async () => {
   const j = await get('https://lichess.org/api/tournament', 'json');
   const horizon = Date.now() + 3 * 86400000;
+  const soon = Date.now() + 6 * 3600000;
+  const seen = new Map();
   return [...(j.started || []), ...(j.created || [])]
     .filter((t) => t.variant?.key === 'standard' && FREQ[t.schedule?.freq] && t.startsAt < horizon && !t.hasMaxRating)
-    .slice(0, 25)
+    // Har soatlik turnirlar juda ko'p: faqat blits/rapid/klassik, yaqin 6 soatdagilar, bir xil nomdan 2 tadan
+    .filter((t) => t.schedule.freq !== 'hourly' || (['blitz', 'superBlitz', 'rapid', 'classical'].includes(t.schedule.speed) && t.startsAt < soon))
+    .filter((t) => { const n = seen.get(t.fullName) || 0; seen.set(t.fullName, n + 1); return n < 2; })
+    .sort((a, b) => (a.schedule.freq === 'hourly') - (b.schedule.freq === 'hourly') || a.startsAt - b.startsAt)
+    .slice(0, 15)
     .map((t) => {
       const day = (ms) => new Date(ms + 5 * 3600 * 1000).toISOString().slice(0, 10);
       const hm = new Date(t.startsAt + 5 * 3600 * 1000).toISOString().slice(11, 16);
