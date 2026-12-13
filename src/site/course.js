@@ -14,7 +14,7 @@ const UZ = {
   keywords: "onlayn shaxmat kursi, onlayn shaxmat darsi, shaxmat kurslari, shaxmat kursi Toshkent, bolalar uchun shaxmat, shaxmat to'garagi, shaxmat o'rganish, shahmat kursi, LIVO Chess, BEKZODCHESS",
   h1: "Onlayn shaxmat kursi — bolalar va kattalar uchun",
   lead: "LIVO Chess va BEKZODCHESS shaxmat maktabi: O'zbekistonning istalgan shahridan, Toshkentdan ham, onlayn shaxmat darslari. Farzandingiz tizimli dastur bo'yicha o'qiydi, siz esa natijani raqamlarda ko'rasiz.",
-  cta: "Bepul diagnostika darsiga yozilish", cta2: "Ustozga Telegram'da yozish",
+  cta: "Bepul diagnostika darsiga yozilish", cta2: "LIVO Chess botini ochish",
   sections: [
     ['Kurs kimlar uchun', [
       "Shaxmatni noldan boshlayotgan bolalar (7 yoshdan) va kattalar.",
@@ -60,7 +60,7 @@ const RU = {
   keywords: 'онлайн курсы шахмат, уроки шахмат онлайн, шахматы для детей, шахматная школа Ташкент, шахматы Узбекистан, тренер по шахматам онлайн, LIVO Chess, BEKZODCHESS',
   h1: 'Онлайн курсы шахмат для детей и взрослых',
   lead: 'LIVO Chess и шахматная школа BEKZODCHESS: онлайн уроки шахмат из любого города Узбекистана, в том числе Ташкента. Ребёнок занимается по системной программе, а вы видите результат в цифрах.',
-  cta: 'Записаться на бесплатный диагностический урок', cta2: 'Написать тренеру в Telegram',
+  cta: 'Записаться на бесплатный диагностический урок', cta2: 'Открыть бот LIVO Chess',
   sections: [
     ['Для кого курс', [
       'Дети (с 7 лет) и взрослые, которые начинают с нуля.',
@@ -117,7 +117,7 @@ const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const render = (key, { site, verify, mainBot, coach }) => {
   const t = LANGS[key];
   const url = site + PATHS[key];
-  const ctaHref = mainBot ? `https://t.me/${mainBot}` : (coach ? `https://t.me/${coach}` : null);
+  const ctaHref = coach ? `https://t.me/${coach}` : (mainBot ? `https://t.me/${mainBot}` : null);
   const alt = Object.entries(PATHS).map(([k, p]) => `<link rel="alternate" hreflang="${k === 'uz-Latn' ? 'uz' : k}" href="${esc(site + p)}">`).join('\n')
     + `\n<link rel="alternate" hreflang="x-default" href="${esc(site + PATHS['uz-Latn'])}">`;
   const ld = [
@@ -125,7 +125,7 @@ const render = (key, { site, verify, mainBot, coach }) => {
     { '@context': 'https://schema.org', '@type': 'Course', name: t.h1, description: t.description, inLanguage: t.htmlLang, provider: { '@type': 'EducationalOrganization', name: 'BEKZODCHESS', url: site + '/' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' } },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
-  const btns = [ctaHref ? `<a class="btn" href="${esc(ctaHref)}">${esc(t.cta)}</a>` : '', coach && mainBot ? `<a class="btn alt" href="https://t.me/${esc(coach)}">${esc(t.cta2)}</a>` : ''].join('');
+  const btns = [ctaHref ? `<a class="btn" href="${esc(ctaHref)}">${esc(t.cta)}</a>` : '', coach && mainBot ? `<a class="btn alt" href="https://t.me/${esc(mainBot)}">${esc(t.cta2)}</a>` : ''].join('');
   const langs = Object.entries(PATHS).map(([k, p]) => (k === key ? `<b>${esc(t.langLabel[k])}</b>` : `<a href="${esc(p)}" hreflang="${k === 'uz-Latn' ? 'uz' : k}">${esc(t.langLabel[k])}</a>`)).join(' · ');
   return `<!doctype html>
 <html lang="${t.htmlLang}">
