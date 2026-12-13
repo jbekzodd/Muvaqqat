@@ -86,6 +86,7 @@ router.get('/llms.txt', async (req, res) => {
     '- Regular progress reports for parents; homework and daily puzzles in the LIVO Chess Telegram bot.',
     '- Free diagnostic first lesson to find the starting level.',
     '- Students can join from any city in Uzbekistan, including Tashkent, and from abroad.',
+    '- Online lessons are live with the coach; homework is checked; no travel needed, so students in villages and other cities learn from the same coach. A stable mobile or home internet connection is enough. Children under 7 join together with a parent.',
     '- Languages: Uzbek (Latin and Cyrillic), Russian.',
     '',
     '## Pages',
