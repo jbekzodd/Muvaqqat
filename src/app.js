@@ -28,11 +28,18 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/brand', express.static(path.join(__dirname, '..', 'public', 'brand'), { maxAge: '7d' }));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
 // O'quvchilar uchun Telegram Mini App va uning API'si
+// Faol daqiqalarni yozib borish (Owner Panel: "necha soat faol")
+const activity = require('./services/activity');
+app.use('/api/app', activity.middleware('app'));
+app.use('/api/play', activity.middleware('play'));
 app.use('/api/app', require('./routes/app'));
 app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app')));
 // Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
 app.use('/engine', require('./routes/engine'));
 app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review')));
+// Jonli dars xonasi: sahifa /class, fayllar /api/class/..., aloqa /class/ws
+app.use('/api/class', require('./routes/classFiles'));
+app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class')));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)
 app.use('/api/play', require('./play/api'));

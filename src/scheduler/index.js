@@ -19,6 +19,9 @@ const startScheduler = () => {
     // Har juma 18:00-da haftalik hisobot yubor
     registerTask('0 18 * * 5', 'Weekly Report', weeklyReport);
     
+    // Har yakshanba 19:00 (Toshkent): ota-onalarga haftalik hisobot (faqat "Roziman" bosgan va ustoz tasdiqlaganlarga)
+    registerTask('0 19 * * 0', 'Parent Reports', () => require('../services/parentReport').sendWeekly());
+
     // Har 6 soatda o'tib ketgan vazifalarni tekshir
     registerTask('0 */6 * * *', 'Check Overdue Homework', checkOverdueHomework);
     

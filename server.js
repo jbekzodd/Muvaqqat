@@ -31,6 +31,7 @@ async function startServer() {
     // Express + WebSocket (o'yinlar uchun) bitta portda
     const server = http.createServer(app);
     attachWs(server);
+    require('./src/class/ws').attach(server); // jonli dars xonasi (/class/ws)
     server.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 MOVAQQAT server ${PORT}-portda faol!`);
     });
