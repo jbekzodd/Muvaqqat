@@ -111,6 +111,15 @@
   .bars div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
   .bars div:hover { opacity: .8; }
   .bars-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+  .stat.click { cursor: pointer; transition: border-color .15s; }
+  .stat.click:hover, .stat.click:focus { border-color: var(--accent, #4f8cff); outline: none; }
+  .stat.click small.more { display: block; margin-top: 4px; color: var(--accent, #4f8cff); font-weight: 700; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--card-2); }
+  .oprof { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 24px 12px; }
+  .oprof .box { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; width: 100%; max-width: 920px; padding: 18px; }
+  .oprof .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .oprof h2 { margin: 0 0 4px; }
+  .olist-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin: 8px 0 10px; flex-wrap: wrap; }
   .heat { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 2px; font-size: 10px; color: var(--muted); font-weight: 700; overflow-x: auto; }
   .heat span { text-align: center; }
   .heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--card-2); min-width: 9px; }
@@ -700,7 +709,16 @@
   const ROLE_UZ = { owner: 'Ega', admin: 'Admin', teacher: 'Ustoz', staff: 'Xodim', student: "O'quvchi", player: "O'yinchi" };
   const STATUS_UZ = { approved: 'Tasdiqlangan', pending: 'Kutmoqda', active: 'Faol', blocked: 'Bloklangan', rejected: 'Rad etilgan' };
   const fmtDay = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '—');
-  const statBox = (label, value, sub) => { const b = el('div', 'stat'); b.append(el('span', '', label), el('b', '', value ?? '—')); if (sub) b.append(el('small', '', sub)); return b; };
+  const statBox = (label, value, sub, key) => {
+    const b = el('div', key ? 'stat click' : 'stat'); b.append(el('span', '', label), el('b', '', value ?? '—')); if (sub) b.append(el('small', '', sub));
+    if (key) {
+      b.tabIndex = 0; b.title = "Ro'yxatni ko'rish uchun bosing";
+      b.append(el('small', 'more', "Ro'yxat →"));
+      b.onclick = () => loadOList(key);
+      b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); loadOList(key); } };
+    }
+    return b;
+  };
   const grid = (...items) => { const g = el('div', 'stats'); g.append(...items); return g; };
   let oView = 'dash';
   const oShow = (v) => {
@@ -720,19 +738,138 @@
       const s = r.students; const p = r.players; const g = r.games; const k = r.school;
       box.replaceChildren(
         el('h3', '', "Maktab o'quvchilari"),
-        grid(statBox("O'quvchilar", s.total, `${s.linked} tasi botga ulangan`), statBox('Bugun faol', s.activeToday),
-          statBox('7 kunda faol', s.activeWeek), statBox('3 kundan beri faol emas', s.inactive3),
-          statBox('Tasdiq kutmoqda', s.pending), statBox('Yangi (7 kun)', s.newWeek), statBox('Premium', s.premium)),
+        grid(statBox("O'quvchilar", s.total, `${s.linked} tasi botga ulangan`, 'students.total'), statBox('Bugun faol', s.activeToday, '', 'students.activeToday'),
+          statBox('7 kunda faol', s.activeWeek, '', 'students.activeWeek'), statBox('3 kundan beri faol emas', s.inactive3, '', 'students.inactive3'),
+          statBox('Tasdiq kutmoqda', s.pending, '', 'students.pending'), statBox('Yangi (7 kun)', s.newWeek, '', 'students.newWeek'), statBox('Premium', s.premium, '', 'students.premium'), statBox('Botga ulangan', s.linked, '', 'students.linked')),
         el('h3', '', 'LIVO Play'),
-        grid(statBox("O'yinchilar", p.total, `${p.newWeek} tasi yangi (7 kun)`), statBox('Pro', p.pro),
-          statBox("Bugungi o'yinlar", g.today), statBox("7 kunlik o'yinlar", g.week, `${g.tournamentWeek} tasi turnirda`)),
+        grid(statBox("O'yinchilar", p.total, '', 'players.total'), statBox('Yangi o\'yinchilar (7 kun)', p.newWeek, '', 'players.newWeek'), statBox('Pro', p.pro, '', 'players.pro'),
+          statBox("Bugungi o'yinlar", g.today, '', 'games.today'), statBox("7 kunlik o'yinlar", g.week, `${g.tournamentWeek} tasi turnirda`, 'games.week')),
         el('h3', '', 'Darslar'),
-        grid(statBox('Faol guruhlar', k.groups), statBox('Xodimlar', k.staff),
-          statBox('Davomat (7 kun)', k.attendanceRate === null ? '—' : k.attendanceRate + '%', `${k.attendanceWeek} ta belgi`),
-          statBox("Yig'ilgan tanga (7 kun)", k.coinsWeek)),
-        el('p', 'muted', "Hamma raqamlar bazadagi haqiqiy yozuvlardan olinadi. Vaqt — Toshkent bo'yicha.")
+        grid(statBox('Faol guruhlar', k.groups, '', 'school.groups'), statBox('Xodimlar', k.staff, '', 'school.staff'),
+          statBox('Davomat (7 kun)', k.attendanceRate === null ? '—' : k.attendanceRate + '%', `${k.attendanceWeek} ta belgi`, 'school.attendanceWeek'),
+          statBox("Yig'ilgan tanga (7 kun)", k.coinsWeek, '', 'school.coinsWeek')),
+        el('p', 'muted', "Raqamni bossangiz, aynan kimlar ekani chiqadi. Hamma raqamlar bazadagi haqiqiy yozuvlardan olinadi. Vaqt — Toshkent bo'yicha.")
       );
     } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
+  };
+
+  // Raqam bosilganda: aynan shu raqam ortidagi odamlar (yoki o'yinlar) ro'yxati
+  const cellRow = (...cells) => { const tr = el('tr'); cells.forEach((c) => { const td = el('td'); if (c instanceof Node) td.append(c); else td.textContent = c ?? '—'; tr.append(td); }); return tr; };
+  const tgCell = (id, username) => username ? '@' + username : (id ? 'ID ' + id : "ulanmagan");
+  const fmtTime = (iso) => { if (!iso) return '—'; const d = new Date(iso); return d.toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  const daysAgo = (day) => { if (!day) return 'hech qachon'; const n = Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(day)) / 864e5); return n <= 0 ? 'bugun' : n === 1 ? 'kecha' : `${n} kun oldin`; };
+  const loadOList = async (key) => {
+    const box = $('oDash'); box.replaceChildren(el('p', 'muted', 'Yuklanmoqda…'));
+    try {
+      const r = await api('GET', '/owner/list/' + encodeURIComponent(key));
+      const back = el('button', '', '← Dashboard'); back.onclick = loadODash;
+      const head = el('div', 'olist-head'); head.append(el('h3', '', `${r.title}: ${r.count}`), back);
+      const k = r.items[0]?.kind || key.split('.')[0].replace(/s$/, '');
+      const H = {
+        student: ['Ism', 'Telegram', 'Telefon', 'Oxirgi faol', 'Masala reytingi', 'Lichess / Chess.com', 'Holat'],
+        player: ['Ism', 'Telegram', 'LIVO ID', 'Reyting', "O'yinlar", "Qo'shilgan"],
+        game: ['Vaqt', 'Oq', 'Qora', 'Holat', 'Turi'],
+        group: ['Guruh', 'Ustoz'],
+        staff: ['Ism', 'Rol', 'Telefon', 'Telegram'],
+        attendance: ["O'quvchi", 'Keldi', 'Kechikdi', 'Kelmadi'],
+        coins: ["O'quvchi", 'Tanga', 'Necha marta']
+      }[k] || ['Ism'];
+      const thead = el('thead'); const htr = el('tr'); H.forEach((h) => htr.append(el('th', '', h))); thead.append(htr);
+      const tbody = el('tbody');
+      for (const x of r.items) {
+        if (x.kind === 'student') tbody.append(cellRow(x.name + (x.premium ? ' ⭐' : ''), tgCell(x.telegramId), x.phone || '—', `${fmtDay(x.lastActive)} (${daysAgo(x.lastActive)})`, x.puzzleRating ?? '—', [x.lichess, x.chessCom].filter(Boolean).join(' / ') || '—', STATUS_UZ[x.status] || x.status));
+        else if (x.kind === 'player') tbody.append(cellRow(x.name + (x.pro ? ' ⭐' : ''), tgCell(x.telegramId, x.username), x.livoId || '—', x.rating ?? '—', x.games, fmtDay(x.createdAt)));
+        else if (x.kind === 'game') tbody.append(cellRow(fmtTime(x.createdAt), x.white, x.black, x.status === 'finished' ? 'tugagan' : x.status === 'active' ? 'davom etmoqda' : x.status, x.tournament ? 'turnir' : x.rated ? 'reytingli' : 'oddiy'));
+        else if (x.kind === 'group') tbody.append(cellRow(x.name, x.teacher));
+        else if (x.kind === 'staff') tbody.append(cellRow(x.name, ROLE_UZ[x.role] || x.role, x.phone || '—', tgCell(x.telegramId)));
+        else if (x.kind === 'attendance') tbody.append(cellRow(x.name, x.present, x.late, x.absent));
+        else if (x.kind === 'coins') tbody.append(cellRow(x.name, x.coins, x.times));
+      }
+      [...tbody.children].forEach((tr, i) => {
+        const x = r.items[i];
+        const kind = x?.kind === 'student' || x?.kind === 'player' ? x.kind : (x?.kind === 'attendance' || x?.kind === 'coins') ? 'student' : null;
+        if (kind && x.id) { tr.className = 'click'; tr.title = 'Profilni ochish'; tr.onclick = () => openProfile(kind, x.id); }
+      });
+      const table = el('table'); table.append(thead, tbody);
+      const wrap = el('div'); wrap.style.overflowX = 'auto'; wrap.append(table);
+      box.replaceChildren(head, r.items.length ? wrap : el('p', 'muted', "Bu ro'yxatda hozircha hech kim yo'q."));
+      if (r.count > r.items.length) box.append(el('p', 'muted', `Birinchi ${r.items.length} tasi ko'rsatildi.`));
+    } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
+  };
+
+  // O'quvchi yoki o'yinchi profili: o'yinlari, faolligi, necha soat faol
+  const hm = (min) => { min = Math.round(min || 0); const h = Math.floor(min / 60); return h ? `${h} soat ${min % 60} daq` : `${min} daq`; };
+  const openProfile = async (kind, id) => {
+    document.querySelector('.oprof')?.remove();
+    const wrap = el('div', 'oprof'); const box = el('div', 'box'); wrap.append(box);
+    wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { wrap.remove(); document.removeEventListener('keydown', esc); } });
+    box.append(el('p', 'muted', 'Yuklanmoqda…')); document.body.append(wrap);
+    try {
+      const r = await api('GET', `/owner/profile/${kind}/${encodeURIComponent(id)}`);
+      const st = r.student; const pl = r.player; const L = r.last30;
+      const close = el('button', '', '✕ Yopish'); close.onclick = () => wrap.remove();
+      const top = el('div', 'top'); const who = el('div');
+      who.append(el('h2', '', (st?.name || pl?.name || '—') + (st?.premium ? ' ⭐' : '') + (pl?.pro ? ' 💎' : '')));
+      const facts = [];
+      if (pl?.username) facts.push('@' + pl.username);
+      if (st?.telegramId) facts.push('Telegram ID ' + st.telegramId);
+      if (pl?.livoId) facts.push('LIVO ID ' + pl.livoId);
+      if (st?.phone) facts.push(st.phone);
+      if (st?.groups?.length) facts.push('Guruh: ' + st.groups.join(', '));
+      if (st) facts.push(STATUS_UZ[st.status] || st.status);
+      facts.push("Qo'shilgan: " + fmtDay(st?.createdAt || pl?.createdAt));
+      who.append(el('p', 'muted', facts.filter(Boolean).join(' · ')));
+      const links = el('div', 'chips');
+      if (st?.lichess) { const a = el('a', 'chip blue', 'Lichess: ' + st.lichess); a.href = 'https://lichess.org/@/' + encodeURIComponent(st.lichess); a.target = '_blank'; a.rel = 'noopener'; links.append(a); }
+      if (st?.chessCom) { const a = el('a', 'chip blue', 'Chess.com: ' + st.chessCom); a.href = 'https://www.chess.com/member/' + encodeURIComponent(st.chessCom); a.target = '_blank'; a.rel = 'noopener'; links.append(a); }
+      if (links.children.length) who.append(links);
+      top.append(who, close);
+
+      const nodes = [top, el('h3', '', "So'nggi 30 kun")];
+      nodes.push(grid(
+        statBox('Ilovada faol vaqt', L.appMinutes ? hm(L.appMinutes) : '—', L.appMinutes ? `${fmtDay(L.trackedSince)} dan beri yozilmoqda` : "Bugundan boshlab yoziladi"),
+        statBox("O'yinda o'tgan vaqt", hm(L.playMinutes), `${L.games} ta o'yin`),
+        statBox("Natija", `${L.win}–${L.draw}–${L.loss}`, "g'alaba – durang – mag'lubiyat"),
+        statBox('Faol kunlar', L.activeDays, `${L.activeHours} ta faol soat`),
+        statBox('Tanga', L.coins, st ? `jami ${st.coins}` : ''),
+        statBox('Davomat', `${L.attendance.present + L.attendance.late}/${L.attendance.present + L.attendance.late + L.attendance.absent}`, `${L.attendance.late} kechikish, ${L.attendance.absent} kelmagan`)
+      ));
+      if (st || pl) nodes.push(grid(
+        statBox('LIVO Play reytingi', pl?.rating ?? '—', pl ? `jami ${pl.games} o'yin` : "Play'ga kirmagan"),
+        statBox('Masala reytingi', st?.puzzleRating ?? '—', st ? `${st.puzzlesSolved} ta yechgan` : ''),
+        statBox('Ketma-ket kunlar', st?.streak ?? '—'),
+        statBox('Oxirgi faol', fmtDay(st?.lastActive), st?.lastActive ? daysAgo(st.lastActive) : '')
+      ));
+
+      // Kun va soat xaritasi
+      const heatMax = Math.max(1, ...r.heat.flat());
+      const heat = el('div', 'heat'); heat.append(el('span'));
+      for (let h = 0; h < 24; h += 1) heat.append(el('span', '', h % 3 === 0 ? String(h) : ''));
+      ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'].forEach((name, i) => {
+        heat.append(el('span', '', name));
+        for (let h = 0; h < 24; h += 1) {
+          const v = r.heat[i][h]; const c = el('i');
+          if (v) c.style.background = `color-mix(in srgb, var(--accent) ${Math.round(15 + (v / heatMax) * 85)}%, var(--card-2))`;
+          c.title = `${name} ${h}:00 — ${v}${r.heatKind === 'minutes' ? ' daqiqa' : ' ta harakat'}`; heat.append(c);
+        }
+      });
+      nodes.push(el('h3', '', r.heatKind === 'minutes' ? 'Qaysi kun va soatda faol (daqiqalar)' : "Qaysi kun va soatda faol (o'yin va masalalar)"), heat);
+
+      const tbl = (heads, rowsArr, empty) => {
+        if (!rowsArr.length) return el('p', 'muted', empty);
+        const t = el('table'); const th = el('thead'); const tr = el('tr'); heads.forEach((h) => tr.append(el('th', '', h))); th.append(tr);
+        const tb = el('tbody'); rowsArr.forEach((cells) => tb.append(cellRow(...cells))); t.append(th, tb);
+        const w = el('div'); w.style.overflowX = 'auto'; w.append(t); return w;
+      };
+      nodes.push(el('h3', '', 'Kunlar bo\'yicha'), tbl(['Kun', "O'yinlar", 'Masala / tanga', 'Faol soatlar', 'Ilovada'],
+        r.daily.map((d) => [fmtDay(d.day), d.games, d.coins, d.hours, d.minutes ? hm(d.minutes) : '—']), "So'nggi 30 kunda faollik yo'q."));
+      nodes.push(el('h3', '', "O'yinlari (LIVO Play, so'nggi 30 kun)"), tbl(['Vaqt', 'Rang', 'Raqib', 'Natija', 'Nazorat', 'Reyting'],
+        r.games.map((g) => [fmtTime(g.at), g.color, g.opponent, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta]),
+        pl ? "So'nggi 30 kunda o'yin yo'q." : "LIVO Play'da hisobi yo'q (yoki boshqa Telegram bilan kirgan)."));
+      nodes.push(el('p', 'muted', "Lichess va Chess.com o'yinlari o'sha saytlarda: yuqoridagi tugmalar orqali ochiladi."));
+      box.replaceChildren(...nodes);
+    } catch (e) { box.replaceChildren(el('p', 'muted', e.message)); }
   };
 
   let oTimer = null;
@@ -758,6 +895,7 @@
         if (!u.services.length) sv.append(el('span', 'muted', '—'));
         td(sv);
         td(fmtDay(u.createdAt)); td(fmtDay(u.lastActive));
+        if (u.studentId || u.playerId) { tr.className = 'click'; tr.title = "Profilni ochish"; tr.onclick = () => openProfile(u.studentId ? 'student' : 'player', u.studentId || u.playerId); }
         tbody.append(tr);
       }
       if (!r.users.length) { const tr = el('tr'); const c = el('td', 'muted', 'Hech kim topilmadi'); c.colSpan = 7; tr.append(c); tbody.append(tr); }

@@ -20,6 +20,20 @@ router.get('/dashboard', async (req, res) => {
   res.json({ success: true, ...(await stats.dashboard()) });
 });
 
+// Dashboard'dagi raqam bosilganda: shu raqam ortidagi aniq ro'yxat
+router.get('/list/:key', async (req, res) => {
+  const r = await stats.list(String(req.params.key));
+  if (!r) return res.status(404).json({ success: false, message: "Bunday ro'yxat yo'q." });
+  res.json({ success: true, ...r, items: r.items.slice(0, 500) });
+});
+
+// Bitta o'quvchi yoki o'yinchining to'liq profili (o'yinlar, faollik, davomat)
+router.get('/profile/:kind/:id', async (req, res) => {
+  const r = await stats.profile(String(req.params.kind), String(req.params.id).slice(0, 64));
+  if (!r) return res.status(404).json({ success: false, message: 'Topilmadi.' });
+  res.json({ success: true, ...r });
+});
+
 router.get('/users', async (req, res) => {
   const list = await stats.users({
     q: String(req.query.q || '').slice(0, 64),
