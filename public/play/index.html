@@ -2174,7 +2174,7 @@ const PLAN_DEFAULT = [
   { id: 'book', t: '20 daqiqa kitob yoki darslik' },
   { id: 'hw', t: 'Uy vazifasini bajarish' }
 ];
-const PLAN_COIN = 3;
+const PLAN_COIN = 1;
 const dayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 const planItems = () => [...PLAN_DEFAULT, ...store.get('plan_custom', [])];
 const planDone = () => { const d = store.get('plan_done', {}); return d.day === dayKey() ? d : { day: dayKey(), ids: [] }; };
@@ -2183,7 +2183,7 @@ const renderPlan = () => {
   const n = items.filter((i) => done.ids.includes(i.id)).length;
   $('planRing').textContent = `${n}/${items.length}`; $('planRing').style.setProperty('--p', items.length ? Math.round(n / items.length * 100) : 0);
   $('planTitle').textContent = n === items.length && n ? 'Barakalla! Bugungi reja bajarildi' : n ? 'Yaxshi ketyapsiz!' : 'Boshlaymiz!';
-  $('planSub').textContent = n ? `${n} ta bajarildi · +${Math.min(n, 5) * PLAN_COIN} tanga` : 'Bugun hali hech narsa belgilanmagan';
+  $('planSub').textContent = n ? `${n} ta bajarildi · +${Math.min(n, 3) * PLAN_COIN} tanga` : 'Bugun hali hech narsa belgilanmagan';
   $('navPlan').hidden = n > 0;
   const box = $('planList'); box.replaceChildren();
   for (const it of items) {
