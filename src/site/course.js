@@ -305,7 +305,7 @@ const FORM = {
   en: { title: 'Sign up for the course', sub: 'Leave your details and the coach will contact you.', name: 'Name (student or parent)', age: "Student's age", phone: 'Phone number', format: 'Lesson format', online: 'Online', offline: 'In person', send: 'Send application', ok: 'Thank you! The coach has your application and will contact you soon.', err: 'Could not send. Please write on Telegram.', bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Sign up'] },
   de: { title: 'Zum Kurs anmelden', sub: 'Hinterlassen Sie Ihre Daten, der Trainer meldet sich.', name: 'Name (Schüler oder Eltern)', age: 'Alter des Schülers', phone: 'Telefonnummer', format: 'Unterrichtsform', online: 'Online', offline: 'Vor Ort', send: 'Anmeldung senden', ok: 'Danke! Der Trainer hat Ihre Anmeldung und meldet sich bald.', err: 'Senden fehlgeschlagen. Bitte schreiben Sie auf Telegram.', bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Anmelden'] },
 };
-FORM['uz-Cyrl'] = cyrl(FORM['uz-Latn']);
+FORM['uz-Cyrl'] = Object.fromEntries(Object.entries(FORM['uz-Latn']).map(([k, v]) => [k, cyrl(v)]));
 FORM['uz-Cyrl'].bar = ['LIVO Chess Play', 'LIVO Chess Maktab', toCyrl('Kursga yozilish')];
 
 const LANGS = { 'uz-Latn': UZ, 'uz-Cyrl': UZC, ru: RU, en: EN, de: DE };
