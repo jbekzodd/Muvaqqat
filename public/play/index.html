@@ -18,7 +18,7 @@
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
     --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a; --blue: #2f6fe4;
     --violet: #6c4ce0; --pink: #e0467c; --orange: #f08a24; --teal: #0ea5a4; --gold: #f5b301; --ok: #5bea3a; --bad: #ef4444;
-    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 20px;
+    --sq-light: #dce8d1; --sq-dark: #3f7d4e; --radius: 20px;
     --g-green: linear-gradient(140deg, #3fd12a, #16a828 40%, #0a5c19);
     /* Premium palitra: bitta yashil urg'u, qolgani to'q grafit-yashil qatlamlar */
     --g-blue: linear-gradient(150deg, #1d3a26, #122619 60%, #0d1c12);
@@ -236,7 +236,7 @@
   /* Kutish animatsiyasi: ikki ot navbat bilan sakraydi */
   .duel { position: relative; width: 200px; height: 96px; margin: 0 auto 8px; }
   .duel::before { content: ""; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 10px; border-radius: 3px; opacity: .55;
-    background: repeating-linear-gradient(90deg, #eeeed2 0 21.5px, #769656 21.5px 43px); }
+    background: repeating-linear-gradient(90deg, #dce8d1 0 21.5px, #3f7d4e 21.5px 43px); }
   .duel img { position: absolute; bottom: 14px; width: 68px; height: 68px; border-radius: 50%; mix-blend-mode: screen; transform-origin: 50% 100%; }
   .duel .w { left: 8px; animation: duelW 3.4s cubic-bezier(.45,0,.55,1) infinite; }
   .duel .b { right: 8px; filter: hue-rotate(-25deg) saturate(1.5) brightness(.62); animation: duelB 3.4s cubic-bezier(.45,0,.55,1) infinite; }
@@ -558,7 +558,7 @@
         <button class="tile" id="tTour"><span class="ic"><svg><use href="#i-swords"/></svg></span><h4>Musobaqa</h4></button>
       </div>
       <div class="tiles" style="grid-template-columns:1fr">
-        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">PRO</span><h4 style="margin-top:44px">Raqibga tayyorgarlik</h4><p>Raqibning debyut repertuari: qaysi debyutni o'ynaydi va qanday natija oladi</p></button>
+        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">PRO</span><h4 style="margin-top:44px">Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
       </div>
     </div>
 
@@ -614,12 +614,14 @@
         <small class="muted" style="display:block;margin-top:8px">Shu vaqtda bot "Dars vaqti, kiring" deb eslatadi (keyingi bosqich).</small></div>
     </div>
 
-    <!-- RAQIBGA TAYYORGARLIK (Pro) -->
+    <!-- MUSOBAQA REPERTUARI (Pro): raqibga tayyorgarlik -->
     <div class="pane" id="p-prep">
       <button class="backbtn" data-back>‹ Orqaga</button>
-      <h1 class="big">Raqibga <em>tayyorgarlik</em></h1>
-      <p class="sub">Raqibning Lichess nomini yozing: oxirgi 200 ta o'yini bo'yicha qaysi debyutlarni o'ynashini ko'rsatamiz.</p>
-      <div class="addrow"><input id="prepName" maxlength="30" placeholder="Lichess nomi" autocapitalize="off" autocomplete="off"><button class="btn green" id="prepGo">Ko'rish</button></div>
+      <h1 class="big">Musobaqa <em>repertuari</em></h1>
+      <p class="sub">Raqibning nomini yozing: uning oxirgi o'yinlaridan debyutlari, uslubi va zaif joylarini chiqaramiz.</p>
+      <div class="seg" id="prepSite"><button data-v="lichess" class="on">Lichess</button><button data-v="chesscom">Chess.com</button></div>
+      <div class="addrow"><input id="prepName" maxlength="30" placeholder="Raqibning nomi" autocapitalize="off" autocomplete="off"></div>
+      <div class="addrow"><input id="prepMe" maxlength="30" placeholder="Mening nomim (ixtiyoriy, maslahat uchun)" autocapitalize="off" autocomplete="off"><button class="btn green" id="prepGo">Tahlil</button></div>
       <div id="prepOut"></div>
     </div>
 
@@ -658,7 +660,7 @@
       <div class="card">
         <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
           <div class="boards" id="boards">
-            <button data-b="green" style="background:#769656"></button><button data-b="blue" style="background:#8ca2ad"></button>
+            <button data-b="green" style="background:#3f7d4e"></button><button data-b="blue" style="background:#8ca2ad"></button>
             <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
           </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
@@ -1941,38 +1943,103 @@ const renderGoal = () => {
 for (const id of ['studyFrom', 'studyTo']) { $(id).value = store.get(id, $(id).value); $(id).onchange = () => store.set(id, $(id).value); }
 renderPlan();
 
-// ================= Raqibga tayyorgarlik (Pro) =================
+// ================= Musobaqa repertuari (Pro): raqibga tayyorgarlik =================
+// Ochiq ma'lumot: Lichess va Chess.com'ning ochiq API'lari, hammasi brauzerda hisoblanadi.
 const lockSheet = () => {
-  openSheet(`<div class="lockbox"><div class="lk"><svg><use href="#i-lock"/></svg></div><h3 style="margin:0">Raqibga tayyorgarlik — Pro</h3>
+  openSheet(`<div class="lockbox"><div class="lk"><svg><use href="#i-lock"/></svg></div><h3 style="margin:0">Musobaqa repertuari — Pro</h3>
     <p class="sub">Musobaqadan oldin raqibingizni o'rganing.</p>
-    <ul><li>Raqib oq va qora bilan qaysi debyutlarni o'ynaydi</li><li>Har bir debyutda nechta g'alaba, durang, mag'lubiyat</li><li>Uning eng zaif debyuti qaysi</li></ul>
+    <ul><li>Raqib oq va qora bilan qaysi debyutlarni o'ynaydi, foizlari bilan</li><li>Uslubi: ochiq yoki yopiq pozitsiyalar</li><li>Qaysi yurishlarda ko'proq xato qiladi</li><li>Uni qanday yengish mumkin: sizning debyutlaringizdan kelib chiqib</li></ul>
     <button class="btn sun block" id="lkOk">Pro olish uchun ustozga yozing</button></div>`).querySelector('#lkOk').onclick = closeSheet;
 };
 $('tPrep').onclick = () => { haptic('move'); if (me?.pro) setPane('prep'); else lockSheet(); };
-const repRows = (map) => [...map.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8).map(([name, v]) => {
-  const sc = Math.round((v.w + v.d / 2) / v.n * 100);
+let prepSite = 'lichess';
+segPick(document, '#prepSite', (v) => { prepSite = v; });
+const ecoStyle = (eco) => { const c = (eco || '')[0]; const n = Number((eco || '').slice(1)); return c === 'C' ? 'open' : c === 'B' ? 'semi' : c === 'A' || c === 'D' || c === 'E' ? 'closed' : (n ? 'closed' : null); };
+// Bitta o'yinchi o'yinlari -> {asW, asB, styles, blunders, losses}
+const loadGames = async (site, name) => {
+  const low = name.toLowerCase(); const out = [];
+  if (site === 'lichess') {
+    const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(name)}?max=200&opening=true&moves=true&evals=true&perfType=bullet,blitz,rapid,classical`, { headers: { Accept: 'application/x-ndjson' } });
+    if (!r.ok) throw new Error(r.status === 404 ? "Bunday o'yinchi topilmadi" : 'Lichess javob bermadi');
+    for (const g of (await r.text()).split('\n').filter(Boolean).map((l) => JSON.parse(l))) {
+      const white = (g.players?.white?.user?.name || '').toLowerCase() === low;
+      const plies = (g.moves || '').split(' ').filter(Boolean).length;
+      const errs = (g.analysis || []).map((a, i) => ({ a, i })).filter(({ a, i }) => a.judgment?.name === 'Blunder' && (i % 2 === 0) === white).map(({ i }) => Math.floor(i / 2) + 1);
+      out.push({ white, op: (g.opening?.name || "Noma'lum").split(':')[0], eco: g.opening?.eco, res: !g.winner ? 'd' : (g.winner === 'white') === white ? 'w' : 'l', moves: Math.ceil(plies / 2), errs });
+    }
+  } else {
+    const ar = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(low)}/games/archives`);
+    if (!ar.ok) throw new Error(ar.status === 404 ? "Bunday o'yinchi topilmadi" : 'Chess.com javob bermadi');
+    const months = ((await ar.json()).archives || []).slice(-3).reverse();
+    for (const m of months) {
+      const j = await (await fetch(m)).json();
+      for (const g of (j.games || []).reverse()) {
+        if (out.length >= 200 || g.rules !== 'chess') continue;
+        const white = (g.white?.username || '').toLowerCase() === low; const mine = white ? g.white : g.black;
+        const eco = /\[ECO "([A-E]\d\d)"\]/.exec(g.pgn || '')?.[1];
+        const op = decodeURIComponent((g.eco || '').split('/openings/')[1] || "Noma'lum").replace(/-/g, ' ').replace(/\s\d.*$/, '').split(' ').slice(0, 3).join(' ');
+        const res = mine.result === 'win' ? 'w' : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(mine.result) ? 'd' : 'l';
+        const moves = (g.pgn || '').match(/\d+\.\s/g)?.length || 0;
+        out.push({ white, op, eco, res, moves, errs: [] });
+      }
+      if (out.length >= 200) break;
+    }
+  }
+  if (!out.length) throw new Error("O'yinlar topilmadi");
+  return out;
+};
+const summarize = (games) => {
+  const by = (color) => { const m = new Map(); for (const g of games.filter((x) => x.white === color)) { const v = m.get(g.op) || { n: 0, w: 0, d: 0, l: 0, eco: g.eco }; v.n++; v[g.res]++; m.set(g.op, v); } return m; };
+  const st = { open: 0, semi: 0, closed: 0 }; for (const g of games) { const k = ecoStyle(g.eco); if (k) st[k]++; }
+  const errs = games.flatMap((g) => g.errs); const lossMoves = games.filter((g) => g.res === 'l').map((g) => g.moves).sort((a, b) => a - b);
+  return { asW: by(true), asB: by(false), st, errs, lossMoves, n: games.length };
+};
+const score = (v) => Math.round((v.w + v.d / 2) / v.n * 100);
+const top = (m, k = 3) => [...m.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, k);
+const share = (m, k = 3) => { const t = [...m.values()].reduce((a, v) => a + v.n, 0); return t ? Math.round(top(m, k).reduce((a, [, v]) => a + v.n, 0) / t * 100) : 0; };
+const weakest = (m) => [...m.entries()].filter(([, v]) => v.n >= 3).sort((a, b) => score(a[1]) - score(b[1]))[0];
+const advice = (opp, mine) => {
+  const tips = [];
+  const st = opp.st; const tot = st.open + st.semi + st.closed || 1;
+  const openPct = Math.round((st.open + st.semi / 2) / tot * 100);
+  tips.push(openPct >= 55 ? `Raqib asosan ochiq o'yinlarni o'ynaydi (${openPct}%). Yopiq pozitsiyani tanlang: d4, c4 yoki London tizimi uni o'z joyidan chiqaradi.` : `Raqib yopiq pozitsiyalarni yoqtiradi (${100 - openPct}%). Ochiq, taktik o'yinni tanlang: markazni tez oching.`);
+  const wB = weakest(opp.asB); if (wB) tips.push(`Oq bilan: raqib qora bilan "${wB[0]}"da yomon o'ynaydi (natijasi ${score(wB[1])}%). Shu debyutga olib boring.`);
+  const wW = weakest(opp.asW); if (wW) tips.push(`Qora bilan: raqib oq bilan "${wW[0]}"da qiynaladi (${score(wW[1])}%). Shu variantni tayyorlang.`);
+  if (opp.errs.length >= 3) { const s = [...opp.errs].sort((a, b) => a - b); const lo = s[Math.floor(s.length * .25)], hi = s[Math.floor(s.length * .75)]; tips.push(`Qo'pol xatolarini ko'pincha ${lo}–${hi}-yurishlar orasida qiladi. O'rta o'yinda bosimni oshiring.`); }
+  if (opp.lossMoves.length >= 3) tips.push(`Mag'lub bo'lgan o'yinlari o'rtacha ${opp.lossMoves[Math.floor(opp.lossMoves.length / 2)]}-yurishda tugaydi.`);
+  if (mine) {
+    for (const [color, oppM, myM, label] of [[true, opp.asB, mine.asW, 'Oq bilan'], [false, opp.asW, mine.asB, 'Qora bilan']]) {
+      const best = [...myM.entries()].filter(([op, v]) => v.n >= 3 && oppM.has(op)).map(([op, v]) => ({ op, d: score(v) - score(oppM.get(op)) })).sort((a, b) => b.d - a.d)[0];
+      if (best && best.d > 0) tips.push(`${label}: "${best.op}" ikkalangiz o'ynaydigan debyut, sizning natijangiz raqibnikidan ${best.d}% yuqori. Shuni o'ynang.`);
+    }
+  }
+  return tips;
+};
+const repRows = (map) => top(map, 8).map(([name, v]) => {
+  const sc = score(v);
   return `<div class="rep"><b>${esc(name)}</b><small>${v.n} o'yin</small><span class="sc" style="color:${sc >= 55 ? '#22c55e' : sc <= 45 ? '#ef4444' : 'var(--muted)'}">${sc}%</span>
     <div class="wdl"><i style="width:${v.w / v.n * 100}%"></i><i style="width:${v.d / v.n * 100}%"></i><i style="width:${v.l / v.n * 100}%"></i></div></div>`;
 }).join('') || '<div class="muted">Bu rang bilan o\'yinlar yo\'q</div>';
+const renderPrep = (opp, mine) => {
+  const st = opp.st; const tot = st.open + st.semi + st.closed || 1;
+  $('prepOut').innerHTML = `<div class="label">Xulosa (${opp.n} ta o'yin)</div>
+    <div class="card goal"><div class="row" style="color:var(--text);font-size:14px"><span>Ochiq ${Math.round(st.open / tot * 100)}% · Yarim ochiq ${Math.round(st.semi / tot * 100)}% · Yopiq ${Math.round(st.closed / tot * 100)}%</span></div>
+      <div class="row" style="margin-top:6px"><span>Oq bilan ${share(opp.asW)}% hollarda 3 ta debyut</span><span>Qora bilan ${share(opp.asB)}%</span></div></div>
+    <div class="label">Qanday yutish mumkin</div>
+    <div class="card goal">${advice(opp, mine).map((t) => `<p style="margin:0 0 8px;font-size:14px">• ${esc(t)}</p>`).join('')}</div>
+    <div class="label">Oq bilan</div><div class="card">${repRows(opp.asW)}</div>
+    <div class="label">Qora bilan</div><div class="card">${repRows(opp.asB)}</div>
+    <p class="safe">Foiz: raqibning shu debyutdagi natijasi. Qizil — u yomon o'ynaydigan debyut.</p>`;
+};
 $('prepGo').onclick = async () => {
-  const name = $('prepName').value.trim(); if (!/^[\w-]{2,30}$/.test(name)) { toast("Lichess nomini to'g'ri yozing"); return; }
-  const out = $('prepOut'); out.innerHTML = '<div class="muted" style="margin-top:12px">Raqibning o\'yinlari yuklanmoqda…</div>';
+  const name = $('prepName').value.trim(); const myName = $('prepMe').value.trim();
+  if (!/^[\w-]{2,30}$/.test(name)) { toast("Raqib nomini to'g'ri yozing"); return; }
+  $('prepOut').innerHTML = '<div class="muted" style="margin-top:12px">Raqibning o\'yinlari tahlil qilinmoqda…</div>';
   try {
-    const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(name)}?max=200&opening=true&moves=false&perfType=bullet,blitz,rapid,classical`, { headers: { Accept: 'application/x-ndjson' } });
-    if (!r.ok) throw new Error(r.status === 404 ? 'Bunday o\'yinchi topilmadi' : 'Lichess javob bermadi');
-    const games = (await r.text()).split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    const asW = new Map(); const asB = new Map(); const low = name.toLowerCase();
-    for (const g of games) {
-      const white = (g.players?.white?.user?.name || '').toLowerCase() === low;
-      const op = (g.opening?.name || 'Noma\'lum').split(':')[0];
-      const m = white ? asW : asB; const v = m.get(op) || { n: 0, w: 0, d: 0, l: 0 };
-      v.n++; if (!g.winner) v.d++; else if ((g.winner === 'white') === white) v.w++; else v.l++;
-      m.set(op, v);
-    }
-    out.innerHTML = `<div class="label">Oq bilan (${[...asW.values()].reduce((a, v) => a + v.n, 0)} o'yin)</div><div class="card">${repRows(asW)}</div>
-      <div class="label">Qora bilan (${[...asB.values()].reduce((a, v) => a + v.n, 0)} o'yin)</div><div class="card">${repRows(asB)}</div>
-      <p class="safe">Foiz: raqibning shu debyutdagi natijasi. Qizil — u yomon o'ynaydigan debyut, shuni tanlang.</p>`;
-  } catch (e) { out.innerHTML = `<div class="muted" style="margin-top:12px">${esc(e.message)}</div>`; }
+    const opp = summarize(await loadGames(prepSite, name));
+    const mine = /^[\w-]{2,30}$/.test(myName) ? summarize(await loadGames(prepSite, myName).catch(() => [])) : null;
+    renderPrep(opp, mine && mine.n ? mine : null);
+  } catch (e) { $('prepOut').innerHTML = `<div class="muted" style="margin-top:12px">${esc(e.message)}</div>`; }
 };
 
 // ================= Reklama joyi =================
