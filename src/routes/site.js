@@ -8,10 +8,11 @@ const path = require('path');
 const express = require('express');
 
 const course = require('../site/course');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 const FILE = path.join(__dirname, '..', '..', 'public', 'home', 'index.html');
-const PUBLIC_PAGES = ['/', ...Object.values(course.PATHS)];
+const PUBLIC_PAGES = ['/', ...Object.values(course.PATHS), '/yangilanishlar'];
 const PRIVATE = ['/api/', '/admin', '/app', '/play', '/class', '/review', '/board'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,12 +66,56 @@ for (const [key, p] of Object.entries(course.PATHS)) {
   router.get(p, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'public, max-age=600');
-      res.type('html').send(course.render(key, { site: esc(siteUrl(req)), verify: verifyTag(), mainBot: await mainBotName(), coach: coachUser() }));
+      res.type('html').send(course.render(key, { site: esc(siteUrl(req)), verify: verifyTag(), mainBot: await mainBotName(), coach: coachUser(), playBot: cleanUser(process.env.PLAY_BOT_USERNAME || 'LivoChessPlay_bot') }));
     } catch (e) { next(e); }
   });
 }
 
 // AI yordamchilar (ChatGPT, Claude, Perplexity ...) uchun qisqa, aniq tavsif
+
+// ---------- Kursga ariza: ustozning Telegram'iga (maktab boti orqali) yuboriladi ----------
+const arizaHits = new Map();
+const arizaLimit = (ip) => {
+  const now = Date.now(); const list = (arizaHits.get(ip) || []).filter((t) => now - t < 3600000);
+  list.push(now); arizaHits.set(ip, list);
+  if (arizaHits.size > 2000) arizaHits.clear();
+  return list.length <= 5;
+};
+const ARIZA_ERR = { uz: "Ism, yosh va telefon raqamini to'g'ri yozing.", ru: 'Проверьте имя, возраст и телефон.', en: 'Please check the name, age and phone number.', de: 'Bitte Name, Alter und Telefon prüfen.' };
+router.post('/api/site/ariza', express.json({ limit: '10kb' }), async (req, res) => {
+  const b = req.body || {};
+  const lang = String(b.lang || 'uz-Latn'); const short = lang.startsWith('uz') ? 'uz' : (ARIZA_ERR[lang] ? lang : 'uz');
+  if (b.website) return res.json({ success: true }); // bot-to'ldirgan forma
+  const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const age = Number(String(b.age || '').trim());
+  const phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 16);
+  if (name.length < 2 || !(age >= 3 && age <= 99) || phone.replace(/\D/g, '').length < 9) return res.status(400).json({ success: false, message: ARIZA_ERR[short] });
+  if (!arizaLimit(req.ip)) return res.status(429).json({ success: false, message: ARIZA_ERR[short] });
+  const format = b.format === 'offline' ? 'Oflayn' : 'Onlayn';
+  const row = { name, age, phone, format: format.toLowerCase(), lang: lang.slice(0, 8), page: String(b.page || '').slice(0, 60) };
+  const { supabase } = require('../config/database');
+  const ins = await supabase.from('course_applications').insert(row);
+  if (ins.error && !['42P01', 'PGRST205'].includes(ins.error.code)) logger.warn(`Ariza bazaga yozilmadi: ${ins.error.message}`);
+  try {
+    const owner = await require('../services/staff').owner();
+    const to = owner?.telegram_id;
+    if (!to) throw new Error('ega Telegram ID yo\'q');
+    const e = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    await require('../bot').bot.telegram.sendMessage(to,
+      `📝 <b>Yangi ariza: kursga yozilish</b>\n\n👤 ${e(name)}\n🎂 ${age} yosh\n📞 ${e(phone)}\n🏫 ${format}\n🌐 ${e(row.lang)} sahifa\n\nTelefon qiling yoki Telegram'da yozing.`,
+      { parse_mode: 'HTML' });
+  } catch (err) {
+    logger.error(`Ariza ustozga yuborilmadi: ${err.message}`);
+    if (ins.error) return res.status(503).json({ success: false });
+  }
+  res.json({ success: true });
+});
+
+// ---------- Yangilanishlar ----------
+router.get('/yangilanishlar', (req, res) => {
+  res.type('html').send(require('../site/updates').render());
+});
+
 router.get('/llms.txt', async (req, res) => {
   const site = siteUrl(req); const bot = await mainBotName();
   const play = cleanUser(process.env.PLAY_BOT_USERNAME || 'LivoChessPlay_bot');
@@ -106,7 +151,7 @@ router.get('/llms.txt', async (req, res) => {
 });
 
 router.get('/robots.txt', (req, res) => {
-  const lines = ['User-agent: *', 'Allow: /$', 'Allow: /kurs', 'Allow: /ru/', 'Allow: /en/', 'Allow: /de/', 'Allow: /llms.txt', 'Allow: /brand/', ...PRIVATE.map((p) => `Disallow: ${p}`), '', `Sitemap: ${siteUrl(req)}/sitemap.xml`, ''];
+  const lines = ['User-agent: *', 'Allow: /$', 'Allow: /kurs', 'Allow: /ru/', 'Allow: /en/', 'Allow: /de/', 'Allow: /llms.txt', 'Allow: /yangilanishlar', 'Allow: /brand/', ...PRIVATE.map((p) => `Disallow: ${p}`), '', `Sitemap: ${siteUrl(req)}/sitemap.xml`, ''];
   res.type('text/plain').send(lines.join('\n'));
 });
 

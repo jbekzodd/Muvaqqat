@@ -536,6 +536,7 @@ if (bot) {
   }));
   bot.action('mno', safe(async (ctx) => { await answer(ctx, 'Mayli'); await ctx.deleteMessage().catch(() => {}); }));
 
+  bot.action(/^ev:(ok|tr|no):([0-9a-f-]{36})$/, safe((ctx) => require('./events').decide(ctx, ctx.match[1], ctx.match[2])));
   bot.action(/^tw:(s|r|t|m):(.+)$/, safe(wizardStep));
   bot.action(/^tj:(.+)$/, safe(async (ctx) => { const p = await T.register(ctx.match[1], ctx.from); await answer(ctx, `✅ ${p.name}, ro'yxatdasiz!`); }));
   bot.action(/^tl:(.+)$/, safe(async (ctx) => { await T.leave(ctx.match[1], ctx.from); await answer(ctx, "Ro'yxatdan chiqdingiz"); }));

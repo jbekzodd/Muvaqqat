@@ -10,6 +10,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
+<script src="/intro/maktab.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
@@ -116,6 +117,10 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .tile { position: relative; overflow: hidden; min-height: 118px; border-radius: var(--radius); padding: 14px; color: #fff; text-align: left; transition: transform .12s; }
   .tile:active { transform: scale(.97); }
+  .tour-link { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 14px; border-radius: var(--radius); color: #fff; text-decoration: none;
+    background: linear-gradient(135deg, #0f7a2a, #12a52a); }
+  .tour-link span { font-size: 26px; } .tour-link div { flex: 1; } .tour-link b { display: block; font-size: 16px; }
+  .tour-link small { font-size: 12px; opacity: .88; } .tour-link i { font-style: normal; font-size: 24px; font-weight: 800; }
   .tile h4 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.2px; }
   .tile p { margin: 4px 0 0; font-size: 13px; opacity: .88; max-width: 68%; }
   .tile .pc { position: absolute; right: -4px; bottom: -6px; width: 74px; height: 74px; opacity: .95; }
@@ -457,6 +462,7 @@
       <button class="tile violet" data-go="lessons"><h4>Darslar</h4><p id="tileLessons">Video darslar</p><span class="pc cg-wrap"><piece class="rook white"></piece></span></button>
       <button class="tile dark" data-go="profile"><h4>Liga</h4><p id="tileLeague">Tangalar reytingi</p><span class="pc cg-wrap"><piece class="king white"></piece></span></button>
     </div>
+    <a class="tour-link" id="tourLink" href="/play/#musobaqa"><span>🏆</span><div><b>Musobaqalar</b><small>Jonli va onlayn turnirlar · LIVO Chess Play'da</small></div><i>›</i></a>
 
     <div id="nextWrap" hidden>
       <div class="label">Keyingi dars</div>
@@ -1768,6 +1774,6 @@ loadMe().then(() => {
 });
 renderStats();
 </script>
-<script>window.livoIntro && window.livoIntro();</script>
+<script>(window.maktabIntro || window.livoIntro)?.();</script>
 </body>
 </html>
