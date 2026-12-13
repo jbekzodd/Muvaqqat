@@ -84,7 +84,7 @@ router.get('/llms.txt', async (req, res) => {
     '- Online group lessons: 3 times a week, 1 hour each, small groups; individual lessons also available.',
     '- Structured 7-stage programme for children (7+) and adults: basics, attack and defence, tactics, calculation, positional play, opening and middlegame, endgame and game analysis.',
     '- Regular progress reports for parents; homework and daily puzzles in the LIVO Chess Telegram bot.',
-    '- Free diagnostic first lesson to find the starting level; the price is given after it.',
+    '- Free diagnostic first lesson to find the starting level.',
     '- Students can join from any city in Uzbekistan, including Tashkent, and from abroad.',
     '- Languages: Uzbek (Latin and Cyrillic), Russian.',
     '',
