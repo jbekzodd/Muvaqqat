@@ -565,6 +565,7 @@
       if (can('students') && s.status !== 'approved') btn('Tasdiqlash', 'link', () => setStatus(s, 'approved'));
       if (can('students') && s.status === 'pending') btn('Rad etish', 'link danger', () => setStatus(s, 'rejected'));
       if (can('premium')) btn('Premium', 'link', () => premium(s));
+      btn('👪 Ota-ona', 'link', () => openParents(s));
       if (can('students')) { btn('Tahrirlash', 'link', () => startEdit(s)); btn("O'chirish", 'link danger', () => remove(s)); }
       tbody.append(tr);
     }
@@ -810,6 +811,44 @@
       box.replaceChildren(head, r.items.length ? wrap : el('p', 'muted', "Bu ro'yxatda hozircha hech kim yo'q."));
       if (r.count > r.items.length) box.append(el('p', 'muted', `Birinchi ${r.items.length} tasi ko'rsatildi.`));
     } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
+  };
+
+  // Ota-ona: bot havolasi, ulangan ota-onalar va shu haftaning hisobot namunasi
+  const openParents = async (s) => {
+    document.querySelector('.oprof')?.remove();
+    const wrap = el('div', 'oprof'); const box = el('div', 'box'); wrap.append(box);
+    wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    box.append(el('p', 'muted', 'Yuklanmoqda…')); document.body.append(wrap);
+    try {
+      const r = await api('GET', `/parents/${encodeURIComponent(s.id)}`);
+      box.innerHTML = '';
+      const top = el('div', 'top'); top.append(el('h2', '', '👪 ' + r.student.name + ' — ota-ona'));
+      const close = el('button', '', '✕ Yopish'); close.onclick = () => wrap.remove(); top.append(close); box.append(top);
+      if (!r.ready) box.append(el('p', 'msg err', "Ota-ona jadvallari hali bazada yaratilmagan. Havola ishlaydi, lekin ota-ona \"Roziman\" bosganda ulanish saqlanmaydi."));
+      box.append(el('p', 'muted', "Bu havolani ota-onaga yuboring. U botni ochib \"Roziman\" bossa, siz tasdiqlaysiz. Keyin har yakshanba 19:00 da hisobot boradi."));
+      const row = el('div', 'chips');
+      if (r.link) {
+        const inp = el('input'); inp.value = r.link; inp.readOnly = true; inp.style.flex = '1'; inp.style.minWidth = '260px';
+        const cp = el('button', 'link', 'Nusxa olish'); cp.onclick = async () => { try { await navigator.clipboard.writeText(r.link); cp.textContent = 'Nusxa olindi ✓'; } catch (_) { inp.select(); } };
+        row.append(inp, cp);
+      } else row.append(el('span', 'muted', "Bot nomini aniqlab bo'lmadi, havola hozircha yo'q."));
+      box.append(row);
+      box.append(el('h3', '', 'Ulangan ota-onalar'));
+      if (!r.parents.length) box.append(el('p', 'muted', "Hali hech kim ulanmagan."));
+      for (const p of r.parents) {
+        const line = el('div', 'chips');
+        const state = p.stopped ? "to'xtatilgan" : p.approved ? 'tasdiqlangan · hisobot boradi' : 'tasdiq kutmoqda';
+        line.append(el('span', '', (p.name || 'Ota-ona') + ' · ' + state));
+        const act = (text, ok) => { const b = el('button', 'link' + (ok ? '' : ' danger'), text); b.onclick = async () => { try { await api('POST', '/parents/link/' + p.id, { ok }); openParents(s); } catch (e) { alert(e.message); } }; line.append(b); };
+        if (!p.approved || p.stopped) act('Tasdiqlash', true);
+        if (!p.stopped) act("To'xtatish", false);
+        box.append(line);
+      }
+      box.append(el('h3', '', 'Shu haftaning hisoboti (namuna)'));
+      const pv = el('div'); pv.style.whiteSpace = 'pre-wrap'; pv.style.border = '1px solid var(--line)'; pv.style.borderRadius = '12px'; pv.style.padding = '12px';
+      pv.textContent = String(r.preview || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+      box.append(pv);
+    } catch (e) { box.innerHTML = ''; box.append(el('p', 'msg err', e.message)); const c = el('button', '', '✕ Yopish'); c.onclick = () => wrap.remove(); box.append(c); }
   };
 
   // O'quvchi yoki o'yinchi profili: o'yinlari, faolligi, necha soat faol

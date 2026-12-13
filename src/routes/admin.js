@@ -111,6 +111,9 @@ router.use('/owner', require('./owner'));
 // Jonli dars xonasi: ochish, taklif yuborish, yopish (ustozlar)
 router.use('/class', require('./classroom'));
 
+// Ota-onaga haftalik hisobot: havola, ulanganlar, namuna (ustozlar)
+router.use('/parents', require('./parents'));
+
 router.get('/me', (req, res) => {
   res.json({ success: true, me: staffSvc.publicStaff(req.staff), permissions: staffSvc.PERMISSIONS, roles: staffSvc.ROLES });
 });
