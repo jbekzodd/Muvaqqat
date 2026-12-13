@@ -1424,7 +1424,7 @@ const loadEvents = async () => {
       const el = document.createElement('button'); el.className = 'tcard ev-' + e.kind;
       el.innerHTML = `<b>${e.kind === 'online' ? '💻 ' : '📍 '}${esc(e.title)}</b>
         <div class="meta">${esc(e.kind === 'online' ? 'Onlayn' : [e.region, e.place].filter(Boolean).join(', '))} · ${esc(evDate(e.startsOn, e.endsOn))}</div>
-        <div class="row"><span class="chip">${esc(e.ageName)}</span>${e.system ? `<span class="chip">${esc(e.system)}${e.rounds ? ' · ' + e.rounds + ' tur' : ''}</span>` : ''}
+        <div class="row">${e.source ? `<span class="chip">${e.source === 'lichess' ? 'Lichess' : 'chess-results'}</span>` : ''}<span class="chip">${esc(e.ageName)}</span>${e.system ? `<span class="chip">${esc(e.system)}${e.rounds ? ' · ' + e.rounds + ' tur' : ''}</span>` : ''}
         <span style="margin-left:auto;font-weight:800;font-size:13px">Batafsil →</span></div>`;
       el.onclick = () => openEvent(e);
       return el;
@@ -1442,11 +1442,12 @@ const openEvent = (e) => {
     <div class="evbtns">
       ${e.channel ? `<button class="btn block" id="evCh">📣 ${esc(e.channel)} kanaliga a'zo bo'lish</button>` : ''}
       ${join ? `<button class="btn sun block${e.channel ? ' lock' : ''}" id="evJoin">${e.channel ? '🔒 ' : ''}Qatnashish</button>` : ''}
-      ${e.resultsLink ? '<button class="btn block" id="evRes">📊 Natijalar jadvali</button>' : ''}
+      ${e.resultsLink ? `<button class="btn block${e.source ? ' sun' : ''}" id="evRes">📊 ${e.source === 'chess-results' ? "chess-results'da ochish (ro'yxat, juftlar, natijalar)" : 'Natijalar jadvali'}</button>` : ''}
     </div>
+    ${e.source ? `<div class="muted" style="font-size:12px;margin-top:12px">Ma'lumot ${e.source === 'lichess' ? 'lichess.org' : 'chess-results.com'} saytidan avtomatik olindi. Aniq vaqt va shartlarni o'sha yerda tekshiring.</div>` : `
     <div class="label" style="margin-top:14px">Tur jadvallari</div>
     <div class="evph" id="evPh">${e.photos.length ? e.photos.map((p) => `<a href="${p.url}" target="_blank" rel="noopener"><img src="${p.url}" alt="${p.n}-tur" loading="lazy"><span>${p.n}-tur</span></a>`).join('') : '<div class="muted" style="grid-column:1/-1;font-size:13px">Hali jadval rasmi qo\'yilmagan.</div>'}</div>
-    ${e.mine || evData?.owner ? `<div class="evform two" style="margin-top:10px;align-items:end"><div><label>Tur raqami</label><input type="number" id="evN" min="1" max="29" value="${(e.photos.at(-1)?.n || 0) + 1}"></div><button class="btn" id="evUp">📷 Rasm qo'shish</button></div><input type="file" id="evFile" accept="image/*" hidden>` : ''}`);
+    ${e.mine || evData?.owner ? `<div class="evform two" style="margin-top:10px;align-items:end"><div><label>Tur raqami</label><input type="number" id="evN" min="1" max="29" value="${(e.photos.at(-1)?.n || 0) + 1}"></div><button class="btn" id="evUp">📷 Rasm qo'shish</button></div><input type="file" id="evFile" accept="image/*" hidden>` : ''}`}`);
   let unlocked = !e.channel;
   const unlock = () => { unlocked = true; const b = sh.querySelector('#evJoin'); if (b) { b.classList.remove('lock'); b.textContent = 'Qatnashish'; } };
   if (e.channel) {

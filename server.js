@@ -27,6 +27,7 @@ async function startServer() {
     // O'yin boti va davom etayotgan o'yinlar (bittasi ishlamasa ham server ishlayveradi)
     await games.restore();
     await startPlayBot().catch((e) => console.error(`❌ O'yin boti: ${e.message}`));
+    require('./src/play/eventsImport').start();
 
     // Express + WebSocket (o'yinlar uchun) bitta portda
     const server = http.createServer(app);

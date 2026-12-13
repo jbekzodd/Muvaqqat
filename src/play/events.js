@@ -43,9 +43,18 @@ const view = (e, me) => ({
   system: e.system, rounds: e.rounds, timeControl: e.time_control,
   organizer: e.organizer, link: e.link, channel: e.channel, resultsLink: e.results_link, note: e.note,
   photos: (e.round_photos || []).map((p) => ({ n: p.n, url: `/api/play/events/photo/${encodeURIComponent(p.f)}` })),
-  status: e.status, by: e.created_by_name,
-  mine: !!me && Number(e.created_by) === Number(me)
+  status: e.status, by: e.created_by_name, source: e.source || null,
+  mine: !e.source && !!me && Number(e.created_by) === Number(me)
 });
+
+// chess-results va Lichess'dan avtomatik olinganlar (bazada emas, xotirada)
+const importedRows = ({ region, month, age } = {}) => {
+  let rows = require('./eventsImport').imported();
+  if (region && REGIONS.includes(region)) rows = rows.filter((e) => e.region === region);
+  if (age && AGES[age] && age !== 'all') rows = rows.filter((e) => [age, 'all'].includes(e.age_cat));
+  if (/^\d{4}-\d{2}$/.test(month || '')) rows = rows.filter((e) => (e.starts_on || '').slice(0, 7) <= month && (e.ends_on || e.starts_on || '').slice(0, 7) >= month);
+  return rows;
+};
 
 const list = async ({ region, month, age } = {}) => {
   const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
@@ -59,8 +68,12 @@ const list = async ({ region, month, age } = {}) => {
     q = q.lte('starts_on', end).gte('ends_on', `${month}-01`);
   }
   const { data, error } = await q;
-  if (error) { if (!MISSING.includes(error.code)) logger.warn(`Musobaqa e'lonlari: ${error.message}`); return []; }
-  return data;
+  if (error && !MISSING.includes(error.code)) logger.warn(`Musobaqa e'lonlari: ${error.message}`);
+  const own = error ? [] : data;
+  const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+  // Avval yaqin/davom etayotganlar (sana bo'yicha), keyin tugaganlar
+  return [...own, ...importedRows({ region, month, age })]
+    .sort((a, b) => ((a.ends_on || a.starts_on) < today) - ((b.ends_on || b.starts_on) < today) || String(a.starts_on).localeCompare(String(b.starts_on)));
 };
 
 const byId = async (id) => {
