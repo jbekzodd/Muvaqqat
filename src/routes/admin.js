@@ -105,6 +105,9 @@ router.use(async (req, res, next) => {
 const need = (...perms) => (req, res, next) =>
   (perms.some((p) => staffSvc.can(req.staff, p)) ? next() : fail(res, 403, "Bu amal uchun ruxsatingiz yo'q."));
 
+// Owner Panel — faqat ega (rol serverda tekshiriladi)
+router.use('/owner', require('./owner'));
+
 router.get('/me', (req, res) => {
   res.json({ success: true, me: staffSvc.publicStaff(req.staff), permissions: staffSvc.PERMISSIONS, roles: staffSvc.ROLES });
 });

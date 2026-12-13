@@ -101,6 +101,22 @@
   .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   @media (max-width: 640px) { .perm-grid { grid-template-columns: 1fr; } }
   .perm-grid label { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-weight: 600; cursor: pointer; }
+  /* ---- Owner Panel ---- */
+  .own-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .own-head h2 { margin: 0; }
+  .own-sec h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 18px 0 8px; font-weight: 800; }
+  .own-sec h3:first-child { margin-top: 0; }
+  .stat small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 6px; }
+  .bars div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .bars div:hover { opacity: .8; }
+  .bars-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+  .heat { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 2px; font-size: 10px; color: var(--muted); font-weight: 700; overflow-x: auto; }
+  .heat span { text-align: center; }
+  .heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--card-2); min-width: 9px; }
+  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 640px) { .filters { grid-template-columns: 1fr; } }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>
 </head>
 <body>
@@ -147,7 +163,42 @@
       <button data-tab="videos" data-perm="videos">Video darslar</button>
       <button data-tab="messages">Xabarlar</button>
       <button data-tab="staff" data-perm="staff">Xodimlar</button>
+      <button data-tab="owner" data-perm="owner">👑 Owner Panel</button>
     </nav>
+
+    <!-- ===== OWNER PANEL (faqat ega; server ham tekshiradi) ===== -->
+    <div data-pane="owner" class="hidden">
+      <div class="card">
+        <div class="own-head">
+          <h2>👑 Owner Panel</h2>
+          <div class="seg" id="oSeg">
+            <button data-v="dash" class="on">Dashboard</button>
+            <button data-v="users">Foydalanuvchilar</button>
+            <button data-v="activity">Faollik</button>
+            <button data-v="system">Tizim</button>
+          </div>
+        </div>
+        <div id="oDash" class="own-sec"></div>
+        <div id="oUsers" class="own-sec hidden">
+          <div class="filters">
+            <input id="oQ" placeholder="Ism, @username, Telegram ID, telefon yoki LIVO ID">
+            <select id="oRole">
+              <option value="">Hamma rollar</option><option value="owner">Ega</option><option value="admin">Admin</option>
+              <option value="teacher">Ustoz</option><option value="staff">Xodim</option><option value="student">O'quvchi</option><option value="player">O'yinchi (Play)</option>
+            </select>
+            <select id="oStatus">
+              <option value="">Hamma holatlar</option><option value="approved">Tasdiqlangan</option><option value="pending">Kutmoqda</option>
+              <option value="active">Faol</option><option value="blocked">Bloklangan</option><option value="rejected">Rad etilgan</option>
+            </select>
+          </div>
+          <p class="muted" id="oCount" style="margin:0 0 6px;font-size:13px"></p>
+          <div style="overflow-x:auto"><table><thead><tr><th>Ism</th><th>Telegram</th><th>Rol</th><th>Holat</th><th>Xizmatlar</th><th>Qo'shilgan</th><th>Oxirgi faol</th></tr></thead><tbody id="oUserRows"></tbody></table></div>
+        </div>
+        <div id="oActivity" class="own-sec hidden"></div>
+        <div id="oSystem" class="own-sec hidden"></div>
+        <div id="oMsg" class="msg"></div>
+      </div>
+    </div>
 
     <!-- ===== O'QUVCHILAR ===== -->
     <div data-pane="students">
@@ -432,6 +483,7 @@
     if (t === 'groups') loadGroups();
     if (t === 'messages') loadMessages();
     if (t === 'staff') loadStaff();
+    if (t === 'owner') loadOwner();
   };
   document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
 
@@ -642,6 +694,124 @@
       $('vDlg').close(); loadVideos();
     } catch (e) { say($('vMsg'), e.message); }
     $('vSave').disabled = false;
+  };
+
+  // ---------- Owner Panel ----------
+  const ROLE_UZ = { owner: 'Ega', admin: 'Admin', teacher: 'Ustoz', staff: 'Xodim', student: "O'quvchi", player: "O'yinchi" };
+  const STATUS_UZ = { approved: 'Tasdiqlangan', pending: 'Kutmoqda', active: 'Faol', blocked: 'Bloklangan', rejected: 'Rad etilgan' };
+  const fmtDay = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '—');
+  const statBox = (label, value, sub) => { const b = el('div', 'stat'); b.append(el('span', '', label), el('b', '', value ?? '—')); if (sub) b.append(el('small', '', sub)); return b; };
+  const grid = (...items) => { const g = el('div', 'stats'); g.append(...items); return g; };
+  let oView = 'dash';
+  const oShow = (v) => {
+    oView = v;
+    $('oSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    ['dash', 'users', 'activity', 'system'].forEach((k) => $('o' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== v));
+    say($('oMsg'), '');
+    ({ dash: loadODash, users: loadOUsers, activity: loadOActivity, system: loadOSystem })[v]();
+  };
+  $('oSeg').querySelectorAll('button').forEach((b) => { b.onclick = () => oShow(b.dataset.v); });
+  const loadOwner = () => oShow(oView);
+
+  const loadODash = async () => {
+    const box = $('oDash'); box.replaceChildren(el('p', 'muted', 'Yuklanmoqda…'));
+    try {
+      const r = await api('GET', '/owner/dashboard');
+      const s = r.students; const p = r.players; const g = r.games; const k = r.school;
+      box.replaceChildren(
+        el('h3', '', "Maktab o'quvchilari"),
+        grid(statBox("O'quvchilar", s.total, `${s.linked} tasi botga ulangan`), statBox('Bugun faol', s.activeToday),
+          statBox('7 kunda faol', s.activeWeek), statBox('3 kundan beri faol emas', s.inactive3),
+          statBox('Tasdiq kutmoqda', s.pending), statBox('Yangi (7 kun)', s.newWeek), statBox('Premium', s.premium)),
+        el('h3', '', 'LIVO Play'),
+        grid(statBox("O'yinchilar", p.total, `${p.newWeek} tasi yangi (7 kun)`), statBox('Pro', p.pro),
+          statBox("Bugungi o'yinlar", g.today), statBox("7 kunlik o'yinlar", g.week, `${g.tournamentWeek} tasi turnirda`)),
+        el('h3', '', 'Darslar'),
+        grid(statBox('Faol guruhlar', k.groups), statBox('Xodimlar', k.staff),
+          statBox('Davomat (7 kun)', k.attendanceRate === null ? '—' : k.attendanceRate + '%', `${k.attendanceWeek} ta belgi`),
+          statBox("Yig'ilgan tanga (7 kun)", k.coinsWeek)),
+        el('p', 'muted', "Hamma raqamlar bazadagi haqiqiy yozuvlardan olinadi. Vaqt — Toshkent bo'yicha.")
+      );
+    } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
+  };
+
+  let oTimer = null;
+  const loadOUsers = async () => {
+    const tbody = $('oUserRows');
+    try {
+      const qs = new URLSearchParams({ q: $('oQ').value, role: $('oRole').value, status: $('oStatus').value });
+      const r = await api('GET', '/owner/users?' + qs);
+      $('oCount').textContent = `${r.total} ta foydalanuvchi` + (r.total > r.users.length ? ` (birinchi ${r.users.length} tasi ko'rsatildi)` : '');
+      tbody.replaceChildren();
+      for (const u of r.users) {
+        const tr = el('tr'); const td = (x) => { const c = el('td'); if (x instanceof Node) c.append(x); else c.textContent = x ?? '—'; tr.append(c); return c; };
+        const nm = el('div'); nm.append(el('b', '', u.name || '—'));
+        if (u.phone) nm.append(el('div', 'muted', u.phone));
+        if (u.livoId) nm.append(el('div', 'muted', 'LIVO ID: ' + u.livoId));
+        td(nm);
+        const tg = el('div'); tg.append(el('div', '', u.username ? '@' + u.username : '—'), el('div', 'muted', u.telegramId ? String(u.telegramId) : "ulanmagan"));
+        td(tg);
+        const roles = el('div', 'chips'); [...new Set(u.roles)].forEach((x) => roles.append(el('span', 'chip' + (x === 'owner' ? ' gold' : x === 'student' ? ' green' : ''), ROLE_UZ[x] || x)));
+        td(roles);
+        td(STATUS_UZ[u.status] || u.status);
+        const sv = el('div', 'chips'); u.services.forEach((x) => sv.append(el('span', 'chip blue', x.name + (x.id && x.name !== 'LIVO Play' ? ': ' + x.id : ''))));
+        if (!u.services.length) sv.append(el('span', 'muted', '—'));
+        td(sv);
+        td(fmtDay(u.createdAt)); td(fmtDay(u.lastActive));
+        tbody.append(tr);
+      }
+      if (!r.users.length) { const tr = el('tr'); const c = el('td', 'muted', 'Hech kim topilmadi'); c.colSpan = 7; tr.append(c); tbody.append(tr); }
+    } catch (e) { say($('oMsg'), e.message); }
+  };
+  ['oRole', 'oStatus'].forEach((id) => { $(id).onchange = loadOUsers; });
+  $('oQ').oninput = () => { clearTimeout(oTimer); oTimer = setTimeout(loadOUsers, 300); };
+
+  const loadOActivity = async () => {
+    const box = $('oActivity'); box.replaceChildren(el('p', 'muted', 'Yuklanmoqda…'));
+    try {
+      const r = await api('GET', '/owner/activity');
+      const bars = (field, title) => {
+        const max = Math.max(1, ...r.daily.map((d) => d[field]));
+        const wrap = el('div'); wrap.append(el('h3', '', title));
+        const b = el('div', 'bars');
+        for (const d of r.daily) { const x = el('div'); x.style.height = Math.round((d[field] / max) * 100) + '%'; x.title = `${fmtDay(d.day)}: ${d[field]}`; b.append(x); }
+        const xs = el('div', 'bars-x'); xs.append(el('span', '', fmtDay(r.daily[0]?.day)), el('span', '', 'eng ko\'pi: ' + max), el('span', '', fmtDay(r.daily.at(-1)?.day)));
+        wrap.append(b, xs); return wrap;
+      };
+      const heatMax = Math.max(1, ...r.heat.flat());
+      const heat = el('div', 'heat'); heat.append(el('span'));
+      for (let h = 0; h < 24; h += 1) heat.append(el('span', '', h % 3 === 0 ? String(h) : ''));
+      ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Ya'].forEach((name, i) => {
+        heat.append(el('span', '', name));
+        for (let h = 0; h < 24; h += 1) {
+          const v = r.heat[i][h]; const c = el('i');
+          if (v) c.style.background = `color-mix(in srgb, var(--accent) ${Math.round(15 + (v / heatMax) * 85)}%, var(--card-2))`;
+          c.title = `${name} ${h}:00 — ${v}`; heat.append(c);
+        }
+      });
+      box.replaceChildren(
+        bars('games', "Kunlik o'yinlar (30 kun)"),
+        bars('coins', 'Kunlik masala va tanga harakatlari (30 kun)'),
+        bars('attendance', 'Kunlik davomat: kelganlar (30 kun)'),
+        el('h3', '', 'Faol soatlar (hafta kuni × soat, Toshkent)'), heat,
+        el('p', 'muted', "Har bir o'quvchi bo'yicha batafsil faollik keyingi bosqichda, faollik jurnali qo'shilgandan keyin chiqadi.")
+      );
+    } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
+  };
+
+  const loadOSystem = async () => {
+    const box = $('oSystem'); box.replaceChildren(el('p', 'muted', 'Yuklanmoqda…'));
+    try {
+      const r = await api('GET', '/owner/system');
+      const key = (name, ok) => el('span', 'chip ' + (ok ? 'green' : ''), `${name}: ${ok ? 'ulangan' : "yo'q"}`);
+      const keys = el('div', 'keys');
+      keys.append(key('Maktab boti', r.keys.schoolBot), key('Play boti', r.keys.playBot), key('Claude', r.keys.claude), key('Gemini', r.keys.gemini), key('Mistral', r.keys.mistral));
+      box.replaceChildren(
+        grid(statBox('Server ishlayapti', r.uptimeMin + ' daq', 'oxirgi qayta ishga tushishdan beri'), statBox('Xotira', r.memoryMb + ' MB', 'Render bepul: 512 MB'),
+          statBox('Node.js', r.node), statBox('Versiya', r.commit || '—', 'GitHub commit')),
+        el('h3', '', 'Kalitlar (qiymati hech qachon ko\'rsatilmaydi)'), keys
+      );
+    } catch (e) { box.replaceChildren(); say($('oMsg'), e.message); }
   };
 
   // ---------- Ruxsatlar ----------
@@ -883,6 +1053,7 @@
       me = r.me; PERMS = r.permissions;
       $('meName').textContent = me.name; $('meRole').textContent = me.roleName;
       applyPerms();
+      if (location.hash === '#owner' && me.role === 'owner') tab = 'owner';
       await Promise.all([loadSummary(), loadStudents()]); setTab(tab);
     }
     catch (e) { if (token) say($('formMsg'), e.message); }

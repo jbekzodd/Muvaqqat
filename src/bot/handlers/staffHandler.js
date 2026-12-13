@@ -86,6 +86,10 @@ const menu = async (ctx, s) => {
   if (staffSvc.can(s, 'videos')) rows.push([Markup.button.callback("🎬 Video dars qo'shish", 'st_video')]);
   if (isBoss(s)) rows.push([Markup.button.callback('👑 Admin panel', 'btn_admin_panel')]);
   if (siteUrl().startsWith('https://')) rows.push([Markup.button.url('🌐 Boshqaruv sayti', `${siteUrl()}/admin`)]);
+  // Owner Panel tugmasi faqat egaga (bazadagi Telegram ID bo'yicha topilgan ega). Server ham alohida tekshiradi.
+  if (s.role === 'owner' && Number(s.telegram_id) === ctx.from?.id && siteUrl().startsWith('https://')) {
+    rows.push([Markup.button.url('👑 Owner Panel', `${siteUrl()}/admin/#owner`)]);
+  }
   rows.push([Markup.button.callback('ℹ️ Yordam', 'st_help')]);
   return show(ctx,
     `♞ <b>Assalomu alaykum, ${name}!</b>\n<b>LIVO Chess v1</b> · ${staffSvc.ROLES[s.role]}\n\n` +
