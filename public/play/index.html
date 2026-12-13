@@ -840,6 +840,7 @@
   <button class="mi" data-m="tour"><span class="ic">🏆</span>Musobaqalar</button>
   <button class="mi" data-m="plan"><span class="ic">📒</span>Kundalik</button>
   <button class="mi" data-m="bots"><span class="ic">🤖</span>Bot bilan o'ynash</button>
+  <button class="mi" data-m="league"><span class="ic">🏅</span>Haftalik liga</button>
   <button class="mi" data-m="top"><span class="ic">🥇</span>Eng kuchlilar</button>
   <button class="mi" data-m="games"><span class="ic">📜</span>Mening o'yinlarim</button>
   <button class="mi" data-m="prep"><span class="ic">🎯</span>Musobaqa repertuari</button>
@@ -1003,7 +1004,7 @@ const connect = () => {
 // ================= Do'kon: skinlar LIVO tangalariga =================
 const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Farzin'], ['knight', 'Ot'], ['board', 'Doska'], ['badge', 'Nishon']];
 const BOARD_COLORS = { 'board-yongoq': ['#e8c99b', '#9a6a3c'], 'board-muz': ['#e6f4fb', '#7fb3d1'], 'board-zumrad': ['#eaf3e2', '#5d9b6b'], 'board-tun': ['#a99cd0', '#4b3f78'] };
-let shopData = null; let shopTab = 'king'; let shopSheet = null; let shopConfirm = null;
+let shopData = null; let shopTab = 'king'; let shopSheet = null; let shopConfirm = null; let shopGift = null; let giftTo = null;
 const shopPrev = (it) => {
   if (it.slot === 'king' || it.slot === 'queen' || it.slot === 'knight') return `<img src="/play/skins/${it.id}-w.svg" alt=""><img src="/play/skins/${it.id}-b.svg" alt="">`;
   if (it.slot === 'board') { const [l, d] = BOARD_COLORS[it.id] || ['#eee', '#777']; return `<div class="bd" style="background:conic-gradient(${d} 0 25%, ${l} 0 50%, ${d} 0 75%, ${l} 0)"></div>`; }
@@ -1013,6 +1014,20 @@ const renderShop = () => {
   if (!shopSheet || !shopData) return;
   const d = shopData;
   const body = shopSheet.querySelector('.shop-body');
+  if (shopGift) {
+    const it = d.items.find((i) => i.id === shopGift);
+    const acc = friends.filter((f) => f.status === 'accepted');
+    const to = acc.find((f) => f.player.id === giftTo);
+    body.innerHTML = `<p class="sub">🎁 <b>${esc(it?.name || '')}</b> ni kimga sovg'a qilasiz? Sovg'a qilingan skin sizdan ketadi va do'stingizniki bo'ladi. Faqat do'stlarga, kuniga 3 tagacha.</p>
+      ${acc.length ? acc.map((f) => `<button class="opt" data-to="${esc(f.player.id)}" style="${f.player.id === giftTo ? 'border-color:var(--lime)' : ''}"><span class="uav" style="background:${avColor(f.player.name)}">${esc(f.player.name[0] || '?')}</span><div><b>${esc(f.player.name)}</b><small>Reyting ${f.player.rating}</small></div></button>`).join('')
+        : '<div class="empty"><span class="e">🫂</span>Avval do\'st qo\'shing: "Xabarlar" bo\'limida do\'stingizning LIVO kodini yozing.</div>'}
+      ${to ? `<button class="btn primary" id="giftGo" style="width:100%;margin-top:10px">${esc(it?.name || '')} → ${esc(to.player.name)}: tasdiqlash</button>` : ''}
+      <button class="btn" id="giftBack" style="width:100%;margin-top:8px">Orqaga</button>`;
+    body.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => { giftTo = b.dataset.to; renderShop(); }; });
+    const go = body.querySelector('#giftGo'); if (go) go.onclick = () => { go.disabled = true; send({ t: 'gift', id: shopGift, to: giftTo }); };
+    body.querySelector('#giftBack').onclick = () => { shopGift = null; giftTo = null; renderShop(); };
+    return;
+  }
   body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi.</p>
     <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
@@ -1022,7 +1037,7 @@ const renderShop = () => {
         : own ? `<button class="btn primary" data-equip="${it.id}" data-slot="${it.slot}">Kiyish</button>`
         : shopConfirm === it.id ? `<button class="btn primary" data-buy="${it.id}">Olaymi? 🪙 ${it.price}</button>`
         : `<button class="btn${d.coins < it.price ? '' : ' primary'}" data-ask="${it.id}">🪙 ${it.price}</button>`;
-      return `<div class="shop-item${eq ? ' eq' : ''}"><div class="shop-prev">${shopPrev(it)}</div><b>${esc(it.name)}</b>${btn}</div>`;
+      return `<div class="shop-item${eq ? ' eq' : ''}"><div class="shop-prev">${shopPrev(it)}</div><b>${esc(it.name)}</b>${btn}${own ? `<button class="btn sm" data-gift="${it.id}" style="margin-top:6px">🎁 Sovg'a qilish</button>` : ''}</div>`;
     }).join('')}</div>`;
   body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { shopTab = b.dataset.tab; shopConfirm = null; renderShop(); }; });
   body.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => {
@@ -1033,10 +1048,11 @@ const renderShop = () => {
   body.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { shopConfirm = null; send({ t: 'buy', id: b.dataset.buy }); }; });
   body.querySelectorAll('[data-equip]').forEach((b) => { b.onclick = () => send({ t: 'equip', slot: b.dataset.slot, id: b.dataset.equip }); });
   body.querySelectorAll('[data-unequip]').forEach((b) => { b.onclick = () => send({ t: 'equip', slot: b.dataset.unequip, id: null }); });
+  body.querySelectorAll('[data-gift]').forEach((b) => { b.onclick = () => { shopGift = b.dataset.gift; giftTo = null; send({ t: 'friends' }); renderShop(); }; });
 };
 const openShop = () => {
   if (!me) { toast('Avval Telegram orqali oching'); return; }
-  shopConfirm = null;
+  shopConfirm = null; shopGift = null; giftTo = null;
   shopSheet = openSheet(`<h3>🛍 LIVO do'koni</h3><div class="shop-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { shopSheet = null; });
   send({ t: 'shop' });
 };
@@ -1047,8 +1063,10 @@ handlers.shop = (m) => {
   $('coinN').textContent = m.coins;
   const b = m.equip.board; if (b) document.body.dataset.board = b.replace('board-', ''); else document.body.dataset.board = settings.board;
   if (m.bought) { const it = m.items.find((i) => i.id === m.bought); toast(`${it?.name || 'Skin'} sizniki! Kiyildi.`); }
+  if (m.gifted) { const it = m.items.find((i) => i.id === m.gifted.id); toast(`🎁 ${it?.name || 'Skin'} ${m.gifted.to}ga sovg'a qilindi`); shopGift = null; giftTo = null; }
   renderShop();
 };
+handlers.gift = (m) => { toast(`🎁 ${m.from} sizga sovg'a qildi: ${m.item}`); sound('notify'); };
 handlers.coins = (m) => {
   if (me) me.coins = m.coins;
   $('coinN').textContent = m.coins;
@@ -1558,7 +1576,7 @@ segPick(document, '#tourSeg', (v) => { $('evBox').hidden = v !== 'ev'; $('appBox
 
 // ================= Do'stlar va xabarlar =================
 let friends = [];
-handlers.friends = (m) => { friends = m.list || []; renderFriends(); };
+handlers.friends = (m) => { friends = m.list || []; renderFriends(); if (shopGift) renderShop(); };
 handlers.friendsChanged = (m) => {
   if (m.request && m.from) { toast(`${m.from.name} sizni do'st qilmoqchi`); sound('notify'); }
   send({ t: 'friends' });
@@ -2108,6 +2126,7 @@ drawer.querySelectorAll('[data-m]').forEach((b) => {
     setTimeout(() => {
       if (m === 'shop') $('coinPill').click();
       else if (m === 'help') helpSheet();
+      else if (m === 'league') openLeague();
       else if (m === 'top') $('tTop').click();
       else if (m === 'games') $('tGames').click();
       else if (m === 'bots') $('tBot').click();
@@ -2120,6 +2139,23 @@ drawer.querySelectorAll('[data-m]').forEach((b) => {
 let swX = null;
 document.addEventListener('touchstart', (e) => { const t = e.touches[0]; swX = !document.body.classList.contains('ingame') && t.clientX < 24 ? t.clientX : null; }, { passive: true });
 document.addEventListener('touchend', (e) => { if (swX != null && e.changedTouches[0].clientX - swX > 60) openMenu(); swX = null; }, { passive: true });
+
+// Haftalik liga: odam bilan o'yinlar, ochko vaqt nazoratiga qarab
+let leagueSheet = null;
+const openLeague = () => {
+  if (!me) { toast('Avval Telegram orqali oching'); return; }
+  leagueSheet = openSheet(`<h3>🏅 Haftalik liga</h3><div class="lg-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { leagueSheet = null; });
+  send({ t: 'league' });
+};
+handlers.league = (m) => {
+  if (!leagueSheet) return;
+  const ends = new Date(m.ends);
+  const left = Math.max(0, Math.ceil((ends - Date.now()) / 86400e3));
+  const rows = m.rows || [];
+  leagueSheet.querySelector('.lg-body').innerHTML = `<p class="sub">Faqat odam bilan o'yinlar hisoblanadi (kamida 10 yurish, kuniga 10 tagacha). Yutish: 1-2 daqiqa +2, 3-5 daqiqa +3, 10 daqiqa +5, 15 daqiqa va uzunroq +6. Durang shularning yarmicha. Hafta yakshanba kechasi tugaydi, ${left} kun qoldi.</p>
+    ${m.mine ? `<div class="kcont" style="cursor:default"><span class="ic">${m.mine.place <= 3 ? ['🥇','🥈','🥉'][m.mine.place - 1] : '#' + m.mine.place}</span><span><b>Siz: ${m.mine.points} ochko</b><small>${m.mine.games} o'yin, ${m.mine.wins} g'alaba</small></span></div>` : '<p class="sub">Bu hafta hali ochko yo\'q. Odam bilan o\'ynang!</p>'}
+    ${rows.length ? `<div class="lg-list">${rows.map((r, i) => `<div class="fr"${r.id === me.id ? ' style="border-color:var(--lime)"' : ''}><span class="uav" style="background:var(--surface-2)">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span><div class="nm"><b>${esc(r.name)}</b><small>${r.games} o'yin · ${r.wins} g'alaba</small></div><b>${r.points}</b></div>`).join('')}</div>` : '<div class="empty"><span class="e">🏅</span>Bu hafta hali hech kim ochko olmagan.</div>'}`;
+};
 
 // Kundalik: qolgan joydan davom etish
 const renderContinue = () => {

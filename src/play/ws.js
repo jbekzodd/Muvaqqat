@@ -176,6 +176,18 @@ const handlers = {
     send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(p) });
   },
 
+  async gift(ws, m) {
+    const shop = require('./shop');
+    const r = await shop.gift(ws.player.id, String(m.to || ''), String(m.id || ''));
+    send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(r.from), gifted: { id: r.item.id, to: r.to.name } });
+    toPlayer(r.to.id, { t: 'gift', item: r.item.name, from: r.from.name });
+  },
+  async league(ws) {
+    const L = await require('./league').table();
+    const i = L.rows.findIndex((r) => r.id === ws.player.id);
+    send(ws, { t: 'league', rows: L.rows.slice(0, 50), from: L.from, ends: L.ends, mine: i >= 0 ? { place: i + 1, ...L.rows[i] } : null });
+  },
+
   // Faqat ega/admin: hozir ilovada turgan haqiqiy o'yinchilar ro'yxati
   async onlinelist(ws) {
     if (!ws.isAdmin) fail("Bu bo'lim faqat admin uchun");

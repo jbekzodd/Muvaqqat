@@ -134,4 +134,38 @@ const planTick = async (playerId, item) => {
   return { add: PLAN_COIN, coins: n.coins };
 };
 
-module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh, planTick };
+// Sovg'a qilish: o'zingizdagi skinni do'stingizga berish. Pul yo'q, sotish yo'q.
+// Faqat do'stga, kuniga ko'pi bilan GIFT_MAX ta, har biri skin_gifts jadvaliga yoziladi (admin ko'radi).
+const GIFT_MAX = 3;
+const gift = async (fromId, toId, itemId) => {
+  const it = byId.get(itemId);
+  if (!it) fail("Bunday narsa yo'q");
+  if (!toId || toId === fromId) fail("Kimga berishni tanlang");
+  if (!(await require('./social').areFriends(fromId, toId))) fail("Faqat do'stingizga sovg'a qilish mumkin");
+  const since = new Date(Date.now() - 86400e3).toISOString();
+  const { count, error: ce } = await supabase.from('skin_gifts').select('id', { count: 'exact', head: true }).eq('from_id', fromId).gte('created_at', since);
+  if (ce) { if (['42P01', 'PGRST205'].includes(ce.code)) fail("Bu bo'lim hali ishga tushmagan"); throw ce; }
+  if ((count || 0) >= GIFT_MAX) fail(`Bir kunda ko'pi bilan ${GIFT_MAX} ta sovg'a qilish mumkin`);
+  const [a, b] = await Promise.all([fresh(fromId), fresh(toId)]);
+  if (!b || b.is_bot) fail("Bu o'yinchiga sovg'a qilib bo'lmaydi");
+  if (!(a.owned || []).includes(it.id)) fail("Bu skin sizda yo'q");
+  if ((b.owned || []).includes(it.id)) fail("Bu skin do'stingizda allaqachon bor");
+  const eq = { ...(a.equip || {}) }; if (eq[it.slot] === it.id) delete eq[it.slot];
+  // Yuboruvchidan olish (faqat hali o'zida bo'lsa)
+  const { data: took, error: e1 } = await supabase.from('players')
+    .update({ owned: (a.owned || []).filter((x) => x !== it.id), equip: eq })
+    .eq('id', fromId).contains('owned', [it.id]).select('*');
+  if (e1) throw e1;
+  if (!took?.length) fail("Qayta urinib ko'ring");
+  const { error: e2 } = await supabase.from('players').update({ owned: [...(b.owned || []), it.id] }).eq('id', toId);
+  if (e2) {
+    await supabase.from('players').update({ owned: a.owned, equip: a.equip }).eq('id', fromId);
+    throw e2;
+  }
+  const { error: e3 } = await supabase.from('skin_gifts').insert({ from_id: fromId, to_id: toId, item_id: it.id });
+  if (e3) logger.warn(`Sovg'a yozilmadi: ${e3.message}`);
+  logger.info(`Sovg'a: ${a.name} -> ${b.name}: ${it.id}`);
+  return { from: took[0], to: b, item: it };
+};
+
+module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh, planTick, gift, GIFT_MAX };
