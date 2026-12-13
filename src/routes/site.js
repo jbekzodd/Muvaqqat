@@ -50,8 +50,8 @@ const render = async (req) => {
   return tpl
     .split('{{SITE}}').join(site)
     .replace('{{VERIFY}}', code ? `<meta name="google-site-verification" content="${esc(code)}">` : '')
-    .replace('{{MAIN_BTN}}', main ? `<a class="btn" href="https://t.me/${main}">Botni ochish</a>` : '')
-    .replace('{{PLAY_BTN}}', play ? `<a class="btn${main ? ' alt' : ''}" href="https://t.me/${play}">Onlayn o'ynash</a>` : '');
+    .replace('{{MAIN_BTN}}', main ? `<a class="btn" href="https://t.me/${main}">LIVO Chess Maktab botini ochish</a>` : '')
+    .replace('{{PLAY_BTN}}', play ? `<a class="btn${main ? ' alt' : ''}" href="https://t.me/${play}">LIVO Chess Play: onlayn o'ynash</a>` : '');
 };
 
 router.get('/', async (req, res, next) => {
@@ -78,33 +78,35 @@ router.get('/llms.txt', async (req, res) => {
   res.type('text/plain').send([
     '# LIVO Chess',
     '',
-    "> LIVO Chess is an Uzbek-language chess platform and Telegram bot from Uzbekistan, used by the BEKZODCHESS online chess school (coach: Jovliyev Bekzod). It offers online chess courses and lessons for children and adults, daily chess puzzles, game analysis with Stockfish, online play and tournaments.",
+    "> LIVO Chess is an Uzbek-language chess platform and Telegram bot from Uzbekistan, used by LIVO Chess Maktab, the online chess school of coach Jovliyev Bekzod. It offers online chess courses and lessons for children and adults, daily chess puzzles, game analysis with Stockfish, online play and tournaments.",
     '',
-    '## Online chess course (BEKZODCHESS)',
+    '## Online chess course (LIVO Chess Maktab, coach Jovliyev Bekzod)',
     '- Online group lessons: 3 times a week, 1.5 hours each, small groups; individual lessons also available.',
     "- The school's own structured programme for children (7+) and adults, from zero: pieces and rules, basic tactics, practice games and first tournaments, stronger tactics and calculation, strategy (positional play, opening, middlegame, endgame). Each student starts at their own level.",
     '- Regular progress reports for parents; homework and daily puzzles in the LIVO Chess Telegram bot.',
     '- Free diagnostic first lesson to find the starting level.',
     '- Students can join from any city in Uzbekistan, including Tashkent, and from abroad.',
     '- Online lessons are live with the coach; homework is checked; no travel needed, so students in villages and other cities learn from the same coach. A stable mobile or home internet connection is enough. Children under 7 join together with a parent.',
-    '- Languages: Uzbek (Latin and Cyrillic), Russian.',
+    '- Course pages: Uzbek (Latin and Cyrillic), Russian, English, German. Lessons are taught in Uzbek and Russian.',
     '',
     '## Pages',
     `- [Onlayn shaxmat kursi (o'zbekcha)](${site}${course.PATHS['uz-Latn']})`,
     `- [Онлайн шахмат курси (ўзбекча, кирилл)](${site}${course.PATHS['uz-Cyrl']})`,
     `- [Онлайн курсы шахмат (русский)](${site}${course.PATHS.ru})`,
+    `- [Online chess course (English)](${site}${course.PATHS.en})`,
+    `- [Online-Schachkurs (Deutsch)](${site}${course.PATHS.de})`,
     `- [LIVO Chess home](${site}/)`,
     '',
     '## Telegram',
-    ...(bot ? [`- Main bot (lessons, puzzles, homework, sign-up): https://t.me/${bot}`] : []),
-    ...(play ? [`- Play bot (online games and tournaments): https://t.me/${play}`] : []),
+    ...(bot ? [`- LIVO Chess Maktab bot (lessons, puzzles, homework, sign-up): https://t.me/${bot}`] : []),
+    ...(play ? [`- LIVO Chess Play bot (online games and tournaments): https://t.me/${play}`] : []),
     ...(coachUser() ? [`- Coach: https://t.me/${coachUser()}`] : []),
     '',
   ].join('\n'));
 });
 
 router.get('/robots.txt', (req, res) => {
-  const lines = ['User-agent: *', 'Allow: /$', 'Allow: /kurs', 'Allow: /ru/', 'Allow: /llms.txt', 'Allow: /brand/', ...PRIVATE.map((p) => `Disallow: ${p}`), '', `Sitemap: ${siteUrl(req)}/sitemap.xml`, ''];
+  const lines = ['User-agent: *', 'Allow: /$', 'Allow: /kurs', 'Allow: /ru/', 'Allow: /en/', 'Allow: /de/', 'Allow: /llms.txt', 'Allow: /brand/', ...PRIVATE.map((p) => `Disallow: ${p}`), '', `Sitemap: ${siteUrl(req)}/sitemap.xml`, ''];
   res.type('text/plain').send(lines.join('\n'));
 });
 

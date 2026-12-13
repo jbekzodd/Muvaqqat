@@ -58,7 +58,7 @@ describe('kurs sahifalari va llms.txt', () => {
   beforeAll(() => { server = require('../src/app').listen(0); });
   afterAll(() => { server.closeAllConnections?.(); server.close(); });
 
-  test.each([['/kurs', 'uz', 'Onlayn shaxmat kursi'], ['/kurs/kirill', 'uz-Cyrl', 'Онлайн шахмат курси'], ['/ru/kurs', 'ru', 'Онлайн курсы шахмат']])('%s serverda HTML bo\'lib chiqadi', async (p, lang, h) => {
+  test.each([['/kurs', 'uz', 'Onlayn shaxmat kursi'], ['/kurs/kirill', 'uz-Cyrl', 'Онлайн шахмат курси'], ['/ru/kurs', 'ru', 'Онлайн курсы шахмат'], ['/en/chess-course', 'en', 'Online chess course'], ['/de/schachkurs', 'de', 'Online-Schachkurs']])('%s serverda HTML bo\'lib chiqadi', async (p, lang, h) => {
     const r = await get(server, p);
     expect(r.status).toBe(200);
     expect(r.type).toMatch(/html/);
@@ -76,15 +76,18 @@ describe('kurs sahifalari va llms.txt', () => {
 
   test('sitemap kurs sahifalari va tillarini o\'z ichiga oladi', async () => {
     const r = await get(server, '/sitemap.xml');
-    for (const p of ['/kurs', '/kurs/kirill', '/ru/kurs']) expect(r.body).toContain(`<loc>https://livo.example.com${p}</loc>`);
+    for (const p of ['/kurs', '/kurs/kirill', '/ru/kurs', '/en/chess-course', '/de/schachkurs']) expect(r.body).toContain(`<loc>https://livo.example.com${p}</loc>`);
     expect(r.body).toContain('xhtml:link rel="alternate" hreflang="uz-Cyrl"');
+    expect(r.body).toContain('hreflang="en"');
+    expect(r.body).toContain('hreflang="de"');
   });
 
-  test('llms.txt LIVO Chess va BEKZODCHESS haqida', async () => {
+  test('llms.txt LIVO Chess va Jovliyev Bekzod haqida', async () => {
     const r = await get(server, '/llms.txt');
     expect(r.type).toMatch(/text\/plain/);
     expect(r.body).toMatch(/^# LIVO Chess/);
-    expect(r.body).toContain('BEKZODCHESS');
+    expect(r.body).toContain('Jovliyev Bekzod');
+    expect(r.body).not.toContain('BEKZODCHESS');
     expect(r.body).toContain('https://livo.example.com/ru/kurs');
   });
 });

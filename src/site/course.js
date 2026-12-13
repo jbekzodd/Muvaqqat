@@ -5,16 +5,16 @@
  */
 const { toCyrl } = require('./translit');
 
-const PATHS = { 'uz-Latn': '/kurs', 'uz-Cyrl': '/kurs/kirill', ru: '/ru/kurs' };
+const PATHS = { 'uz-Latn': '/kurs', 'uz-Cyrl': '/kurs/kirill', ru: '/ru/kurs', en: '/en/chess-course', de: '/de/schachkurs' };
 
 const UZ = {
   lang: 'uz-Latn', htmlLang: 'uz', locale: 'uz_UZ',
-  title: "Onlayn shaxmat kursi bolalar va kattalar uchun — LIVO Chess (BEKZODCHESS)",
+  title: "Onlayn shaxmat kursi bolalar va kattalar uchun — LIVO Chess Maktab (ustoz Jovliyev Bekzod)",
   description: "O'zbekistonda onlayn shaxmat kursi va shaxmat darslari: bolalar va kattalar uchun tizimli dastur, kichik guruhlar, ota-onaga hisobot. Bepul diagnostika darsiga yoziling.",
-  keywords: "onlayn shaxmat kursi, onlayn shaxmat darsi, shaxmat kurslari, shaxmat kursi Toshkent, bolalar uchun shaxmat, shaxmat to'garagi, shaxmat o'rganish, shahmat kursi, LIVO Chess, BEKZODCHESS",
+  keywords: "onlayn shaxmat kursi, onlayn shaxmat darsi, shaxmat kurslari, shaxmat kursi Toshkent, bolalar uchun shaxmat, shaxmat to'garagi, shaxmat o'rganish, shahmat kursi, LIVO Chess Maktab, LIVO Chess, shaxmat ustozi Jovliyev Bekzod",
   h1: "Onlayn shaxmat kursi: farzandingiz o'ylashni, diqqatni jamlashni va g'alaba qozonishni o'rganadi",
-  lead: "Shaxmat bolani har bir qadamni o'ylab qilishga, diqqatni bir joyga jamlashga va xatodan o'rganishga o'rgatadi. BEKZODCHESS shaxmat maktabida farzandingiz jonli ustoz bilan tizimli dastur bo'yicha o'qiydi, siz esa uning o'sishini raqamlarda ko'rasiz. Darslar onlayn: O'zbekistonning istalgan shahridan, Toshkentdan ham qatnashsa bo'ladi.",
-  cta: "Bepul diagnostika darsiga yozilish", cta2: "LIVO Chess botini ochish",
+  lead: "Shaxmat bolani har bir qadamni o'ylab qilishga, diqqatni bir joyga jamlashga va xatodan o'rganishga o'rgatadi. LIVO Chess Maktab darslarida farzandingiz jonli ustoz bilan tizimli dastur bo'yicha o'qiydi, siz esa uning o'sishini raqamlarda ko'rasiz. Darslar onlayn: O'zbekistonning istalgan shahridan, Toshkentdan ham qatnashsa bo'ladi.",
+  cta: "Bepul diagnostika darsiga yozilish", cta2: "LIVO Chess Maktab botini ochish",
   closing: "Kichik guruhlarda joylar cheklangan. Birinchi qadam oddiy: bepul diagnostika darsiga yoziling, ustoz farzandingizning darajasini aniqlab, qaysi darajadan boshlashni aytadi.",
   sections: [
     ['Shaxmat farzandingizga nima beradi', [
@@ -23,7 +23,7 @@ const UZ = {
       "Mustaqil qaror qabul qilish va o'z xatosidan o'rganish.",
       "G'alabani ham, mag'lubiyatni ham to'g'ri qabul qilish.",
     ]],
-    ['Nega aynan BEKZODCHESS va LIVO Chess', [
+    ['Nega aynan LIVO Chess Maktab', [
       "Jonli ustoz: darslarni ustoz Jovliyev Bekzod o'zi o'tadi.",
       "O'z tizimimiz: o'quvchi noldan boshlab darajama-daraja o'sadi, har darajada aniq maqsad bor.",
       "Doimiy nazorat: uy vazifasi va kundalik masalalar Telegram'dagi LIVO Chess ilovasida.",
@@ -63,27 +63,27 @@ const UZ = {
   faq: [
     ['Onlayn shaxmat darsi qanday o\'tadi?', "Darslar internet orqali, guruhda yoki individual o'tadi. Ustoz doskada tushuntiradi, o'quvchilar masala yechadi, uy vazifasi LIVO Chess Telegram botida beriladi."],
     ['Onlayn shaxmat bolaga mos keladimi? Oflayndan yomon emasmi?', "Maktab yoshidagi bolalar uchun jonli ustoz bilan o'tadigan onlayn dars oflayndan kam emas: ustoz doskada tushuntiradi, savol beradi, uy vazifasi tekshiriladi. Ustunligi ham bor: yo'lga vaqt ketmaydi va bola har kuni ilovada mashq qiladi. 7 yoshgacha bo'lgan kichik bolalarga esa yonida kattalar bo'lishi kerak, shuning uchun ular bilan ota-ona birga qatnashadi."],
-    ['Qishloqdamiz yoki boshqa shahardamiz. O\'qisa bo\'ladimi?', "Ha. Darslar onlayn, shuning uchun O'zbekistonning istalgan shahri va qishlog'idan, chet eldan ham o'sha ustozdan o'qish mumkin. Yo'lga chiqish shart emas."],
+    ['Chekka qishloqdamiz yoki boshqa shahardamiz. O\'qisa bo\'ladimi?', "Ha. Darslar onlayn, shuning uchun O'zbekistonning istalgan shahridan, eng chekka qishlog'idan ham, chet eldan ham o'sha ustozdan o'qish mumkin. Yo'lga chiqish shart emas."],
     ['Qancha internet kerak?', "Barqaror mobil internet yoki uy interneti yetadi. Telefon, planshet yoki kompyuterdan qatnashsa bo'ladi."],
     ['Bola onlayn darsda chalg\'imaydimi, rostdan o\'qiydimi?', "Dars jonli: ustoz har bir o'quvchiga savol beradi va masala yechtiradi. Darsdan keyin uy vazifasi tekshiriladi, ota-onaga muntazam hisobot boradi, bola esa ilovadagi masala va o'yinlar orqali qiziqib mashq qiladi. Birinchi haftalarda ota-ona yonida bo'lsa, bola onlayn darsga tezroq ko'nikadi."],
     ['Farzandim shaxmatni umuman bilmaydi. Bo\'ladimi?', "Ha. Dastur shaxmat asoslaridan, ya'ni noldan boshlanadi."],
     ['Shaxmatni necha yoshdan o\'rganish mumkin?', "Asosiy dastur 7 yoshdan katta bolalar va kattalar uchun. Kichikroq bolalar bilan ham ishlaymiz, ular uchun ota-ona bilan ishlanadigan alohida daftar tayyorlanmoqda."],
     ['Bepul diagnostika darsi nima?', "Birinchi bepul darsda ustoz o'quvchining hozirgi darajasini aniqlaydi va qaysi darajadan boshlashni aytadi."],
     ['Ota-ona natijani qanday ko\'radi?', "Ota-onaga muntazam hisobot yuboriladi: yechilgan masalalar, uy vazifalari va o'sish raqamlarda ko'rsatiladi."],
-    ['LIVO Chess nima?', "LIVO Chess — o'zbek tilidagi shaxmat platformasi va Telegram bot: kundalik masalalar, Stockfish tahlili, onlayn o'yin va turnirlar. BEKZODCHESS o'quvchilari darsdan tashqari shu yerda mashq qiladi."],
+    ['LIVO Chess nima?', "LIVO Chess — o'zbek tilidagi shaxmat platformasi va Telegram bot: kundalik masalalar, Stockfish tahlili, onlayn o'yin va turnirlar. LIVO Chess Maktab o'quvchilari darsdan tashqari shu yerda mashq qiladi."],
   ],
-  langLabel: { 'uz-Latn': "O'zbekcha", 'uz-Cyrl': 'Ўзбекча', ru: 'Русский' },
+  langLabel: { 'uz-Latn': "O'zbekcha", 'uz-Cyrl': 'Ўзбекча', ru: 'Русский', en: 'English', de: 'Deutsch' },
   home: 'Bosh sahifa',
 };
 
 const RU = {
   lang: 'ru', htmlLang: 'ru', locale: 'ru_RU',
-  title: 'Онлайн курсы шахмат для детей и взрослых в Узбекистане — LIVO Chess (BEKZODCHESS)',
+  title: 'Онлайн курсы шахмат для детей и взрослых в Узбекистане — LIVO Chess Maktab (тренер Жовлиев Бекзод)',
   description: 'Онлайн уроки шахмат в Узбекистане и Ташкенте: системная программа для детей и взрослых, небольшие группы, отчёты для родителей. Запишитесь на бесплатный диагностический урок.',
-  keywords: 'онлайн курсы шахмат, уроки шахмат онлайн, шахматы для детей, шахматная школа Ташкент, шахматы Узбекистан, тренер по шахматам онлайн, LIVO Chess, BEKZODCHESS',
+  keywords: 'онлайн курсы шахмат, уроки шахмат онлайн, шахматы для детей, шахматная школа Ташкент, шахматы Узбекистан, тренер по шахматам онлайн, LIVO Chess Maktab, LIVO Chess, тренер Жовлиев Бекзод',
   h1: 'Онлайн курсы шахмат: ваш ребёнок учится думать, концентрироваться и побеждать',
-  lead: 'Шахматы учат ребёнка обдумывать каждый шаг, удерживать внимание и учиться на ошибках. В шахматной школе BEKZODCHESS ребёнок занимается с живым тренером по системной программе, а вы видите его прогресс в цифрах. Занятия онлайн: из любого города Узбекистана, в том числе из Ташкента.',
-  cta: 'Записаться на бесплатный диагностический урок', cta2: 'Открыть бот LIVO Chess',
+  lead: 'Шахматы учат ребёнка обдумывать каждый шаг, удерживать внимание и учиться на ошибках. На занятиях LIVO Chess Maktab ребёнок занимается с живым тренером по системной программе, а вы видите его прогресс в цифрах. Занятия онлайн: из любого города Узбекистана, в том числе из Ташкента.',
+  cta: 'Записаться на бесплатный диагностический урок', cta2: 'Открыть бот LIVO Chess Maktab',
   closing: 'Места в небольших группах ограничены. Первый шаг простой: запишитесь на бесплатный диагностический урок, тренер определит уровень ребёнка и подскажет, с какого уровня начать.',
   sections: [
     ['Что шахматы дают ребёнку', [
@@ -92,7 +92,7 @@ const RU = {
       'Самостоятельные решения и умение учиться на своих ошибках.',
       'Правильное отношение и к победе, и к поражению.',
     ]],
-    ['Почему BEKZODCHESS и LIVO Chess', [
+    ['Почему LIVO Chess Maktab', [
       'Живой тренер: занятия ведёт сам тренер Жовлиев Бекзод.',
       'Своя система: ученик растёт с нуля от уровня к уровню, у каждого уровня ясная цель.',
       'Постоянный контроль: домашние задания и ежедневные задачи в приложении LIVO Chess в Telegram.',
@@ -132,30 +132,170 @@ const RU = {
   faq: [
     ['Как проходит онлайн урок шахмат?', 'Занятия проходят через интернет, в группе или индивидуально. Тренер объясняет на доске, ученики решают задачи, домашнее задание приходит в Telegram бот LIVO Chess.'],
     ['Подходят ли онлайн шахматы ребёнку? Не хуже ли, чем офлайн?', 'Для детей школьного возраста онлайн урок с живым тренером не хуже офлайн: тренер объясняет на доске, задаёт вопросы, домашнее задание проверяется. Есть и плюсы: не тратится время на дорогу, а ребёнок каждый день тренируется в приложении. Малышам до 7 лет нужен взрослый рядом, поэтому с ними занимается и родитель.'],
-    ['Мы живём в селе или в другом городе. Можно заниматься?', 'Да. Занятия онлайн, поэтому заниматься у того же тренера можно из любого города и села Узбекистана и из-за рубежа. Ехать никуда не нужно.'],
+    ['Мы живём в отдалённом селе или в другом городе. Можно заниматься?', 'Да. Занятия онлайн, поэтому заниматься у того же тренера можно из любого города Узбекистана, даже из самого отдалённого села, и из-за рубежа. Ехать никуда не нужно.'],
     ['Какой нужен интернет?', 'Достаточно стабильного мобильного или домашнего интернета. Заниматься можно с телефона, планшета или компьютера.'],
     ['Не будет ли ребёнок отвлекаться онлайн? Он правда будет учиться?', 'Урок живой: тренер задаёт вопросы каждому ученику и даёт решать задачи. После урока домашнее задание проверяется, родители регулярно получают отчёт, а ребёнок с интересом тренируется на задачах и партиях в приложении. Если в первые недели родитель рядом, ребёнок быстрее привыкает к онлайн занятиям.'],
     ['Ребёнок совсем не умеет играть. Подойдёт?', 'Да. Программа начинается с основ шахмат, то есть с нуля.'],
     ['С какого возраста можно учить шахматы?', 'Основная программа для детей старше 7 лет и взрослых. С малышами тоже занимаемся, для них готовится отдельная тетрадь для занятий с родителями.'],
     ['Что такое бесплатный диагностический урок?', 'На первом бесплатном уроке тренер определяет уровень ученика и подсказывает, с какого уровня начать.'],
     ['Как родители видят результат?', 'Родители регулярно получают отчёт: решённые задачи, домашние задания и прогресс в цифрах.'],
-    ['Что такое LIVO Chess?', 'LIVO Chess — шахматная платформа и Telegram бот на узбекском языке: ежедневные задачи, анализ Stockfish, онлайн игра и турниры. Ученики BEKZODCHESS тренируются здесь между уроками.'],
+    ['Что такое LIVO Chess?', 'LIVO Chess — шахматная платформа и Telegram бот на узбекском языке: ежедневные задачи, анализ Stockfish, онлайн игра и турниры. Ученики LIVO Chess Maktab тренируются здесь между уроками.'],
   ],
   langLabel: UZ.langLabel,
   home: 'Главная',
 };
 
+const EN = {
+  lang: 'en', htmlLang: 'en', locale: 'en_US',
+  title: 'Online chess course for kids and adults with a live coach — LIVO Chess Maktab (coach Jovliyev Bekzod)',
+  description: 'Online chess lessons with a live coach for children and adults, in Uzbekistan and abroad: a structured programme, small groups, regular progress reports for parents. Book a free diagnostic lesson.',
+  keywords: 'online chess course, online chess lessons, chess lessons for kids, chess coach online, learn chess online, chess school Uzbekistan, Uzbek chess coach, LIVO Chess Maktab, LIVO Chess, coach Jovliyev Bekzod',
+  h1: 'Online chess course: your child learns to think, focus and win',
+  lead: 'Chess teaches a child to think before every move, to keep their attention on one task and to learn from mistakes. At LIVO Chess Maktab, our online chess school, your child studies with a live coach on a structured programme, and you see their progress in numbers. Lessons are online, so you can join from any city in Uzbekistan or from abroad.',
+  cta: 'Book a free diagnostic lesson', cta2: 'Open the LIVO Chess Maktab bot',
+  closing: 'Places in small groups are limited. Getting started is simple: book a free diagnostic lesson, and the coach will find your child\'s level and tell you where to start.',
+  sections: [
+    ['What chess gives your child', [
+      'Logical thinking: thinking before every move and working out the consequences.',
+      'Focus and patience: keeping attention on one task for a long time.',
+      'Making their own decisions and learning from their own mistakes.',
+      'Handling both wins and losses well.',
+    ]],
+    ['Why LIVO Chess Maktab', [
+      'A live coach: lessons are taught by coach Jovliyev Bekzod himself.',
+      'Our own system: the student grows from zero level by level, with a clear goal at each level.',
+      'Constant support: homework and daily puzzles in the LIVO Chess app in Telegram.',
+      'Results in numbers: parents get regular progress reports.',
+      'Small groups: attention for every student. Individual lessons are also available.',
+      'Practice through play: online games, tournaments, coins and rating, so children practise because they enjoy it.',
+    ]],
+    ['How lessons work', [
+      '1. Free diagnostic lesson: the coach finds the student\'s level.',
+      '2. We choose the right level and a group or individual lessons.',
+      '3. Online group lessons 3 times a week, 1.5 hours each.',
+      '4. After the lesson, homework and puzzles in the LIVO Chess app.',
+      '5. Regular reports for parents: you can see what your child has learned.',
+    ]],
+    ['Why online lessons work', [
+      'No travel: the child learns from the same coach at home, in a village, in another city or abroad.',
+      'Time saved: when the lesson ends, the child is already at home.',
+      'Everything is kept: solved puzzles, homework, games and rating are visible in the LIVO Chess app.',
+      'More practice between lessons: puzzles and online games every day.',
+    ]],
+    ['Who the course is for', [
+      'Children (from age 7) and adults starting chess from zero.',
+      'Students who know the rules but have never studied systematically.',
+      'Players preparing for tournaments who want to raise their rating.',
+      'We also work with younger children: a separate workbook to use together with parents is being prepared.',
+    ]],
+    ['Programme: from zero to a strong level', [
+      'Beginner level: the pieces, the rules and first games.',
+      'Basic tactics: attack and defence, simple combinations, checkmate patterns.',
+      'Practice: full games, reviewing mistakes and first tournaments.',
+      'Strong tactics and calculation: complex combinations, seeing variations ahead.',
+      'Strategy: positional play, opening, middlegame and endgame.',
+      'Every student starts at their own level.',
+    ]],
+  ],
+  faqTitle: 'Questions parents often ask',
+  faq: [
+    ['How does an online chess lesson work?', 'Lessons take place over the internet, in a group or one to one. The coach explains on the board, students solve puzzles, and homework is given in the LIVO Chess Telegram bot.'],
+    ['Is online chess right for my child? Is it worse than in person?', 'For school-age children, an online lesson with a live coach is as good as an in-person one: the coach explains on the board, asks questions and checks homework. It has advantages too: no time lost on travel, and the child practises in the app every day. Children under 7 need an adult next to them, so a parent joins the lessons with them.'],
+    ['We live abroad, in another city or in a remote village. Can my child join?', 'Yes. Lessons are online, so you can study with the same coach from any city or village in Uzbekistan and from abroad. No travel needed.'],
+    ['What internet connection is needed?', 'A stable mobile or home internet connection is enough. You can join from a phone, tablet or computer.'],
+    ['Will my child get distracted online? Will they really learn?', 'The lesson is live: the coach asks every student questions and gives them puzzles to solve. After the lesson homework is checked, parents get regular reports, and the child enjoys practising with puzzles and games in the app. If a parent sits nearby during the first weeks, the child gets used to online lessons faster.'],
+    ['Which language are lessons taught in?', 'Lessons are taught in Uzbek and Russian.'],
+    ['My child does not know chess at all. Is that OK?', 'Yes. The programme starts from the basics, that is, from zero.'],
+    ['From what age can a child learn chess?', 'The main programme is for children over 7 and adults. We also work with younger children; a separate workbook to use with parents is being prepared.'],
+    ['What is the free diagnostic lesson?', 'In the first free lesson the coach finds the student\'s current level and tells you which level to start from.'],
+    ['How do parents see the results?', 'Parents get regular reports showing solved puzzles, homework and progress in numbers.'],
+    ['What is LIVO Chess?', 'LIVO Chess is an Uzbek-language chess platform and Telegram bot with daily puzzles, Stockfish analysis, online play and tournaments. LIVO Chess Maktab students practise here between lessons.'],
+  ],
+  home: 'Home',
+};
+
+const DE = {
+  lang: 'de', htmlLang: 'de', locale: 'de_DE',
+  title: 'Online-Schachkurs für Kinder und Erwachsene mit live Trainer — LIVO Chess Maktab (Trainer Jovliyev Bekzod)',
+  description: 'Online-Schachunterricht mit live Trainer für Kinder und Erwachsene, in Usbekistan und im Ausland: strukturiertes Programm, kleine Gruppen, regelmäßige Berichte für Eltern. Buchen Sie eine kostenlose Probestunde zur Einstufung.',
+  keywords: 'Online Schachkurs, Schachunterricht online, Schach für Kinder, Schachtrainer online, Schach lernen online, Schachschule Usbekistan, LIVO Chess Maktab, LIVO Chess, Trainer Jovliyev Bekzod',
+  h1: 'Online-Schachkurs: Ihr Kind lernt zu denken, sich zu konzentrieren und zu gewinnen',
+  lead: 'Schach bringt Kindern bei, vor jedem Zug nachzudenken, aufmerksam bei einer Aufgabe zu bleiben und aus Fehlern zu lernen. In der Online-Schachschule LIVO Chess Maktab lernt Ihr Kind mit einem live Trainer nach einem strukturierten Programm, und Sie sehen den Fortschritt in Zahlen. Der Unterricht ist online: aus jeder Stadt Usbekistans oder aus dem Ausland.',
+  cta: 'Kostenlose Einstufungsstunde buchen', cta2: 'LIVO Chess Maktab Bot öffnen',
+  closing: 'Die Plätze in kleinen Gruppen sind begrenzt. Der erste Schritt ist einfach: Buchen Sie eine kostenlose Einstufungsstunde, der Trainer bestimmt das Niveau Ihres Kindes und sagt, wo es beginnt.',
+  sections: [
+    ['Was Schach Ihrem Kind gibt', [
+      'Logisches Denken: vor jedem Zug nachdenken und die Folgen berechnen.',
+      'Konzentration und Geduld: lange bei einer Aufgabe bleiben.',
+      'Eigene Entscheidungen treffen und aus eigenen Fehlern lernen.',
+      'Mit Sieg und Niederlage richtig umgehen.',
+    ]],
+    ['Warum LIVO Chess Maktab', [
+      'Live Trainer: den Unterricht gibt Trainer Jovliyev Bekzod selbst.',
+      'Unser eigenes System: der Schüler wächst von null an Stufe für Stufe, jede Stufe mit einem klaren Ziel.',
+      'Ständige Begleitung: Hausaufgaben und tägliche Aufgaben in der LIVO Chess App in Telegram.',
+      'Ergebnisse in Zahlen: Eltern erhalten regelmäßige Berichte.',
+      'Kleine Gruppen: Aufmerksamkeit für jeden Schüler. Einzelunterricht ist ebenfalls möglich.',
+      'Üben durch Spielen: Online-Partien, Turniere, Münzen und Rating, damit Kinder mit Freude üben.',
+    ]],
+    ['So läuft der Unterricht', [
+      '1. Kostenlose Einstufungsstunde: der Trainer bestimmt das Niveau des Schülers.',
+      '2. Wir wählen das passende Niveau und Gruppen- oder Einzelunterricht.',
+      '3. Online-Gruppenunterricht 3-mal pro Woche, je 1,5 Stunden.',
+      '4. Nach dem Unterricht Hausaufgaben und Aufgaben in der LIVO Chess App.',
+      '5. Regelmäßige Berichte für Eltern: Sie sehen, was Ihr Kind gelernt hat.',
+    ]],
+    ['Warum Online-Unterricht funktioniert', [
+      'Keine Anfahrt: Ihr Kind lernt beim selben Trainer von zu Hause, im Dorf, in einer anderen Stadt oder im Ausland.',
+      'Zeitersparnis: wenn die Stunde endet, ist das Kind schon zu Hause.',
+      'Alles wird gespeichert: gelöste Aufgaben, Hausaufgaben, Partien und Rating sind in der LIVO Chess App sichtbar.',
+      'Mehr Übung zwischen den Stunden: jeden Tag Aufgaben und Online-Partien.',
+    ]],
+    ['Für wen ist der Kurs', [
+      'Kinder (ab 7 Jahren) und Erwachsene, die bei null anfangen.',
+      'Schüler, die die Regeln kennen, aber nie systematisch gelernt haben.',
+      'Spieler, die sich auf Turniere vorbereiten und ihr Rating steigern wollen.',
+      'Wir arbeiten auch mit jüngeren Kindern: ein eigenes Arbeitsheft für die Arbeit zusammen mit den Eltern wird vorbereitet.',
+    ]],
+    ['Programm: von null bis zu einem starken Niveau', [
+      'Anfängerniveau: die Figuren, die Regeln und die ersten Partien.',
+      'Grundlagen der Taktik: Angriff und Verteidigung, einfache Kombinationen, Mattbilder.',
+      'Praxis: ganze Partien, Fehleranalyse und erste Turniere.',
+      'Starke Taktik und Berechnung: komplexe Kombinationen, Varianten vorausdenken.',
+      'Strategie: Positionsspiel, Eröffnung, Mittelspiel und Endspiel.',
+      'Jeder Schüler beginnt auf seinem eigenen Niveau.',
+    ]],
+  ],
+  faqTitle: 'Häufige Fragen von Eltern',
+  faq: [
+    ['Wie läuft eine Online-Schachstunde ab?', 'Der Unterricht findet über das Internet statt, in der Gruppe oder einzeln. Der Trainer erklärt am Brett, die Schüler lösen Aufgaben, die Hausaufgaben kommen in den LIVO Chess Telegram-Bot.'],
+    ['Passt Online-Schach zu meinem Kind? Ist es schlechter als Präsenzunterricht?', 'Für Kinder im Schulalter ist eine Online-Stunde mit einem live Trainer genauso gut wie Präsenzunterricht: der Trainer erklärt am Brett, stellt Fragen und prüft die Hausaufgaben. Es gibt auch Vorteile: keine Zeit für die Anfahrt, und das Kind übt jeden Tag in der App. Kinder unter 7 Jahren brauchen einen Erwachsenen neben sich, deshalb nimmt ein Elternteil mit teil.'],
+    ['Wir wohnen im Ausland, in einer anderen Stadt oder in einem abgelegenen Dorf. Geht das?', 'Ja. Der Unterricht ist online, daher kann man beim selben Trainer aus jeder Stadt und jedem Dorf in Usbekistan und aus dem Ausland lernen. Keine Anfahrt nötig.'],
+    ['Welche Internetverbindung braucht man?', 'Eine stabile mobile oder häusliche Internetverbindung reicht. Man kann mit Handy, Tablet oder Computer teilnehmen.'],
+    ['Lässt sich mein Kind online nicht ablenken? Lernt es wirklich?', 'Die Stunde ist live: der Trainer stellt jedem Schüler Fragen und lässt Aufgaben lösen. Nach der Stunde werden die Hausaufgaben geprüft, Eltern erhalten regelmäßige Berichte, und das Kind übt mit Freude mit Aufgaben und Partien in der App. Wenn in den ersten Wochen ein Elternteil in der Nähe ist, gewöhnt sich das Kind schneller an den Online-Unterricht.'],
+    ['In welcher Sprache wird unterrichtet?', 'Der Unterricht findet auf Usbekisch und Russisch statt.'],
+    ['Mein Kind kann gar kein Schach. Geht das?', 'Ja. Das Programm beginnt mit den Grundlagen, also bei null.'],
+    ['Ab welchem Alter kann man Schach lernen?', 'Das Hauptprogramm ist für Kinder ab 7 Jahren und Erwachsene. Wir arbeiten auch mit jüngeren Kindern; ein eigenes Arbeitsheft für die Arbeit mit den Eltern wird vorbereitet.'],
+    ['Was ist die kostenlose Einstufungsstunde?', 'In der ersten kostenlosen Stunde bestimmt der Trainer das aktuelle Niveau des Schülers und sagt, auf welchem Niveau er beginnt.'],
+    ['Wie sehen Eltern die Ergebnisse?', 'Eltern erhalten regelmäßige Berichte: gelöste Aufgaben, Hausaufgaben und Fortschritt in Zahlen.'],
+    ['Was ist LIVO Chess?', 'LIVO Chess ist eine usbekischsprachige Schachplattform und ein Telegram-Bot: tägliche Aufgaben, Stockfish-Analyse, Online-Spiel und Turniere. Die Schüler von LIVO Chess Maktab üben hier zwischen den Stunden.'],
+  ],
+  home: 'Startseite',
+};
+
+EN.langLabel = UZ.langLabel; DE.langLabel = UZ.langLabel;
+
 const cyrl = (o) => (typeof o === 'string' ? toCyrl(o) : Array.isArray(o) ? o.map(cyrl) : o);
 const UZC = {
   ...UZ, lang: 'uz-Cyrl', htmlLang: 'uz-Cyrl', locale: 'uz_UZ',
-  title: 'Онлайн шахмат курси болалар ва катталар учун — LIVO Chess (BEKZODCHESS)',
+  title: 'Онлайн шахмат курси болалар ва катталар учун — LIVO Chess Maktab (устоз Жовлиев Бекзод)',
   description: cyrl(UZ.description), keywords: cyrl(UZ.keywords) + ', онлайн шахмат дарси',
   h1: cyrl(UZ.h1), lead: cyrl(UZ.lead), cta: cyrl(UZ.cta), cta2: cyrl(UZ.cta2), closing: cyrl(UZ.closing),
   sections: UZ.sections.map(([h, l]) => [cyrl(h), cyrl(l)]),
   faqTitle: cyrl(UZ.faqTitle), faq: UZ.faq.map(([q, a]) => [cyrl(q), cyrl(a)]), home: cyrl(UZ.home),
 };
 
-const LANGS = { 'uz-Latn': UZ, 'uz-Cyrl': UZC, ru: RU };
+const LANGS = { 'uz-Latn': UZ, 'uz-Cyrl': UZC, ru: RU, en: EN, de: DE };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
@@ -167,8 +307,8 @@ const render = (key, { site, verify, mainBot, coach }) => {
   const alt = Object.entries(PATHS).map(([k, p]) => `<link rel="alternate" hreflang="${k === 'uz-Latn' ? 'uz' : k}" href="${esc(site + p)}">`).join('\n')
     + `\n<link rel="alternate" hreflang="x-default" href="${esc(site + PATHS['uz-Latn'])}">`;
   const ld = [
-    { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: 'BEKZODCHESS', alternateName: ['LIVO Chess', 'Ustoz Jovliyev Bekzod'], url: site + '/', logo: site + '/brand/logo-play.png', founder: { '@type': 'Person', name: 'Jovliyev Bekzod' }, areaServed: { '@type': 'Country', name: 'Uzbekistan' }, ...(coach ? { sameAs: [`https://t.me/${coach}`] } : {}) },
-    { '@context': 'https://schema.org', '@type': 'Course', name: t.h1, description: t.description, inLanguage: t.htmlLang, provider: { '@type': 'EducationalOrganization', name: 'BEKZODCHESS', url: site + '/' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' } },
+    { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: 'LIVO Chess Maktab', alternateName: ['LIVO Chess', 'Ustoz Jovliyev Bekzod'], url: site + '/', logo: site + '/brand/logo-play.png', founder: { '@type': 'Person', name: 'Jovliyev Bekzod' }, areaServed: { '@type': 'Country', name: 'Uzbekistan' }, ...(coach ? { sameAs: [`https://t.me/${coach}`] } : {}) },
+    { '@context': 'https://schema.org', '@type': 'Course', name: t.h1, description: t.description, inLanguage: t.htmlLang, provider: { '@type': 'EducationalOrganization', name: 'LIVO Chess Maktab', url: site + '/' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' } },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
   const btns = [ctaHref ? `<a class="btn" href="${esc(ctaHref)}">${esc(t.cta)}</a>` : '', coach && mainBot ? `<a class="btn alt" href="https://t.me/${esc(mainBot)}">${esc(t.cta2)}</a>` : ''].join('');
@@ -229,7 +369,7 @@ ${t.sections.map(([h, items]) => `  <h2>${esc(h)}</h2>\n  <div class="card"><ul>
   <h2>${esc(t.faqTitle)}</h2>
 ${t.faq.map(([q, a]) => `  <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
   <div class="btns">${btns}</div>
-  <footer>© BEKZODCHESS · LIVO Chess · <a href="/">${esc(t.home)}</a></footer>
+  <footer>© LIVO Chess Maktab · LIVO Chess Play · <a href="/">${esc(t.home)}</a></footer>
 </main>
 </body>
 </html>`;
