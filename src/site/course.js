@@ -12,37 +12,47 @@ const UZ = {
   title: "Onlayn shaxmat kursi bolalar va kattalar uchun — LIVO Chess (BEKZODCHESS)",
   description: "O'zbekistonda onlayn shaxmat kursi va shaxmat darslari: bolalar va kattalar uchun tizimli dastur, kichik guruhlar, ota-onaga hisobot. Bepul diagnostika darsiga yoziling.",
   keywords: "onlayn shaxmat kursi, onlayn shaxmat darsi, shaxmat kurslari, shaxmat kursi Toshkent, bolalar uchun shaxmat, shaxmat to'garagi, shaxmat o'rganish, shahmat kursi, LIVO Chess, BEKZODCHESS",
-  h1: "Onlayn shaxmat kursi — bolalar va kattalar uchun",
-  lead: "LIVO Chess va BEKZODCHESS shaxmat maktabi: O'zbekistonning istalgan shahridan, Toshkentdan ham, onlayn shaxmat darslari. Farzandingiz tizimli dastur bo'yicha o'qiydi, siz esa natijani raqamlarda ko'rasiz.",
+  h1: "Onlayn shaxmat kursi: farzandingiz o'ylashni, diqqatni jamlashni va g'alaba qozonishni o'rganadi",
+  lead: "Shaxmat bolani har bir qadamni o'ylab qilishga, diqqatni bir joyga jamlashga va xatodan o'rganishga o'rgatadi. BEKZODCHESS shaxmat maktabida farzandingiz jonli ustoz bilan tizimli dastur bo'yicha o'qiydi, siz esa uning o'sishini raqamlarda ko'rasiz. Darslar onlayn: O'zbekistonning istalgan shahridan, Toshkentdan ham qatnashsa bo'ladi.",
   cta: "Bepul diagnostika darsiga yozilish", cta2: "LIVO Chess botini ochish",
+  closing: "Kichik guruhlarda joylar cheklangan. Birinchi qadam oddiy: bepul diagnostika darsiga yoziling, ustoz farzandingizning darajasini aniqlab, qaysi bosqichdan boshlashni aytadi.",
   sections: [
+    ['Shaxmat farzandingizga nima beradi', [
+      "Mantiqiy fikrlash: har bir yurishdan oldin o'ylash va oqibatini hisoblash.",
+      "Diqqat va sabr: bir vazifaga uzoq vaqt e'tibor qaratish.",
+      "Mustaqil qaror qabul qilish va o'z xatosidan o'rganish.",
+      "G'alabani ham, mag'lubiyatni ham to'g'ri qabul qilish.",
+    ]],
+    ['Nega aynan BEKZODCHESS va LIVO Chess', [
+      "Jonli ustoz: darslarni ustoz Jovliyev Bekzod o'zi o'tadi.",
+      "Tizim: 7 bosqichli dastur, har bosqichda aniq maqsad.",
+      "Doimiy nazorat: uy vazifasi va kundalik masalalar Telegram'dagi LIVO Chess ilovasida.",
+      "Natija raqamlarda: ota-onaga muntazam hisobot yuboriladi.",
+      "Kichik guruhlar: har bir o'quvchiga e'tibor beriladi. Individual darslar ham bor.",
+      "O'yin orqali mashq: onlayn o'yin, turnirlar, tanga va reyting. Bola o'zi qiziqib mashq qiladi.",
+    ]],
+    ['Darslar qanday o\'tadi', [
+      "1. Bepul diagnostika darsi: ustoz o'quvchining darajasini aniqlaydi.",
+      "2. Mos bosqich va guruh yoki individual dars tanlanadi.",
+      "3. Onlayn darslar haftasiga 3 kun, har biri 1 soat.",
+      "4. Darsdan keyin uy vazifasi va masalalar LIVO Chess ilovasida.",
+      "5. Ota-onaga muntazam hisobot: farzandingiz nimani o'rgangani ko'rinib turadi.",
+    ]],
     ['Kurs kimlar uchun', [
       "Shaxmatni noldan boshlayotgan bolalar (7 yoshdan) va kattalar.",
       "Qoidalarni biladigan, lekin tizimli o'rganmagan o'quvchilar.",
       "Turnirlarga tayyorlanayotgan va reytingini oshirmoqchi bo'lgan o'yinchilar.",
-      "Kichik yoshdagi bolalar bilan ham ishlaymiz: ular uchun ota-ona bilan birga ishlanadigan alohida daftar tayyorlanmoqda.",
-    ]],
-    ['Darslar qanday o\'tadi', [
-      "Onlayn guruh darslari: haftasiga 3 kun, har dars 1 soat.",
-      "Kichik guruhlar: har bir o'quvchiga e'tibor beriladi.",
-      "Individual darslar ham bor.",
-      "Darsdan keyin uy vazifasi va kundalik masalalar Telegram botda: LIVO Chess.",
-      "Ota-onaga muntazam hisobot: farzandingiz nimani o'rgangani raqamlarda ko'rinadi.",
+      "Kichikroq bolalar bilan ham ishlaymiz: ular uchun ota-ona bilan birga ishlanadigan alohida daftar tayyorlanmoqda.",
     ]],
     ['O\'quv dasturi: 7 bosqich', [
       "1. Shaxmat asoslari", "2. Hujum va himoya", "3. Taktik imkoniyatlar", "4. Hisoblash mahorati",
       "5. Pozitsion o'yin", "6. Debyut va o'rta o'yin", "7. Endshpil va partiya tahlili",
     ]],
-    ['LIVO Chess ilovasi', [
-      "Kundalik shaxmat masalalari va reyting.",
-      "Partiyalarni Stockfish bilan tahlil qilish: Lichess va Chess.com partiyalaringiz ham.",
-      "Onlayn o'yin, do'st bilan o'ynash va turnirlar.",
-      "Hammasi o'zbek tilida, Telegram ichida.",
-    ]],
   ],
-  faqTitle: 'Ko\'p beriladigan savollar',
+  faqTitle: 'Ota-onalar ko\'p beradigan savollar',
   faq: [
     ['Onlayn shaxmat darsi qanday o\'tadi?', "Darslar internet orqali, guruhda yoki individual o'tadi. Ustoz doskada tushuntiradi, o'quvchilar masala yechadi, uy vazifasi LIVO Chess Telegram botida beriladi."],
+    ['Farzandim shaxmatni umuman bilmaydi. Bo\'ladimi?', "Ha. Dastur shaxmat asoslaridan, ya'ni noldan boshlanadi."],
     ['Shaxmatni necha yoshdan o\'rganish mumkin?', "Asosiy dastur 7 yoshdan katta bolalar va kattalar uchun. Kichikroq bolalar bilan ham ishlaymiz, ular uchun ota-ona bilan ishlanadigan alohida daftar tayyorlanmoqda."],
     ['Bepul diagnostika darsi nima?', "Birinchi bepul darsda ustoz o'quvchining hozirgi darajasini aniqlaydi va qaysi bosqichdan boshlashni aytadi."],
     ['Toshkentda bo\'lmasam ham o\'qisa bo\'ladimi?', "Ha. Darslar onlayn, shuning uchun O'zbekistonning istalgan shahridan va chet eldan ham qatnashish mumkin."],
@@ -58,37 +68,47 @@ const RU = {
   title: 'Онлайн курсы шахмат для детей и взрослых в Узбекистане — LIVO Chess (BEKZODCHESS)',
   description: 'Онлайн уроки шахмат в Узбекистане и Ташкенте: системная программа для детей и взрослых, небольшие группы, отчёты для родителей. Запишитесь на бесплатный диагностический урок.',
   keywords: 'онлайн курсы шахмат, уроки шахмат онлайн, шахматы для детей, шахматная школа Ташкент, шахматы Узбекистан, тренер по шахматам онлайн, LIVO Chess, BEKZODCHESS',
-  h1: 'Онлайн курсы шахмат для детей и взрослых',
-  lead: 'LIVO Chess и шахматная школа BEKZODCHESS: онлайн уроки шахмат из любого города Узбекистана, в том числе Ташкента. Ребёнок занимается по системной программе, а вы видите результат в цифрах.',
+  h1: 'Онлайн курсы шахмат: ваш ребёнок учится думать, концентрироваться и побеждать',
+  lead: 'Шахматы учат ребёнка обдумывать каждый шаг, удерживать внимание и учиться на ошибках. В шахматной школе BEKZODCHESS ребёнок занимается с живым тренером по системной программе, а вы видите его прогресс в цифрах. Занятия онлайн: из любого города Узбекистана, в том числе из Ташкента.',
   cta: 'Записаться на бесплатный диагностический урок', cta2: 'Открыть бот LIVO Chess',
+  closing: 'Места в небольших группах ограничены. Первый шаг простой: запишитесь на бесплатный диагностический урок, тренер определит уровень ребёнка и подскажет, с какой ступени начать.',
   sections: [
+    ['Что шахматы дают ребёнку', [
+      'Логическое мышление: думать перед каждым ходом и просчитывать последствия.',
+      'Внимание и терпение: долго удерживать фокус на одной задаче.',
+      'Самостоятельные решения и умение учиться на своих ошибках.',
+      'Правильное отношение и к победе, и к поражению.',
+    ]],
+    ['Почему BEKZODCHESS и LIVO Chess', [
+      'Живой тренер: занятия ведёт сам тренер Жовлиев Бекзод.',
+      'Система: программа из 7 ступеней, у каждой ступени ясная цель.',
+      'Постоянный контроль: домашние задания и ежедневные задачи в приложении LIVO Chess в Telegram.',
+      'Результат в цифрах: регулярные отчёты для родителей.',
+      'Небольшие группы: внимание каждому ученику. Есть индивидуальные занятия.',
+      'Практика через игру: онлайн партии, турниры, монеты и рейтинг. Ребёнок тренируется с интересом.',
+    ]],
+    ['Как проходят занятия', [
+      '1. Бесплатный диагностический урок: тренер определяет уровень ученика.',
+      '2. Подбираем ступень и формат: группа или индивидуально.',
+      '3. Онлайн занятия 3 раза в неделю по 1 часу.',
+      '4. После урока домашнее задание и задачи в приложении LIVO Chess.',
+      '5. Регулярный отчёт для родителей: видно, чему ребёнок научился.',
+    ]],
     ['Для кого курс', [
       'Дети (с 7 лет) и взрослые, которые начинают с нуля.',
       'Ученики, которые знают правила, но не занимались системно.',
       'Игроки, которые готовятся к турнирам и хотят поднять рейтинг.',
       'Занимаемся и с малышами: для них готовится отдельная тетрадь для занятий вместе с родителями.',
     ]],
-    ['Как проходят занятия', [
-      'Онлайн занятия в группе: 3 раза в неделю по 1 часу.',
-      'Небольшие группы: внимание каждому ученику.',
-      'Есть индивидуальные занятия.',
-      'Домашние задания и ежедневные задачи в Telegram боте LIVO Chess.',
-      'Регулярные отчёты для родителей: прогресс ребёнка в цифрах.',
-    ]],
     ['Программа: 7 ступеней', [
       '1. Основы шахмат', '2. Атака и защита', '3. Тактические возможности', '4. Мастерство расчёта',
       '5. Позиционная игра', '6. Дебют и миттельшпиль', '7. Эндшпиль и анализ партий',
     ]],
-    ['Приложение LIVO Chess', [
-      'Ежедневные шахматные задачи и рейтинг.',
-      'Анализ партий движком Stockfish, в том числе ваших партий с Lichess и Chess.com.',
-      'Онлайн игра, игра с другом и турниры.',
-      'Всё внутри Telegram, на узбекском языке.',
-    ]],
   ],
-  faqTitle: 'Частые вопросы',
+  faqTitle: 'Частые вопросы родителей',
   faq: [
     ['Как проходит онлайн урок шахмат?', 'Занятия проходят через интернет, в группе или индивидуально. Тренер объясняет на доске, ученики решают задачи, домашнее задание приходит в Telegram бот LIVO Chess.'],
+    ['Ребёнок совсем не умеет играть. Подойдёт?', 'Да. Программа начинается с основ шахмат, то есть с нуля.'],
     ['С какого возраста можно учить шахматы?', 'Основная программа для детей старше 7 лет и взрослых. С малышами тоже занимаемся, для них готовится отдельная тетрадь для занятий с родителями.'],
     ['Что такое бесплатный диагностический урок?', 'На первом бесплатном уроке тренер определяет уровень ученика и подсказывает, с какой ступени начать.'],
     ['Можно ли заниматься, если я не в Ташкенте?', 'Да. Занятия онлайн, поэтому можно заниматься из любого города Узбекистана и из-за рубежа.'],
@@ -104,7 +124,7 @@ const UZC = {
   ...UZ, lang: 'uz-Cyrl', htmlLang: 'uz-Cyrl', locale: 'uz_UZ',
   title: 'Онлайн шахмат курси болалар ва катталар учун — LIVO Chess (BEKZODCHESS)',
   description: cyrl(UZ.description), keywords: cyrl(UZ.keywords) + ', онлайн шахмат дарси',
-  h1: cyrl(UZ.h1), lead: cyrl(UZ.lead), cta: cyrl(UZ.cta), cta2: cyrl(UZ.cta2),
+  h1: cyrl(UZ.h1), lead: cyrl(UZ.lead), cta: cyrl(UZ.cta), cta2: cyrl(UZ.cta2), closing: cyrl(UZ.closing),
   sections: UZ.sections.map(([h, l]) => [cyrl(h), cyrl(l)]),
   faqTitle: cyrl(UZ.faqTitle), faq: UZ.faq.map(([q, a]) => [cyrl(q), cyrl(a)]), home: cyrl(UZ.home),
 };
@@ -178,6 +198,8 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
   <p class="lead">${esc(t.lead)}</p>
   <div class="btns">${btns}</div>
 ${t.sections.map(([h, items]) => `  <h2>${esc(h)}</h2>\n  <div class="card"><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('\n')}
+  <p class="lead">${esc(t.closing)}</p>
+  <div class="btns">${btns}</div>
   <h2>${esc(t.faqTitle)}</h2>
 ${t.faq.map(([q, a]) => `  <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
   <div class="btns">${btns}</div>
