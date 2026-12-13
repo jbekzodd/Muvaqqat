@@ -110,4 +110,22 @@ const award = async (g) => {
   return got;
 };
 
-module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh };
+// Kunlik reja (chek-list): har belgilangan ish uchun tanga, bir ish kuniga bir marta,
+// kuniga ko'pi bilan PLAN_MAX ta. Takrorlanmasligi reminder_log jadvalidagi kalit bilan tekshiriladi.
+const PLAN_COIN = 3;
+const PLAN_MAX = 5;
+const planTick = async (playerId, item) => {
+  const id = String(item || '').replace(/[^\w-]/g, '').slice(0, 24);
+  if (!id) return null;
+  const d = today();
+  const prefix = `plan:${playerId}:${d}:`;
+  const { count } = await supabase.from('reminder_log').select('key', { count: 'exact', head: true }).like('key', `${prefix}%`);
+  if ((count || 0) >= PLAN_MAX) return null;
+  const { error } = await supabase.from('reminder_log').insert({ key: prefix + id });
+  if (error) return null; // shu ish bugun allaqachon tanga olgan
+  const p = await fresh(playerId);
+  const n = await save(p, { coins: (p.coins ?? 0) + PLAN_COIN }, p.coins);
+  return { add: PLAN_COIN, coins: n.coins };
+};
+
+module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh, planTick };
