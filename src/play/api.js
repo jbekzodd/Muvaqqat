@@ -9,7 +9,11 @@ const router = express.Router();
 
 // Mini App taklif havolalari uchun o'yin botining nomi
 router.get('/config', (req, res) => {
-  res.json({ bot: require('./bot').playBot?.botInfo?.username || null });
+  // Reklama joyi: PLAY_BANNER_TITLE berilsa bosh sahifada chiqadi (hozircha o'chiq)
+  const banner = process.env.PLAY_BANNER_TITLE
+    ? { title: process.env.PLAY_BANNER_TITLE, sub: process.env.PLAY_BANNER_SUB || '', url: process.env.PLAY_BANNER_URL || '' }
+    : null;
+  res.json({ bot: require('./bot').playBot?.botInfo?.username || null, banner });
 });
 
 // Yangiliklar (akademiya va o'yin ilovasi uchun umumiy)

@@ -18,7 +18,7 @@
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
     --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a;
     --best: #22c55e; --inacc: #e8b931; --mistake: #f08c2e; --blunder: #ef4444;
-    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 18px;
+    --sq-light: #dce8d1; --sq-dark: #3f7d4e; --radius: 18px;
   }
   body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
@@ -104,8 +104,20 @@
   .lines .note { font-size: 12.5px; color: var(--muted); padding-top: 6px; }
   .kbd { display: none; font-size: 12px; color: var(--muted); text-align: center; margin: -4px 0 10px; }
   .progress { position: relative; overflow: visible; }
-  .progress .run { position: absolute; top: -13px; left: 0; width: 24px; height: 24px; mix-blend-mode: screen; border-radius: 50%; transform: translateX(-50%); transition: left .2s; animation: hop .55s ease-in-out infinite; }
-  @keyframes hop { 0%,100% { margin-top: 0 } 50% { margin-top: -7px } }
+  .progress .run { position: absolute; top: -24px; left: 0; width: 34px; height: 34px; mix-blend-mode: screen; border-radius: 50%; transform: translateX(-50%); transition: left .35s linear; }
+  .progress .run { animation: gallop .5s cubic-bezier(.4,0,.6,1) infinite; transform-origin: 50% 90%; }
+  @keyframes gallop {
+    0%   { transform: translate(-50%, 0) rotate(0deg) scale(1.06, .94); }
+    30%  { transform: translate(-50%, -10px) rotate(-9deg) scale(.96, 1.05); }
+    55%  { transform: translate(-50%, -6px) rotate(4deg) scale(1, 1); }
+    80%  { transform: translate(-50%, 0) rotate(7deg) scale(1.08, .92); }
+    100% { transform: translate(-50%, 0) rotate(0deg) scale(1.06, .94); }
+  }
+  .progress .dust { position: absolute; top: -6px; left: 0; width: 22px; height: 10px; transform: translateX(-130%); transition: left .35s linear; pointer-events: none; }
+  .progress .dust i { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: #5bea3a; opacity: 0; animation: dust .5s ease-out infinite; }
+  .progress .dust i:nth-child(2) { left: 8px; animation-delay: .17s; } .progress .dust i:nth-child(3) { left: 15px; animation-delay: .34s; }
+  @keyframes dust { 0% { opacity: .55; transform: translate(0, 0) scale(.6); } 100% { opacity: 0; transform: translate(-10px, -6px) scale(1.4); } }
+  .progress.done .dust { display: none; }
   .progress.done .run { display: none; }
   /* Kompyuter: chapda doska, o'ngda tahlil */
   @media (min-width: 960px) and (hover: hover) {
@@ -167,7 +179,7 @@
       <div class="card pl" id="plW"></div>
       <div class="card pl" id="plB"></div>
     </div>
-    <div class="progress" id="progBox"><div id="prog"></div><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
+    <div class="progress" id="progBox"><div id="prog"></div><span class="dust" id="progDust"><i></i><i></i><i></i></span><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
     <div class="status" id="status">Stockfish 18 yuklanmoqda…</div>
 
     <div class="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
@@ -328,7 +340,7 @@ const run = async () => {
   for (let i = 0; i < fens.length; i++) {
     evals[i] = terminal(fens[i]) || await analysePosition(fens[i]);
     if (i > 0) classify(i - 1);
-    $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%'; $('progRun').style.left = Math.round(((i + 1) / fens.length) * 100) + '%';
+    $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%'; $('progRun').style.left = $('progDust').style.left = Math.round(((i + 1) / fens.length) * 100) + '%';
     if (i === 0) hideSplash();
     $('status').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
     renderMoves(); renderGraph();

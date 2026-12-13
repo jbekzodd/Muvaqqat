@@ -223,6 +223,10 @@ const handlers = {
     send(ws, { t: 'seeking', waited: 0, n: pool.size });
     await tryMatch();
   },
+  async plantick(ws, m) {
+    const r = await require('./shop').planTick(ws.player.id, m.item);
+    if (r) send(ws, { t: 'plancoins', ...r });
+  },
   async unseek(ws) { pool.delete(ws.player.id); send(ws, { t: 'unseeked' }); },
 
   // ----- O'yin ichida -----

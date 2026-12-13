@@ -1,0 +1,59 @@
+/**
+ * "Yangilanishlar" sahifasi: har bir chiqarilgan yangilanish ro'yxati.
+ * Yangi narsa joylanganda shu ro'yxatning boshiga bitta qator qo'shiladi.
+ */
+
+const UPDATES = [
+  { date: '2026-12-13', title: 'Musobaqalar, ariza formasi, Maktab animatsiyasi', items: [
+    "LIVO Chess Play'da \"Jonli va onlayn\" musobaqalar: viloyat, oy va yosh bo'yicha saralash.",
+    "Ustozlar musobaqa e'lon qila oladi, e'lon tasdiqlangach chiqadi. Tur jadvallari rasm sifatida qo'shiladi.",
+    "LIVO Chess Maktab ilovasida Musobaqalar tugmasi va yangi kirish animatsiyasi.",
+    "Kurs sahifasida pastki tugmalar: LIVO Chess Play, LIVO Chess Maktab, Kursga yozilish.",
+    "Kursga yozilish formasi: ism, yosh, telefon, onlayn yoki oflayn. Ariza ustozga darhol boradi.",
+    "\"Bot bilan\" tugmasida belgi yozuv ustiga chiqmaydi.",
+    "Tangalar adolatliroq: odam bilan o'yinda yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi.",
+    "Maktabda yordamsiz yechilgan masala +1 tanga, kuniga 10 tagacha.",
+  ] },
+  { date: '2026-12-13', title: 'Google uchun ochiq sahifalar', items: [
+    "Onlayn shaxmat kursi sahifalari: o'zbek (lotin va kirill), rus, ingliz va nemis tillarida.",
+    "Ota-onalar uchun savol-javoblar, onlayn dars haqida.",
+  ] },
+  { date: '2026-12-13', title: 'Tezroq va qulayroq Play', items: [
+    "Telegram Desktop va macOS'da to'liq ekran.",
+    "Botlar odamga o'xshab o'ynaydi, AI yordamchi maslahat beradi.",
+  ] },
+  { date: '2026-12-12', title: 'Yangi dizayn va logotip', items: [
+    "To'q yashil dizayn, yangi ot logotipi, kirish animatsiyasi.",
+    "O'quvchilar uchun kuniga 50 ta masala, uy vazifasini rasm bilan yuborish.",
+    "Tahlil doskasida 3 ta dvigatel varianti.",
+  ] },
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (d) => { const [y, m, dd] = d.split('-'); return `${+dd}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][+m - 1]}, ${y}`; };
+
+const render = () => `<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yangilanishlar — LIVO Chess</title>
+<meta name="description" content="LIVO Chess Maktab va LIVO Chess Play'dagi yangiliklar: har bir yangilanish ro'yxati.">
+<link rel="icon" href="/brand/favicon-64.png">
+<style>
+  :root { --bg:#07110a; --surface:#0e1a12; --line:#213426; --text:#eef3ef; --muted:#8fa596; --lime:#5bea3a; }
+  body { margin:0; background:var(--bg); color:var(--text); font:500 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:22px 20px 48px; }
+  a { color:var(--muted); } .brand { display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-weight:800; font-size:18px; }
+  .brand img { width:40px; height:40px; border-radius:11px; }
+  h1 { font-size:30px; margin:26px 0 6px; } .sub { color:var(--muted); margin:0 0 20px; }
+  .u { position:relative; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px 18px; margin:12px 0; }
+  .u time { color:var(--lime); font-weight:800; font-size:13px; } .u h2 { font-size:18px; margin:2px 0 8px; }
+  ul { margin:0; padding-left:20px; } li { margin:4px 0; }
+</style></head>
+<body><main>
+  <a class="brand" href="/"><img src="/brand/logo-play.png" alt="LIVO Chess" width="40" height="40">LIVO Chess</a>
+  <h1>Yangilanishlar</h1>
+  <p class="sub">LIVO Chess Maktab va LIVO Chess Play'ga nima qo'shildi.</p>
+${UPDATES.map((u) => `  <section class="u"><time datetime="${u.date}">${fmt(u.date)}</time><h2>${esc(u.title)}</h2><ul>${u.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('\n')}
+  <p class="sub" style="margin-top:24px"><a href="/kurs">Onlayn shaxmat kursi</a> · <a href="/">Bosh sahifa</a></p>
+</main></body></html>`;
+
+module.exports = { UPDATES, render };

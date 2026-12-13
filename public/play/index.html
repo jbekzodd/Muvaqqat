@@ -18,7 +18,7 @@
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
     --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a; --blue: #2f6fe4;
     --violet: #6c4ce0; --pink: #e0467c; --orange: #f08a24; --teal: #0ea5a4; --gold: #f5b301; --ok: #5bea3a; --bad: #ef4444;
-    --sq-light: #eeeed2; --sq-dark: #769656; --radius: 20px;
+    --sq-light: #dce8d1; --sq-dark: #3f7d4e; --radius: 20px;
     --g-green: linear-gradient(140deg, #3fd12a, #16a828 40%, #0a5c19);
     /* Premium palitra: bitta yashil urg'u, qolgani to'q grafit-yashil qatlamlar */
     --g-blue: linear-gradient(150deg, #1d3a26, #122619 60%, #0d1c12);
@@ -107,6 +107,7 @@
   .tile::after { content: ""; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(91,234,58,.16), transparent); pointer-events: none; }
   .tile:active { transform: scale(.97); border-color: rgba(91,234,58,.35); }
+  .tile { padding-top: 62px; } /* belgi (ikonka) va yozuv ustma-ust tushmasin */
   .tile h4 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
   .tile p { margin: 3px 0 0; font-size: 12px; color: var(--muted); max-width: 92%; }
   .tile .ic { position: absolute; left: 14px; top: 14px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
@@ -115,7 +116,7 @@
   .tile .arr { position: absolute; right: 12px; top: 14px; color: var(--muted); opacity: .7; font-size: 18px; line-height: 1; }
   .tile.violet, .tile.sun, .tile.blue, .tile.pink, .tile.teal { background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.015)), var(--surface); }
   .tiles.three { grid-template-columns: 1fr 1fr 1fr; }
-  .tiles.three .tile { min-height: 100px; padding: 12px; }
+  .tiles.three .tile { min-height: 100px; padding: 54px 12px 12px; }
   .tiles.three .tile h4 { font-size: 13.5px; line-height: 1.2; max-width: 100%; }
   .tiles.three .tile .ic { left: 12px; top: 12px; width: 34px; height: 34px; border-radius: 11px; }
   .tiles.three .tile .ic svg { width: 18px; height: 18px; }
@@ -175,6 +176,41 @@
   nav.tabbar button.on svg { color: #22c55e; }
   nav.tabbar .badge { top: -2px; right: 18%; }
   body.ingame nav.tabbar { display: none; }
+  nav.tabbar button { max-width: 84px; font-size: 10.5px; }
+  /* Reja (kunlik chek-list) */
+  .plan-head { display: flex; align-items: center; gap: 14px; padding: 16px; }
+  .ring { --p: 0; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px;
+    background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(#22c55e calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
+  .plan-head b { display: block; font-size: 16px; } .plan-head small { color: var(--muted); font-size: 12.5px; }
+  .chk { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; border-bottom: 1px solid var(--line); text-align: left; color: var(--text); font-size: 14.5px; font-weight: 700; }
+  .chk:last-child { border-bottom: 0; }
+  .chk .box { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 2px solid rgba(255,255,255,.22); display: grid; place-items: center; transition: .15s; }
+  .chk.done .box { background: #22c55e; border-color: #22c55e; }
+  .chk.done .box::after { content: ""; width: 6px; height: 11px; border: solid #062b10; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+  .chk.done .tx { color: var(--muted); text-decoration: line-through; }
+  .chk .tx { flex: 1; } .chk .cn { font-size: 12px; color: #f5c84c; font-weight: 800; white-space: nowrap; }
+  .chk .del { flex: none; color: var(--muted); font-size: 18px; padding: 0 4px; }
+  .goal { padding: 14px 16px; } .goal .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 10px 0 6px; }
+  .goal .bar i { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #5bea3a); border-radius: 99px; }
+  .goal .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+  /* Qulf (Pro) */
+  .tile .lock { position: absolute; right: 12px; top: 12px; font-size: 10px; font-weight: 800; letter-spacing: .4px; padding: 3px 7px; border-radius: 99px; background: var(--gold, #f5c84c); color: #111; }
+  .lockbox { text-align: center; padding: 6px 4px 2px; }
+  .lockbox .lk { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; background: rgba(245,200,76,.12); color: #f5c84c; }
+  .lockbox .lk svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .lockbox ul { text-align: left; margin: 12px 0 16px; padding: 0 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+  .rep { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .rep:last-child { border-bottom: 0; } .rep b { font-weight: 700; } .rep small { color: var(--muted); font-size: 12px; }
+  .rep .sc { font-weight: 800; font-size: 12.5px; } .rep .wdl { grid-column: 1 / -1; height: 5px; border-radius: 99px; overflow: hidden; display: flex; }
+  .rep .wdl i:nth-child(1) { background: #22c55e } .rep .wdl i:nth-child(2) { background: #8a8f98 } .rep .wdl i:nth-child(3) { background: #ef4444 }
+  /* Reklama joyi (keyinroq yoqiladi) */
+  .promo-slot { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
+    background: linear-gradient(120deg, rgba(34,197,94,.16), rgba(255,255,255,.03)); border: 1px solid rgba(91,234,58,.22); }
+  .promo-slot img { width: 40px; height: 40px; border-radius: 12px; } .promo-slot b { display: block; font-size: 14px; } .promo-slot small { color: var(--muted); font-size: 12px; }
+  .promo-slot .go { margin-left: auto; color: #5bea3a; font-weight: 800; }
+  .chatpop { position: fixed; left: 50%; top: calc(12px + var(--tg-content-safe-area-inset-top, 0px)); transform: translate(-50%, -140%); z-index: 60; max-width: 92vw; display: flex; gap: 8px; align-items: center;
+    padding: 10px 14px; border-radius: 14px; background: rgba(16,30,20,.96); border: 1px solid rgba(91,234,58,.3); box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size: 14px; transition: transform .25s; cursor: pointer; }
+  .chatpop.show { transform: translate(-50%, 0); } .chatpop b { color: #5bea3a; }
 
   /* Pastdan chiqadigan oyna */
   .sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
@@ -201,7 +237,7 @@
   /* Kutish animatsiyasi: ikki ot navbat bilan sakraydi */
   .duel { position: relative; width: 200px; height: 96px; margin: 0 auto 8px; }
   .duel::before { content: ""; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 10px; border-radius: 3px; opacity: .55;
-    background: repeating-linear-gradient(90deg, #eeeed2 0 21.5px, #769656 21.5px 43px); }
+    background: repeating-linear-gradient(90deg, #dce8d1 0 21.5px, #3f7d4e 21.5px 43px); }
   .duel img { position: absolute; bottom: 14px; width: 68px; height: 68px; border-radius: 50%; mix-blend-mode: screen; transform-origin: 50% 100%; }
   .duel .w { left: 8px; animation: duelW 3.4s cubic-bezier(.45,0,.55,1) infinite; }
   .duel .b { right: 8px; filter: hue-rotate(-25deg) saturate(1.5) brightness(.62); animation: duelB 3.4s cubic-bezier(.45,0,.55,1) infinite; }
@@ -316,6 +352,19 @@
   .result .btns .wide { grid-column: span 2; }
   .result.win .btn:not(.sun), .result.loss .btn:not(.sun) { background: rgba(255,255,255,.18); border-color: transparent; color: #fff; }
 
+  /* Musobaqa e'lonlari (jonli va onlayn) */
+  .evf { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .evf select, .evform input, .evform select, .evform textarea { width: 100%; min-width: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 13px; }
+  .evform label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 10px 0 4px; }
+  .evform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tcard.ev-live { background: linear-gradient(135deg, #0f7a2a, #12a52a); color: #fff; border: none; }
+  .tcard.ev-online { background: linear-gradient(135deg, #0b5d4a, #12866a); color: #fff; border: none; }
+  .evph { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .evph a { position: relative; display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+  .evph img { width: 100%; height: 100%; object-fit: cover; }
+  .evph span { position: absolute; left: 4px; bottom: 4px; font-size: 11px; font-weight: 800; background: rgba(0,0,0,.6); color: #fff; padding: 2px 6px; border-radius: 8px; }
+  .evbtns { display: grid; gap: 8px; margin-top: 12px; }
+  .evbtns .btn.lock { opacity: .55; }
   /* Musobaqalar */
   .tcard { display: block; width: 100%; text-align: left; border-radius: 20px; padding: 14px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); }
   .tcard.running { background: var(--g-pink); color: #fff; border: none; }
@@ -458,6 +507,8 @@
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/></symbol>
   <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
   <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
@@ -501,6 +552,8 @@
       <p class="sub">Raqib toping, do'stingizni chaqiring yoki botga qarshi mashq qiling.</p>
 
       <div class="news" id="news" hidden></div>
+      <!-- Reklama joyi: /api/play/config banner bersa ko'rinadi (hozircha o'chiq) -->
+      <a class="promo-slot" id="promoSlot" hidden target="_blank" rel="noopener"><img src="/brand/favicon-64.png" alt=""><div><b id="promoT"></b><small id="promoS"></small></div><span class="go">›</span></a>
 
       <div class="playcard" style="margin-top:14px">
         <h2>O'ynash</h2>
@@ -517,6 +570,9 @@
         <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
         <button class="tile" id="tGames"><span class="ic"><svg><use href="#i-history"/></svg></span><h4>Mening o'yinlarim</h4></button>
         <button class="tile" id="tTour"><span class="ic"><svg><use href="#i-swords"/></svg></span><h4>Musobaqa</h4></button>
+      </div>
+      <div class="tiles" style="grid-template-columns:1fr">
+        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">PRO</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
       </div>
     </div>
 
@@ -548,17 +604,57 @@
     <!-- MUSOBAQALAR -->
     <div class="pane" id="p-tour">
       <h1 class="big"><em>Musobaqalar</em></h1>
+      <div class="seg" id="tourSeg"><button data-v="ev" class="on">Jonli va onlayn</button><button data-v="app">Ilova turnirlari</button></div>
+      <div id="evBox">
+        <p class="sub">Shahar va viloyatlardagi jonli musobaqalar hamda Lichess, Chess.com'dagi onlayn turnirlar.</p>
+        <div class="evf">
+          <select id="evRegion" aria-label="Viloyat"><option value="">Barcha viloyatlar</option></select>
+          <select id="evMonth" aria-label="Oy"><option value="">Barcha oylar</option></select>
+          <select id="evAge" aria-label="Yosh"><option value="">Barcha yoshlar</option><option value="kids">Bolalar</option><option value="teens">O'smirlar</option><option value="adults">Kattalar</option></select>
+        </div>
+        <div id="evList"><div class="muted">Yuklanmoqda…</div></div>
+        <button class="tcreate" id="evAdd"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Musobaqa e'lon qilish</b><small>Ustozlar uchun: e'lon tasdiqlangach shu yerda chiqadi</small></div><span class="go">›</span></button>
+      </div>
+      <div id="appBox" hidden>
       <p class="sub">Ochiq turnirlarga yoziling yoki o'zingiz musobaqa yarating.</p>
       <button class="tcreate" id="tCreate"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Musobaqa yaratish</b><small>Arena 1 yoki 2 soat · Shveytsariya 7 yoki 9 tur</small></div><span class="go">›</span></button>
       <div class="label">Musobaqalar</div>
       <div id="tourList"><div class="muted">Yuklanmoqda…</div></div>
       <!-- Guruhga qo'shish kartasi hozircha yashirin -->
       <button id="addGroup" hidden></button>
+      </div>
+    </div>
+
+    <!-- REJA: kunlik chek-list -->
+    <div class="pane" id="p-plan">
+      <h1 class="big">Bugungi <em>reja</em></h1>
+      <p class="sub">Har kuni shu ishlarni bajaring. Har belgilangan ish uchun tanga olasiz.</p>
+      <div class="card plan-head"><div class="ring" id="planRing">0/0</div><div><b id="planTitle">Boshlaymiz!</b><small id="planSub">Bugun hali hech narsa belgilanmagan</small></div></div>
+      <div class="label">Vazifalar</div>
+      <div class="card" id="planList"></div>
+      <div class="addrow"><input id="planNew" maxlength="60" placeholder="O'z vazifangizni qo'shing"><button class="btn green" id="planAdd">Qo'shish</button></div>
+      <div class="label">Oylik maqsad</div>
+      <div class="card goal" id="goalBox"></div>
+      <div class="label">Dars vaqtim</div>
+      <div class="card goal"><div class="row" style="color:var(--text);font-size:14px;align-items:center"><span>Har kuni</span>
+        <span><input id="studyFrom" type="time" value="14:00" style="width:auto"> — <input id="studyTo" type="time" value="16:00" style="width:auto"></span></div>
+        <small class="muted" style="display:block;margin-top:8px">Shu vaqtda bot "Dars vaqti, kiring" deb eslatadi (keyingi bosqich).</small></div>
+    </div>
+
+    <!-- MUSOBAQA REPERTUARI (Pro): raqibga tayyorgarlik -->
+    <div class="pane" id="p-prep">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Musobaqa <em>repertuari</em></h1>
+      <p class="sub">Raqibning nomini yozing: uning oxirgi o'yinlaridan debyutlari, uslubi va zaif joylarini chiqaramiz.</p>
+      <div class="seg" id="prepSite"><button data-v="lichess" class="on">Lichess</button><button data-v="chesscom">Chess.com</button></div>
+      <div class="addrow"><input id="prepName" maxlength="30" placeholder="Raqibning nomi" autocapitalize="off" autocomplete="off"></div>
+      <div class="addrow"><input id="prepMe" maxlength="30" placeholder="Mening nomim (ixtiyoriy, maslahat uchun)" autocapitalize="off" autocomplete="off"><button class="btn green" id="prepGo">Tahlil</button></div>
+      <div id="prepOut"></div>
     </div>
 
     <!-- DO'STLAR VA XABARLAR -->
     <div class="pane" id="p-friends">
-      <h1 class="big">Do'stlar <em>va xabarlar</em></h1>
+      <h1 class="big">Xabarlar <em>va do'stlar</em></h1>
       <p class="sub">Do'stingiz kodingizni kiritsa, bir bosishda o'yinga chaqira olasiz.</p>
       <div class="idcard">
         <small>Mening LIVO kodim</small>
@@ -591,7 +687,7 @@
       <div class="card">
         <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
           <div class="boards" id="boards">
-            <button data-b="green" style="background:#769656"></button><button data-b="blue" style="background:#8ca2ad"></button>
+            <button data-b="green" style="background:#3f7d4e"></button><button data-b="blue" style="background:#8ca2ad"></button>
             <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
           </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
@@ -621,7 +717,8 @@
       <div class="muted">Bu kodni do'stingizga ayting. U "Do'st bilan → Kod kiritish" bo'limiga yozadi.</div>
       <div class="codebox" id="gCode" style="margin-top:14px">—</div>
       <div class="btns">
-        <button class="btn primary block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Kodni nusxalash</button>
+        <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-send"/></svg>Telegram'da do'stga yuborish</button>
+        <button class="btn block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Kodni nusxalash</button>
         <button class="btn danger block" id="gCancel">Bekor qilish</button>
       </div>
     </div>
@@ -707,7 +804,8 @@
 <nav class="tabbar" id="tabbar">
   <button data-pane="play" class="on"><svg class="i"><use href="#i-play"/></svg>O'ynash</button>
   <button data-pane="tour"><svg class="i"><use href="#i-trophy"/></svg>Musobaqa</button>
-  <button data-pane="friends"><svg class="i"><use href="#i-users"/></svg>Do'stlar<span class="badge" id="navUnread" hidden>0</span></button>
+  <button data-pane="plan"><svg class="i"><use href="#i-list"/></svg>Reja<span class="badge" id="navPlan" hidden>!</span></button>
+  <button data-pane="friends"><svg class="i"><use href="#i-chat"/></svg>Xabarlar<span class="badge" id="navUnread" hidden>0</span></button>
   <button data-pane="profile"><svg class="i"><use href="#i-user"/></svg>Profil</button>
 </nav>
 
@@ -751,6 +849,7 @@ const sound = (kind) => {
   else if (kind === 'start') { tone(523, 0.1); tone(659, 0.1, 'sine', 0.18, 0.1); tone(784, 0.16, 'sine', 0.18, 0.2); }
   else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.11)); }
   else if (kind === 'end') { tone(392, 0.2, 'sine', 0.16); tone(330, 0.3, 'sine', 0.16, 0.18); }
+  else if (kind === 'chat') { tone(880, 0.06, 'sine', 0.07); tone(1175, 0.09, 'sine', 0.06, 0.07); }
   else if (kind === 'notify') { tone(988, 0.08, 'sine', 0.14); tone(1318, 0.12, 'sine', 0.14, 0.09); }
 };
 
@@ -875,7 +974,7 @@ const renderShop = () => {
   if (!shopSheet || !shopData) return;
   const d = shopData;
   const body = shopSheet.querySelector('.shop-body');
-  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. O'yindan keladi: yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss} (kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}).</p>
+  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi.</p>
     <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
     <div class="shop-grid">${d.items.filter((i) => i.slot === shopTab).map((it) => {
@@ -984,9 +1083,10 @@ let pane = 'play';
 const setPane = (p) => {
   pane = p;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
-  for (const id of ['play', 'tour', 'friends', 'profile', 'bots', 'top', 'games']) $('p-' + id).classList.toggle('on', id === p);
+  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games']) $('p-' + id).classList.toggle('on', id === p);
+  if (p === 'plan') renderPlan();
   window.scrollTo(0, 0);
-  if (p === 'tour') loadTours();
+  if (p === 'tour') { if ($('appBox').hidden) loadEvents(); else loadTours(); }
   if (p === 'friends') send({ t: 'friends' });
   if (p === 'profile') send({ t: 'profile' });
 };
@@ -1007,6 +1107,8 @@ const route = () => {
   show('home');
   if (me) { send({ t: 'mine' }); send({ t: 'top' }); }
   tg?.BackButton?.hide();
+  // Maktab ilovasidagi "Musobaqalar" tugmasi: /play/#musobaqa yoki startapp=musobaqa
+  if (h.has('musobaqa') || sp === 'musobaqa') { if (typeof setPane === 'function') setPane('tour'); }
 };
 window.addEventListener('hashchange', route);
 const goHome = () => { history.replaceState(null, '', location.pathname + location.search); route(); };
@@ -1084,27 +1186,43 @@ const introSheet = () => {
     <h3 style="text-align:center;margin:0">LIVO Chess Play</h3>
     <p class="sub" style="text-align:center">Telegram ichida shaxmat: do'stlar, botlar va reyting</p>
     <div class="intro-cards">
-      <div><i class="ln"><svg class="i"><use href="#i-play"/></svg></i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
-      <div><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Lobbi oching va 8 xonali kodni do'stingizga bering</small></span></div>
-      <div><i class="ln"><svg class="i"><use href="#i-knight"/></svg></i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
-      <div><i class="ln"><svg class="i"><use href="#i-trophy"/></svg></i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
+      <div data-go="seek" role="button"><i class="ln"><svg class="i"><use href="#i-play"/></svg></i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
+      <div data-go="friend" role="button"><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Lobbi oching va 8 xonali kodni do'stingizga bering</small></span></div>
+      <div data-go="bot" role="button"><i class="ln"><svg class="i"><use href="#i-knight"/></svg></i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
+      <div data-go="profile" role="button"><i class="ln"><svg class="i"><use href="#i-trophy"/></svg></i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
     </div>
     <button class="btn primary block" id="introGo">O'ynashni boshlash</button>
     <button class="btn block" id="introVid" style="margin-top:8px">Kirish videosini ko'rish</button>`);
   sh.querySelector('#introVid').onclick = () => { closeSheet(); window.livoIntro?.({ force: true }); };
   sh.querySelector('#introGo').onclick = () => { closeSheet(); $('goSeek')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  // Kartalar ham tugma: bosilganda o'sha bo'lim ochiladi
+  const GO = { seek: () => startSeek(), friend: () => friendSheet(), bot: () => { setPane('bots'); send({ t: 'bots' }); }, profile: () => setPane('profile') };
+  sh.querySelectorAll('[data-go]').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { haptic('move'); closeSheet(); setTimeout(GO[el.dataset.go], 60); }; });
 };
 document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
 
 // ================= Do'st bilan: lobbi / kod / chaqirish =================
 const friendSheet = () => {
   const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
+    <button class="opt" id="fShare"><span class="oi ln"><svg class="i"><use href="#i-send"/></svg></span><div><b>Telegram'da do'stga yuborish</b><small>Do'stingizni tanlaysiz, u bitta bosishda o'yinga kiradi</small></div></button>
     <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
     <button class="opt" id="fJoin"><span class="oi ln"><svg class="i"><use href="#i-hash"/></svg></span><div><b>Kod kiritish</b><small>Do'stingiz ochgan lobbiga kirish</small></div></button>
     <button class="opt" id="fInvite"><span class="oi ln"><svg class="i"><use href="#i-userplus"/></svg></span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>`);
   sh.querySelector('#fCreate').onclick = () => { closeSheet(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
+  sh.querySelector('#fShare').onclick = () => { closeSheet(); shareOnCreate = true; send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
   sh.querySelector('#fJoin').onclick = codeSheet;
   sh.querySelector('#fInvite').onclick = inviteSheet;
+};
+// Lobbi havolasini Telegram'dagi do'stga yuborish (Telegram o'z ro'yxatini ochadi)
+let shareOnCreate = false;
+const shareLobby = (st) => {
+  if (!st?.id) return;
+  if (!window.LIVO_BOT) { toast('Bir soniyadan keyin qayta bosing'); return; }
+  const link = `https://t.me/${window.LIVO_BOT}?start=g_${st.id}`;
+  const code = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '';
+  const text = `${me?.name || "Do'stingiz"} sizni LIVO Chess'da ${tcName(st.timeBase, st.inc)} o'yinga chaqiryapti${code ? ` (kod: ${code})` : ''}`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
 const codeSheet = () => {
   const sh = openSheet(`<h3>Lobbi kodini kiriting</h3><p class="sub">Do'stingiz aytgan 8 ta raqam</p>
@@ -1276,6 +1394,127 @@ $('tCreate').onclick = () => {
   sh.querySelector('#tfGo').onclick = () => { closeSheet(); toast("Musobaqa yaratish keyingi bosqichda ishga tushadi"); };
 };
 
+
+// ================= Musobaqa e'lonlari: jonli va onlayn =================
+const EV_AGES = { all: 'Barcha uchun', kids: 'Bolalar', teens: "O'smirlar", adults: 'Kattalar' };
+let evData = null;
+const evHead = () => ({ 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' });
+const evDate = (a, b) => {
+  const f = (d) => new Date(d + 'T00:00:00').toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' });
+  return a ? (b && b !== a ? `${f(a)} — ${f(b)}` : f(a)) : '';
+};
+const evMonths = () => {
+  const out = []; const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  for (let i = 0; i < 6; i++) { out.push([d.toISOString().slice(0, 7), d.toLocaleDateString('uz-UZ', { month: 'long', year: 'numeric' })]); d.setMonth(d.getMonth() + 1); }
+  return out;
+};
+const loadEvents = async () => {
+  const box = $('evList');
+  const q = new URLSearchParams();
+  if ($('evRegion').value) q.set('region', $('evRegion').value);
+  if ($('evMonth').value) q.set('month', $('evMonth').value);
+  if ($('evAge').value) q.set('age', $('evAge').value);
+  try {
+    const r = await fetch('/api/play/events?' + q, { headers: evHead() }).then((x) => x.json());
+    evData = r;
+    if ($('evRegion').options.length < 2 && r.regions) $('evRegion').append(...r.regions.map((x) => new Option(x, x)));
+    const list = r.events || [];
+    if (!list.length) { box.innerHTML = '<div class="card empty"><span class="e">🏆</span>Bu filtrlar bo\'yicha musobaqa topilmadi. Filtrni o\'zgartiring yoki keyinroq qarang.</div>'; return; }
+    box.replaceChildren(...list.map((e) => {
+      const el = document.createElement('button'); el.className = 'tcard ev-' + e.kind;
+      el.innerHTML = `<b>${e.kind === 'online' ? '💻 ' : '📍 '}${esc(e.title)}</b>
+        <div class="meta">${esc(e.kind === 'online' ? 'Onlayn' : [e.region, e.place].filter(Boolean).join(', '))} · ${esc(evDate(e.startsOn, e.endsOn))}</div>
+        <div class="row"><span class="chip">${esc(e.ageName)}</span>${e.system ? `<span class="chip">${esc(e.system)}${e.rounds ? ' · ' + e.rounds + ' tur' : ''}</span>` : ''}
+        <span style="margin-left:auto;font-weight:800;font-size:13px">Batafsil →</span></div>`;
+      el.onclick = () => openEvent(e);
+      return el;
+    }));
+  } catch (_) { box.innerHTML = '<div class="muted">Yuklab bo\'lmadi</div>'; }
+};
+const openLink = (u) => { if (/^https:\/\/t\.me\//.test(u) && tg?.openTelegramLink) tg.openTelegramLink(u); else if (tg?.openLink) tg.openLink(u); else window.open(u, '_blank'); };
+const openEvent = (e) => {
+  haptic('move');
+  const join = e.kind === 'online' ? e.link : (e.organizer ? 'https://t.me/' + e.organizer : null);
+  const sh = openSheet(`<h3 style="margin:0 0 4px">${esc(e.title)}</h3>
+    <div class="muted" style="font-size:13px;line-height:1.5">${e.kind === 'online' ? '💻 Onlayn turnir' : '📍 ' + esc([e.region, e.place].filter(Boolean).join(', '))}<br>
+    📅 ${esc(evDate(e.startsOn, e.endsOn))} · ${esc(e.ageName)}${e.system ? '<br>♟ ' + esc(e.system) + (e.rounds ? ', ' + e.rounds + ' tur' : '') + (e.timeControl ? ', ' + esc(e.timeControl) : '') : ''}
+    ${e.organizer ? '<br>👤 Tashkilotchi: @' + esc(e.organizer) : ''}${e.note ? '<br>📝 ' + esc(e.note) : ''}</div>
+    <div class="evbtns">
+      ${e.channel ? `<button class="btn block" id="evCh">📣 ${esc(e.channel)} kanaliga a'zo bo'lish</button>` : ''}
+      ${join ? `<button class="btn sun block${e.channel ? ' lock' : ''}" id="evJoin">${e.channel ? '🔒 ' : ''}Qatnashish</button>` : ''}
+      ${e.resultsLink ? '<button class="btn block" id="evRes">📊 Natijalar jadvali</button>' : ''}
+    </div>
+    <div class="label" style="margin-top:14px">Tur jadvallari</div>
+    <div class="evph" id="evPh">${e.photos.length ? e.photos.map((p) => `<a href="${p.url}" target="_blank" rel="noopener"><img src="${p.url}" alt="${p.n}-tur" loading="lazy"><span>${p.n}-tur</span></a>`).join('') : '<div class="muted" style="grid-column:1/-1;font-size:13px">Hali jadval rasmi qo\'yilmagan.</div>'}</div>
+    ${e.mine || evData?.owner ? `<div class="evform two" style="margin-top:10px;align-items:end"><div><label>Tur raqami</label><input type="number" id="evN" min="1" max="29" value="${(e.photos.at(-1)?.n || 0) + 1}"></div><button class="btn" id="evUp">📷 Rasm qo'shish</button></div><input type="file" id="evFile" accept="image/*" hidden>` : ''}`);
+  let unlocked = !e.channel;
+  const unlock = () => { unlocked = true; const b = sh.querySelector('#evJoin'); if (b) { b.classList.remove('lock'); b.textContent = 'Qatnashish'; } };
+  if (e.channel) {
+    fetch(`/api/play/events/${e.id}/joined`, { headers: evHead() }).then((x) => x.json()).then((r) => { if (r.joined) unlock(); }).catch(() => {});
+    sh.querySelector('#evCh').onclick = () => {
+      openLink('https://t.me/' + e.channel.slice(1));
+      setTimeout(() => fetch(`/api/play/events/${e.id}/joined`, { headers: evHead() }).then((x) => x.json()).then((r) => { if (r.joined !== false) unlock(); }).catch(unlock), 4000);
+    };
+  }
+  const jb = sh.querySelector('#evJoin');
+  if (jb) jb.onclick = () => { if (!unlocked) { toast("Avval kanalga a'zo bo'ling"); return; } openLink(join); };
+  const rb = sh.querySelector('#evRes'); if (rb) rb.onclick = () => openLink(e.resultsLink);
+  const up = sh.querySelector('#evUp');
+  if (up) {
+    up.onclick = () => sh.querySelector('#evFile').click();
+    sh.querySelector('#evFile').onchange = async (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
+      const n = Number(sh.querySelector('#evN').value) || 1;
+      up.disabled = true; up.textContent = 'Yuklanmoqda…';
+      try {
+        const img = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const r = await fetch(`/api/play/events/${e.id}/photo`, { method: 'POST', headers: evHead(), body: JSON.stringify({ round: n, image: c.toDataURL('image/jpeg', 0.85) }) }).then((x) => x.json());
+        if (!r.success) throw new Error(r.message);
+        closeSheet(); toast(`${n}-tur jadvali qo'shildi`); loadEvents(); openEvent(r.event);
+      } catch (err) { toast(err.message || 'Yuklab bo\'lmadi'); up.disabled = false; up.textContent = "📷 Rasm qo'shish"; }
+    };
+  }
+};
+$('evAdd').onclick = () => {
+  haptic('move');
+  const regions = (evData?.regions || []).filter((r) => r !== 'Onlayn');
+  let kind = 'live';
+  const sh = openSheet(`<h3 style="margin:0 0 2px">Musobaqa e'lon qilish</h3><div class="muted" style="font-size:13px">E'lon ega tasdiqlagach Musobaqalar bo'limida chiqadi</div>
+    <div class="evform">
+      <div class="seg" id="efKind" style="margin-top:10px"><button data-v="live" class="on">Jonli</button><button data-v="online">Onlayn</button></div>
+      <label>Musobaqa nomi</label><input id="efTitle" maxlength="120" placeholder="Masalan: Termiz shahar bolalar turniri">
+      <div id="efLive"><label>Viloyat</label><select id="efRegion"><option value="">Tanlang</option>${regions.map((r) => `<option>${esc(r)}</option>`).join('')}</select>
+      <label>Manzil</label><input id="efPlace" maxlength="160" placeholder="Shahar, o'tkaziladigan joy"></div>
+      <div id="efOnline" hidden><label>Turnir havolasi (Lichess yoki Chess.com)</label><input id="efLink" placeholder="https://lichess.org/tournament/..."></div>
+      <div class="two"><div><label>Boshlanishi</label><input type="date" id="efStart"></div><div><label>Tugashi</label><input type="date" id="efEnd"></div></div>
+      <label>Yosh toifasi</label><select id="efAge">${Object.entries(EV_AGES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <div class="two"><div><label>Tizim</label><input id="efSystem" maxlength="60" placeholder="Shveytsariya"></div><div><label>Turlar soni</label><input id="efRounds" type="number" min="1" max="29" placeholder="7"></div></div>
+      <label>Vaqt nazorati</label><input id="efTc" maxlength="40" placeholder="Masalan: 15+10">
+      <label>Tashkilotchi Telegram nomi (ro'yxatdan o'tish uchun)</label><input id="efOrg" placeholder="@ustoz_ali">
+      <label>Kanalga a'zo bo'lish sharti (ixtiyoriy)</label><input id="efCh" placeholder="@kanal_nomi">
+      <label>Natijalar havolasi (ixtiyoriy: chess-results, PDF)</label><input id="efRes" placeholder="https://...">
+      <label>Qo'shimcha ma'lumot</label><textarea id="efNote" rows="2" maxlength="600"></textarea>
+    </div>
+    <button class="btn sun block" id="efGo" style="margin-top:14px">Tasdiqlashga yuborish</button>`);
+  segPick(sh, '#efKind', (v) => { kind = v; sh.querySelector('#efLive').hidden = v !== 'live'; sh.querySelector('#efOnline').hidden = v !== 'online'; });
+  const v = (id) => sh.querySelector('#' + id).value.trim();
+  sh.querySelector('#efGo').onclick = async () => {
+    const b = sh.querySelector('#efGo'); b.disabled = true;
+    try {
+      const r = await fetch('/api/play/events', { method: 'POST', headers: evHead(), body: JSON.stringify({
+        kind, title: v('efTitle'), region: v('efRegion'), place: v('efPlace'), link: v('efLink'), startsOn: v('efStart'), endsOn: v('efEnd'),
+        age: v('efAge'), system: v('efSystem'), rounds: v('efRounds'), timeControl: v('efTc'), organizer: v('efOrg'), channel: v('efCh'), resultsLink: v('efRes'), note: v('efNote') }) }).then((x) => x.json());
+      if (!r.success) throw new Error(r.message);
+      closeSheet(); toast(r.pending ? "Yuborildi. Ega tasdiqlagach chiqadi ✅" : "E'lon chiqdi ✅"); loadEvents();
+    } catch (err) { toast(err.message || 'Yuborib bo\'lmadi'); b.disabled = false; }
+  };
+};
+$('evMonth').append(...evMonths().map(([v, t]) => new Option(t, v)));
+for (const id of ['evRegion', 'evMonth', 'evAge']) $(id).onchange = loadEvents;
+segPick(document, '#tourSeg', (v) => { $('evBox').hidden = v !== 'ev'; $('appBox').hidden = v !== 'app'; if (v === 'ev') loadEvents(); else loadTours(); });
+
 // ================= Do'stlar va xabarlar =================
 let friends = [];
 handlers.friends = (m) => { friends = m.list || []; renderFriends(); };
@@ -1362,7 +1601,7 @@ handlers.dm = (m) => {
   if (dm.with === other && $('s-dm').classList.contains('on')) {
     const box = $('dmBox'); box.querySelector('.empty')?.remove(); box.appendChild(dmMsg(m.msg)); box.scrollTop = 1e6;
     if (m.from) send({ t: 'dms', with: other });
-  } else if (m.from) { toast(`💬 ${m.from.name}: ${m.msg.text.slice(0, 40)}`); sound('notify'); send({ t: 'friends' }); }
+  } else if (m.from) { chatPop({ name: m.from.name, text: m.msg.text }); sound('chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {} send({ t: 'friends' }); }
 };
 $('dmForm').onsubmit = (e) => { e.preventDefault(); const v = $('dmInput').value.trim(); if (!v || !dm.with) return; send({ t: 'dm', to: dm.with, text: v }); $('dmInput').value = ''; };
 $('dPlay').onclick = () => { if (dm.with) send({ t: 'invite', to: dm.with, base: pickedTc[0], inc: pickedTc[1] }); };
@@ -1405,7 +1644,7 @@ const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chat
 
 const openGame = (id) => {
   if (game.id && game.id !== id) send({ t: 'close', id: game.id });
-  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.view = null; game.lowWarned = false;
+  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
   $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('chat').hidden = true; game.chatOpen = false;
   show('game'); tg?.BackButton?.show();
@@ -1526,7 +1765,11 @@ function applyState(st, keepView = false) {
   $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.vsBot ? (st.rated ? 'Bot bilan (reytingli)' : "O'quv o'yini") : st.rated ? 'Reytingli o\'yin' : "O'yin";
   const waiting = st.status === 'waiting';
   $('gWait').hidden = !waiting; $('gPlay').hidden = waiting;
-  if (waiting) { $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—'; return; }
+  if (waiting) {
+    $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—';
+    if (shareOnCreate && me && (st.white?.id === me.id || st.black?.id === me.id)) { shareOnCreate = false; shareLobby(st); }
+    return;
+  }
 
   const c2 = new Chess();
   try { c2.loadPgn(st.pgn || ''); } catch (_) {}
@@ -1633,7 +1876,8 @@ function applyState(st, keepView = false) {
   }
 
   // Chat
-  if (first) { $('msgs').replaceChildren(); st.chat.forEach((c) => addMsg(c, false)); }
+  if (first) { $('msgs').replaceChildren(); game.chatKeys = new Set(); st.chat.forEach((c) => addMsg(c, false)); }
+  else (st.chat || []).forEach((c) => addMsg(c, true)); // ulanish uzilganda kelgan xabarlar ham chiqadi
   tick();
 }
 
@@ -1703,6 +1947,7 @@ $('rAnalyse').onclick = () => {
   try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
   location.href = '/review/';
 };
+$('gShare').onclick = () => shareLobby(game.state);
 $('gCopy').onclick = async () => { const c = game.state?.code; if (!c) return; try { await navigator.clipboard.writeText(c); toast('Kod nusxalandi'); } catch (_) { toast(c); } };
 
 // O'yin ichidagi chat
@@ -1713,12 +1958,26 @@ $('aChat').onclick = () => {
   if (game.chatOpen) { game.unread = 0; $('unread').hidden = true; $('msgs').scrollTop = 1e6; }
 };
 $('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (!v) return; send({ t: 'chat', id: game.id, text: v }); $('chatInput').value = ''; };
+const chatPop = (c) => {
+  let el = document.querySelector('.chatpop');
+  if (!el) { el = document.createElement('div'); el.className = 'chatpop'; document.body.appendChild(el); }
+  el.innerHTML = ''; const b = document.createElement('b'); b.textContent = c.name + ':'; el.append('💬 ', b, ' ', c.text.slice(0, 80));
+  el.onclick = () => { el.classList.remove('show'); if (!game.chatOpen) $('aChat').click(); };
+  el.classList.add('show'); clearTimeout(chatPop.h); chatPop.h = setTimeout(() => el.classList.remove('show'), 4000);
+};
 const addMsg = (c, notify = true) => {
+  game.chatKeys = game.chatKeys || new Set();
+  const key = `${c.from}:${c.at}:${c.text}`;
+  if (game.chatKeys.has(key)) return;
+  game.chatKeys.add(key);
   const el = document.createElement('div');
   el.className = 'm' + (me && c.from === me.id ? ' mine' : '');
   el.innerHTML = `<small>${esc(c.name)}</small>`; el.append(c.text);
   $('msgs').appendChild(el); $('msgs').scrollTop = 1e6;
-  if (notify && !game.chatOpen && !(me && c.from === me.id)) { game.unread++; $('unread').textContent = game.unread; $('unread').hidden = false; haptic('warning'); }
+  if (notify && !(me && c.from === me.id)) {
+    sound('chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {}
+    if (!game.chatOpen) { game.unread++; $('unread').textContent = game.unread; $('unread').hidden = false; chatPop(c); }
+  }
 };
 handlers.chat = (m) => { if (m.id === game.id) addMsg(m.msg); };
 
@@ -1774,6 +2033,173 @@ function renderTour() {
 
 // ================= Boshlash =================
 fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = c.bot; }).catch(() => {});
+// ================= Reja: kunlik chek-list, oylik maqsad =================
+const PLAN_DEFAULT = [
+  { id: 'puz', t: '5 ta masala yechish' },
+  { id: 'game', t: '1 ta o\'yin o\'ynash' },
+  { id: 'rev', t: 'O\'yinimni tahlil qilish' },
+  { id: 'book', t: '20 daqiqa kitob yoki darslik' },
+  { id: 'hw', t: 'Uy vazifasini bajarish' }
+];
+const PLAN_COIN = 3;
+const dayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+const planItems = () => [...PLAN_DEFAULT, ...store.get('plan_custom', [])];
+const planDone = () => { const d = store.get('plan_done', {}); return d.day === dayKey() ? d : { day: dayKey(), ids: [] }; };
+const renderPlan = () => {
+  const items = planItems(); const done = planDone();
+  const n = items.filter((i) => done.ids.includes(i.id)).length;
+  $('planRing').textContent = `${n}/${items.length}`; $('planRing').style.setProperty('--p', items.length ? Math.round(n / items.length * 100) : 0);
+  $('planTitle').textContent = n === items.length && n ? 'Barakalla! Bugungi reja bajarildi' : n ? 'Yaxshi ketyapsiz!' : 'Boshlaymiz!';
+  $('planSub').textContent = n ? `${n} ta bajarildi · +${Math.min(n, 5) * PLAN_COIN} tanga` : 'Bugun hali hech narsa belgilanmagan';
+  $('navPlan').hidden = n > 0;
+  const box = $('planList'); box.replaceChildren();
+  for (const it of items) {
+    const b = document.createElement('button'); b.className = 'chk' + (done.ids.includes(it.id) ? ' done' : '');
+    b.innerHTML = `<span class="box"></span><span class="tx"></span><span class="cn">+${PLAN_COIN} 🪙</span>${it.custom ? '<span class="del" title="O\'chirish">×</span>' : ''}`;
+    b.querySelector('.tx').textContent = it.t;
+    b.onclick = (e) => {
+      if (e.target.classList.contains('del')) { store.set('plan_custom', store.get('plan_custom', []).filter((x) => x.id !== it.id)); renderPlan(); return; }
+      const d = planDone(); const on = !d.ids.includes(it.id);
+      d.ids = on ? [...d.ids, it.id] : d.ids.filter((x) => x !== it.id); store.set('plan_done', d);
+      if (on) { haptic('success'); sound('move'); send({ t: 'plantick', item: it.id }); }
+      renderPlan();
+    };
+    box.appendChild(b);
+  }
+  renderGoal();
+};
+$('planAdd').onclick = () => {
+  const v = $('planNew').value.trim(); if (!v) return;
+  const list = store.get('plan_custom', []); if (list.length >= 5) { toast("Ko'pi bilan 5 ta o'z vazifangiz"); return; }
+  list.push({ id: 'c' + Date.now(), t: v.slice(0, 60), custom: true }); store.set('plan_custom', list); $('planNew').value = ''; renderPlan();
+};
+handlers.plancoins = (m) => { if (m.add) { $('coinN').textContent = m.coins; toast(`+${m.add} tanga 🪙`); } };
+const renderGoal = () => {
+  const g = store.get('goal', null); const box = $('goalBox'); const r = me?.rating || 1200;
+  if (!g) {
+    box.innerHTML = `<div class="row" style="color:var(--text);font-size:14px"><span>Bir oyda reytingni qanchaga ko'taramiz?</span></div>
+      <div class="seg" id="goalPick" style="margin-top:10px"><button data-v="50">+50</button><button data-v="100" class="on">+100</button><button data-v="200">+200</button></div>
+      <button class="btn green block" id="goalSet" style="margin-top:10px">Maqsad qo'yish</button>`;
+    let add = 100; segPick(box, '#goalPick', (v) => { add = Number(v); });
+    box.querySelector('#goalSet').onclick = () => { const end = new Date(); end.setMonth(end.getMonth() + 1); store.set('goal', { from: r, to: r + add, until: end.toISOString().slice(0, 10) }); renderGoal(); };
+    return;
+  }
+  const pct = Math.max(0, Math.min(100, Math.round((r - g.from) / Math.max(1, g.to - g.from) * 100)));
+  box.innerHTML = `<div class="row" style="color:var(--text);font-size:14px"><b>${g.from} → ${g.to}</b><span>${g.until} gacha</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="row"><span>Hozir: ${r}</span><span>${pct}%</span></div>
+    <button class="btn sm" id="goalReset" style="margin-top:10px">Yangi maqsad</button>`;
+  box.querySelector('#goalReset').onclick = () => { store.set('goal', null); renderGoal(); };
+};
+for (const id of ['studyFrom', 'studyTo']) { $(id).value = store.get(id, $(id).value); $(id).onchange = () => store.set(id, $(id).value); }
+renderPlan();
+
+// ================= Musobaqa repertuari (Pro): raqibga tayyorgarlik =================
+// Ochiq ma'lumot: Lichess va Chess.com'ning ochiq API'lari, hammasi brauzerda hisoblanadi.
+const lockSheet = () => {
+  openSheet(`<div class="lockbox"><div class="lk"><svg><use href="#i-lock"/></svg></div><h3 style="margin:0">Musobaqa repertuari — Pro</h3>
+    <p class="sub">Musobaqadan oldin raqibingizni o'rganing.</p>
+    <ul><li>Raqib oq va qora bilan qaysi debyutlarni o'ynaydi, foizlari bilan</li><li>Uslubi: ochiq yoki yopiq pozitsiyalar</li><li>Qaysi yurishlarda ko'proq xato qiladi</li><li>Uni qanday yengish mumkin: sizning debyutlaringizdan kelib chiqib</li></ul>
+    <button class="btn sun block" id="lkOk">Pro olish uchun ustozga yozing</button></div>`).querySelector('#lkOk').onclick = closeSheet;
+};
+$('tPrep').onclick = () => { haptic('move'); if (me?.pro) setPane('prep'); else lockSheet(); };
+let prepSite = 'lichess';
+segPick(document, '#prepSite', (v) => { prepSite = v; });
+const ecoStyle = (eco) => { const c = (eco || '')[0]; const n = Number((eco || '').slice(1)); return c === 'C' ? 'open' : c === 'B' ? 'semi' : c === 'A' || c === 'D' || c === 'E' ? 'closed' : (n ? 'closed' : null); };
+// Bitta o'yinchi o'yinlari -> {asW, asB, styles, blunders, losses}
+const loadGames = async (site, name) => {
+  const low = name.toLowerCase(); const out = [];
+  if (site === 'lichess') {
+    const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(name)}?max=200&opening=true&moves=true&evals=true&perfType=bullet,blitz,rapid,classical`, { headers: { Accept: 'application/x-ndjson' } });
+    if (!r.ok) throw new Error(r.status === 404 ? "Bunday o'yinchi topilmadi" : 'Lichess javob bermadi');
+    for (const g of (await r.text()).split('\n').filter(Boolean).map((l) => JSON.parse(l))) {
+      const white = (g.players?.white?.user?.name || '').toLowerCase() === low;
+      const plies = (g.moves || '').split(' ').filter(Boolean).length;
+      const errs = (g.analysis || []).map((a, i) => ({ a, i })).filter(({ a, i }) => a.judgment?.name === 'Blunder' && (i % 2 === 0) === white).map(({ i }) => Math.floor(i / 2) + 1);
+      out.push({ white, op: (g.opening?.name || "Noma'lum").split(':')[0], eco: g.opening?.eco, res: !g.winner ? 'd' : (g.winner === 'white') === white ? 'w' : 'l', moves: Math.ceil(plies / 2), errs });
+    }
+  } else {
+    const ar = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(low)}/games/archives`);
+    if (!ar.ok) throw new Error(ar.status === 404 ? "Bunday o'yinchi topilmadi" : 'Chess.com javob bermadi');
+    const months = ((await ar.json()).archives || []).slice(-3).reverse();
+    for (const m of months) {
+      const j = await (await fetch(m)).json();
+      for (const g of (j.games || []).reverse()) {
+        if (out.length >= 200 || g.rules !== 'chess') continue;
+        const white = (g.white?.username || '').toLowerCase() === low; const mine = white ? g.white : g.black;
+        const eco = /\[ECO "([A-E]\d\d)"\]/.exec(g.pgn || '')?.[1];
+        const op = decodeURIComponent((g.eco || '').split('/openings/')[1] || "Noma'lum").replace(/-/g, ' ').replace(/\s\d.*$/, '').split(' ').slice(0, 3).join(' ');
+        const res = mine.result === 'win' ? 'w' : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(mine.result) ? 'd' : 'l';
+        const moves = (g.pgn || '').match(/\d+\.\s/g)?.length || 0;
+        out.push({ white, op, eco, res, moves, errs: [] });
+      }
+      if (out.length >= 200) break;
+    }
+  }
+  if (!out.length) throw new Error("O'yinlar topilmadi");
+  return out;
+};
+const summarize = (games) => {
+  const by = (color) => { const m = new Map(); for (const g of games.filter((x) => x.white === color)) { const v = m.get(g.op) || { n: 0, w: 0, d: 0, l: 0, eco: g.eco }; v.n++; v[g.res]++; m.set(g.op, v); } return m; };
+  const st = { open: 0, semi: 0, closed: 0 }; for (const g of games) { const k = ecoStyle(g.eco); if (k) st[k]++; }
+  const errs = games.flatMap((g) => g.errs); const lossMoves = games.filter((g) => g.res === 'l').map((g) => g.moves).sort((a, b) => a - b);
+  return { asW: by(true), asB: by(false), st, errs, lossMoves, n: games.length };
+};
+const score = (v) => Math.round((v.w + v.d / 2) / v.n * 100);
+const top = (m, k = 3) => [...m.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, k);
+const share = (m, k = 3) => { const t = [...m.values()].reduce((a, v) => a + v.n, 0); return t ? Math.round(top(m, k).reduce((a, [, v]) => a + v.n, 0) / t * 100) : 0; };
+const weakest = (m) => [...m.entries()].filter(([, v]) => v.n >= 3).sort((a, b) => score(a[1]) - score(b[1]))[0];
+const advice = (opp, mine) => {
+  const tips = [];
+  const st = opp.st; const tot = st.open + st.semi + st.closed || 1;
+  const openPct = Math.round((st.open + st.semi / 2) / tot * 100);
+  tips.push(openPct >= 55 ? `Raqib asosan ochiq o'yinlarni o'ynaydi (${openPct}%). Yopiq pozitsiyani tanlang: d4, c4 yoki London tizimi uni o'z joyidan chiqaradi.` : `Raqib yopiq pozitsiyalarni yoqtiradi (${100 - openPct}%). Ochiq, taktik o'yinni tanlang: markazni tez oching.`);
+  const wB = weakest(opp.asB); if (wB) tips.push(`Oq bilan: raqib qora bilan "${wB[0]}"da yomon o'ynaydi (natijasi ${score(wB[1])}%). Shu debyutga olib boring.`);
+  const wW = weakest(opp.asW); if (wW) tips.push(`Qora bilan: raqib oq bilan "${wW[0]}"da qiynaladi (${score(wW[1])}%). Shu variantni tayyorlang.`);
+  if (opp.errs.length >= 3) { const s = [...opp.errs].sort((a, b) => a - b); const lo = s[Math.floor(s.length * .25)], hi = s[Math.floor(s.length * .75)]; tips.push(`Qo'pol xatolarini ko'pincha ${lo}–${hi}-yurishlar orasida qiladi. O'rta o'yinda bosimni oshiring.`); }
+  if (opp.lossMoves.length >= 3) tips.push(`Mag'lub bo'lgan o'yinlari o'rtacha ${opp.lossMoves[Math.floor(opp.lossMoves.length / 2)]}-yurishda tugaydi.`);
+  if (mine) {
+    for (const [color, oppM, myM, label] of [[true, opp.asB, mine.asW, 'Oq bilan'], [false, opp.asW, mine.asB, 'Qora bilan']]) {
+      const best = [...myM.entries()].filter(([op, v]) => v.n >= 3 && oppM.has(op)).map(([op, v]) => ({ op, d: score(v) - score(oppM.get(op)) })).sort((a, b) => b.d - a.d)[0];
+      if (best && best.d > 0) tips.push(`${label}: "${best.op}" ikkalangiz o'ynaydigan debyut, sizning natijangiz raqibnikidan ${best.d}% yuqori. Shuni o'ynang.`);
+    }
+  }
+  return tips;
+};
+const repRows = (map) => top(map, 8).map(([name, v]) => {
+  const sc = score(v);
+  return `<div class="rep"><b>${esc(name)}</b><small>${v.n} o'yin</small><span class="sc" style="color:${sc >= 55 ? '#22c55e' : sc <= 45 ? '#ef4444' : 'var(--muted)'}">${sc}%</span>
+    <div class="wdl"><i style="width:${v.w / v.n * 100}%"></i><i style="width:${v.d / v.n * 100}%"></i><i style="width:${v.l / v.n * 100}%"></i></div></div>`;
+}).join('') || '<div class="muted">Bu rang bilan o\'yinlar yo\'q</div>';
+const renderPrep = (opp, mine) => {
+  const st = opp.st; const tot = st.open + st.semi + st.closed || 1;
+  $('prepOut').innerHTML = `<div class="label">Xulosa (${opp.n} ta o'yin)</div>
+    <div class="card goal"><div class="row" style="color:var(--text);font-size:14px"><span>Ochiq ${Math.round(st.open / tot * 100)}% · Yarim ochiq ${Math.round(st.semi / tot * 100)}% · Yopiq ${Math.round(st.closed / tot * 100)}%</span></div>
+      <div class="row" style="margin-top:6px"><span>Oq bilan ${share(opp.asW)}% hollarda 3 ta debyut</span><span>Qora bilan ${share(opp.asB)}%</span></div></div>
+    <div class="label">Qanday yutish mumkin</div>
+    <div class="card goal">${advice(opp, mine).map((t) => `<p style="margin:0 0 8px;font-size:14px">• ${esc(t)}</p>`).join('')}</div>
+    <div class="label">Oq bilan</div><div class="card">${repRows(opp.asW)}</div>
+    <div class="label">Qora bilan</div><div class="card">${repRows(opp.asB)}</div>
+    <p class="safe">Foiz: raqibning shu debyutdagi natijasi. Qizil — u yomon o'ynaydigan debyut.</p>`;
+};
+$('prepGo').onclick = async () => {
+  const name = $('prepName').value.trim(); const myName = $('prepMe').value.trim();
+  if (!/^[\w-]{2,30}$/.test(name)) { toast("Raqib nomini to'g'ri yozing"); return; }
+  $('prepOut').innerHTML = '<div class="muted" style="margin-top:12px">Raqibning o\'yinlari tahlil qilinmoqda…</div>';
+  try {
+    const opp = summarize(await loadGames(prepSite, name));
+    const mine = /^[\w-]{2,30}$/.test(myName) ? summarize(await loadGames(prepSite, myName).catch(() => [])) : null;
+    renderPrep(opp, mine && mine.n ? mine : null);
+  } catch (e) { $('prepOut').innerHTML = `<div class="muted" style="margin-top:12px">${esc(e.message)}</div>`; }
+};
+
+// ================= Reklama joyi =================
+fetch('/api/play/config').then((r) => r.json()).then((c) => {
+  if (!c.banner?.title) return;
+  $('promoT').textContent = c.banner.title; $('promoS').textContent = c.banner.sub || '';
+  if (c.banner.url) $('promoSlot').href = c.banner.url;
+  $('promoSlot').hidden = false;
+}).catch(() => {});
+
 connect();
 route();
 </script>

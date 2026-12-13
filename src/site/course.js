@@ -297,13 +297,25 @@ const UZC = {
   faqTitle: cyrl(UZ.faqTitle), faq: UZ.faq.map(([q, a]) => [cyrl(q), cyrl(a)]), home: cyrl(UZ.home),
 };
 
+
+// Ariza formasi va pastki tugmalar (har bir til uchun)
+const FORM = {
+  'uz-Latn': { title: 'Kursga yozilish', sub: "Ma'lumotlaringizni qoldiring, ustoz o'zi bog'lanadi.", name: 'Ism (o\'quvchi yoki ota-ona)', age: "O'quvchining yoshi", phone: 'Telefon raqami', format: 'Dars turi', online: 'Onlayn', offline: 'Oflayn', send: 'Arizani yuborish', ok: "Rahmat! Arizangiz ustozga yetib bordi, tez orada bog'lanadi.", err: "Yuborib bo'lmadi. Telegram orqali yozing.", bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Kursga yozilish'] },
+  ru: { title: 'Записаться на курс', sub: 'Оставьте данные, тренер сам свяжется с вами.', name: 'Имя (ученика или родителя)', age: 'Возраст ученика', phone: 'Номер телефона', format: 'Формат занятий', online: 'Онлайн', offline: 'Офлайн', send: 'Отправить заявку', ok: 'Спасибо! Заявка у тренера, он скоро свяжется с вами.', err: 'Не удалось отправить. Напишите в Telegram.', bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Записаться'] },
+  en: { title: 'Sign up for the course', sub: 'Leave your details and the coach will contact you.', name: 'Name (student or parent)', age: "Student's age", phone: 'Phone number', format: 'Lesson format', online: 'Online', offline: 'In person', send: 'Send application', ok: 'Thank you! The coach has your application and will contact you soon.', err: 'Could not send. Please write on Telegram.', bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Sign up'] },
+  de: { title: 'Zum Kurs anmelden', sub: 'Hinterlassen Sie Ihre Daten, der Trainer meldet sich.', name: 'Name (Schüler oder Eltern)', age: 'Alter des Schülers', phone: 'Telefonnummer', format: 'Unterrichtsform', online: 'Online', offline: 'Vor Ort', send: 'Anmeldung senden', ok: 'Danke! Der Trainer hat Ihre Anmeldung und meldet sich bald.', err: 'Senden fehlgeschlagen. Bitte schreiben Sie auf Telegram.', bar: ['LIVO Chess Play', 'LIVO Chess Maktab', 'Anmelden'] },
+};
+FORM['uz-Cyrl'] = cyrl(FORM['uz-Latn']);
+FORM['uz-Cyrl'].bar = ['LIVO Chess Play', 'LIVO Chess Maktab', toCyrl('Kursga yozilish')];
+
 const LANGS = { 'uz-Latn': UZ, 'uz-Cyrl': UZC, ru: RU, en: EN, de: DE };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
-const render = (key, { site, verify, mainBot, coach }) => {
+const render = (key, { site, verify, mainBot, coach, playBot }) => {
   const t = LANGS[key];
+  const f = FORM[key];
   const url = site + PATHS[key];
   const ctaHref = coach ? `https://t.me/${coach}` : (mainBot ? `https://t.me/${mainBot}` : null);
   const alt = Object.entries(PATHS).map(([k, p]) => `<link rel="alternate" hreflang="${k === 'uz-Latn' ? 'uz' : k}" href="${esc(site + p)}">`).join('\n')
@@ -357,6 +369,17 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
   details { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:8px 0; }
   summary { font-weight:800; cursor:pointer; } details p { color:var(--muted); margin:8px 0 0; }
   footer { margin-top:40px; color:var(--muted); font-size:13px; } footer a { color:var(--muted); }
+  form.ariza { display:grid; gap:10px; } form.ariza label { font-size:13px; font-weight:800; color:var(--muted); }
+  form.ariza input { width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:#07110a; color:var(--text); font:inherit; }
+  .fmt { display:flex; gap:8px; } .fmt label { flex:1; display:flex; align-items:center; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; color:var(--text); cursor:pointer; }
+  form.ariza button { border:0; cursor:pointer; font:inherit; font-weight:800; }
+  .hp { position:absolute; left:-9999px; } .msg { font-weight:700; } .msg.ok { color:var(--lime); }
+  .bar { position:fixed; left:0; right:0; bottom:0; z-index:5; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(7,17,10,.94); backdrop-filter:blur(10px); border-top:1px solid var(--line); }
+  .bar a { display:flex; align-items:center; justify-content:center; text-align:center; min-height:46px; padding:6px; border-radius:12px; font-weight:800; font-size:13px; line-height:1.2; text-decoration:none; color:#fff; background:var(--surface); border:1px solid var(--line); }
+  .bar a.main { background:linear-gradient(140deg,#3fd12a,#16a828 40%,#0a5c19); border:0; }
+  body { padding-bottom:84px; }
+  @media (min-width:900px) { .bar { left:50%; right:auto; width:720px; margin-left:-360px; bottom:14px; border:1px solid var(--line); border-radius:18px; } }
 </style>
 </head>
 <body>
@@ -368,11 +391,45 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
 ${t.sections.map(([h, items]) => `  <h2>${esc(h)}</h2>\n  <div class="card"><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('\n')}
   <p class="lead">${esc(t.closing)}</p>
   <div class="btns">${btns}</div>
+  <h2 id="ariza">${esc(f.title)}</h2>
+  <div class="card">
+    <p style="margin:0 0 12px;color:var(--muted)">${esc(f.sub)}</p>
+    <form class="ariza" id="arizaForm" data-lang="${esc(key)}">
+      <label for="aName">${esc(f.name)}</label><input id="aName" name="name" required maxlength="80" autocomplete="name">
+      <label for="aAge">${esc(f.age)}</label><input id="aAge" name="age" required inputmode="numeric" maxlength="3">
+      <label for="aPhone">${esc(f.phone)}</label><input id="aPhone" name="phone" required type="tel" inputmode="tel" maxlength="20" placeholder="+998" autocomplete="tel">
+      <label>${esc(f.format)}</label>
+      <div class="fmt"><label><input type="radio" name="format" value="online" checked> ${esc(f.online)}</label><label><input type="radio" name="format" value="offline"> ${esc(f.offline)}</label></div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn" type="submit">${esc(f.send)}</button>
+      <div class="msg" id="aMsg" role="status"></div>
+    </form>
+  </div>
   <h2>${esc(t.faqTitle)}</h2>
 ${t.faq.map(([q, a]) => `  <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
   <div class="btns">${btns}</div>
-  <footer>© LIVO Chess Maktab · LIVO Chess Play · <a href="/">${esc(t.home)}</a></footer>
+  <footer>© LIVO Chess Maktab · LIVO Chess Play · <a href="/">${esc(t.home)}</a> · <a href="/yangilanishlar">${esc(key === 'ru' ? 'Обновления' : key === 'en' ? "What's new" : key === 'de' ? 'Neuigkeiten' : key === 'uz-Cyrl' ? 'Янгиланишлар' : 'Yangilanishlar')}</a></footer>
 </main>
+<nav class="bar" aria-label="LIVO">
+  ${playBot ? `<a href="https://t.me/${esc(playBot)}">${esc(f.bar[0])}</a>` : '<a href="/">' + esc(f.bar[0]) + '</a>'}
+  ${mainBot ? `<a href="https://t.me/${esc(mainBot)}">${esc(f.bar[1])}</a>` : ''}
+  <a class="main" href="#ariza">${esc(f.bar[2])}</a>
+</nav>
+<script>
+(() => {
+  const fm = document.getElementById('arizaForm'), msg = document.getElementById('aMsg');
+  fm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = fm.querySelector('button'); b.disabled = true; msg.className = 'msg'; msg.textContent = '…';
+    const d = Object.fromEntries(new FormData(fm)); d.lang = fm.dataset.lang; d.page = location.pathname;
+    try {
+      const r = await fetch('/api/site/ariza', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then((x) => x.json());
+      if (!r.success) throw new Error(r.message || '');
+      msg.className = 'msg ok'; msg.textContent = ${JSON.stringify(f.ok)}; fm.reset();
+    } catch (err) { msg.textContent = err.message || ${JSON.stringify(f.err)}; b.disabled = false; }
+  });
+})();
+</script>
 </body>
 </html>`;
 };

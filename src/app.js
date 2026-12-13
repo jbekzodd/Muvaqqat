@@ -10,6 +10,8 @@ const app = express();
 app.use(cors());
 // /health har 10 daqiqada chaqiriladi — logni to'ldirmasin
 app.use(morgan('tiny', { skip: (req) => req.path === '/health' }));
+// Musobaqa e'lonlari: tur jadvali rasmlari uchun kattaroq so'rov (umumiy 100 KB chegaradan oldin)
+app.use('/api/play/events', express.json({ limit: '4mb' }), require('./play/events').router);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
