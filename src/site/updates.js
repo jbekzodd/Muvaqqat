@@ -11,6 +11,8 @@ const UPDATES = [
     "Kurs sahifasida pastki tugmalar: LIVO Chess Play, LIVO Chess Maktab, Kursga yozilish.",
     "Kursga yozilish formasi: ism, yosh, telefon, onlayn yoki oflayn. Ariza ustozga darhol boradi.",
     "\"Bot bilan\" tugmasida belgi yozuv ustiga chiqmaydi.",
+    "Tangalar adolatliroq: odam bilan o'yinda yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi.",
+    "Maktabda yordamsiz yechilgan masala +1 tanga, kuniga 10 tagacha.",
   ] },
   { date: '2026-12-13', title: 'Google uchun ochiq sahifalar', items: [
     "Onlayn shaxmat kursi sahifalari: o'zbek (lotin va kirill), rus, ingliz va nemis tillarida.",

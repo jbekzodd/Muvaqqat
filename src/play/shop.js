@@ -4,7 +4,8 @@ const logger = require('../utils/logger');
 /**
  * Skinlar do'koni. Faqat LIVO tangalari bilan (haqiqiy pul yo'q).
  * Shoh, farzin va nishon hammaga ko'rinadi; doska rangi faqat egasiga.
- * Tangalar o'yindan keladi: yutish 10, durang 5, mag'lubiyat 2 (kuniga ko'pi bilan 60).
+ * Tangalar odam bilan o'yindan keladi: yutish 3, durang 2, mag'lubiyat 1 (kamida 20 yurish),
+ * kundalik ish +1 (kuniga 3 tagacha). Hammasi bo'lib kuniga ko'pi bilan 15. Bot bilan o'yin tanga bermaydi.
  */
 
 const ITEMS = [
@@ -29,9 +30,9 @@ const ITEMS = [
 ];
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
 const SLOTS = ['king', 'queen', 'knight', 'board', 'badge'];
-const REWARD = { win: 10, draw: 5, loss: 2 };
-const DAILY_CAP = 60;
-const MIN_PLIES = 16;
+const REWARD = { win: 3, draw: 2, loss: 1 };
+const DAILY_CAP = 15;
+const MIN_PLIES = 40; // 20 yurish
 
 const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
@@ -95,10 +96,13 @@ const award = async (g) => {
   const got = [];
   if (!g.whiteId || !g.blackId || (g.moves?.length || 0) < MIN_PLIES || !g.result || g.result === '0-0') return got;
   const d = today();
+  let both;
+  try { both = await Promise.all([fresh(g.whiteId), fresh(g.blackId)]); } catch (e) { logger.warn(`Tanga: ${e.message}`); return got; }
+  if (both.some((x) => !x || x.is_bot)) return got; // bot bilan o'yin tanga bermaydi
   for (const [id, color] of [[g.whiteId, 'white'], [g.blackId, 'black']]) {
     try {
       const p = await fresh(id);
-      if (!p || p.is_bot) continue;
+      if (!p) continue;
       const kind = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (color === 'white') ? 'win' : 'loss';
       const done = p.coins_day === d ? p.coins_today : 0;
       const add = Math.min(REWARD[kind], Math.max(0, DAILY_CAP - done));
@@ -112,8 +116,8 @@ const award = async (g) => {
 
 // Kunlik reja (chek-list): har belgilangan ish uchun tanga, bir ish kuniga bir marta,
 // kuniga ko'pi bilan PLAN_MAX ta. Takrorlanmasligi reminder_log jadvalidagi kalit bilan tekshiriladi.
-const PLAN_COIN = 3;
-const PLAN_MAX = 5;
+const PLAN_COIN = 1;
+const PLAN_MAX = 3;
 const planTick = async (playerId, item) => {
   const id = String(item || '').replace(/[^\w-]/g, '').slice(0, 24);
   if (!id) return null;
@@ -124,7 +128,9 @@ const planTick = async (playerId, item) => {
   const { error } = await supabase.from('reminder_log').insert({ key: prefix + id });
   if (error) return null; // shu ish bugun allaqachon tanga olgan
   const p = await fresh(playerId);
-  const n = await save(p, { coins: (p.coins ?? 0) + PLAN_COIN }, p.coins);
+  const done = p.coins_day === d ? p.coins_today : 0;
+  if (done >= DAILY_CAP) return null; // kunlik chegara (o'yin va reja birga)
+  const n = await save(p, { coins: (p.coins ?? 0) + PLAN_COIN, coins_day: d, coins_today: done + PLAN_COIN }, p.coins);
   return { add: PLAN_COIN, coins: n.coins };
 };
 

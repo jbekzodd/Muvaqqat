@@ -974,7 +974,7 @@ const renderShop = () => {
   if (!shopSheet || !shopData) return;
   const d = shopData;
   const body = shopSheet.querySelector('.shop-body');
-  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. O'yindan keladi: yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss} (kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}).</p>
+  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi.</p>
     <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
     <div class="shop-grid">${d.items.filter((i) => i.slot === shopTab).map((it) => {

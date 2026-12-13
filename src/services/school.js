@@ -228,7 +228,9 @@ const startPuzzle = async (student) => {
   return puzzleState(data);
 };
 
-// Masala natijasi: Elo bo'yicha reyting, to'g'ri yechilsa +5 tanga va seriya
+// Masala natijasi: Elo bo'yicha reyting, yordamsiz to'g'ri yechilsa +1 tanga (kuniga 10 tagacha) va seriya
+const PUZZLE_COIN = 1;
+const PUZZLE_COIN_MAX = 10;
 const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   const pr = Math.max(400, Math.min(3500, Number(puzzleRating) || 1500));
   const e = 1 / (1 + 10 ** ((pr - student.puzzle_rating) / 400));
@@ -238,7 +240,8 @@ const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   const patch = { puzzle_rating: Math.max(400, student.puzzle_rating + delta) };
   if (win) {
     patch.puzzles_solved = student.puzzles_solved + 1;
-    if (!hinted) patch.coins = student.coins + 5;
+    const startedToday = student.puzzle_day === today ? student.puzzles_today : 0;
+    if (!hinted && startedToday <= PUZZLE_COIN_MAX) patch.coins = student.coins + PUZZLE_COIN;
     if (student.last_active_day !== today) {
       patch.streak = student.last_active_day === yesterday() ? student.streak + 1 : 1;
       patch.last_active_day = today;
@@ -246,7 +249,7 @@ const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   }
   const { data, error } = await supabase.from('students').update(patch).eq('id', student.id).select('*').single();
   if (error) throw error;
-  if (patch.coins) await logCoins(student.id, 5, 'puzzle', `Masala ${pr}`);
+  if (patch.coins) await logCoins(student.id, PUZZLE_COIN, 'puzzle', `Masala ${pr}`);
   return { delta, state: puzzleState(data) };
 };
 

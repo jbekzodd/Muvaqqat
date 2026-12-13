@@ -1677,7 +1677,7 @@ const showCoins = () => {
     const r = el('div', 'coin-row');
     r.append(el('div', 'amt', (c.amount > 0 ? '+' : '') + c.amount), (() => { const t = el('div', 'tx', REASONS[c.reason] || c.reason); t.append(el('span', '', `${c.note ? c.note + ' · ' : ''}${fmtDate(c.created_at)}`)); return t; })());
     return r;
-  }) : [el('p', 'muted', "Hali tanga to'planmagan. Har bir to'g'ri yechilgan masala uchun +5 tanga beriladi.")];
+  }) : [el('p', 'muted', "Hali tanga to'planmagan. Yordamsiz to'g'ri yechilgan masala uchun +1 tanga beriladi, kuniga 10 tagacha.")];
   openSheet(el('h3', '', `🪙 ${state.coins} tanga`), el('p', 'sub', 'Qachon va nima uchun olgansiz'), ...body,
     btnEl('Masala yechish', 'primary block', () => { closeSheet(); go('puzzles'); }));
   sheetKind = 'coins';
