@@ -38,6 +38,12 @@ const UZ = {
       "4. Darsdan keyin uy vazifasi va masalalar LIVO Chess ilovasida.",
       "5. Ota-onaga muntazam hisobot: farzandingiz nimani o'rgangani ko'rinib turadi.",
     ]],
+    ['Onlayn darsning afzalliklari', [
+      "Yo'l yurish yo'q: bola uyidan, qishloqdan ham, boshqa shahardan ham o'sha ustozdan o'qiydi.",
+      "Vaqt tejaladi: dars tugashi bilan bola uyda, ota-onaga olib borib-olib kelish shart emas.",
+      "Hammasi saqlanadi: yechilgan masalalar, uy vazifalari, o'yinlar va reyting LIVO Chess ilovasida ko'rinib turadi.",
+      "Darslar orasida ko'proq mashq: har kuni masala va onlayn o'yin bor.",
+    ]],
     ['Kurs kimlar uchun', [
       "Shaxmatni noldan boshlayotgan bolalar (7 yoshdan) va kattalar.",
       "Qoidalarni biladigan, lekin tizimli o'rganmagan o'quvchilar.",
@@ -59,7 +65,10 @@ const UZ = {
     ['Farzandim shaxmatni umuman bilmaydi. Bo\'ladimi?', "Ha. Dastur shaxmat asoslaridan, ya'ni noldan boshlanadi."],
     ['Shaxmatni necha yoshdan o\'rganish mumkin?', "Asosiy dastur 7 yoshdan katta bolalar va kattalar uchun. Kichikroq bolalar bilan ham ishlaymiz, ular uchun ota-ona bilan ishlanadigan alohida daftar tayyorlanmoqda."],
     ['Bepul diagnostika darsi nima?', "Birinchi bepul darsda ustoz o'quvchining hozirgi darajasini aniqlaydi va qaysi darajadan boshlashni aytadi."],
-    ['Toshkentda bo\'lmasam ham o\'qisa bo\'ladimi?', "Ha. Darslar onlayn, shuning uchun O'zbekistonning istalgan shahridan va chet eldan ham qatnashish mumkin."],
+    ['Onlayn shaxmat bolaga mos keladimi? Oflayndan yomon emasmi?', "Maktab yoshidagi bolalar uchun jonli ustoz bilan o'tadigan onlayn dars oflayndan kam emas: ustoz doskada tushuntiradi, savol beradi, uy vazifasi tekshiriladi. Ustunligi ham bor: yo'lga vaqt ketmaydi va bola har kuni ilovada mashq qiladi. 7 yoshgacha bo'lgan kichik bolalarga esa yonida kattalar bo'lishi kerak, shuning uchun ular bilan ota-ona birga qatnashadi."],
+    ['Qishloqdamiz yoki boshqa shahardamiz. O\'qisa bo\'ladimi?', "Ha. Darslar onlayn, shuning uchun O'zbekistonning istalgan shahri va qishlog'idan, chet eldan ham o'sha ustozdan o'qish mumkin. Yo'lga chiqish shart emas."],
+    ['Qancha internet kerak?', "Barqaror mobil internet yoki uy interneti yetadi. Telefon, planshet yoki kompyuterdan qatnashsa bo'ladi."],
+    ['Bola onlayn darsda chalg\'imaydimi, rostdan o\'qiydimi?', "Dars jonli: ustoz har bir o'quvchiga savol beradi va masala yechtiradi. Darsdan keyin uy vazifasi tekshiriladi, ota-onaga muntazam hisobot boradi, bola esa ilovadagi masala va o'yinlar orqali qiziqib mashq qiladi."],
     ['Ota-ona natijani qanday ko\'radi?', "Ota-onaga muntazam hisobot yuboriladi: yechilgan masalalar, uy vazifalari va o'sish raqamlarda ko'rsatiladi."],
     ['LIVO Chess nima?', "LIVO Chess — o'zbek tilidagi shaxmat platformasi va Telegram bot: kundalik masalalar, Stockfish tahlili, onlayn o'yin va turnirlar. BEKZODCHESS o'quvchilari darsdan tashqari shu yerda mashq qiladi."],
   ],
@@ -98,6 +107,12 @@ const RU = {
       '4. После урока домашнее задание и задачи в приложении LIVO Chess.',
       '5. Регулярный отчёт для родителей: видно, чему ребёнок научился.',
     ]],
+    ['Преимущества онлайн занятий', [
+      'Никуда не нужно ехать: ребёнок занимается у того же тренера из дома, из села или другого города.',
+      'Экономия времени: урок закончился, и ребёнок уже дома, возить его не нужно.',
+      'Всё сохраняется: решённые задачи, домашние задания, партии и рейтинг видны в приложении LIVO Chess.',
+      'Больше практики между уроками: каждый день задачи и онлайн игра.',
+    ]],
     ['Для кого курс', [
       'Дети (с 7 лет) и взрослые, которые начинают с нуля.',
       'Ученики, которые знают правила, но не занимались системно.',
@@ -119,7 +134,10 @@ const RU = {
     ['Ребёнок совсем не умеет играть. Подойдёт?', 'Да. Программа начинается с основ шахмат, то есть с нуля.'],
     ['С какого возраста можно учить шахматы?', 'Основная программа для детей старше 7 лет и взрослых. С малышами тоже занимаемся, для них готовится отдельная тетрадь для занятий с родителями.'],
     ['Что такое бесплатный диагностический урок?', 'На первом бесплатном уроке тренер определяет уровень ученика и подсказывает, с какого уровня начать.'],
-    ['Можно ли заниматься, если я не в Ташкенте?', 'Да. Занятия онлайн, поэтому можно заниматься из любого города Узбекистана и из-за рубежа.'],
+    ['Подходят ли онлайн шахматы ребёнку? Не хуже ли, чем офлайн?', 'Для детей школьного возраста онлайн урок с живым тренером не хуже офлайн: тренер объясняет на доске, задаёт вопросы, домашнее задание проверяется. Есть и плюсы: не тратится время на дорогу, а ребёнок каждый день тренируется в приложении. Малышам до 7 лет нужен взрослый рядом, поэтому с ними занимается и родитель.'],
+    ['Мы живём в селе или в другом городе. Можно заниматься?', 'Да. Занятия онлайн, поэтому заниматься у того же тренера можно из любого города и села Узбекистана и из-за рубежа. Ехать никуда не нужно.'],
+    ['Какой нужен интернет?', 'Достаточно стабильного мобильного или домашнего интернета. Заниматься можно с телефона, планшета или компьютера.'],
+    ['Не будет ли ребёнок отвлекаться онлайн? Он правда будет учиться?', 'Урок живой: тренер задаёт вопросы каждому ученику и даёт решать задачи. После урока домашнее задание проверяется, родители регулярно получают отчёт, а ребёнок с интересом тренируется на задачах и партиях в приложении.'],
     ['Как родители видят результат?', 'Родители регулярно получают отчёт: решённые задачи, домашние задания и прогресс в цифрах.'],
     ['Что такое LIVO Chess?', 'LIVO Chess — шахматная платформа и Telegram бот на узбекском языке: ежедневные задачи, анализ Stockfish, онлайн игра и турниры. Ученики BEKZODCHESS тренируются здесь между уроками.'],
   ],
@@ -149,7 +167,7 @@ const render = (key, { site, verify, mainBot, coach }) => {
   const alt = Object.entries(PATHS).map(([k, p]) => `<link rel="alternate" hreflang="${k === 'uz-Latn' ? 'uz' : k}" href="${esc(site + p)}">`).join('\n')
     + `\n<link rel="alternate" hreflang="x-default" href="${esc(site + PATHS['uz-Latn'])}">`;
   const ld = [
-    { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: 'BEKZODCHESS', alternateName: ['LIVO Chess', 'Bekzod ustoz'], url: site + '/', logo: site + '/brand/logo-play.png', founder: { '@type': 'Person', name: 'Jovliyev Bekzod' }, areaServed: { '@type': 'Country', name: 'Uzbekistan' }, ...(coach ? { sameAs: [`https://t.me/${coach}`] } : {}) },
+    { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: 'BEKZODCHESS', alternateName: ['LIVO Chess', 'Ustoz Jovliyev Bekzod'], url: site + '/', logo: site + '/brand/logo-play.png', founder: { '@type': 'Person', name: 'Jovliyev Bekzod' }, areaServed: { '@type': 'Country', name: 'Uzbekistan' }, ...(coach ? { sameAs: [`https://t.me/${coach}`] } : {}) },
     { '@context': 'https://schema.org', '@type': 'Course', name: t.h1, description: t.description, inLanguage: t.htmlLang, provider: { '@type': 'EducationalOrganization', name: 'BEKZODCHESS', url: site + '/' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' } },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
