@@ -357,7 +357,7 @@ const profile = async (kind, id, now = Date.now()) => {
     const r = g.status === 'aborted' ? 'bekor qilingan' : g.status === 'waiting' ? 'boshlanmagan' : resultFor(g, pid);
     const white = String(g.white_id) === String(pid);
     const delta = white ? g.white_delta : g.black_delta;
-    return { id: g.id, at: g.created_at, status: g.status, color: white ? 'oq' : 'qora', opponent: oppName.get(String(white ? g.black_id : g.white_id)) || '—', result: r, reason: g.reason || null, rated: !!g.rated, tournament: !!g.tournament_id, control: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, delta: delta ?? null };
+    return { id: g.id, at: g.created_at, status: g.status, color: white ? 'oq' : 'qora', opponent: oppName.get(String(white ? g.black_id : g.white_id)) || '—', opponentId: (white ? g.black_id : g.white_id) || null, result: r, reason: g.reason || null, rated: !!g.rated, tournament: !!g.tournament_id, control: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, delta: delta ?? null };
   });
 
   return {

@@ -112,6 +112,12 @@
   .bars div:hover { opacity: .8; }
   .bars-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
   .stat.click { cursor: pointer; transition: border-color .15s; }
+  /* Profil ochiladigan qatorlar: ism tugma ko'rinishida */
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: rgba(79, 140, 255, .08); }
+  tr.click > td:first-child { color: var(--accent, #4f8cff); font-weight: 700; }
+  tr.click > td:first-child::after { content: ' ›'; opacity: .8; }
+  button.pbtn { border: 1px solid var(--accent, #4f8cff); background: rgba(79, 140, 255, .1); color: var(--accent, #4f8cff); border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 700; cursor: pointer; }
   .stat.click:hover, .stat.click:focus { border-color: var(--accent, #4f8cff); outline: none; }
   .stat.click small.more { display: block; margin-top: 4px; color: var(--accent, #4f8cff); font-weight: 700; }
   tr.click { cursor: pointer; } tr.click:hover td { background: var(--card-2); }
@@ -947,7 +953,9 @@
         const body = tbl(['Vaqt', 'Rang', 'Raqib', 'Natija', 'Nazorat', 'Reyting', ''],
           shown.map((g) => {
             const b = el('button', 'primary', "Ko'rish"); b.style.padding = '5px 12px'; b.onclick = () => openGame(g, b);
-            return [fmtTime(g.at), g.color, g.opponent, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta, b];
+            let opp = g.opponent;
+            if (g.opponentId && g.opponent !== '—') { opp = el('button', 'pbtn', '👤 ' + g.opponent); opp.title = 'Raqib profilini ochish'; opp.onclick = (ev) => { ev.stopPropagation(); openProfile('player', g.opponentId); }; }
+            return [fmtTime(g.at), g.color, opp, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta, b];
           }),
           pl ? "Bu bo'limda o'yin yo'q." : "LIVO Play'da hisobi yo'q (yoki boshqa Telegram bilan kirgan).");
         const more = el('button', 'btn', `Yana ko'rsatish (${list.length - shown.length} ta qoldi)`);
