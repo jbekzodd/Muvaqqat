@@ -19,10 +19,10 @@
 const logger = require('../utils/logger');
 
 const MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
-const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])];
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
 const MISTRAL_MODEL = process.env.MISTRAL_MODEL || 'mistral-small-latest';
-const GROQ_MODELS = [...new Set([process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'])];
-const ORDER = (process.env.AI_ORDER || 'gemini,mistral,groq,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const GROQ_MODELS = [...new Set([process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'])];
+const ORDER = (process.env.AI_ORDER || 'gemini,groq,mistral,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 15);
 
 const SYSTEM = `Sen LIVO Chess shaxmat maktabining yordamchisisan. O'quvchilar asosan bolalar (7-16 yosh), ba'zan kattalar.
@@ -35,7 +35,7 @@ Asosiy qoida: tayyor javobni, to'g'ri yurishni yoki yechimni AYTMA. O'quvchi o'z
 - Pozitsiyani noaniq ko'rsang, "aniq emasman" de. Noto'g'ri baho bergandan ko'ra so'ragan yaxshi.
 
 Uslub: o'zbek tilida (o'quvchi rus tilida yozsa, rus tilida), sodda va iliq, 2-6 gap. Yurishlarni shaxmat yozuvida (Nf3, e4, O-O) yozishing mumkin, lekin yechimning o'zini emas.
-Faqat shaxmat va darslar haqida gaplash. Boshqa mavzuda so'rasa, muloyimlik bilan shaxmatga qaytar. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
+Salom yoki rahmat desa, qisqa va iliq javob ber va shaxmat bo'yicha nima yordam kerakligini so'ra. Faqat shaxmat va darslar haqida gaplash. Boshqa mavzudagi savol kelsa, unga javob berma: bir gap bilan "Men faqat shaxmat bo'yicha yordam beraman" de va shaxmatga oid savol berishni taklif qil. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
 
 let fetchFn = (...a) => fetch(...a);
 const _setFetch = (f) => { fetchFn = f; };
@@ -219,9 +219,25 @@ const ask = async ({ tgId, text, context, image }) => {
       return { ok: true, text: r.text, provider: p, left: Math.max(0, DAILY_LIMIT - used - 1) };
     } catch (e) {
       logger.warn(`AI yordamchi (${p}) ishlamadi: ${e.status || ''} ${e.message}`);
+      lastErrors.set(p, { at: Date.now(), msg: `${e.status || ''} ${e.message}`.trim() });
     }
   }
   return { ok: false, reason: refused ? 'refusal' : 'error' };
 };
 
-module.exports = { ask, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };
+// Ega uchun tekshiruv: har bir AI'ga qisqa savol yuborib, ishlayaptimi yoki qanday xato berayotganini ko'rsatadi
+const lastErrors = new Map();
+const diagnose = async () => {
+  const out = [];
+  for (const p of ['gemini', 'groq', 'mistral', 'claude']) {
+    if (!HAS[p]()) { out.push({ p, has: false }); continue; }
+    const t0 = Date.now();
+    try {
+      const r = await ASK[p]({ prompt: "Bir gap bilan javob ber: shaxmatda otning yurishi qanday?" });
+      out.push({ p, has: true, ok: !!r.text, ms: Date.now() - t0, model: r.model || null, err: r.refusal ? 'rad etdi' : null });
+    } catch (e) { out.push({ p, has: true, ok: false, ms: Date.now() - t0, err: `${e.status || ''} ${e.message}`.trim().slice(0, 160) }); }
+  }
+  return out;
+};
+
+module.exports = { ask, diagnose, lastErrors, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };
