@@ -23,6 +23,16 @@ require('./handlers/parentHandler').install(bot, m.safe);
 bot.command('start', m.safe(m.mainMenu));
 bot.command('menu', m.safe(m.mainMenu));
 // AI yordamchi: /ai savol (shaxsiy chatda ham, guruhda ham)
+// Ega va admin uchun: AI'lar ishlayaptimi (kalitlar ko'rsatilmaydi)
+bot.command('aitest', m.safe(async (ctx) => {
+  if (!(m.isAdminCtx(ctx) || ['owner', 'admin'].includes(ctx.staff?.role))) return;
+  await ctx.reply('🤖 AI tekshirilyapti, 10-30 soniya…');
+  const ai = require('../services/aiHelper');
+  const name = { gemini: 'Gemini', groq: 'Groq', mistral: 'Mistral', claude: 'Claude' };
+  const rows = await ai.diagnose();
+  const lines = rows.map((r) => !r.has ? `⚪ ${name[r.p]}: kalit yo'q` : r.ok ? `✅ ${name[r.p]}: ishlayapti (${(r.ms / 1000).toFixed(1)} s${r.model ? ', ' + r.model : ''})` : `❌ ${name[r.p]}: ${r.err || 'javob yo\'q'}`);
+  return ctx.reply(`🤖 AI holati\n\n${lines.join('\n')}\n\nNavbat: ${ai.providers().map((p) => name[p]).join(' → ') || 'yo\'q'}`);
+}));
 bot.command('ai', m.safe(async (ctx) => { if (!(await aiBot.handle(ctx))) return aiBot.start(ctx); }));
 bot.action('btn_ai', m.safe(aiBot.start));
 bot.action('ai_off', m.safe(aiBot.stop));
@@ -141,6 +151,8 @@ bot.on('text', m.safe(async (ctx) => {
   // Guruhda faqat yordamchiga qaratilgan xabarlarga javob beramiz
   if (ctx.chat?.type !== 'private') { await aiBot.handle(ctx); return; }
   if (await m.handleText(ctx)) return;
+  // Shaxsiy chatda oddiy matn (buyruq emas) to'g'ridan-to'g'ri AI yordamchiga boradi
+  if (!ctx.message.text.startsWith('/')) ctx.state.aiFree = true;
   if (await aiBot.handle(ctx)) return;
 
   const text = ctx.message.text.toLowerCase();

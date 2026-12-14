@@ -48,7 +48,7 @@ const addressed = (ctx) => {
   if (!msg) return false;
   const text = msg.text ?? msg.caption ?? '';
   if (isAiCommand(text)) return true;
-  if (isPrivate(ctx)) return inMode(ctx) || !!msg.photo;
+  if (isPrivate(ctx)) return inMode(ctx) || !!msg.photo || !!ctx.state?.aiFree;
   return mentions(ctx, text) || repliesToBot(ctx);
 };
 
@@ -83,6 +83,7 @@ const handle = async (ctx) => {
 
   if (!(await allowed(ctx))) {
     if (isPrivate(ctx)) await ctx.reply("🤖 AI yordamchi LIVO o'quvchilari uchun. Avval /start bosib ro'yxatdan o'ting, ustoz tasdiqlagach ochiladi.");
+    if (ctx.state?.aiFree) return true;
     else await ctx.reply("🤖 Yordamchidan foydalanish uchun avval botga shaxsiy yozib /start bosing.", replyOpts);
     return true;
   }
