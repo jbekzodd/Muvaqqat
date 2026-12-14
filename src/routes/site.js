@@ -150,6 +150,11 @@ router.get('/llms.txt', async (req, res) => {
   ].join('\n'));
 });
 
+// Google Search Console egalikni tasdiqlash fayli (ega yuklagan, aynan shu matn)
+router.get('/googlecc426f1cb5a89f29.html', (req, res) => {
+  res.type('text/html').send('google-site-verification: googlecc426f1cb5a89f29.html');
+});
+
 router.get('/robots.txt', (req, res) => {
   const lines = ['User-agent: *', 'Allow: /$', 'Allow: /kurs', 'Allow: /ru/', 'Allow: /en/', 'Allow: /de/', 'Allow: /llms.txt', 'Allow: /yangilanishlar', 'Allow: /brand/', ...PRIVATE.map((p) => `Disallow: ${p}`), '', `Sitemap: ${siteUrl(req)}/sitemap.xml`, ''];
   res.type('text/plain').send(lines.join('\n'));
