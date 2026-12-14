@@ -1032,7 +1032,7 @@
       const r = await api('GET', '/owner/system');
       const key = (name, ok) => el('span', 'chip ' + (ok ? 'green' : ''), `${name}: ${ok ? 'ulangan' : "yo'q"}`);
       const keys = el('div', 'keys');
-      keys.append(key('Maktab boti', r.keys.schoolBot), key('Play boti', r.keys.playBot), key('Claude', r.keys.claude), key('Gemini', r.keys.gemini), key('Mistral', r.keys.mistral));
+      keys.append(key('Maktab boti', r.keys.schoolBot), key('Play boti', r.keys.playBot), key('Claude', r.keys.claude), key('Gemini', r.keys.gemini), key('Groq', r.keys.groq), key('Mistral', r.keys.mistral));
       box.replaceChildren(
         grid(statBox('Server ishlayapti', r.uptimeMin + ' daq', 'oxirgi qayta ishga tushishdan beri'), statBox('Xotira', r.memoryMb + ' MB', 'Render bepul: 512 MB'),
           statBox('Node.js', r.node), statBox('Versiya', r.commit || '—', 'GitHub commit')),

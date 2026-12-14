@@ -121,3 +121,33 @@ describe('Gemini bo\'lmasa, bepul Mistral javob beradi', () => {
     expect(calls.length).toBe(0);
   });
 });
+
+describe('Navbat vazifaga qarab: matn va rasm, limitga yetgani chetga', () => {
+  beforeAll(() => { process.env.GEMINI_API_KEY = 'g'; process.env.MISTRAL_API_KEY = 'm'; process.env.GROQ_API_KEY = 'q'; ai._cooling.clear(); });
+  afterAll(() => { delete process.env.GEMINI_API_KEY; delete process.env.MISTRAL_API_KEY; delete process.env.GROQ_API_KEY; ai._cooling.clear(); });
+
+  test('matn: Gemini, Groq, Mistral; rasm: Gemini, Mistral, Groq', () => {
+    expect(ai.providers()).toEqual(['gemini', 'groq', 'mistral', 'claude']);
+    expect(ai.providers(true)).toEqual(['gemini', 'mistral', 'groq', 'claude']);
+  });
+
+  test('Gemini limitga yetsa, keyingi savollar Groq bilan boshlanadi', async () => {
+    const seen = [];
+    ai._setFetch(async (url) => {
+      seen.push(url.split('/')[2]);
+      if (url.includes('googleapis')) return { ok: false, status: 429, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: 'Otga qarang.' } }] }) };
+    });
+    const r1 = await ai.ask({ tgId: 31, text: 'Savol' });
+    expect(r1.provider).toBe('groq');
+    expect(ai.providers()[0]).toBe('groq');
+    seen.length = 0;
+    const r2 = await ai.ask({ tgId: 31, text: 'Yana savol' });
+    expect(r2.provider).toBe('groq');
+    expect(seen).toEqual(['api.groq.com']);
+  });
+
+  test('shaxmatdan boshqa mavzuga javob bermaslik qoidasi bor', () => {
+    expect(ai.SYSTEM).toMatch(/faqat shaxmat bo'yicha yordam beraman/);
+  });
+});

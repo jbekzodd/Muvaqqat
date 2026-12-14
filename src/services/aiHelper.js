@@ -12,7 +12,9 @@
  * Qo'shimcha kutubxona kerak emas: hammasi oddiy HTTP so'rov (fetch).
  *
  * Ixtiyoriy sozlamalar:
- *   AI_ORDER        — navbat (standart: gemini,mistral,groq,claude)
+ *   AI_ORDER        — matn uchun navbat (standart: gemini,groq,mistral,claude)
+ *   AI_ORDER_IMAGE  — rasm uchun navbat (standart: gemini,mistral,groq,claude)
+ *   AI_COOLDOWN_MS  — limitga yetgan AI qancha vaqt chetda turadi (standart: 15 daqiqa)
  *   GEMINI_MODEL, MISTRAL_MODEL, GROQ_MODEL, AI_MODEL (Claude) — modellar
  *   AI_DAILY_LIMIT  — bir kishiga kuniga nechta savol (standart: 15)
  */
@@ -22,7 +24,16 @@ const MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
 const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])];
 const MISTRAL_MODEL = process.env.MISTRAL_MODEL || 'mistral-small-latest';
 const GROQ_MODELS = [...new Set([process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'])];
-const ORDER = (process.env.AI_ORDER || 'gemini,mistral,groq,claude').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+// Navbat vazifaga qarab: matn uchun eng tez va kuchlisi birinchi, rasm (daftar, masala) uchun
+// rasmni eng yaxshi o'qiydigani birinchi. Biri limitga yetsa yoki xato bersa, keyingisi javob beradi.
+const parseOrder = (v, d) => (v || d).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const ORDER = parseOrder(process.env.AI_ORDER, 'gemini,groq,mistral,claude');
+const ORDER_IMAGE = parseOrder(process.env.AI_ORDER_IMAGE, 'gemini,mistral,groq,claude');
+// Limitga yetgan (429) yoki ishlamay qolgan AI bir muddat chetga qo'yiladi: keyingi savollar kutib o'tirmaydi
+const COOL_MS = Math.max(60e3, Number(process.env.AI_COOLDOWN_MS) || 15 * 60e3);
+const cooling = new Map(); // provayder -> qachongacha
+const cool = (p, ms = COOL_MS) => cooling.set(p, Date.now() + ms);
+const isCool = (p) => (cooling.get(p) || 0) > Date.now();
 const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 15);
 
 const SYSTEM = `Sen LIVO Chess shaxmat maktabining yordamchisisan. O'quvchilar asosan bolalar (7-16 yosh), ba'zan kattalar.
@@ -35,7 +46,7 @@ Asosiy qoida: tayyor javobni, to'g'ri yurishni yoki yechimni AYTMA. O'quvchi o'z
 - Pozitsiyani noaniq ko'rsang, "aniq emasman" de. Noto'g'ri baho bergandan ko'ra so'ragan yaxshi.
 
 Uslub: o'zbek tilida (o'quvchi rus tilida yozsa, rus tilida), sodda va iliq, 2-6 gap. Yurishlarni shaxmat yozuvida (Nf3, e4, O-O) yozishing mumkin, lekin yechimning o'zini emas.
-Faqat shaxmat va darslar haqida gaplash. Boshqa mavzuda so'rasa, muloyimlik bilan shaxmatga qaytar. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
+Faqat shaxmat va LIVO darslari haqida gaplash. Boshqa mavzudagi savol (boshqa fan uy vazifasi, o'yinlar, kino, siyosat, dasturlash va hokazo) kelsa, unga javob berma: bir gap bilan "Men faqat shaxmat bo'yicha yordam beraman" de va shaxmatga oid savol berishni taklif qil. Rasmda shaxmatga aloqasi yo'q narsa bo'lsa ham shunday qil. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
 
 let fetchFn = (...a) => fetch(...a);
 const _setFetch = (f) => { fetchFn = f; };
@@ -77,7 +88,11 @@ const HAS = {
   groq: () => !!process.env.GROQ_API_KEY,
   claude: () => !!process.env.ANTHROPIC_API_KEY || !!client
 };
-const providers = () => ORDER.filter((p) => HAS[p] && HAS[p]());
+const providers = (forImage = false) => {
+  const list = (forImage ? ORDER_IMAGE : ORDER).filter((p) => HAS[p] && HAS[p]());
+  const ready = list.filter((p) => !isCool(p));
+  return ready.length ? [...ready, ...list.filter((p) => isCool(p))] : list; // hammasi dam olsa ham urinib ko'ramiz
+};
 const enabled = () => providers().length > 0;
 
 // ---------------- Gemini (REST, qo'shimcha kutubxonasiz) ----------------
@@ -211,17 +226,20 @@ const ask = async ({ tgId, text, context, image }) => {
   prompt = prompt.slice(0, 3000);
 
   let refused = false;
-  for (const p of providers()) {
+  for (const p of providers(!!image)) {
     try {
       const r = await ASK[p]({ prompt, image });
       if (r.refusal) { refused = true; continue; }
+      cooling.delete(p);
       await markUsed(tgId).catch(() => {});
       return { ok: true, text: r.text, provider: p, left: Math.max(0, DAILY_LIMIT - used - 1) };
     } catch (e) {
+      // 429 — limit tugadi; 401/403 — kalit noto'g'ri; boshqa xato — qisqa dam
+      cool(p, e.status === 429 || e.status === 401 || e.status === 403 ? COOL_MS : 2 * 60e3);
       logger.warn(`AI yordamchi (${p}) ishlamadi: ${e.status || ''} ${e.message}`);
     }
   }
   return { ok: false, reason: refused ? 'refusal' : 'error' };
 };
 
-module.exports = { ask, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };
+module.exports = { ask, enabled, providers, ORDER, ORDER_IMAGE, _cooling: cooling, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };
