@@ -17,13 +17,24 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent'
 const score = (r) => r.hw.done * POINTS.homework + r.att.present * POINTS.attended
   + r.puzzles * POINTS.puzzle + r.streak * POINTS.streak;
 
+// Shu hafta (dushanbadan) ichidami — Toshkent vaqti (UTC+5)
+const inWeek = (d, now = Date.now()) => {
+  if (!d) return false;
+  const TZ = 5 * 3600 * 1000;
+  const local = new Date(now + TZ);
+  const dow = (local.getUTCDay() + 6) % 7; // dushanba = 0
+  const start = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow) - TZ;
+  const t = new Date(d).getTime();
+  return t >= start && t < start + 7 * 86400000;
+};
+
 // Bitta guruh uchun to'liq jadval
 const board = async (group) => {
   const ids = group.memberIds || [];
   if (!ids.length) return { id: group.id, name: group.name, schedule: groups.scheduleText(group), rows: [] };
   const [{ data: studs }, { data: hws }, { data: att }] = await Promise.all([
     supabase.from('students').select('id, name, status, puzzles_solved, puzzle_rating, streak, last_active_day, current_rating, coins').in('id', ids),
-    supabase.from('homeworks').select('student_id, status, due_date, completed_date').in('student_id', ids),
+    supabase.from('homeworks').select('student_id, status, due_date, completed_date, created_at').in('student_id', ids),
     supabase.from('group_attendance').select('student_id, status').eq('group_id', group.id)
   ]);
   const now = Date.now();
@@ -32,10 +43,13 @@ const board = async (group) => {
     const mine = (hws || []).filter((h) => h.student_id === s.id);
     const done = mine.filter((h) => h.status === 'completed').length;
     const late = mine.filter((h) => h.status !== 'completed' && h.due_date && new Date(h.due_date).getTime() < now).length;
+    const week = mine.filter((h) => inWeek(h.due_date || h.created_at, now));
+    const weekDone = week.filter((h) => h.status === 'completed').length;
     const a = (att || []).filter((x) => x.student_id === s.id);
     const r = {
       id: s.id, name: s.name,
       hw: { done, total: mine.length, late, open: mine.length - done },
+      hwWeek: { done: weekDone, total: week.length, score: week.length ? Math.round((weekDone / week.length) * 100) : null },
       att: { present: a.filter((x) => x.status === 'present').length, late: a.filter((x) => x.status === 'late').length, absent: a.filter((x) => x.status === 'absent').length },
       puzzles: s.puzzles_solved || 0, puzzleRating: s.puzzle_rating || 1500,
       streak: s.last_active_day && (Date.parse(t) - Date.parse(s.last_active_day)) <= DAY ? (s.streak || 0) : 0,
@@ -70,4 +84,4 @@ const forStaff = async (staff) => {
   return out;
 };
 
-module.exports = { POINTS, score, board, forStudent, forStaff };
+module.exports = { inWeek, POINTS, score, board, forStudent, forStaff };

@@ -344,6 +344,15 @@
 .myth .mbar i{display:block;height:100%;border-radius:9px}
 .myth .good i{background:#46b36b}.myth .work i{background:#e0a13a}
 .myth .mnote{font-size:12px;opacity:.75;margin-top:8px}
+.myth .mbig{margin:4px 0 12px}
+.myth .mtop{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:5px}
+.myth .mscore{font-weight:800;font-size:16px}
+.myth .mbar.wide{display:block;width:100%;flex:none;height:10px}
+.myth .mbar i{transition:width .6s ease}
+.myth .mlv{font-size:12px;opacity:.8;margin-top:4px;color:#e8c55a}
+.myth .mrow b{display:flex;flex-direction:column}
+.myth .mrow small.mlv{margin-top:1px}
+.myth .mpct{min-width:38px;text-align:right;font-weight:700}
 /* ---------- Pastki menyu ---------- */
   nav.tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around;
@@ -645,7 +654,7 @@
       <div><small>O'yin boti</small><b id="pPlay">—</b></div>
     </div>
 
-    <div class="label">Mening yutuqlarim va o'sish joylarim</div>
+    <div class="label">Mening darajam</div>
     <div class="card myth" id="myThemes"><div class="muted">Masala yechganingiz sari bu yer to'ladi.</div></div>
 
     <div class="label">Shaxmat akkauntlarim</div>
@@ -865,27 +874,50 @@ const recordThemes = (themes, win) => {
   }
   store.set('pzThemes', t);
 };
+// Daraja: raqam emas, nom va to'lib boruvchi chiziq (bolalarga tushunarli)
+const LEVELS = [[90, 5, 'Usta'], [75, 4, 'Kuchli'], [60, 3, 'Yaxshi'], [40, 2, "O'rganyapti"], [0, 1, "Boshlang'ich"]];
+const levelOf = (p) => { const l = LEVELS.find(([min]) => p >= min); return { n: l[1], name: l[2] }; };
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function renderMyThemes() {
   const box = $('myThemes'); if (!box) return;
   const rep = themeReport();
-  if (rep.total < 3 || (!rep.good.length && !rep.work.length)) {
-    box.replaceChildren(el('div', 'muted', rep.total ? `Hozircha ${rep.total} ta masala. Yana bir nechtasini yeching, keyin kuchli va o'sish joylaringizni ko'rsataman.` : "Masala yechganingiz sari bu yer to'ladi."));
-    return;
-  }
-  const row = (r, cls) => {
-    const d = el('div', 'mrow ' + cls);
-    const bar = el('span', 'mbar'); const i = document.createElement('i'); i.style.width = r.p + '%'; bar.append(i);
-    d.append(el('b', '', r.name), bar, el('span', '', `${r.w}/${r.n}`));
+  const g = groupBoard.data?.groups?.[0]; const mine = g?.rows?.find((r) => r.id === groupBoard.data?.me);
+  const hwScore = mine?.hwWeek?.score ?? null;
+  const all = Object.values(store.get('pzThemes', {})).reduce((a, r) => ({ w: a.w + r.w, n: a.n + r.n }), { w: 0, n: 0 });
+  const pzScore = all.n >= 3 ? Math.round((all.w / all.n) * 100) : null;
+  const scores = [pzScore, hwScore].filter((x) => x !== null);
+  const parts = [];
+  const big = (title, sc, note) => {
+    const d = el('div', 'mbig');
+    const top = el('div', 'mtop');
+    top.append(el('b', '', title), el('span', 'mscore', sc === null ? '—' : `${sc} / 100`));
+    const bar = el('span', 'mbar wide'); const i = document.createElement('i');
+    i.style.width = (sc || 0) + '%'; i.style.background = sc === null ? 'transparent' : sc >= 75 ? '#46b36b' : sc >= 50 ? '#7fb34a' : '#e0a13a';
+    bar.append(i);
+    const lv = sc === null ? note : `${stars(levelOf(sc).n)}  ${levelOf(sc).n}-daraja · ${levelOf(sc).name}`;
+    d.append(top, bar, el('div', 'mlv', lv));
     return d;
   };
-  const parts = [];
-  parts.push(el('h4', '', '🏆 Mening yutuqlarim'));
-  if (rep.good.length) rep.good.forEach((r) => parts.push(row(r, 'good')));
-  else parts.push(el('div', 'muted', "Hali aniq kuchli mavzu yo'q. Har bir yechilgan masala sizni yaqinlashtiradi!"));
-  parts.push(el('h4', '', '🌱 Ustida ishlaymiz'));
-  if (rep.work.length) rep.work.forEach((r) => parts.push(row(r, 'work')));
-  else parts.push(el('div', 'muted', "Zo'r! Hozircha qiyin mavzu topilmadi."));
-  parts.push(el('div', 'mnote', 'Mavzu kamida 3 marta uchrasa hisobga olinadi. Yordamsiz yechilganlari sanaladi.'));
+  parts.push(big('⭐ Umumiy ball', scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null, "Masala yechsangiz va vazifa bajarsangiz ball chiqadi"));
+  parts.push(big('🧩 Masala ko\'nikmasi', pzScore, 'Kamida 3 ta masala yeching'));
+  parts.push(big('📝 Uy vazifasi (shu hafta)', hwScore, "Bu hafta vazifa berilmagan"));
+  const row = (r, cls) => {
+    const d = el('div', 'mrow ' + cls);
+    const lv = levelOf(r.p);
+    const bar = el('span', 'mbar'); const i = document.createElement('i'); i.style.width = r.p + '%'; bar.append(i);
+    const nm = el('b'); nm.append(el('span', '', r.name), el('small', 'mlv', `${stars(lv.n)} ${lv.name}`));
+    d.append(nm, bar, el('span', 'mpct', r.p + '%'));
+    return d;
+  };
+  if (rep.good.length || rep.work.length) {
+    parts.push(el('h4', '', '🏆 Mening yutuqlarim'));
+    if (rep.good.length) rep.good.forEach((r) => parts.push(row(r, 'good')));
+    else parts.push(el('div', 'muted', "Hali aniq kuchli mavzu yo'q. Har bir yechilgan masala sizni yaqinlashtiradi!"));
+    parts.push(el('h4', '', '🌱 Ustida ishlaymiz'));
+    if (rep.work.length) rep.work.forEach((r) => parts.push(row(r, 'work')));
+    else parts.push(el('div', 'muted', "Zo'r! Hozircha qiyin mavzu topilmadi."));
+  }
+  parts.push(el('div', 'mnote', "Daraja 5 ta: Boshlang'ich, O'rganyapti, Yaxshi, Kuchli, Usta. Yordamsiz yechilgan masalalar hisoblanadi."));
   box.replaceChildren(...parts);
 }
 const themeReport = () => {
@@ -2162,6 +2194,7 @@ groupBoard = {
   data: null, sel: 0,
   async load() {
     try { this.data = await api('GET', '/groups/board'); } catch (_) { this.data = null; }
+    try { renderMyThemes(); } catch (_) {}
     const card = $('grpCard'); const gs = this.data?.groups || [];
     if (!gs.length) { card.hidden = true; return; }
     card.hidden = false;
