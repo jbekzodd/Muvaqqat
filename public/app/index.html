@@ -2101,6 +2101,16 @@ groupBoard = {
       $('grpMedal').textContent = mine?.place === 1 ? '🏆' : mine?.place <= 3 ? '🥈' : '🎯';
       $('grpTitle').textContent = mine ? `Guruhdagi o'rnim: ${mine.place}-o'rin` : "Guruhdagi o'rnim";
       $('grpSub').textContent = `${g.name} · ${g.rows.length} o'quvchi`;
+      // O'rin o'zgarishi haqida yangilik: faqat ijobiy ohangda, boshqa bolaning ismi aytilmaydi
+      if (mine) {
+        const key = 'grpPlace_' + g.id; const prev = store.get(key, null); store.set(key, mine.place);
+        const above = g.rows.filter((r) => r.place < mine.place).pop();
+        const gap = above ? above.points - mine.points + 1 : 0;
+        if (prev && mine.place < prev) { $('grpSub').textContent = mine.place === 1 ? `Barakalla! Guruhda 1-o'ringa chiqdingiz 🎉` : `Barakalla! ${mine.place}-o'ringa ko'tarildingiz 🎉`; haptic('success'); }
+        else if (prev && mine.place > prev && above) $('grpSub').textContent = `${gap} ta masala yechsangiz ${above.place}-o'ringa qaytasiz 💪`;
+        else if (above && mine.place > 1) $('grpSub').textContent = `${g.name} · ${gap} ta masala yechsangiz ${above.place}-o'ringa chiqasiz`;
+        else if (mine.place === 1) $('grpSub').textContent = `${g.name} · siz guruh chempionisiz 👑`;
+      }
     }
   },
   async open() { if (!this.data) await this.load(); this.draw(); },
