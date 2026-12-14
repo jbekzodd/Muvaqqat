@@ -918,9 +918,44 @@
       };
       nodes.push(el('h3', '', 'Kunlar bo\'yicha'), tbl(['Kun', "O'yinlar", 'Masala / tanga', 'Faol soatlar', 'Ilovada'],
         r.daily.map((d) => [fmtDay(d.day), d.games, d.coins, d.hours, d.minutes ? hm(d.minutes) : '—']), "So'nggi 30 kunda faollik yo'q."));
-      nodes.push(el('h3', '', "O'yinlari (LIVO Play, so'nggi 30 kun)"), tbl(['Vaqt', 'Rang', 'Raqib', 'Natija', 'Nazorat', 'Reyting'],
-        r.games.map((g) => [fmtTime(g.at), g.color, g.opponent, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta]),
-        pl ? "So'nggi 30 kunda o'yin yo'q." : "LIVO Play'da hisobi yo'q (yoki boshqa Telegram bilan kirgan)."));
+      // Hamma o'yinlari: filtr, 50 tadan ko'rsatish, har biri tahlil oynasida ochiladi
+      const all = r.games || [];
+      const gBox = el('div');
+      const gHead = el('h3', '', `Hamma o'yinlari (LIVO Play) — ${all.length} ta` + (r.gamesCapped ? ' (oxirgi 1000 tasi)' : ''));
+      const FILTERS = [['all', 'Hammasi'], ['finished', 'Tugagan'], ['active', 'Davom etmoqda'], ['aborted', 'Bekor qilingan']];
+      let gFilter = 'all'; let gShown = 50;
+      const fChips = el('div', 'chips');
+      const openGame = async (g, btn) => {
+        btn.disabled = true; const old = btn.textContent; btn.textContent = '…';
+        const w = window.open('', '_blank');
+        try {
+          const x = await api('GET', `/owner/game/${encodeURIComponent(g.id)}/pgn`);
+          if (!x.moves) { w?.close(); alert("Bu o'yinda hali yurish yo'q."); return; }
+          const url = `${location.origin}/review/#pgn=${encodeURIComponent(x.pgn)}&o=${g.color === 'qora' ? 'black' : 'white'}`;
+          if (w) w.location = url; else location.href = url;
+        } catch (e) { w?.close(); alert(e.message); }
+        finally { btn.disabled = false; btn.textContent = old; }
+      };
+      const drawGames = () => {
+        const list = all.filter((g) => gFilter === 'all' || g.status === gFilter);
+        fChips.replaceChildren(...FILTERS.map(([k, label]) => {
+          const n = k === 'all' ? all.length : all.filter((g) => g.status === k).length;
+          const c = el('button', 'chip' + (k === gFilter ? ' blue' : ''), `${label} · ${n}`); c.style.border = '0'; c.style.cursor = 'pointer';
+          c.onclick = () => { gFilter = k; gShown = 50; drawGames(); }; return c;
+        }));
+        const shown = list.slice(0, gShown);
+        const body = tbl(['Vaqt', 'Rang', 'Raqib', 'Natija', 'Nazorat', 'Reyting', ''],
+          shown.map((g) => {
+            const b = el('button', 'primary', "Ko'rish"); b.style.padding = '5px 12px'; b.onclick = () => openGame(g, b);
+            return [fmtTime(g.at), g.color, g.opponent, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta, b];
+          }),
+          pl ? "Bu bo'limda o'yin yo'q." : "LIVO Play'da hisobi yo'q (yoki boshqa Telegram bilan kirgan).");
+        const more = el('button', 'btn', `Yana ko'rsatish (${list.length - shown.length} ta qoldi)`);
+        more.onclick = () => { gShown += 50; drawGames(); };
+        gBox.replaceChildren(fChips, body, ...(list.length > shown.length ? [more] : []));
+      };
+      drawGames();
+      nodes.push(gHead, gBox);
       nodes.push(el('p', 'muted', "Lichess va Chess.com o'yinlari o'sha saytlarda: yuqoridagi tugmalar orqali ochiladi."));
       box.replaceChildren(...nodes);
     } catch (e) { box.replaceChildren(el('p', 'muted', e.message)); }

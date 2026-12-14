@@ -34,7 +34,7 @@ const playRow = () => {
   const u = (process.env.PLAY_BOT_USERNAME || 'LivoChessPlay_bot').replace(/^@/, '');
   return [[paint(Markup.button.url("⚔️ O'yin botida o'ynash", `https://t.me/${u}`), 'success')]];
 };
-const reviewRow = () => (appUrl() ? [[paint(Markup.button.webApp("🔍 Oxirgi o'yinni tahlil qilish", `${appUrl()}#review`), 'primary')]] : []);
+const reviewRow = () => (appUrl() ? [[paint(Markup.button.webApp("🔍 O'yinimni tahlil qilish", `${appUrl()}#pick`), 'primary')]] : []);
 const TZ = 'Asia/Tashkent';
 
 // Admin bosqichma-bosqich to'ldirayotgan forma: telegramId -> { type, step, data }
@@ -214,7 +214,7 @@ const mainMenu = async (ctx) => {
       [paint(Markup.button.callback('🗓 Jadvalim', 'btn_schedule'), 'success'), paint(Markup.button.callback('📚 Darslarim', 'btn_lessons'), 'success')],
       [paint(Markup.button.callback('📝 Uy vazifalarim', 'btn_homework'), 'primary'), paint(Markup.button.callback('📊 Statistikam', 'btn_stats'), 'primary')],
       [paint(Markup.button.callback(student.lichess_id ? `♟ Lichess: ${student.lichess_id}` : '♟ Lichess ulash', 'btn_lichess'), 'success')],
-      ...(student.lichess_id ? reviewRow() : []),
+      ...reviewRow(),
       ...playRow(),
       ...require('../aiHandler').menuRow(paint),
       [paint(Markup.button.callback('✉️ Ustozga yozish', 'btn_write'), 'danger')],

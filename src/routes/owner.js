@@ -34,6 +34,13 @@ router.get('/profile/:kind/:id', async (req, res) => {
   res.json({ success: true, ...r });
 });
 
+// Bitta o'yinning PGN'i: profildagi "Ko'rish" tugmasi tahlil oynasida ochadi
+router.get('/game/:id/pgn', async (req, res) => {
+  const r = await stats.gamePgn(String(req.params.id).slice(0, 32));
+  if (!r) return res.status(404).json({ success: false, message: "O'yin topilmadi." });
+  res.json({ success: true, ...r });
+});
+
 router.get('/users', async (req, res) => {
   const list = await stats.users({
     q: String(req.query.q || '').slice(0, 64),

@@ -260,6 +260,14 @@
   .ed-err { color: #ffb4b4; font-size: 13px; min-height: 18px; margin-bottom: 6px; }
   body.edit .bbox { outline: 2px dashed var(--lime); outline-offset: 3px; border-radius: 8px; }
   @media (min-width: 960px) and (hover: hover) { .tree { max-height: 420px; } }
+
+  /* Yurish kataklari va strelkalar: yashil doskada ham aniq ko'rinadi */
+  cg-board square.selected { background-color: rgba(91, 234, 58, .42) !important; }
+  cg-board square.move-dest { background: radial-gradient(circle, rgba(7, 40, 16, .9) 0 15%, rgba(255, 255, 255, .92) 15.5% 21%, transparent 21.5%) !important; }
+  cg-board square.oc.move-dest { background: radial-gradient(circle, transparent 0 70%, rgba(255, 255, 255, .9) 70.5% 78%, rgba(7, 40, 16, .85) 78.5% 86%, transparent 86.5%) !important; }
+  cg-board square.move-dest:hover { background: rgba(91, 234, 58, .5) !important; }
+  .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
+  .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
 </head>
 <body>
@@ -481,10 +489,14 @@ const cg = Chessground($('board'), {
   drawable: {
     enabled: true, visible: true, eraseOnClick: true,
     brushes: {
-      e1: { key: 'e1', color: '#3b8df0', opacity: 0.9, lineWidth: 14 },
-      e2: { key: 'e2', color: '#3b8df0', opacity: 0.5, lineWidth: 10 },
-      e3: { key: 'e3', color: '#3b8df0', opacity: 0.32, lineWidth: 8 },
-      good: { key: 'gd', color: '#15781B', opacity: 0.8, lineWidth: 12 }
+      e1: { key: 'e1', color: '#5bea3a', opacity: 0.88, lineWidth: 10 },
+      e2: { key: 'e2', color: '#38bdf8', opacity: 0.6, lineWidth: 8 },
+      e3: { key: 'e3', color: '#facc15', opacity: 0.45, lineWidth: 7 },
+      good: { key: 'gd', color: '#22c55e', opacity: 0.85, lineWidth: 9 },
+      green: { key: 'g', color: '#5bea3a', opacity: 0.85, lineWidth: 9 },
+      red: { key: 'r', color: '#ef4444', opacity: 0.8, lineWidth: 9 },
+      blue: { key: 'b', color: '#38bdf8', opacity: 0.8, lineWidth: 9 },
+      yellow: { key: 'y', color: '#facc15', opacity: 0.85, lineWidth: 9 }
     }
   }
 });

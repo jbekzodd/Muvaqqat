@@ -254,46 +254,134 @@ const REVIEWS_PER_DAY = 2;
 const tashkentDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 const { supabase } = require('../config/database');
 
+// Bugungi tahlil limiti: bitta akkaunt (Lichess yoki LIVO Play) uchun kuniga REVIEWS_PER_DAY ta partiya.
+// O'sha kuni ochilgan partiyani qayta ochish limitni kamaytirmaydi.
+const useReview = async (key, gameId) => {
+  const day = tashkentDay();
+  const { data: row, error } = await supabase.from('review_usage').select('game_ids').eq('account', key).eq('day', day).maybeSingle();
+  if (error) throw error;
+  const used = row?.game_ids || [];
+  if (!used.includes(gameId)) {
+    if (used.length >= REVIEWS_PER_DAY) return null;
+    used.push(gameId);
+    const { error: upErr } = await supabase.from('review_usage').upsert({ account: key, day, game_ids: used });
+    if (upErr) throw upErr;
+  }
+  return REVIEWS_PER_DAY - used.length;
+};
+const limitMsg = `Bugungi limit tugadi: kuniga ${REVIEWS_PER_DAY} ta partiya chuqur tahlil qilinadi. Ertaga yana urinib ko'ring.`;
+
+const lichessJson = async (url, ndjson) => {
+  const r = await fetch(url, { headers: { Accept: ndjson ? 'application/x-ndjson' : 'application/json' }, signal: AbortSignal.timeout(10000) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`lichess ${r.status}`);
+  const text = await r.text();
+  return ndjson ? text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : JSON.parse(text);
+};
+const lichessGameOut = (game, account) => {
+  const key = account.toLowerCase();
+  const side = (c) => ({ name: game.players?.[c]?.user?.name || game.players?.[c]?.aiLevel && `Stockfish ${game.players[c].aiLevel}` || '?', rating: game.players?.[c]?.rating || null });
+  const mine = game.players?.white?.user?.name?.toLowerCase() === key ? 'white' : 'black';
+  return { id: game.id, pgn: game.pgn, white: side('white'), black: side('black'), orientation: mine,
+    opening: game.opening?.name || null, speed: game.speed, url: `https://lichess.org/${game.id}` };
+};
+
 router.post('/lichess/last', approvedOnly, async (req, res) => {
   const account = req.student.lichess_id;
   if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
 
   let game;
   try {
-    const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=1&moves=true&opening=true&pgnInJson=true`,
-      { headers: { Accept: 'application/x-ndjson' }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) throw new Error(`lichess ${r.status}`);
-    const line = (await r.text()).split('\n').find((l) => l.trim());
-    game = line ? JSON.parse(line) : null;
+    game = (await lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=1&moves=true&opening=true&pgnInJson=true`, true))?.[0];
   } catch (_) {
     return fail(res, 502, "Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring.");
   }
   if (!game?.pgn || !game.moves) return fail(res, 404, `Lichess'da ${account} akkauntida hali partiya yo'q`);
 
-  const key = account.toLowerCase();
-  const day = tashkentDay();
-  const { data: row, error } = await supabase.from('review_usage').select('game_ids').eq('account', key).eq('day', day).maybeSingle();
-  if (error) throw error;
-  const used = row?.game_ids || [];
-  if (!used.includes(game.id)) {
-    if (used.length >= REVIEWS_PER_DAY) {
-      return fail(res, 429, `Bugungi limit tugadi: kuniga ${REVIEWS_PER_DAY} ta partiya chuqur tahlil qilinadi. Ertaga yana urinib ko'ring.`, 'limit');
-    }
-    used.push(game.id);
-    const { error: upErr } = await supabase.from('review_usage').upsert({ account: key, day, game_ids: used });
-    if (upErr) throw upErr;
-  }
+  const left = await useReview(account.toLowerCase(), game.id);
+  if (left === null) return fail(res, 429, limitMsg, 'limit');
+  res.json({ success: true, left, game: lichessGameOut(game, account) });
+});
 
-  const side = (c) => ({ name: game.players?.[c]?.user?.name || game.players?.[c]?.aiLevel && `Stockfish ${game.players[c].aiLevel}` || '?', rating: game.players?.[c]?.rating || null });
-  const mine = game.players?.white?.user?.name?.toLowerCase() === key ? 'white' : 'black';
-  res.json({
-    success: true,
-    left: REVIEWS_PER_DAY - used.length,
-    game: {
-      id: game.id, pgn: game.pgn, white: side('white'), black: side('black'), orientation: mine,
-      opening: game.opening?.name || null, speed: game.speed, url: `https://lichess.org/${game.id}`
-    }
-  });
+// ---------------- Istalgan o'yinni tanlab tahlil qilish ----------------
+// Ro'yxatni ko'rish limitni kamaytirmaydi; faqat partiya tahlilga ochilganda sanaladi.
+const myPlayer = async (student) => {
+  if (!student?.telegram_id) return null;
+  const { data } = await supabase.from('players').select('id, name').eq('telegram_id', student.telegram_id).maybeSingle();
+  return data || null;
+};
+const RES_UZ = (g, white) => {
+  if (!g.result || g.result === '*') return g.status === 'active' ? 'davom etmoqda' : 'tugamagan';
+  if (g.result === '1/2-1/2') return 'durang';
+  return (g.result === '1-0') === white ? "g'alaba" : "mag'lubiyat";
+};
+
+router.get('/games/list', approvedOnly, async (req, res) => {
+  const out = { lichess: [], livo: [], lichessError: null };
+  const account = req.student.lichess_id;
+  const jobs = [];
+  if (account) {
+    jobs.push(lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=20&moves=false&opening=true`, true)
+      .then((list) => {
+        const key = account.toLowerCase();
+        out.lichess = (list || []).map((g) => {
+          const white = g.players?.white?.user?.name?.toLowerCase() === key;
+          const opp = g.players?.[white ? 'black' : 'white'];
+          const res = g.winner ? (g.winner === (white ? 'white' : 'black') ? "g'alaba" : "mag'lubiyat") : (g.status === 'draw' || g.status === 'stalemate' ? 'durang' : g.status === 'started' ? 'davom etmoqda' : 'durang');
+          return { source: 'lichess', id: g.id, at: g.createdAt ? new Date(g.createdAt).toISOString() : null, color: white ? 'oq' : 'qora',
+            opponent: opp?.user?.name || (opp?.aiLevel ? `Stockfish ${opp.aiLevel}` : '?'), result: res, speed: g.speed || null, opening: g.opening?.name || null };
+        });
+      }).catch(() => { out.lichessError = "Lichess bilan bog'lanib bo'lmadi"; }));
+  }
+  jobs.push((async () => {
+    const me = await myPlayer(req.student);
+    if (!me) return;
+    const { data } = await supabase.from('games').select('id, white_id, black_id, status, result, created_at, time_base, increment, moves')
+      .or(`white_id.eq.${me.id},black_id.eq.${me.id}`).in('status', ['finished', 'active']).order('created_at', { ascending: false }).limit(40);
+    const games = (data || []).filter((g) => Array.isArray(g.moves) && g.moves.length >= 2).slice(0, 30);
+    const ids = [...new Set(games.map((g) => (String(g.white_id) === String(me.id) ? g.black_id : g.white_id)).filter(Boolean))];
+    const { data: ps } = ids.length ? await supabase.from('players').select('id, name, username, is_bot').in('id', ids) : { data: [] };
+    const nm = new Map((ps || []).map((p) => [String(p.id), p.is_bot ? "LIVO o'yinchisi" : p.name || p.username || '?']));
+    out.livo = games.map((g) => {
+      const white = String(g.white_id) === String(me.id);
+      return { source: 'livo', id: g.id, at: g.created_at, color: white ? 'oq' : 'qora', opponent: nm.get(String(white ? g.black_id : g.white_id)) || '?',
+        result: RES_UZ(g, white), speed: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, moves: g.moves.length };
+    });
+  })().catch(() => {}));
+  await Promise.all(jobs);
+  res.json({ success: true, ...out, perDay: REVIEWS_PER_DAY });
+});
+
+router.post('/games/review', approvedOnly, async (req, res) => {
+  const source = String(req.body?.source || '');
+  const id = String(req.body?.id || '').slice(0, 32);
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) return fail(res, 400, "O'yin topilmadi");
+  if (source === 'lichess') {
+    const account = req.student.lichess_id;
+    if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
+    let game;
+    try { game = await lichessJson(`https://lichess.org/game/export/${id}?moves=true&opening=true&pgnInJson=true`, false); }
+    catch (_) { return fail(res, 502, "Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring."); }
+    const key = account.toLowerCase();
+    const mine = [game?.players?.white?.user?.name, game?.players?.black?.user?.name].some((n) => n?.toLowerCase() === key);
+    if (!game?.pgn || !mine) return fail(res, 404, "Bu o'yin sizning Lichess akkauntingizda topilmadi");
+    const left = await useReview(key, game.id);
+    if (left === null) return fail(res, 429, limitMsg, 'limit');
+    return res.json({ success: true, left, game: lichessGameOut(game, account) });
+  }
+  if (source === 'livo') {
+    const me = await myPlayer(req.student);
+    if (!me) return fail(res, 404, "LIVO Play'da hisobingiz topilmadi");
+    const { data: g } = await supabase.from('games').select('id, white_id, black_id').eq('id', id).maybeSingle();
+    if (!g || ![String(g.white_id), String(g.black_id)].includes(String(me.id))) return fail(res, 404, "O'yin topilmadi");
+    const x = await require('../services/ownerStats').gamePgn(id);
+    if (!x?.moves) return fail(res, 404, "Bu o'yinda hali yurish yo'q");
+    const left = await useReview(`livo:${me.id}`, id);
+    if (left === null) return fail(res, 429, limitMsg, 'limit');
+    const white = String(g.white_id) === String(me.id);
+    return res.json({ success: true, left, game: { id, pgn: x.pgn, white: { name: x.white, rating: null }, black: { name: x.black, rating: null }, orientation: white ? 'white' : 'black', opening: null, speed: null, url: null } });
+  }
+  fail(res, 400, "O'yin topilmadi");
 });
 
 router.post('/videos/:id/send', async (req, res) => {

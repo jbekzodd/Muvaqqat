@@ -49,10 +49,10 @@
   .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
   .status { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 
-  .evalbar { position: relative; height: 22px; border-radius: 8px; overflow: hidden; background: #2b2b2b; margin-bottom: 8px; }
-  .evalbar .w { position: absolute; inset: 0 auto 0 0; width: 50%; background: #f2f2f2; transition: width .3s ease; }
+  .evalbar { position: relative; height: 22px; border-radius: 8px; overflow: hidden; background: #0a2a12; border: 1px solid var(--line); margin-bottom: 8px; }
+  .evalbar .w { position: absolute; inset: 0 auto 0 0; width: 50%; background: linear-gradient(90deg, #e9f7e4, #c9efc0); transition: width .3s ease; }
   .evalbar span { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 800; }
-  .evalbar .l { left: 8px; color: #111; } .evalbar .r { right: 8px; color: #eee; }
+  .evalbar .l { left: 8px; color: #0a2a12; } .evalbar .r { right: 8px; color: #c9efc0; }
 
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
@@ -74,12 +74,12 @@
   .coach .varline { color: var(--text, #fff); font-weight: 700; margin: 2px 0 4px; word-break: break-word; }
   .coach .varline i { font-style: normal; color: var(--muted); margin-right: 2px; }
   .coach .varbtns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .coach .varbtns button { border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; border-radius: 10px; padding: 7px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .coach .varbtns button { border: 1px solid rgba(91,234,58,.35); background: rgba(91,234,58,.1); color: inherit; border-radius: 10px; padding: 7px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
   .tag { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; color: #111; }
-  .tag.best { background: var(--best); } .tag.good { background: #9aa3b2; } .tag.inaccuracy { background: var(--inacc); }
+  .tag.best { background: var(--best); } .tag.good { background: #8fd19e; } .tag.inaccuracy { background: var(--inacc); }
   .tag.mistake { background: var(--mistake); } .tag.blunder { background: var(--blunder); color: #fff; }
 
-  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #2b2b2b; cursor: pointer; margin-bottom: 12px; }
+  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #0a2a12; border: 1px solid var(--line); cursor: pointer; margin-bottom: 12px; }
 
   .label { margin: 18px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
   .moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 4px; font-size: 14px; }
@@ -97,8 +97,8 @@
   .lines .hd .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
   .lines .hd .sw.on { background: var(--green); border-color: var(--green); } .lines .hd .sw.on::after { transform: translateX(18px); }
   .lines .ln { display: flex; gap: 8px; align-items: baseline; padding: 6px 0 0; font-size: 13.5px; }
-  .lines .ln .sc { flex: none; min-width: 50px; text-align: center; font-weight: 800; padding: 2px 6px; border-radius: 7px; background: #f2f2f2; color: #111; font-size: 12.5px; }
-  .lines .ln .sc.neg { background: #2b2b2b; color: #eee; border: 1px solid #444; }
+  .lines .ln .sc { flex: none; min-width: 50px; text-align: center; font-weight: 800; padding: 2px 6px; border-radius: 7px; background: #c9efc0; color: #0a2a12; font-size: 12.5px; }
+  .lines .ln .sc.neg { background: #0a2a12; color: #c9efc0; border: 1px solid var(--line); }
   .lines .ln .pv { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lines .ln .pv i { font-style: normal; color: var(--muted); }
   .lines .note { font-size: 12.5px; color: var(--muted); padding-top: 6px; }
@@ -152,6 +152,14 @@
   #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .5s 2.3s forwards; }
   .err { text-align: center; padding: 40px 10px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+
+  /* Yurish kataklari va strelkalar: yashil doskada ham aniq ko'rinadi */
+  cg-board square.selected { background-color: rgba(91, 234, 58, .42) !important; }
+  cg-board square.move-dest { background: radial-gradient(circle, rgba(7, 40, 16, .9) 0 15%, rgba(255, 255, 255, .92) 15.5% 21%, transparent 21.5%) !important; }
+  cg-board square.oc.move-dest { background: radial-gradient(circle, transparent 0 70%, rgba(255, 255, 255, .9) 70.5% 78%, rgba(7, 40, 16, .85) 78.5% 86%, transparent 86.5%) !important; }
+  cg-board square.move-dest:hover { background: rgba(91, 234, 58, .5) !important; }
+  .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
+  .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
 </head>
 <body>
@@ -255,7 +263,7 @@ const names = {
   white: input.white || { name: header.White || 'Oqlar', rating: header.WhiteElo || null },
   black: input.black || { name: header.Black || 'Qoralar', rating: header.BlackElo || null }
 };
-const orientation = input.orientation || 'white';
+const orientation = input.orientation || (new URLSearchParams(location.hash.slice(1)).get('o') === 'black' ? 'black' : 'white');
 const startMoveNo = Number(fens[0].split(' ')[5]) || 1;
 const blackFirst = fens[0].split(' ')[1] === 'b';
 $('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 18';
@@ -358,7 +366,13 @@ const cg = Chessground($('board'), {
   orientation, coordinates: true,
   highlight: { lastMove: true, check: true }, animation: { duration: 180 },
   movable: { free: false, showDests: true, events: { after: (o, d) => userMove(o, d) } },
-  drawable: { enabled: true, visible: true }
+  drawable: { enabled: true, visible: true, brushes: {
+    green: { key: 'g', color: '#5bea3a', opacity: 0.85, lineWidth: 9 },
+    red: { key: 'r', color: '#ef4444', opacity: 0.8, lineWidth: 9 },
+    blue: { key: 'b', color: '#38bdf8', opacity: 0.8, lineWidth: 9 },
+    yellow: { key: 'y', color: '#facc15', opacity: 0.85, lineWidth: 9 },
+    paleGreen: { key: 'pg', color: '#5bea3a', opacity: 0.4, lineWidth: 7 }
+  } }
 });
 let ply = 0;
 

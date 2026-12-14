@@ -273,6 +273,7 @@ const system = () => ({
 
 
 // ---------------- Bitta odamning profili ----------------
+const GAMES_MAX = 1000;
 // O'quvchi va uning LIVO Play hisobi bir xil Telegram ID bo'yicha bog'lanadi.
 const one = async (q) => { const { data, error } = await q.maybeSingle(); if (error) throw error; return data; };
 const resultFor = (g, pid) => {
@@ -298,16 +299,19 @@ const profile = async (kind, id, now = Date.now()) => {
   const pid = player?.id;
   const sid = student?.id;
   const tg = student?.telegram_id || player?.telegram_id || null;
-  const [games, coins, att, groups, minutes] = await Promise.all([
+  let [games, coins, att, groups, minutes] = await Promise.all([
+    // Hamma o'yinlari (vaqt cheklovisiz); 30 kunlik raqamlar pastda alohida sanaladi
     pid ? rows(supabase.from('games').select('id, white_id, black_id, status, result, reason, rated, tournament_id, time_base, increment, created_at, finished_at, white_delta, black_delta')
-      .or(`white_id.eq.${pid},black_id.eq.${pid}`).gte('created_at', since).order('created_at', { ascending: false }).limit(200)) : [],
+      .or(`white_id.eq.${pid},black_id.eq.${pid}`).order('created_at', { ascending: false }).limit(GAMES_MAX)) : [],
     sid ? rows(supabase.from('coin_log').select('amount, reason, created_at').eq('student_id', sid).gte('created_at', since).order('created_at', { ascending: false })) : [],
     sid ? rows(supabase.from('group_attendance').select('status, day').eq('student_id', sid).gte('day', tashkent(since).day)) : [],
     sid ? rows(supabase.from('group_members').select('groups(name, active)').eq('student_id', sid)) : [],
     require('./activity').minutesOf(tg, since)
   ]);
 
-  const opp = new Set(games.map((g) => (String(g.white_id) === String(pid) ? g.black_id : g.white_id)).filter(Boolean));
+  const allGames = games;
+  games = allGames.filter((g) => g.created_at >= since);
+  const opp = new Set(allGames.map((g) => (String(g.white_id) === String(pid) ? g.black_id : g.white_id)).filter(Boolean));
   const opps = opp.size ? await rows(supabase.from('players').select('id, name, username, is_bot').in('id', [...opp])) : [];
   const oppName = new Map(opps.map((o) => [String(o.id), (o.is_bot ? 'LIVO o\'yinchisi' : o.name || o.username || `#${o.id}`)]));
 
@@ -345,12 +349,15 @@ const profile = async (kind, id, now = Date.now()) => {
   }
   const daily = [...days.values()].sort((a, b) => b.day.localeCompare(a.day)).map((d) => ({ day: d.day, games: d.games, coins: d.coins, hours: d.hours.size, minutes: minDays.get(d.day) || 0 }));
   const res = { win: 0, loss: 0, draw: 0 };
-  const gameRows = games.map((g) => {
+  for (const g of games) {
     const r = resultFor(g, pid);
     if (r === "g'alaba") res.win += 1; else if (r === "mag'lubiyat") res.loss += 1; else if (r === 'durang') res.draw += 1;
+  }
+  const gameRows = allGames.map((g) => {
+    const r = g.status === 'aborted' ? 'bekor qilingan' : g.status === 'waiting' ? 'boshlanmagan' : resultFor(g, pid);
     const white = String(g.white_id) === String(pid);
     const delta = white ? g.white_delta : g.black_delta;
-    return { id: g.id, at: g.created_at, color: white ? 'oq' : 'qora', opponent: oppName.get(String(white ? g.black_id : g.white_id)) || '—', result: r, reason: g.reason || null, rated: !!g.rated, tournament: !!g.tournament_id, control: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, delta: delta ?? null };
+    return { id: g.id, at: g.created_at, status: g.status, color: white ? 'oq' : 'qora', opponent: oppName.get(String(white ? g.black_id : g.white_id)) || '—', result: r, reason: g.reason || null, rated: !!g.rated, tournament: !!g.tournament_id, control: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, delta: delta ?? null };
   });
 
   return {
@@ -378,8 +385,34 @@ const profile = async (kind, id, now = Date.now()) => {
     heat: minutes.length ? minHeat : heat,
     heatKind: minutes.length ? 'minutes' : 'events',
     daily: daily.slice(0, 30),
-    games: gameRows.slice(0, 50)
+    games: gameRows,
+    gamesTotal: gameRows.length,
+    gamesCapped: gameRows.length >= GAMES_MAX
   };
 };
 
-module.exports = { profile, list, LIST_TITLES, dashboard, users, activity, system, tashkent };
+// Bitta o'yinni PGN qilib berish (Owner Panel'dagi "Ko'rish" tugmasi tahlil oynasida ochadi)
+const gamePgn = async (id) => {
+  const g = await one(supabase.from('games').select('id, white_id, black_id, start_fen, moves, result, created_at, time_base, increment').eq('id', id));
+  if (!g) return null;
+  const ids = [g.white_id, g.black_id].filter(Boolean);
+  const ps = ids.length ? await rows(supabase.from('players').select('id, name, username, is_bot, rating').in('id', ids)) : [];
+  const nm = (pid) => { const p = ps.find((x) => String(x.id) === String(pid)); return p ? (p.is_bot ? "LIVO o'yinchisi" : p.name || p.username || '?') : '?'; };
+  const q = (v) => String(v).replace(/["\\\]]/g, '');
+  const result = g.result && g.result !== '*' ? g.result : '*';
+  const head = [`[Event "LIVO Chess Play"]`, `[Date "${String(g.created_at).slice(0, 10).replace(/-/g, '.')}"]`, `[White "${q(nm(g.white_id))}"]`, `[Black "${q(nm(g.black_id))}"]`, `[Result "${result}"]`];
+  if (g.start_fen) head.push('[SetUp "1"]', `[FEN "${q(g.start_fen)}"]`);
+  const moves = Array.isArray(g.moves) ? g.moves.map((m) => (typeof m === 'string' ? m : m?.san)).filter(Boolean) : [];
+  const blackFirst = g.start_fen && g.start_fen.split(' ')[1] === 'b';
+  let no = g.start_fen ? Number(g.start_fen.split(' ')[5]) || 1 : 1;
+  const out = [];
+  moves.forEach((m, i) => {
+    const whiteMove = blackFirst ? i % 2 === 1 : i % 2 === 0;
+    if (whiteMove) out.push(`${no}.`); else if (i === 0) out.push(`${no}...`);
+    out.push(m);
+    if (!whiteMove) no += 1;
+  });
+  return { id: g.id, moves: moves.length, pgn: `${head.join('\n')}\n\n${out.join(' ')} ${result}`.trim(), white: nm(g.white_id), black: nm(g.black_id) };
+};
+
+module.exports = { gamePgn, profile, list, LIST_TITLES, dashboard, users, activity, system, tashkent };

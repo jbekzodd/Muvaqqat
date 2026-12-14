@@ -365,6 +365,14 @@
   .lvl { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .lvl.on { border-color: var(--accent); background: rgba(59,130,246,.16); }
   .lvl b { flex: 1; } .lvl span { font-weight: 800; color: var(--muted); }
+
+  /* Yurish kataklari va strelkalar: yashil doskada ham aniq ko'rinadi */
+  cg-board square.selected { background-color: rgba(91, 234, 58, .42) !important; }
+  cg-board square.move-dest { background: radial-gradient(circle, rgba(7, 40, 16, .9) 0 15%, rgba(255, 255, 255, .92) 15.5% 21%, transparent 21.5%) !important; }
+  cg-board square.oc.move-dest { background: radial-gradient(circle, transparent 0 70%, rgba(255, 255, 255, .9) 70.5% 78%, rgba(7, 40, 16, .85) 78.5% 86%, transparent 86.5%) !important; }
+  cg-board square.move-dest:hover { background: rgba(91, 234, 58, .5) !important; }
+  .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
+  .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
 </head>
 <body>
@@ -433,8 +441,8 @@
     <div class="card" id="reviewCard" style="margin-top:12px" hidden>
       <div style="display:flex;gap:12px;align-items:center">
         <div style="min-width:0;flex:1">
-          <h4 style="margin:0 0 2px;font-size:16px;font-weight:800">Oxirgi partiyam tahlili</h4>
-          <p class="muted" style="margin:0;font-size:13px" id="reviewMeta">Lichess'dagi eng oxirgi o'yin · kuniga 2 ta</p>
+          <h4 style="margin:0 0 2px;font-size:16px;font-weight:800">Partiyalarim tahlili</h4>
+          <p class="muted" style="margin:0;font-size:13px" id="reviewMeta">Lichess yoki LIVO Play'dagi istalgan o'yin · kuniga 2 ta</p>
         </div>
         <button class="btn primary" id="reviewGo"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
       </div>
@@ -1265,7 +1273,14 @@ const analysis = {
         animation: { duration: 180 },
         highlight: { lastMove: true, check: true },
         movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
-        drawable: { enabled: true }
+        drawable: { enabled: true, brushes: {
+          green: { key: 'g', color: '#5bea3a', opacity: 0.85, lineWidth: 9 },
+          red: { key: 'r', color: '#ef4444', opacity: 0.8, lineWidth: 9 },
+          blue: { key: 'b', color: '#38bdf8', opacity: 0.8, lineWidth: 9 },
+          yellow: { key: 'y', color: '#facc15', opacity: 0.85, lineWidth: 9 },
+          paleBlue: { key: 'pb', color: '#38bdf8', opacity: 0.45, lineWidth: 7 },
+          paleGreen: { key: 'pg', color: '#5bea3a', opacity: 0.45, lineWidth: 7 }
+        } }
       });
       this.reset();
       this.splashDone = livoSplash();
@@ -1560,7 +1575,7 @@ const loadMe = async () => {
   $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : `${me.puzzle?.student ? "LIVO o'quvchisi" : 'Bepul tarif'}: kuniga ${me.puzzle?.limit ?? 5} ta masala va ochiq darslar.`;
   $('donateCard').hidden = !me.donate;
   $('premiumBtn').hidden = s.premium;
-  $('reviewCard').hidden = !s.lichess;
+  $('reviewCard').hidden = s.status && s.status !== 'approved' ? true : false;
   applyPuzzle(me.puzzle);
   if (s.status && s.status !== 'approved') {
     // Ustoz hali tasdiqlamagan: masalalar yopiq, faqat bepul sinov darslari
@@ -1602,7 +1617,41 @@ const reviewLast = async () => {
   }
   b.disabled = false;
 };
-$('reviewGo').onclick = reviewLast;
+// Istalgan o'yinni tanlash: Lichess va LIVO Play o'yinlari ro'yxati
+const openReview = async (source, id, btn) => {
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await api('POST', '/games/review', { source, id });
+    sessionStorage.setItem('livo_review', JSON.stringify(r.game));
+    $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
+    location.href = '/review/';
+  } catch (e) { toast(e.message); haptic('error'); if (btn) { btn.disabled = false; btn.textContent = 'Tahlil'; } }
+};
+const pickGame = async () => {
+  const body = el('div'); body.append(el('p', 'muted', "O'yinlar yuklanmoqda…"));
+  openSheet(el('h3', '', "Qaysi o'yinni tahlil qilamiz?"), body);
+  let r;
+  try { r = await api('GET', '/games/list'); } catch (e) { body.replaceChildren(el('p', 'muted', e.message)); return; }
+  const tabs = el('div', 'row-btns'); const list = el('div');
+  const groups = [['livo', 'LIVO Play', r.livo], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || (k === 'lichess' && me?.student?.lichess));
+  const draw = (k) => {
+    tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.k === k));
+    const g = groups.find((x) => x[0] === k); const a = g ? g[2] : [];
+    if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
+    list.replaceChildren(...a.map((x) => {
+      const row = el('div', 'row-item');
+      const t = el('div'); t.style.minWidth = '0';
+      t.append(el('h4', '', `${x.color === 'oq' ? '⚪' : '⚫'} ${x.opponent}`), el('p', '', [x.result, x.speed, x.at ? fmtDate(x.at) : null].filter(Boolean).join(' · ')));
+      const b = btnEl('Tahlil', 'primary end', () => openReview(x.source, x.id, b));
+      row.append(t, b); return row;
+    }));
+  };
+  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Botda Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
+  groups.forEach(([k, label, a]) => { const b = btnEl(`${label} · ${a.length}`, '', () => draw(k)); b.dataset.k = k; tabs.append(b); });
+  body.replaceChildren(tabs, el('p', 'muted', `Kuniga ${r.perDay} ta partiya chuqur tahlil qilinadi. Ro'yxatni ko'rish limitni kamaytirmaydi.`), list);
+  draw(groups[0][0]);
+};
+$('reviewGo').onclick = pickGame;
 
 
 // ---------------- Pastdan chiqadigan oyna ----------------
@@ -1744,7 +1793,7 @@ const paintLichess = () => {
   const s = me?.student; if (!s) return;
   $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
   $('lichessName').textContent = s.lichess || 'ulash →';
-  $('reviewCard').hidden = !s.lichess;
+  $('reviewCard').hidden = s.status && s.status !== 'approved' ? true : false;
 };
 
 // Boshlang'ich daraja
@@ -1771,6 +1820,7 @@ loadMe().then(() => {
   fillProfile(); paintLichess(); loadProfile();
   // Botdagi "Oxirgi o'yinni tahlil qilish" tugmasi ilovani #review bilan ochadi
   if (location.hash === '#review' && me?.student?.lichess) { history.replaceState(null, '', location.pathname); reviewLast(); }
+  else if (location.hash === '#pick' || location.hash === '#review') { history.replaceState(null, '', location.pathname); pickGame(); }
 });
 renderStats();
 </script>
