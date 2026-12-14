@@ -13,7 +13,8 @@ router.get('/config', (req, res) => {
   const banner = process.env.PLAY_BANNER_TITLE
     ? { title: process.env.PLAY_BANNER_TITLE, sub: process.env.PLAY_BANNER_SUB || '', url: process.env.PLAY_BANNER_URL || '' }
     : null;
-  res.json({ bot: require('./bot').playBot?.botInfo?.username || null, banner });
+  // Musobaqalar bo'limi: TOURNAMENTS_OPEN=1 bo'lmaguncha "Tez kunda" (ma'lumotlar saqlanadi)
+  res.json({ bot: require('./bot').playBot?.botInfo?.username || null, banner, tourOpen: process.env.TOURNAMENTS_OPEN === '1' });
 });
 
 // Yangiliklar (akademiya va o'yin ilovasi uchun umumiy)

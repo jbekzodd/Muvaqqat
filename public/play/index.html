@@ -536,6 +536,9 @@
   .shop-prev .em { font-size: 44px; }
   .shop-item b { display: block; font-size: 14px; }
   .shop-item .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: 14px; }
+  .soon { opacity: .6; position: relative; }
+  .soonb { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 800; vertical-align: middle; }
+  .tile .soonb { position: absolute; top: 8px; right: 8px; margin: 0; }
   .nbadge { margin-left: 4px; }
   /* Lenta, jonli, zinapoya, o'rganish yo'li, katakni top */
   .hotb { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 12px; padding: 10px; border-radius: 18px; color: var(--text);
@@ -1283,7 +1286,15 @@ const show = (name) => {
   window.scrollTo(0, 0); requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 };
 let pane = 'play';
+let TOUR_OPEN = false;
+const markTour = () => {
+  for (const el of [document.getElementById('tTour'), document.querySelector('#drawer [data-m="tour"]')]) {
+    if (!el) continue; el.classList.toggle('soon', !TOUR_OPEN);
+    let b = el.querySelector('.soonb'); if (!TOUR_OPEN && !b) { b = document.createElement('span'); b.className = 'soonb'; b.textContent = 'Tez kunda'; el.appendChild(b); } else if (TOUR_OPEN && b) b.remove();
+  }
+};
 const setPane = (p) => {
+  if (p === 'tour' && !TOUR_OPEN) { toast('🏆 Musobaqalar tez kunda ochiladi'); return; }
   pane = p;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords']) $('p-' + id).classList.toggle('on', id === p);
@@ -2254,7 +2265,7 @@ function renderTour() {
 }
 
 // ================= Boshlash =================
-fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = c.bot; }).catch(() => {});
+fetch('/api/play/config').then((r) => r.json()).then((c) => { window.LIVO_BOT = c.bot; TOUR_OPEN = !!c.tourOpen; markTour(); }).catch(() => markTour());
 // ================= Chap menyu: profil kartasi va bo'limlar =================
 const drawer = $('drawer'), drawerBg = $('drawerBg');
 const closeMenu = () => { drawer.classList.remove('on'); drawerBg.classList.remove('on'); };

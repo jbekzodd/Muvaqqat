@@ -667,6 +667,13 @@ const applyPuzzle = (p) => {
 };
 const save = () => store.set('board', state.board);
 
+// Musobaqalar hali yopiq bo'lsa: "Tez kunda"
+fetch('/api/play/config').then((r) => r.json()).then((c) => {
+  if (c.tourOpen) return;
+  const a = document.getElementById('tourLink'); if (!a) return;
+  a.querySelector('small').textContent = 'Tez kunda ochiladi'; a.style.opacity = '.6';
+  a.onclick = (e) => { e.preventDefault(); toast('🏆 Musobaqalar tez kunda ochiladi'); };
+}).catch(() => {});
 const toast = (text) => {
   const t = $('toast'); t.textContent = text; t.classList.add('show');
   clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
