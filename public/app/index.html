@@ -299,6 +299,44 @@
   .don-row { display: flex; gap: 8px; }
   .don-row input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 12px; font: 700 16px/1 inherit; }
 
+  /* ---------- O'quv yo'li ---------- */
+  .course-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .course-head b { font-size: 17px; } .course-head span { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 800; }
+  .cbar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; }
+  .cbar i { display: block; height: 100%; background: linear-gradient(90deg, #3fd12a, #12a52a); border-radius: 99px; transition: width .3s; }
+  .csec { margin: 14px 2px 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .cles { width: calc(100% + 20px); display: flex; align-items: center; gap: 12px; padding: 10px; margin: 0 -10px; border-radius: 12px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; }
+  .cles .n { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; }
+  .cles.done .n { background: var(--green); color: #fff; } .cles.cur { background: rgba(245,179,1,.08); } .cles.cur .n { background: #f5b301; color: #1b1300; }
+  .cles.lock { opacity: .45; } .cles h4 { margin: 0; font-size: 15px; font-weight: 800; } .cles p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .cles .go { margin-left: auto; color: var(--muted); font-size: 20px; }
+  .lx-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .lx-top h2 { margin: 0; font-size: 19px; font-weight: 800; }
+  .lx-text { color: #cfe3d4; font-size: 14.5px; line-height: 1.5; } .lx-text p { margin: 0 0 8px; } .lx-text b { color: #fff; }
+  .lx-vid { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .lx-stats { display: flex; gap: 8px; margin: 10px 0; } .lx-stats div { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 8px; text-align: center; }
+  .lx-stats small { display: block; color: var(--muted); font-size: 11px; font-weight: 800; } .lx-stats b { font-size: 20px; }
+  .lx-status { text-align: center; font-weight: 800; margin: 10px 0; min-height: 22px; } .lx-status.ok { color: #5bea3a; } .lx-status.bad { color: #ef4444; }
+  .cgrid { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+  .cgrid button { border: 0; background: #dce8d1; padding: 0; font: 800 11px/1 inherit; color: rgba(7,40,16,.55); }
+  .cgrid button.d { background: #3f7d4e; color: rgba(255,255,255,.65); }
+  .cgrid button.ok { background: #5bea3a !important; } .cgrid button.bad { background: #ef4444 !important; }
+  /* ---------- Guruhdagi o'rnim ---------- */
+  .grp-card { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: var(--radius); background: linear-gradient(135deg, #1d3a26, #0e1a12); border: 1px solid #2c4a33; color: var(--text); font: inherit; text-align: left; }
+  .grp-card[hidden] { display: none; }
+  .grp-card .medal { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: rgba(245,179,1,.14); }
+  .grp-card b { display: block; font-size: 16px; } .grp-card span { color: var(--muted); font-size: 13px; } .grp-card i { margin-left: auto; font-style: normal; color: var(--muted); font-size: 22px; }
+  .gtabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; } .gtabs button { flex: none; padding: 8px 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
+  .gtabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .champ { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(245,179,1,.22), rgba(245,179,1,.04)); border: 1px solid rgba(245,179,1,.4); margin-bottom: 10px; }
+  .champ .cr { font-size: 30px; } .champ small { display: block; color: #f5c542; font-weight: 800; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; } .champ b { font-size: 18px; } .champ em { margin-left: auto; font-style: normal; font-weight: 800; color: #f5c542; font-size: 18px; }
+  .grow { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 11px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
+  .grow:last-child { border-bottom: 0; } .grow.me { background: rgba(18,165,42,.16); border-radius: 12px; }
+  .grow .pl { font-weight: 800; text-align: center; font-size: 15px; } .grow h4 { margin: 0; font-size: 15px; font-weight: 800; } .grow p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .grow .pt { font-weight: 800; font-size: 16px; color: #5bea3a; text-align: right; } .grow .pt small { display: block; color: var(--muted); font-size: 11px; }
+  .gdet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; } .gdet div { background: var(--surface-2); border-radius: 12px; padding: 10px; }
+  .gdet small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 800; } .gdet b { font-size: 18px; }
+  .gnote { color: var(--muted); font-size: 12px; margin-top: 10px; }
+
   /* ---------- Pastki menyu ---------- */
   nav.tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around;
@@ -463,6 +501,8 @@
       <button class="q coins" data-sheet="coins"><small>TANGALAR</small><b><span id="qCoins">0</span> 🪙</b><span>Tarixi →</span></button>
     </div>
 
+    <button class="grp-card" id="grpCard" data-go="group" hidden><span class="medal" id="grpMedal">🏆</span><div><b id="grpTitle">Guruhdagi o'rnim</b><span id="grpSub">Vazifalar va natijalar bo'yicha</span></div><i>›</i></button>
+
     <div class="label">O'qish va mashq</div>
     <div class="grid">
       <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugungi masalalar</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
@@ -550,7 +590,8 @@
   <!-- ================= DARSLAR ================= -->
   <section class="screen" id="s-lessons">
     <h2 class="title">Darslar</h2>
-    <div class="label" style="margin-top:0">Video darslar</div>
+    <div class="card" id="courseBox"></div>
+    <div class="label">Video darslar</div>
     <div class="card" id="videoList"><div class="muted">Yuklanmoqda…</div></div>
     <p class="hint-text">Video botdagi chatingizga himoyalangan holda keladi: uni boshqaga yuborib, saqlab yoki ekranni yozib bo'lmaydi.</p>
 
@@ -562,6 +603,23 @@
   </section>
 
   <!-- ================= PROFIL ================= -->
+  <!-- ================= DARS (o'quv yo'li) ================= -->
+  <section class="screen" id="s-learn">
+    <div class="lx-top"><button class="back" data-go="lessons" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button><h2 id="lxTitle">Dars</h2></div>
+    <div class="card"><div class="lx-text" id="lxText"></div><div class="lx-vid">🎬 Bu dars uchun video keyin qo'shiladi.</div></div>
+    <div class="lx-stats" id="lxStats"></div>
+    <div id="lxBoardWrap"></div>
+    <div class="lx-status" id="lxStatus"></div>
+    <div class="row-btns" id="lxBtns"></div>
+  </section>
+
+  <!-- ================= GURUHDAGI O'RNIM ================= -->
+  <section class="screen" id="s-group">
+    <div class="lx-top"><button class="back" data-go="home" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button><h2 id="gTitle">Guruhdagi o'rnim</h2></div>
+    <div class="gtabs" id="gTabs"></div>
+    <div id="gBody"><div class="card muted">Yuklanmoqda…</div></div>
+  </section>
+
   <section class="screen" id="s-profile">
     <h2 class="title">Profilim</h2>
     <div class="card phead">
@@ -707,7 +765,9 @@ else if (tg?.initData || devName) {
 }
 
 // ---------------- Ekranlar ----------------
-const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile'];
+const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile', 'learn', 'group'];
+// Pastda to'liq yoziladi (o'quv yo'li va guruh reytingi)
+let course = { render() {}, stop() {} }; let groupBoard = { open() {}, load() {} };
 // Tahlil — alohida to'liq doska sahifasi (variantlar, PGN/FEN, debyutlar, 3 ta dvigatel varianti)
 const openBoard = (input) => {
   try { if (input) sessionStorage.setItem('livo_board_in', JSON.stringify(input)); } catch (_) {}
@@ -723,12 +783,15 @@ const go = (name) => {
   window.scrollTo(0, 0);
   if (name === 'puzzles') puzzles.open();
   if (name === 'analysis') analysis.open();
+  if (name === 'lessons') course.render();
+  if (name === 'group') groupBoard.open();
+  if (name !== 'learn') course.stop();
   if (tg?.BackButton) name === 'home' ? tg.BackButton.hide() : tg.BackButton.show();
   // chessground yashirin turganda o'lchamini bilmaydi — ko'ringanda qayta hisoblaymiz
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-tg?.BackButton?.onClick(() => go('home'));
+tg?.BackButton?.onClick(() => go($('s-learn').classList.contains('on') ? 'lessons' : 'home'));
 
 // ---------------- Doska rangi ----------------
 const setBoard = (b) => {
@@ -1592,6 +1655,7 @@ const loadMe = async () => {
     $('s-home').prepend(note);
   }
   renderVideos(me.videos);
+  course.render(); groupBoard.load();
   renderSchedule(me.lessons);
   renderHomework(me.homework, me.homeworkDone);
   renderLeague(me.league);
@@ -1824,6 +1888,260 @@ loadMe().then(() => {
 });
 renderStats();
 </script>
-<script>(window.maktabIntro || window.livoIntro)?.();</script>
+<script>(window.maktabIntro || window.livoIntro)?.();
+// ================= O'quv yo'li: noldan, tartib bilan =================
+// Har dars: qisqa tushuntirish + mashq. Oldingisi bajarilsa keyingisi ochiladi.
+// Natija shu qurilmada saqlanadi; ustoz uchun hamma dars ochiq.
+const FILES8 = 'abcdefgh';
+const COURSE = [
+  { sec: 'Shaxmat doskasi', items: [
+    { id: 'c1', t: 'Koordinatalar: katak nomi', kind: 'coords', labels: true, side: 'white', need: 10,
+      text: "<p>Doska 64 katakdan iborat. Pastdagi <b>harflar (a–h)</b> ustunni, chetdagi <b>raqamlar (1–8)</b> qatorni bildiradi.</p><p>Katak nomi = harf + raqam. Masalan, <b>e4</b>: e ustuni va 4-qator.</p><p>Mashq: kataklarda nomi yozilgan. 30 soniyada 10 ta katakni toping.</p>" },
+    { id: 'c2', t: 'Koordinatalar: yozuvsiz', kind: 'coords', labels: false, side: 'white', need: 15,
+      text: "<p>Endi kataklarda yozuv yo'q. Harf va raqamni ko'z bilan toping.</p><p>Mashq: 30 soniyada 15 ta katak.</p>" },
+    { id: 'c3', t: 'Koordinatalar: qora tomondan', kind: 'coords', labels: false, side: 'black', need: 12,
+      text: "<p>Qora bilan o'ynaganda doska teskari turadi: <b>a1</b> o'ng yuqori burchakda bo'ladi.</p><p>Mashq: 30 soniyada 12 ta katak.</p>" }
+  ] },
+  { sec: 'Donalar qanday yuradi', items: [
+    { id: 'p_r', t: 'Rux', kind: 'collect', p: 'r', text: "<p><b>Rux</b> to'g'ri chiziq bo'ylab yuradi: oldinga, orqaga, chapga, o'ngga, istalgancha katak.</p><p>Mashq: rux bilan hamma yulduzlarni yig'ing.</p>" },
+    { id: 'p_b', t: 'Fil', kind: 'collect', p: 'b', text: "<p><b>Fil</b> faqat diagonal bo'ylab yuradi va doim o'z rangidagi katakda qoladi.</p><p>Mashq: fil bilan yulduzlarni yig'ing.</p>" },
+    { id: 'p_q', t: 'Farzin', kind: 'collect', p: 'q', text: "<p><b>Farzin</b> rux va filning yurishini birlashtiradi: to'g'ri va diagonal, istalgancha katak. Eng kuchli dona.</p>" },
+    { id: 'p_n', t: 'Ot', kind: 'collect', p: 'n', text: "<p><b>Ot</b> \"G\" harfi shaklida yuradi: 2 katak to'g'ri va 1 katak yonga. Boshqa donalar ustidan sakray oladi.</p>" },
+    { id: 'p_k', t: 'Shoh', kind: 'collect', p: 'k', text: "<p><b>Shoh</b> istalgan tomonga faqat 1 katak yuradi. Shohni himoya qilish o'yinning asosiy maqsadi.</p>" },
+    { id: 'p_p', t: 'Piyoda', kind: 'collect', p: 'p', text: "<p><b>Piyoda</b> faqat oldinga 1 katak yuradi. Birinchi yurishda 2 katak yura oladi. Olishni esa diagonal bo'yicha qiladi.</p>" }
+  ] },
+  { sec: 'Olish va shax', items: [
+    { id: 'x1', t: 'Himoyasiz donani olish', kind: 'pos', rule: 'answer',
+      text: "<p>Raqib donasi himoyasiz turgan bo'lsa, uni bepul olish mumkin.</p><p>Mashq: har bir pozitsiyada oq bilan himoyasiz donani oling.</p>",
+      list: [['4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1', ['Rxd5']], ['4k3/8/8/8/4r3/8/3N4/6K1 w - - 0 1', ['Nxe4']], ['4k3/8/8/8/8/2n5/8/B3K3 w - - 0 1', ['Bxc3']], ['4k3/8/8/3r4/4P3/8/8/4K3 w - - 0 1', ['exd5']]] },
+    { id: 'x2', t: 'Shax va undan qutulish', kind: 'pos', rule: 'escape',
+      text: "<p><b>Shax</b>: shohga hujum qilish. Shaxdan 3 yo'l bilan qutulish mumkin: shohni qochirish, hujum qilgan donani olish yoki o'rtaga dona qo'yish.</p><p>Mashq: oq shohni shaxdan qutqaring.</p>",
+      list: [['4k3/8/8/8/8/8/3q4/4K3 w - - 0 1'], ['4k3/8/8/8/8/8/8/r3K3 w - - 0 1'], ['4k3/8/8/8/1b6/8/8/4K2R w - - 0 1']] }
+  ] },
+  { sec: 'Mat', items: [
+    { id: 'm1', t: 'Bir yurishda mat', kind: 'pos', rule: 'mate',
+      text: "<p><b>Mat</b>: shohga shax berilgan va undan qutulishning iloji yo'q. Mat qo'ygan tomon yutadi.</p><p>Mashq: har bir pozitsiyada oq bilan bir yurishda mat qo'ying.</p>",
+      list: [['6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'], ['6k1/8/6K1/8/8/8/8/R7 w - - 0 1'], ['7k/8/6K1/8/8/8/8/Q7 w - - 0 1'], ['k7/8/1K6/8/8/8/8/7Q w - - 0 1']] }
+  ] }
+];
+const LESSONS = COURSE.flatMap((s) => s.items);
+const COLLECT = {
+  r: { f: 'R', lv: [['a1', ['a6', 'f6', 'f2', 'h2']], ['d4', ['d8', 'a8', 'a1', 'h1', 'h5']]] },
+  b: { f: 'B', lv: [['c1', ['e3', 'g5', 'e7', 'b4']], ['f1', ['c4', 'e6', 'h3', 'd7', 'a4']]] },
+  q: { f: 'Q', lv: [['d1', ['d5', 'h5', 'e8', 'a4']], ['a1', ['h8', 'h1', 'c6', 'c2', 'f5']]] },
+  n: { f: 'N', lv: [['b1', ['c3', 'd5', 'f4', 'h5']], ['g1', ['e2', 'c3', 'b5', 'd6', 'f7']]] },
+  k: { f: 'K', lv: [['e1', ['e3', 'f4', 'g4', 'h5']], ['a1', ['b2', 'c3', 'c5', 'd6', 'e6']]] },
+  p: { f: 'P', lv: [['e2', ['e4', 'e6']], ['a2', ['a3', 'a5', 'a7']]] }
+};
+const pieceMoves = (t, sq) => {
+  const f = FILES8.indexOf(sq[0]), r = +sq[1] - 1, out = [];
+  const add = (x, y) => { if (x >= 0 && x < 8 && y >= 0 && y < 8) out.push(FILES8[x] + (y + 1)); };
+  const ray = (dx, dy) => { for (let k = 1; k < 8; k++) add(f + dx * k, r + dy * k); };
+  if (t === 'r' || t === 'q') [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => ray(a, b));
+  if (t === 'b' || t === 'q') [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => ray(a, b));
+  if (t === 'n') [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(([a, b]) => add(f + a, r + b));
+  if (t === 'k') for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) add(f + a, r + b);
+  if (t === 'p') { if (r < 7) add(f, r + 1); if (r === 1) add(f, r + 2); }
+  return out;
+};
+const soloFen = (ch, sq) => { const rows = []; for (let r = 7; r >= 0; r--) { let row = '', e = 0; for (let f = 0; f < 8; f++) { if (FILES8[f] + (r + 1) === sq) { if (e) row += e; e = 0; row += ch; } else e++; } if (e) row += e; rows.push(row); } return rows.join('/') + ' w - - 0 1'; };
+
+course = {
+  cur: null, cg: null, timer: null,
+  done() { return store.get('course', {}); },
+  isTeacher() { return !!me?.student?.staff; },
+  unlocked(i) { return this.isTeacher() || i === 0 || !!this.done()[LESSONS[i - 1].id]; },
+  render() {
+    const box = $('courseBox'); if (!box) return;
+    const d = this.done(); const n = LESSONS.filter((l) => d[l.id]).length;
+    const curIdx = LESSONS.findIndex((l) => !d[l.id]);
+    const head = el('div', 'course-head'); head.append(el('b', '', "O'quv yo'li: noldan"), el('span', '', `${n} / ${LESSONS.length}`));
+    const bar = el('div', 'cbar'); const bi = el('i'); bi.style.width = Math.round(n / LESSONS.length * 100) + '%'; bar.append(bi);
+    const parts = [head, bar, el('p', 'muted', this.isTeacher() ? "Ustoz sifatida hamma dars ochiq. O'quvchida oldingisi bajarilgach keyingisi ochiladi." : "Darslar tartib bilan ochiladi: oldingisini bajaring, keyingisi ochiladi.")];
+    let num = 0;
+    for (const s of COURSE) {
+      parts.push(el('div', 'csec', s.sec));
+      for (const l of s.items) {
+        const i = num++; const open = this.unlocked(i);
+        const b = el('button', 'cles' + (d[l.id] ? ' done' : i === curIdx ? ' cur' : '') + (open ? '' : ' lock'));
+        const tx = el('div'); tx.append(el('h4', '', l.t), el('p', '', d[l.id] ? 'Bajarildi ✓' : open ? (i === curIdx ? 'Hozirgi dars' : 'Ochiq') : 'Oldingi darsni bajaring'));
+        b.append(el('span', 'n', d[l.id] ? '✓' : open ? String(i + 1) : '🔒'), tx, el('span', 'go', open ? '›' : ''));
+        b.onclick = () => { if (!open) { toast('Avval oldingi darsni bajaring'); haptic('error'); return; } this.start(i); };
+        parts.push(b);
+      }
+    }
+    box.replaceChildren(...parts);
+  },
+  stop() { clearInterval(this.timer); this.timer = null; },
+  finish() {
+    const l = this.cur; const d = this.done(); const first = !d[l.id];
+    d[l.id] = true; store.set('course', d); haptic('success');
+    const i = LESSONS.indexOf(l); const next = LESSONS[i + 1];
+    this.status(first ? `Barakalla! "${l.t}" bajarildi.` : 'Barakalla! Yana bir bor bajarildi.', 'ok');
+    const btns = [btnEl('↻ Qaytadan', '', () => this.start(i))];
+    if (next) btns.push(btnEl(`Keyingi dars: ${next.t} ›`, 'primary', () => this.start(i + 1)));
+    else btns.push(btnEl("O'quv yo'liga ›", 'primary', () => go('lessons')));
+    $('lxBtns').replaceChildren(...btns);
+  },
+  status(t, k) { const s = $('lxStatus'); s.className = 'lx-status' + (k ? ' ' + k : ''); s.textContent = t; },
+  stats(pairs) { $('lxStats').replaceChildren(...pairs.map(([a, b, id]) => { const d = el('div'); const v = el('b', '', String(b)); if (id) v.id = id; d.append(el('small', '', a), v); return d; })); },
+  start(i) {
+    this.stop(); const l = this.cur = LESSONS[i];
+    go('learn');
+    $('lxTitle').textContent = `${i + 1}-dars. ${l.t}`;
+    $('lxText').innerHTML = l.text;
+    $('lxBtns').replaceChildren(); this.status('');
+    this['run_' + l.kind](l);
+  },
+  board(fen, orientation, onMove) {
+    const wrap = $('lxBoardWrap'); wrap.replaceChildren();
+    const b = el('div', 'cg-wrap board'); wrap.append(b);
+    this.cg = Chessground(b, { fen, orientation, coordinates: true, animation: { duration: 180 },
+      movable: { free: false, color: 'white', showDests: true, events: { after: onMove } }, draggable: { showGhost: true } });
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return this.cg;
+  },
+  // Katakni top
+  run_coords(l) {
+    const st = { on: false, s: 0, t: 30, target: null };
+    this.stats([['Topish kerak', '—', 'lxT'], ['Topildi', 0, 'lxS'], ['Vaqt', 30, 'lxC']]);
+    const grid = el('div', 'cgrid');
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const file = l.side === 'white' ? f : 7 - f; const rank = l.side === 'white' ? 7 - r : r;
+      const sq = FILES8[file] + (rank + 1);
+      const b = el('button', (file + rank) % 2 === 0 ? 'd' : '', l.labels ? sq : '');
+      b.onclick = () => {
+        if (!st.on) return;
+        const ok = sq === st.target; b.classList.add(ok ? 'ok' : 'bad'); setTimeout(() => b.classList.remove('ok', 'bad'), 250);
+        if (ok) { st.s++; $('lxS').textContent = st.s; haptic('success'); pick(); } else haptic('error');
+      };
+      grid.append(b);
+    }
+    $('lxBoardWrap').replaceChildren(grid);
+    const pick = () => { let n; do { n = FILES8[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8)); } while (n === st.target); st.target = n; $('lxT').textContent = n; };
+    const go1 = () => {
+      this.stop(); Object.assign(st, { on: true, s: 0, t: 30 }); $('lxS').textContent = 0; $('lxC').textContent = 30; pick();
+      this.status(`Maqsad: ${l.need} ta katak`); $('lxBtns').replaceChildren();
+      this.timer = setInterval(() => {
+        st.t--; $('lxC').textContent = st.t; if (st.t > 0) return;
+        this.stop(); st.on = false; $('lxT').textContent = '—';
+        if (st.s >= l.need) this.finish();
+        else { haptic('error'); this.status(`${st.s} ta topdingiz, maqsad ${l.need} ta. Yana urinib ko'ring!`, 'bad'); $('lxBtns').replaceChildren(btnEl('↻ Yana urinish', 'primary', go1)); }
+      }, 1000);
+    };
+    this.status(`Maqsad: 30 soniyada ${l.need} ta katak`);
+    $('lxBtns').replaceChildren(btnEl('▶ Boshlash', 'primary', go1));
+  },
+  // Donalarni yig'ish
+  run_collect(l) {
+    const P = COLLECT[l.p]; let lv = 0, sq, stars, moves;
+    const draw = () => {
+      const fen = soloFen(P.f, sq);
+      this.cg.set({ fen, turnColor: 'white', lastMove: undefined, movable: { color: 'white', dests: stars.length ? new Map([[sq, pieceMoves(l.p, sq)]]) : new Map() } });
+      this.cg.setAutoShapes(stars.map((x) => ({ orig: x, brush: 'yellow' })));
+    };
+    const begin = () => {
+      [sq, stars] = [P.lv[lv][0], [...P.lv[lv][1]]]; moves = 0;
+      this.stats([['Topshiriq', `${lv + 1}/${P.lv.length}`], ['Yulduz', stars.length, 'lxS'], ['Yurish', 0, 'lxM']]);
+      this.board(soloFen(P.f, sq), 'white', (o, d) => {
+        sq = d; moves++; $('lxM').textContent = moves;
+        const k = stars.indexOf(d); if (k >= 0) { stars.splice(k, 1); haptic('success'); }
+        $('lxS').textContent = stars.length;
+        setTimeout(draw, 60);
+        if (!stars.length) {
+          if (lv + 1 < P.lv.length) { this.status(`Barakalla! ${moves} yurishda yig'ildi.`, 'ok'); $('lxBtns').replaceChildren(btnEl('Keyingi topshiriq ›', 'primary', () => { lv++; begin(); })); }
+          else this.finish();
+        }
+      });
+      draw(); this.status("Dona bilan yuring va yulduzlarni yig'ing."); $('lxBtns').replaceChildren(btnEl('↻ Qaytadan', '', begin));
+    };
+    begin();
+  },
+  // Pozitsiya mashqlari: olish, shaxdan qutulish, mat
+  run_pos(l) {
+    let k = 0;
+    const show = () => {
+      const [fen, ans] = l.list[k]; const ch = new Chess(fen);
+      this.stats([['Mashq', `${k + 1}/${l.list.length}`], ['Navbat', 'Oq']]);
+      const dests = new Map(); for (const m of ch.moves({ verbose: true })) { if (!dests.has(m.from)) dests.set(m.from, []); dests.get(m.from).push(m.to); }
+      const cg = this.board(fen, 'white', (o, d) => {
+        const t = new Chess(fen); let mv;
+        try { mv = t.move({ from: o, to: d, promotion: 'q' }); } catch (_) { mv = null; }
+        const ok = mv && (l.rule === 'answer' ? ans.includes(mv.san) : l.rule === 'mate' ? t.isCheckmate() : true);
+        if (ok) {
+          haptic('success'); cg.set({ movable: { dests: new Map() } });
+          if (k + 1 < l.list.length) { this.status(l.rule === 'mate' ? 'Mat! To\'g\'ri.' : "To'g'ri!", 'ok'); $('lxBtns').replaceChildren(btnEl('Keyingi mashq ›', 'primary', () => { k++; show(); })); }
+          else this.finish();
+        } else {
+          haptic('error'); this.status(l.rule === 'mate' ? "Bu mat emas. Yana urinib ko'ring." : "Bu emas. Yana urinib ko'ring.", 'bad');
+          setTimeout(() => { cg.set({ fen, lastMove: undefined, turnColor: 'white', movable: { color: 'white', dests } }); }, 600);
+        }
+      });
+      cg.set({ turnColor: 'white', check: ch.inCheck() ? 'white' : false, movable: { color: 'white', dests } });
+      this.status(l.rule === 'escape' ? 'Oq shohga shax! Qutqaring.' : l.rule === 'mate' ? 'Oq yuradi: bir yurishda mat' : 'Oq yuradi: himoyasiz donani oling');
+      $('lxBtns').replaceChildren();
+    };
+    show();
+  }
+};
+
+// ================= Guruhdagi o'rnim =================
+groupBoard = {
+  data: null, sel: 0,
+  async load() {
+    try { this.data = await api('GET', '/groups/board'); } catch (_) { this.data = null; }
+    const card = $('grpCard'); const gs = this.data?.groups || [];
+    if (!gs.length) { card.hidden = true; return; }
+    card.hidden = false;
+    if (this.data.teacher) {
+      $('grpTitle').textContent = 'Guruhlarim reytingi'; $('grpMedal').textContent = '📊';
+      $('grpSub').textContent = `${gs.length} ta guruh · har o'quvchi natijasi`;
+    } else {
+      const g = gs[0]; const mine = g.rows.find((r) => r.id === this.data.me);
+      $('grpMedal').textContent = mine?.place === 1 ? '🏆' : mine?.place <= 3 ? '🥈' : '🎯';
+      $('grpTitle').textContent = mine ? `Guruhdagi o'rnim: ${mine.place}-o'rin` : "Guruhdagi o'rnim";
+      $('grpSub').textContent = `${g.name} · ${g.rows.length} o'quvchi`;
+    }
+  },
+  async open() { if (!this.data) await this.load(); this.draw(); },
+  draw() {
+    const gs = this.data?.groups || [];
+    $('gTitle').textContent = this.data?.teacher ? 'Guruhlar reytingi' : "Guruhdagi o'rnim";
+    if (!gs.length) { $('gTabs').replaceChildren(); $('gBody').replaceChildren(el('div', 'card muted', "Siz hali guruhga qo'shilmagansiz. Ustoz guruhga qo'shganda reyting shu yerda chiqadi.")); return; }
+    $('gTabs').replaceChildren(...gs.map((g, i) => { const b = el('button', i === this.sel ? 'on' : '', g.name); b.onclick = () => { this.sel = i; this.draw(); }; return b; }));
+    const g = gs[this.sel] || gs[0]; const P = this.data.points;
+    const parts = [];
+    const top = g.rows[0];
+    if (top && top.points > 0) {
+      const c = el('div', 'champ'); const tx = el('div'); tx.append(el('small', '', 'Guruh chempioni'), el('b', '', top.name));
+      c.append(el('span', 'cr', '👑'), tx, el('em', '', `${top.points} ball`)); parts.push(c);
+    }
+    const list = el('div', 'card');
+    if (!g.rows.length) list.append(el('div', 'muted', "Guruhda hali o'quvchi yo'q."));
+    for (const r of g.rows) {
+      const b = el('button', 'grow' + (r.id === this.data.me ? ' me' : ''));
+      const medal = r.points > 0 ? ({ 1: '🥇', 2: '🥈', 3: '🥉' }[r.place] || r.place) : r.place;
+      const tx = el('div'); tx.append(el('h4', '', r.name + (r.id === this.data.me ? ' (siz)' : '')), el('p', '', `📝 ${r.hw.done}/${r.hw.total} vazifa · ✅ ${r.att.present} dars · 🧩 ${r.puzzles}`));
+      const pt = el('div', 'pt', `${r.points}`); pt.append(el('small', '', 'ball'));
+      b.append(el('span', 'pl', String(medal)), tx, pt);
+      b.onclick = () => this.detail(r, g);
+      list.append(b);
+    }
+    parts.push(list, el('p', 'gnote', `Ball: bajarilgan vazifa ${P.homework}, darsga kelish ${P.attended}, yechilgan masala ${P.puzzle}, seriya kuni ${P.streak} ball.`));
+    $('gBody').replaceChildren(...parts);
+  },
+  detail(r, g) {
+    const grid = el('div', 'gdet');
+    const cell = (a, b) => { const d = el('div'); d.append(el('small', '', a), el('b', '', String(b))); return d; };
+    grid.append(cell("O'rni", `${r.place} / ${g.rows.length}`), cell('Ball', r.points),
+      cell('Vazifa bajarildi', `${r.hw.done} / ${r.hw.total}`), cell('Kechikkan vazifa', r.hw.late),
+      cell('Darsga keldi', r.att.present), cell('Kelmadi', r.att.absent),
+      cell('Yechilgan masala', r.puzzles), cell('Masala reytingi', r.puzzleRating),
+      cell('Seriya 🔥', r.streak), cell('Oxirgi kirgan', r.lastSeen ? new Date(r.lastSeen).toLocaleDateString('uz-UZ') : '—'));
+    openSheet(el('h3', '', r.name), el('p', 'muted', g.name), grid, btnEl('Yopish', 'block', closeSheet));
+  }
+};
+course.render();
+</script>
 </body>
 </html>
