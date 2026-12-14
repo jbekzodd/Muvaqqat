@@ -1289,8 +1289,8 @@ const setPane = (p) => {
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
   if (p === 'rating') openRating();
-  if (p === 'feed') send({ t: 'feed' });
-  if (p === 'live') send({ t: 'live' });
+  if (p === 'feed') { if (me) send({ t: 'feed' }); else loadFeedHttp(); }
+  if (p === 'live') { if (me) send({ t: 'live' }); else loadLiveHttp(); }
   if (p === 'learn') { renderLearn(); send({ t: 'ladder' }); }
   if (p === 'plan') { renderPlan(); renderContinue(); }
   window.scrollTo(0, 0);
@@ -2538,6 +2538,10 @@ const renderHot = () => {
   miniBoard(b.querySelector('.mb'), x.fen, x.lastMove, x.result === '0-1' ? 'black' : 'white');
 };
 handlers.feed = (m) => { feedData = m.list || []; renderFeed(); renderHot(); };
+// Kirmagan holatda ham (brauzerdan) lenta va jonli o'yinlar ko'rinsin
+const loadFeedHttp = () => fetch('/api/play/feed').then((r) => r.json()).then((r) => { if (!feedData.length || !me) handlers.feed({ list: r.list }); }).catch(() => {});
+const loadLiveHttp = () => fetch('/api/play/live').then((r) => r.json()).then((r) => handlers.live({ list: r.list })).catch(() => {});
+loadFeedHttp();
 handlers.liked = (m) => {
   const x = feedData.find((y) => y.id === m.id); if (x) { x.liked = m.liked; x.likes = m.likes; }
   const el = document.querySelector(`.fcard[data-id="${CSS.escape(m.id)}"] .lk`);
@@ -2559,7 +2563,7 @@ handlers.live = (m) => {
     return el;
   }));
 };
-$('liveRefresh').onclick = () => { haptic('move'); send({ t: 'live' }); };
+$('liveRefresh').onclick = () => { haptic('move'); if (me) send({ t: 'live' }); else loadLiveHttp(); };
 
 // ================= Bot zinapoyasi =================
 let ladderSteps = [];

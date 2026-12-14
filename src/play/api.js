@@ -34,4 +34,14 @@ router.get('/tournaments/:id', async (req, res) => {
   res.json({ success: true, tournament: view });
 });
 
+// Eng zo'r partiyalar va jonli o'yinlar (ko'rish uchun kirish shart emas)
+router.get('/feed', async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  try { res.json({ success: true, list: await require('./feed').best() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
+});
+router.get('/live', async (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  try { res.json({ success: true, list: await require('./feed').live() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
+});
+
 module.exports = router;
