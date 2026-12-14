@@ -337,7 +337,14 @@
   .gdet small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 800; } .gdet b { font-size: 18px; }
   .gnote { color: var(--muted); font-size: 12px; margin-top: 10px; }
 
-  /* ---------- Pastki menyu ---------- */
+  .myth h4{margin:8px 0 6px;font-size:14px}
+.myth .mrow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.myth .mrow b{flex:1;font-weight:600}
+.myth .mbar{flex:0 0 80px;height:7px;border-radius:9px;background:var(--line,rgba(255,255,255,.12));overflow:hidden}
+.myth .mbar i{display:block;height:100%;border-radius:9px}
+.myth .good i{background:#46b36b}.myth .work i{background:#e0a13a}
+.myth .mnote{font-size:12px;opacity:.75;margin-top:8px}
+/* ---------- Pastki menyu ---------- */
   nav.tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(7, 17, 10, .94);
@@ -638,6 +645,9 @@
       <div><small>O'yin boti</small><b id="pPlay">—</b></div>
     </div>
 
+    <div class="label">Mening yutuqlarim va o'sish joylarim</div>
+    <div class="card myth" id="myThemes"><div class="muted">Masala yechganingiz sari bu yer to'ladi.</div></div>
+
     <div class="label">Shaxmat akkauntlarim</div>
     <div class="card" style="padding-top:2px;padding-bottom:2px">
       <button class="acct" data-acct="lichess"><span class="lg li">♞</span><span class="tx"><b>Lichess</b><span id="pLichess">ulanmagan</span></span><span class="rt" id="pLichessR"></span><span class="chev">›</span></button>
@@ -785,6 +795,7 @@ const go = (name) => {
   if (name === 'analysis') analysis.open();
   if (name === 'lessons') course.render();
   if (name === 'group') groupBoard.open();
+  if (name === 'profile') { try { renderMyThemes(); } catch (_) {} }
   if (name !== 'learn') course.stop();
   if (tg?.BackButton) name === 'home' ? tg.BackButton.hide() : tg.BackButton.show();
   // chessground yashirin turganda o'lchamini bilmaydi — ko'ringanda qayta hisoblaymiz
@@ -826,8 +837,66 @@ const THEMES = {
 };
 const HIDDEN_THEMES = new Set(['master', 'masterVsMaster', 'superGM', 'playerGames']);
 
-const lichess = (path) => fetch('https://lichess.org/api' + path, { headers: { Accept: 'application/json' } })
+const lichess = (path) => fetch('https://lichess.org/api' + path, { headers: { Accept: 'application/json' }, cache: 'no-store' })
   .then((r) => { if (!r.ok) throw new Error('lichess ' + r.status); return r.json(); });
+
+// Ko'rilgan masalalar: bir xil masala qayta chiqmasligi uchun (shu qurilmada oxirgi 1500 tasi)
+const pzSeen = () => store.get('pzSeen', []);
+const markSeen = (id) => { if (!id) return; const a = pzSeen().filter((x) => x !== id); a.push(id); store.set('pzSeen', a.slice(-1500)); };
+const freshPuzzle = async (params) => {
+  const seen = new Set(pzSeen());
+  let last = null;
+  for (let i = 0; i < 6; i++) {
+    const q = new URLSearchParams(params);
+    q.set('_', Date.now().toString(36) + i);
+    last = await lichess('/puzzle/next?' + q);
+    if (!seen.has(last?.puzzle?.id)) return last;
+  }
+  return last;
+};
+// Mavzular bo'yicha natija: "Mening yutuqlarim" va "Ustida ishlaymiz" uchun
+const recordThemes = (themes, win) => {
+  const t = store.get('pzThemes', {});
+  for (const k of themes || []) {
+    if (HIDDEN_THEMES.has(k) || ['short', 'long', 'veryLong', 'oneMove', 'crushing', 'advantage', 'equality', 'middlegame', 'opening'].includes(k)) continue;
+    const r = t[k] || { w: 0, n: 0 };
+    r.n += 1; if (win) r.w += 1;
+    t[k] = r;
+  }
+  store.set('pzThemes', t);
+};
+function renderMyThemes() {
+  const box = $('myThemes'); if (!box) return;
+  const rep = themeReport();
+  if (rep.total < 3 || (!rep.good.length && !rep.work.length)) {
+    box.replaceChildren(el('div', 'muted', rep.total ? `Hozircha ${rep.total} ta masala. Yana bir nechtasini yeching, keyin kuchli va o'sish joylaringizni ko'rsataman.` : "Masala yechganingiz sari bu yer to'ladi."));
+    return;
+  }
+  const row = (r, cls) => {
+    const d = el('div', 'mrow ' + cls);
+    const bar = el('span', 'mbar'); const i = document.createElement('i'); i.style.width = r.p + '%'; bar.append(i);
+    d.append(el('b', '', r.name), bar, el('span', '', `${r.w}/${r.n}`));
+    return d;
+  };
+  const parts = [];
+  parts.push(el('h4', '', '🏆 Mening yutuqlarim'));
+  if (rep.good.length) rep.good.forEach((r) => parts.push(row(r, 'good')));
+  else parts.push(el('div', 'muted', "Hali aniq kuchli mavzu yo'q. Har bir yechilgan masala sizni yaqinlashtiradi!"));
+  parts.push(el('h4', '', '🌱 Ustida ishlaymiz'));
+  if (rep.work.length) rep.work.forEach((r) => parts.push(row(r, 'work')));
+  else parts.push(el('div', 'muted', "Zo'r! Hozircha qiyin mavzu topilmadi."));
+  parts.push(el('div', 'mnote', 'Mavzu kamida 3 marta uchrasa hisobga olinadi. Yordamsiz yechilganlari sanaladi.'));
+  box.replaceChildren(...parts);
+}
+const themeReport = () => {
+  const t = store.get('pzThemes', {});
+  const rows = Object.entries(t).filter(([, r]) => r.n >= 3).map(([k, r]) => ({ k, name: THEMES[k] || k, n: r.n, w: r.w, p: Math.round((r.w / r.n) * 100) }));
+  return {
+    total: Object.values(t).reduce((a, r) => a + r.n, 0),
+    good: rows.filter((r) => r.p >= 70).sort((a, b) => b.p - a.p || b.n - a.n).slice(0, 5),
+    work: rows.filter((r) => r.p < 50).sort((a, b) => a.p - b.p || b.n - a.n).slice(0, 5)
+  };
+};
 
 // ---------------- Kunning masalasi (bosh sahifa) ----------------
 let dailyPuzzle = null;
@@ -993,7 +1062,7 @@ const puzzles = {
     this.setStatus('Masala yuklanmoqda…');
     const q = new URLSearchParams({ difficulty: difficultyFor(state.pzRating) });
     if (topic) q.set('angle', topic);
-    try { this.load(await lichess('/puzzle/next?' + q)); }
+    try { this.load(await freshPuzzle(q)); }
     catch (_) { this.setStatus('Masalani yuklab bo\'lmadi. Internetni tekshirib, "Keyingisi"ni bosing.', 'bad'); }
     this.loading = false;
   },
@@ -1006,6 +1075,7 @@ const puzzles = {
       try { applyPuzzle((await api('POST', '/puzzle/start')).puzzle); }
       catch (e) { if (e.status === 403) { state.left = 0; renderStats(); this.limitReached(); } else toast(e.message); return; }
     } else if (state.left !== null) { state.left = Math.max(0, state.left - 1); renderStats(); }
+    markSeen(p.puzzle?.id);
     this.p = p; this.step = 0; this.failed = false; this.done = false; this.hinted = false; this.reported = false;
     this.stopBot(); clearTimeout(this.autoT); $('pzVsBot').hidden = true;
     this.ex = null; this.playing = false; this.stopEval(); $('pzExplore').hidden = true; $('pzExBtns').hidden = true;
@@ -1140,6 +1210,7 @@ const puzzles = {
   async report(win) {
     if (this.reported) return undefined;
     this.reported = true;
+    if (!me) recordThemes(this.p.puzzle.themes, win && !this.hinted);
     if (!me) {
       // Mehmon rejimi: faqat shu ochilishda
       const e = 1 / (1 + 10 ** ((this.p.puzzle.rating - state.pzRating) / 400));
@@ -1149,6 +1220,7 @@ const puzzles = {
       renderStats();
       return delta;
     }
+    recordThemes(this.p.puzzle.themes, win && !this.hinted);
     try {
       const r = await api('POST', '/puzzle/finish', { puzzleRating: this.p.puzzle.rating, win, hinted: this.hinted });
       applyPuzzle(r.state);

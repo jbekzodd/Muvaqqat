@@ -2383,8 +2383,20 @@ handlers.league = (m) => {
 };
 
 // ================= Masala bo'limi (Lichess masalalari, brauzerdan) =================
-const lichessApi = (path) => fetch('https://lichess.org/api' + path, { headers: { Accept: 'application/json' } })
+const lichessApi = (path) => fetch('https://lichess.org/api' + path, { headers: { Accept: 'application/json' }, cache: 'no-store' })
   .then((r) => { if (!r.ok) throw new Error('lichess ' + r.status); return r.json(); });
+// Ko'rilgan masalalar qayta chiqmasligi uchun (shu qurilmada oxirgi 1500 tasi)
+const pzSeenList = () => { try { return JSON.parse(localStorage.getItem('livo_pzSeen') || '[]'); } catch (_) { return []; } };
+const pzMarkSeen = (id) => { if (!id) return; try { const a = pzSeenList().filter((x) => x !== id); a.push(id); localStorage.setItem('livo_pzSeen', JSON.stringify(a.slice(-1500))); } catch (_) {} };
+const pzFresh = async (qs) => {
+  const seen = new Set(pzSeenList());
+  let last = null;
+  for (let i = 0; i < 6; i++) {
+    last = await lichessApi('/puzzle/next?' + qs + '&_=' + Date.now().toString(36) + i);
+    if (!seen.has(last?.puzzle?.id)) return last;
+  }
+  return last;
+};
 const PZ_LV = ['easiest', 'easier', 'normal', 'harder', 'hardest'];
 const PZ_LV_NAME = ["Boshlang'ich", 'Havaskor', "O'rta", 'Kuchli', 'Juda kuchli'];
 const pzDifficulty = () => {
@@ -2422,12 +2434,13 @@ const pz = {
     if (this.loading) return;
     this.loading = true; this.status('Masala yuklanmoqda…');
     try {
-      const data = this.mode === 'daily' ? await lichessApi('/puzzle/daily') : await lichessApi('/puzzle/next?difficulty=' + pzDifficulty() + (this.angle ? '&angle=' + encodeURIComponent(this.angle) : ''));
+      const data = this.mode === 'daily' ? await lichessApi('/puzzle/daily') : await pzFresh('difficulty=' + pzDifficulty() + (this.angle ? '&angle=' + encodeURIComponent(this.angle) : ''));
       this.load(data);
     } catch (_) { this.status('Masalani yuklab bo\'lmadi. Internetni tekshirib, "Keyingisi"ni bosing.', 'bad'); }
     this.loading = false;
   },
   load(data) {
+    pzMarkSeen(data?.puzzle?.id);
     this.p = data.puzzle; this.step = 0; this.failed = false; this.done = false; this.hinted = false;
     // Lichess masalasi: partiyadagi oxirgi yurishdan keyingi holat
     let fen = this.p.fen, lastMv = this.p.lastMove ? [this.p.lastMove.slice(0, 2), this.p.lastMove.slice(2, 4)] : undefined;
