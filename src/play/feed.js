@@ -79,8 +79,49 @@ const best = async (meId) => {
       })
     };
   }
-  const likes = await likeCounts(bestCache.list.map((x) => x.id));
-  return bestCache.list.map((x) => ({ ...x, likes: likes.get(x.id)?.n || 0, liked: !!(meId && likes.get(x.id)?.by.has(meId)) }));
+  const ids = bestCache.list.map((x) => x.id);
+  const [likes, coms] = await Promise.all([likeCounts(ids), commentCounts(ids)]);
+  return bestCache.list.map((x) => ({ ...x, likes: likes.get(x.id)?.n || 0, liked: !!(meId && likes.get(x.id)?.by.has(meId)), comments: coms.get(x.id) || 0 }));
+};
+
+// ---------------- Izohlar (komment) ----------------
+// Jadval hali qo'shilmagan bo'lsa ham lenta ishlayveradi: izohlar soni 0 ko'rinadi.
+const commentCounts = async (ids) => {
+  const m = new Map();
+  if (!ids.length) return m;
+  const { data, error } = await supabase.from('game_comments').select('game_id').in('game_id', ids).limit(5000);
+  if (error) return m;
+  for (const r of data) m.set(r.game_id, (m.get(r.game_id) || 0) + 1);
+  return m;
+};
+const fail = (msg) => { const e = new Error(msg); e.expose = true; throw e; };
+const comments = async (gameId) => {
+  const id = String(gameId || '').slice(0, 40);
+  const { data, error } = await supabase.from('game_comments').select('id,player_id,text,created_at')
+    .eq('game_id', id).order('created_at', { ascending: false }).limit(50);
+  if (error) fail("Izohlar hali yoqilmagan");
+  const ps = await getPlayers([...new Set((data || []).map((r) => r.player_id))]);
+  return { id, list: (data || []).reverse().map((r) => ({ id: r.id, text: r.text, at: r.created_at, by: publicPlayer(ps.get(r.player_id)) })) };
+};
+const lastComment = new Map(); // playerId -> [vaqt, bugun, soni]
+const LINK_RE = /(https?:\/\/|www\.|t\.me|@\w{3,}|\.(com|uz|ru|org|net)\b)/i;
+const comment = async (player, gameId, text) => {
+  const id = String(gameId || '').slice(0, 40);
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) fail('Izoh bo\'sh');
+  if (t.length > 200) fail('Izoh 200 harfdan oshmasin');
+  if (LINK_RE.test(t)) fail('Izohda havola yoki @nom bo\'lmasin');
+  const day = new Date().toISOString().slice(0, 10);
+  const prev = lastComment.get(player.id) || [0, day, 0];
+  const n = prev[1] === day ? prev[2] : 0;
+  if (Date.now() - prev[0] < 8000) fail('Biroz kuting, keyin yozing');
+  if (n >= 30) fail('Bugunga izohlar yetarli, ertaga yozing');
+  const { data: g } = await supabase.from('games').select('id,white_id,black_id,status').eq('id', id).maybeSingle();
+  if (!g || g.status !== 'finished') fail('Partiya topilmadi');
+  const { error } = await supabase.from('game_comments').insert({ game_id: id, player_id: player.id, text: t });
+  if (error) fail("Izohlar hali yoqilmagan");
+  lastComment.set(player.id, [Date.now(), day, n + 1]);
+  return { owners: [g.white_id, g.black_id].filter((x) => x && x !== player.id), ...(await comments(id)) };
 };
 
 // ---------------- Layk ----------------
@@ -159,4 +200,4 @@ const ladder = async (playerId) => {
   });
 };
 
-module.exports = { init, best, like, live, ladder, LADDER };
+module.exports = { init, best, like, comments, comment, live, ladder, LADDER, _LINK_RE: LINK_RE };

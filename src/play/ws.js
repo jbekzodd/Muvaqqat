@@ -209,6 +209,15 @@ const handlers = {
   // Botlar ro'yxati va bot bilan o'yin
   // ----- Lenta, jonli o'yinlar, bot zinapoyasi -----
   async feed(ws) { send(ws, { t: 'feed', list: await require('./feed').best(ws.player?.id) }); },
+  async comments(ws, m) {
+    const r = await require('./feed').comments(m.id);
+    send(ws, { t: 'comments', id: r.id, list: r.list });
+  },
+  async comment(ws, m) {
+    const r = await require('./feed').comment(ws.player, m.id, m.text);
+    send(ws, { t: 'comments', id: r.id, list: r.list });
+    for (const o of r.owners) toPlayer(o, { t: 'toast', text: `💬 ${ws.player.name} partiyangizga izoh yozdi` });
+  },
   async like(ws, m) {
     const r = await require('./feed').like(ws.player, m.id);
     send(ws, { t: 'liked', id: r.id, liked: r.liked, likes: r.likes });

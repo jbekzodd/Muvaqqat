@@ -16,3 +16,13 @@ test('shaxsiy chatdagi yoki izohsiz rasm guruh vazifasi emas', async () => {
   expect(await handle({ ...base, chat: { type: 'supergroup' }, message: { photo: [{}], caption: 'mana' } })).toBe(false);
   expect(await handle({ ...base, chat: { type: 'supergroup' }, message: { text: 'vazifa' } })).toBe(false);
 });
+
+describe('Izohlarda havola taqiqlanadi', () => {
+  const { _LINK_RE } = require('../src/play/feed');
+  it('havola va @nomni ushlaydi', () => {
+    expect(_LINK_RE.test('zo\'r partiya t.me/abc')).toBe(true);
+    expect(_LINK_RE.test('@spam_kanal')).toBe(true);
+    expect(_LINK_RE.test('https://x.uz')).toBe(true);
+    expect(_LINK_RE.test('Ajoyib mat! Of7 kuchli yurish')).toBe(false);
+  });
+});

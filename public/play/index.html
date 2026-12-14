@@ -547,6 +547,32 @@
   .fcard h3 { margin: 0 0 8px; font-size: 16px; }
   .fcard .mb { pointer-events: none; }
   .fcard .why { margin: 10px 0 8px; font-size: 13.5px; color: var(--muted); }
+  .fbody { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+  .fboard { min-width: 0; }
+  .pbar { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 4px; text-align: left; border-radius: 12px; }
+  .pbar:active { background: rgba(255,255,255,.05); }
+  .pbar .av { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; background: var(--surface-2, #15241a); border: 1px solid var(--line); }
+  .pbar .av.w { background: #e9f3e4; color: #0a2a12; } .pbar .av.b { background: #0a140d; color: #e9f3e4; }
+  .pbar .nm { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pbar .sc { font-weight: 800; font-size: 15px; min-width: 22px; text-align: center; color: var(--muted); }
+  .pbar .sc.win { color: var(--lime, #5bea3a); }
+  .frail { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .frail button { width: 48px; padding: 8px 0 6px; border-radius: 14px; background: rgba(255,255,255,.06); color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 20px; line-height: 1; }
+  .frail button span { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .frail .lk.on { background: #ff5a4e; } .frail .lk.on span { color: #fff; }
+  .frail .op { background: linear-gradient(180deg, #3fbf4f, #22a83a); } .frail .op span { color: #fff; }
+  .fcom { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .fcom .cl { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+  .fcom .ci { font-size: 13.5px; } .fcom .ci b { cursor: pointer; color: var(--lime, #5bea3a); margin-right: 6px; }
+  .fcom .ci small { color: var(--muted); margin-left: 6px; font-size: 11px; }
+  .fcom form { display: flex; gap: 8px; margin-top: 10px; }
+  .fcom input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); outline: none; }
+  .fcom form button { padding: 10px 14px; border-radius: 12px; background: linear-gradient(180deg, #3fbf4f, #22a83a); color: #fff; font-weight: 800; }
+  .peek { text-align: center; } .peek .bigav { width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; font-weight: 800; background: var(--g-green, #16a828); color: #fff; }
+  .peek .st { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; }
+  .peek .st div { padding: 9px 4px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 11px; color: var(--muted); font-weight: 700; }
+  .peek .st b { display: block; font-size: 17px; color: var(--text); }
+  @media (min-width: 700px) { .fbody { grid-template-columns: 1fr 64px; } .frail button { width: 58px; } }
   .frow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
   .frow button { border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.06); color: var(--text); font-weight: 700; font-size: 13.5px; }
   .frow .lk.on { background: #ff5a4e; color: #fff; }
@@ -1830,6 +1856,16 @@ $('dPlay').onclick = () => { if (dm.with) send({ t: 'invite', to: dm.with, base:
 // ================= Profil va sozlamalar =================
 handlers.profile = (m) => {
   const p = m.player;
+  if (me && p && p.id !== me.id) {
+    const box = $('peekBox'); if (!box || peekId !== p.id) return;
+    const st = m.stats || {}; const pct = st.games ? Math.round(((st.win + st.draw / 2) / st.games) * 100) : 0;
+    box.innerHTML = `<div class="bigav">${esc((p.name || '?')[0].toUpperCase())}</div><h3 style="margin:0">${nameHtml(p)}</h3>
+      <div class="muted" style="font-size:13px;margin-top:4px">${p.bot ? 'LIVO o\'yinchisi (bot)' : (p.since ? `${new Date(p.since).getFullYear()}-yildan LIVO Play'da` : '')}</div>
+      <div class="st"><div><b>${p.rating}</b>Reyting</div><div><b>${st.win || 0}</b>G'alaba</div><div><b>${st.draw || 0}</b>Durang</div><div><b>${st.loss || 0}</b>Mag'lub</div></div>
+      <div class="muted" style="font-size:13px;margin-bottom:12px">${st.games || 0} ta o'yin · natija ${pct}%</div>
+      <button class="btn block" onclick="this.closest('.sheet-bg').remove()">Yopish</button>`;
+    return;
+  }
   $('pAv').textContent = (p.name || '?')[0].toUpperCase();
   $('pName').innerHTML = nameHtml(p);
   $('pSub').textContent = (p.livoId ? `LIVO kod: ${p.livoId}` : '') + (p.since ? ` · ${new Date(p.since).getFullYear()}-yildan` : '');
@@ -2518,11 +2554,18 @@ const renderFeed = () => {
   if (!feedData.length) { box.innerHTML = '<div class="empty"><span class="e">♞</span>Hali partiya yo\'q. Birinchi bo\'lib o\'ynang!</div>'; return; }
   box.replaceChildren(...feedData.map((x, i) => {
     const el = document.createElement('div'); el.className = 'fcard';
+    const orient = x.result === '0-1' ? 'black' : 'white';
+    const top = orient === 'white' ? x.black : x.white; const bot = orient === 'white' ? x.white : x.black;
+    const sc = (side) => x.result === '1/2-1/2' ? '½' : (x.result === '1-0') === (side === 'white') ? '1' : '0';
+    const bar = (p, side) => `<button class="pbar" data-side="${side}"><span class="av ${side === 'white' ? 'w' : 'b'}">${esc((p?.name || '?')[0].toUpperCase())}</span><span class="nm">${pName(p)}</span><span class="sc${sc(side) === '1' ? ' win' : ''}">${sc(side)}</span></button>`;
     el.innerHTML = `<div class="ft">🔥 ${i === 0 ? 'Bugungi eng zo\'r partiya' : '#' + (i + 1)} · ${tcLabel(x.base, x.inc)} · ${Math.ceil(x.plies / 2)} yurish · ${RESULT_TXT[x.result] || ''}</div>
-      <h3>${pName(x.white)} — ${pName(x.black)}</h3><div class="cg-wrap board mb"></div><p class="why">${esc(x.why)}</p>
-      <div class="frow"><button class="lk${x.liked ? ' on' : ''}">❤ <span>${x.likes}</span></button><button class="op">♞ Partiyani ochish</button><button class="sh">↗ Ulash</button></div>`;
-    miniBoard(el.querySelector('.mb'), x.fen, x.lastMove, x.result === '0-1' ? 'black' : 'white');
+      <div class="fbody"><div class="fboard">${bar(top, orient === 'white' ? 'black' : 'white')}<div class="cg-wrap board mb"></div>${bar(bot, orient)}</div>
+      <div class="frail"><button class="lk${x.liked ? ' on' : ''}" aria-label="Yoqtirish">❤<span>${x.likes}</span></button><button class="cm" aria-label="Izohlar">💬<span>${x.comments || 0}</span></button><button class="sh" aria-label="Ulash">↗<span>Ulash</span></button><button class="op" aria-label="Partiyani ochish">♞<span>Ochish</span></button></div></div>
+      <p class="why">${esc(x.why)}</p><div class="fcom" hidden></div>`;
+    miniBoard(el.querySelector('.mb'), x.fen, x.lastMove, orient);
+    el.querySelectorAll('.pbar').forEach((b) => { b.onclick = () => openPeek(b.dataset.side === 'white' ? x.white : x.black); });
     el.querySelector('.lk').onclick = () => { if (!me) { toast('Yoqtirish uchun ilovani Telegram orqali oching'); return; } haptic('move'); send({ t: 'like', id: x.id }); };
+    el.querySelector('.cm').onclick = () => { const c = el.querySelector('.fcom'); if (!c.hidden) { c.hidden = true; return; } if (!me) { toast('Izohlarni ko\'rish uchun ilovani Telegram orqali oching'); return; } c.hidden = false; c.innerHTML = '<div class="muted">Yuklanmoqda…</div>'; send({ t: 'comments', id: x.id }); };
     el.querySelector('.op').onclick = () => { location.hash = 'g=' + x.id; };
     el.querySelector('.sh').onclick = () => shareGame(x.id);
     el.dataset.id = x.id;
@@ -2549,6 +2592,27 @@ handlers.liked = (m) => {
   if (m.liked) haptic('success');
 };
 $('hotBanner').onclick = () => { haptic('move'); setPane('feed'); };
+const ago = (t) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 6e4); return m < 1 ? 'hozir' : m < 60 ? m + ' daq' : m < 1440 ? Math.round(m / 60) + ' soat' : Math.round(m / 1440) + ' kun'; };
+handlers.comments = (m) => {
+  const c = document.querySelector(`.fcard[data-id="${CSS.escape(m.id)}"] .fcom`); if (!c) return;
+  const x = feedData.find((y) => y.id === m.id); if (x) x.comments = m.list.length;
+  const n = c.closest('.fcard').querySelector('.cm span'); if (n) n.textContent = m.list.length;
+  c.innerHTML = `<div class="cl">${m.list.length ? m.list.map((r) => `<div class="ci"><b data-p="${esc(r.by?.id || '')}">${esc(r.by?.name || '?')}</b>${esc(r.text)}<small>${ago(r.at)}</small></div>`).join('') : '<div class="muted">Hali izoh yo\'q. Birinchi bo\'lib yozing!</div>'}</div>
+    <form><input maxlength="200" placeholder="Izoh yozing…" enterkeyhint="send"><button>Yuborish</button></form>`;
+  c.querySelectorAll('.ci b').forEach((b) => { const r = m.list.find((q) => q.by?.id === b.dataset.p); b.onclick = () => openPeek(r?.by); });
+  const cl = c.querySelector('.cl'); cl.scrollTop = cl.scrollHeight;
+  c.querySelector('form').onsubmit = (e) => { e.preventDefault(); const v = c.querySelector('input').value.trim(); if (!v) return; send({ t: 'comment', id: m.id, text: v }); haptic('move'); };
+};
+// Boshqa o'yinchining profili: ismini bossangiz ochiladi
+let peekId = null;
+const openPeek = (p) => {
+  if (!p?.id) return;
+  if (me && p.id === me.id) { setPane('profile'); return; }
+  if (!me) { toast('Profilni ko\'rish uchun ilovani Telegram orqali oching'); return; }
+  peekId = p.id; haptic('move');
+  openSheet(`<div class="peek" id="peekBox"><div class="bigav">${esc((p.name || '?')[0].toUpperCase())}</div><h3 style="margin:0">${pName(p)}</h3><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>`);
+  send({ t: 'profile', id: p.id });
+};
 
 // ================= Jonli o'yinlar =================
 handlers.live = (m) => {
