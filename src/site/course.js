@@ -344,7 +344,9 @@ ${alt}
 <meta property="og:title" content="${esc(t.title)}">
 <meta property="og:description" content="${esc(t.description)}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(site)}/brand/logo-play.png">
+<meta property="og:image" content="${esc(site)}/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary">
 ${verify}
 <link rel="icon" href="/brand/favicon-64.png">
