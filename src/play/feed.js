@@ -123,7 +123,7 @@ const live = async () => {
   const out = [];
   for (const g of list) {
     const v = await games.view(g);
-    if (!v.white || !v.black) continue;
+    if (!v.white || !v.black || !(v.moves || []).length) continue; // hali yurish qilinmagan o'yinlarni ko'rsatmaymiz
     out.push({ id: v.id, white: v.white, black: v.black, fen: v.fen, lastMove: v.lastMove, plies: (v.moves || []).length,
       base: v.timeBase, inc: v.inc, bot: !!(v.white.bot || v.black.bot) });
   }
