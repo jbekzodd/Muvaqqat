@@ -1,0 +1,162 @@
+const { Chess } = require('chess.js');
+const { supabase } = require('../config/database');
+const logger = require('../utils/logger');
+const games = require('./games');
+const B = require('./bots');
+const { getPlayers, publicPlayer } = require('./players');
+
+/**
+ * Lenta va tomosha:
+ *  - best(): so'nggi partiyalardan eng qiziqlari (layk, uzunlik, reyting, mot, yangilik bo'yicha)
+ *  - live(): hozir ketayotgan o'yinlar (tomosha uchun)
+ *  - ladder(): 5 bosqichli bot zinapoyasi — oldingi botni yutsa, keyingisi ochiladi
+ *  - like(): partiyani yoqtirish; 10, 50, 100 laykda o'yinchiga Telegram xabari (kuniga bittadan)
+ */
+
+let tg = null; // { telegram, username }
+const init = (o) => { tg = o; };
+
+const REASON = {
+  mate: 'Mot bilan', timeout: 'Vaqt tugadi', resign: 'Taslim bo\'ldi', stalemate: 'Pat',
+  repetition: 'Uch marta takror', material: 'Dona yetmadi', draw: 'Kelishilgan durang'
+};
+
+const replay = (startFen, moves) => {
+  const c = new Chess(startFen || undefined);
+  for (const san of moves || []) { try { c.move(san); } catch (_) { break; } }
+  const h = c.history({ verbose: true });
+  const last = h[h.length - 1];
+  return { fen: c.fen(), lastMove: last ? [last.from, last.to] : null, lastSan: last?.san || null };
+};
+
+const likeCounts = async (ids) => {
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.from('game_likes').select('game_id,player_id').in('game_id', ids);
+  if (error) { logger.warn(`Layklar: ${error.message}`); return new Map(); }
+  const m = new Map();
+  for (const r of data) { const x = m.get(r.game_id) || { n: 0, by: new Set() }; x.n++; x.by.add(r.player_id); m.set(r.game_id, x); }
+  return m;
+};
+
+// ---------------- Eng zo'r partiyalar ----------------
+let bestCache = { at: 0, list: [] };
+const BEST_TTL = 5 * 60 * 1000;
+
+const best = async (meId) => {
+  if (Date.now() - bestCache.at > BEST_TTL) {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { data, error } = await supabase.from('games')
+      .select('id,white_id,black_id,result,reason,time_base,increment,start_fen,moves,finished_at,rated')
+      .eq('status', 'finished').gte('finished_at', since).order('finished_at', { ascending: false }).limit(300);
+    if (error) throw error;
+    const rows = (data || []).filter((g) => (g.moves || []).length >= 30 && g.result !== '0-0');
+    const ps = await getPlayers(rows.flatMap((g) => [g.white_id, g.black_id]));
+    const likes = await likeCounts(rows.map((g) => g.id));
+    const scored = rows.map((g) => {
+      const w = ps.get(g.white_id); const b = ps.get(g.black_id);
+      if (!w || !b) return null;
+      const humans = (w.is_bot ? 0 : 1) + (b.is_bot ? 0 : 1);
+      if (!humans) return null;
+      const n = likes.get(g.id)?.n || 0;
+      const ageH = (Date.now() - new Date(g.finished_at).getTime()) / 36e5;
+      const pts = n * 3 + Math.min(g.moves.length, 120) / 20 + ((w.rating + b.rating) / 2) / 400 +
+        (g.reason === 'mate' ? 3 : 0) + (humans === 2 ? 4 : 0);
+      return { g, w, b, score: pts / Math.pow(ageH + 2, 0.35) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
+    bestCache = {
+      at: Date.now(),
+      list: scored.map(({ g, w, b }) => {
+        const r = replay(g.start_fen, g.moves);
+        const winner = g.result === '1-0' ? w : g.result === '0-1' ? b : null;
+        const why = winner
+          ? `${winner.name} ${Math.ceil(g.moves.length / 2)}-yurishda yutdi: ${(REASON[g.reason] || g.reason || '').toLowerCase()}${r.lastSan ? `. Oxirgi yurish: ${r.lastSan}` : ''}.`
+          : `Durang, ${Math.ceil(g.moves.length / 2)} yurish: ${(REASON[g.reason] || '').toLowerCase()}.`;
+        return {
+          id: g.id, white: publicPlayer(w), black: publicPlayer(b), result: g.result, reason: g.reason,
+          base: g.time_base, inc: g.increment, plies: g.moves.length, fen: r.fen, lastMove: r.lastMove, why,
+          finishedAt: g.finished_at
+        };
+      })
+    };
+  }
+  const likes = await likeCounts(bestCache.list.map((x) => x.id));
+  return bestCache.list.map((x) => ({ ...x, likes: likes.get(x.id)?.n || 0, liked: !!(meId && likes.get(x.id)?.by.has(meId)) }));
+};
+
+// ---------------- Layk ----------------
+const notified = new Map(); // playerId -> kun (kuniga bitta Telegram xabari)
+const MILESTONES = [10, 50, 100];
+
+const like = async (player, gameId) => {
+  const id = String(gameId || '').slice(0, 40);
+  const { data: g } = await supabase.from('games').select('id,white_id,black_id,status').eq('id', id).maybeSingle();
+  if (!g || g.status !== 'finished') { const e = new Error('Partiya topilmadi'); e.expose = true; throw e; }
+  const { data: had } = await supabase.from('game_likes').select('game_id').eq('game_id', id).eq('player_id', player.id).maybeSingle();
+  if (had) await supabase.from('game_likes').delete().eq('game_id', id).eq('player_id', player.id);
+  else {
+    const { error } = await supabase.from('game_likes').insert({ game_id: id, player_id: player.id });
+    if (error) throw error;
+  }
+  const { count } = await supabase.from('game_likes').select('game_id', { count: 'exact', head: true }).eq('game_id', id);
+  const owners = [g.white_id, g.black_id].filter((x) => x && x !== player.id);
+  if (!had && MILESTONES.includes(count)) notifyMilestone(owners, id, count).catch((e) => logger.warn(`Layk xabari: ${e.message}`));
+  return { id, liked: !had, likes: count || 0, owners };
+};
+
+const notifyMilestone = async (owners, gameId, count) => {
+  if (!tg?.telegram) return;
+  const ps = await getPlayers(owners);
+  const day = new Date().toISOString().slice(0, 10);
+  for (const p of ps.values()) {
+    if (p.is_bot || !p.telegram_id || notified.get(p.id) === day) continue;
+    notified.set(p.id, day);
+    await tg.telegram.sendMessage(p.telegram_id,
+      `❤ <b>O'yiningiz ${count} ta layk oldi!</b>\nPartiyangiz LIVO o'yinchilariga yoqdi.`,
+      { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '♞ Partiyani ochish', url: `https://t.me/${tg.username}?start=g_${gameId}` }]] } }
+    ).catch(() => {});
+  }
+};
+
+// ---------------- Jonli o'yinlar ----------------
+const live = async () => {
+  const list = games.activeGames();
+  const out = [];
+  for (const g of list) {
+    const v = await games.view(g);
+    if (!v.white || !v.black) continue;
+    out.push({ id: v.id, white: v.white, black: v.black, fen: v.fen, lastMove: v.lastMove, plies: (v.moves || []).length,
+      base: v.timeBase, inc: v.inc, bot: !!(v.white.bot || v.black.bot) });
+  }
+  // Odam bilan odam va kuchlilar yuqorida
+  return out.sort((a, b) => (a.bot - b.bot) || ((b.white.rating + b.black.rating) - (a.white.rating + a.black.rating))).slice(0, 15);
+};
+
+// ---------------- Bot zinapoyasi ----------------
+const LADDER = [800, 1100, 1400, 1700, 2000];
+const ladder = async (playerId) => {
+  const all = await B.list();
+  const steps = [];
+  for (const target of LADDER) {
+    const b = all.filter((x) => !steps.some((s) => s.id === x.id))
+      .reduce((best, x) => (!best || Math.abs(x.strength - target) < Math.abs(best.strength - target) ? x : best), null);
+    if (b) steps.push(b);
+  }
+  const ids = new Set(steps.map((s) => s.id));
+  const { data } = await supabase.from('games').select('white_id,black_id,result')
+    .eq('status', 'finished').or(`white_id.eq.${playerId},black_id.eq.${playerId}`).limit(1000);
+  const beat = new Set();
+  for (const g of data || []) {
+    const white = g.white_id === playerId;
+    const opp = white ? g.black_id : g.white_id;
+    if (ids.has(opp) && ((white && g.result === '1-0') || (!white && g.result === '0-1'))) beat.add(opp);
+  }
+  let open = true;
+  return steps.map((b, i) => {
+    const won = beat.has(b.id);
+    const st = won ? 'beat' : open ? 'next' : 'lock';
+    if (!won) open = false;
+    return { step: i + 1, bot: b, state: st };
+  });
+};
+
+module.exports = { init, best, like, live, ladder, LADDER };

@@ -537,6 +537,48 @@
   .shop-item b { display: block; font-size: 14px; }
   .shop-item .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: 14px; }
   .nbadge { margin-left: 4px; }
+  /* Lenta, jonli, zinapoya, o'rganish yo'li, katakni top */
+  .hotb { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 12px; padding: 10px; border-radius: 18px; color: var(--text);
+    background: linear-gradient(135deg, rgba(245,200,76,.16), rgba(91,234,58,.06)), var(--surface); border: 1px solid rgba(245,200,76,.28); }
+  .hotb .mb { width: 72px; height: 72px; flex: none; pointer-events: none; }
+  .hotb b { display: block; font-size: 14.5px; } .hotb small { color: var(--muted); font-size: 12px; }
+  .fcard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 12px; margin-bottom: 14px; }
+  .fcard .ft { font-size: 12px; font-weight: 800; color: var(--gold, #f5c84c); margin-bottom: 4px; }
+  .fcard h3 { margin: 0 0 8px; font-size: 16px; }
+  .fcard .mb { pointer-events: none; }
+  .fcard .why { margin: 10px 0 8px; font-size: 13.5px; color: var(--muted); }
+  .frow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
+  .frow button { border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.06); color: var(--text); font-weight: 700; font-size: 13.5px; }
+  .frow .lk.on { background: #ff5a4e; color: #fff; }
+  .frow .op { background: linear-gradient(180deg, #3fbf4f, #22a83a); color: #fff; }
+  .lvg { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px; margin-bottom: 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+  .lvg .mb { width: 84px; height: 84px; flex: none; pointer-events: none; }
+  .lvg b { display: block; font-size: 14px; } .lvg small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .ltag { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #ff5a4e; color: #fff; margin-left: 6px; vertical-align: middle; }
+  .ladder { margin: 12px 0 16px; }
+  .lstep { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .lstep.next { border-color: rgba(91,234,58,.5); box-shadow: 0 0 0 1px rgba(91,234,58,.2) inset; }
+  .lstep.lock { opacity: .55; }
+  .lstep .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: rgba(255,255,255,.07); flex: none; }
+  .lstep.beat .n { background: #22a83a; color: #fff; }
+  .lstep b { display: block; font-size: 14.5px; } .lstep small { color: var(--muted); font-size: 12px; }
+  .lstep .act { margin-left: auto; }
+  .lstep .act button { border-radius: 12px; padding: 9px 14px; font-weight: 800; background: linear-gradient(180deg, #3fbf4f, #22a83a); color: #fff; }
+  .lprog { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin: 4px 0 14px; }
+  .lprog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22a83a, #5bea3a); transition: width .4s; }
+  .lrow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+  .lrow .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: rgba(255,255,255,.07); flex: none; }
+  .lrow.done .n { background: #22a83a; color: #fff; } .lrow.lock { opacity: .5; }
+  .lrow b { display: block; font-size: 14.5px; } .lrow small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .cgame { max-width: 520px; margin: 0 auto; }
+  .chead { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; text-align: center; }
+  .chead div { background: var(--surface); border-radius: 12px; padding: 8px 4px; } .chead small { display: block; color: var(--muted); font-size: 11px; }
+  .chead b { font-size: 20px; } #cgT { color: var(--green, #5bea3a); }
+  .cboard { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+  .cboard button { aspect-ratio: 1; background: var(--sq-light); border-radius: 0; padding: 0; position: relative; }
+  .cboard button.d { background: var(--sq-dark); }
+  .cboard button.ok { background: #5bea3a !important; } .cboard button.bad { background: #ff5a4e !important; }
+  .botl { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: rgba(255,255,255,.12); margin-left: 4px; vertical-align: middle; letter-spacing: .3px; }
 </style>
 </head>
 <body>
@@ -607,6 +649,7 @@
         <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg>Raqib topish</button>
       </div>
 
+      <button class="hotb" id="hotBanner" hidden></button>
       <div class="tiles">
         <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p></button>
         <button class="tile" id="tBot"><span class="ic"><svg><use href="#i-bot"/></svg></span><span class="arr">›</span><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
@@ -615,6 +658,11 @@
         <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
         <button class="tile" id="tGames"><span class="ic"><svg><use href="#i-history"/></svg></span><h4>Mening o'yinlarim</h4></button>
         <button class="tile" id="tTour"><span class="ic"><svg><use href="#i-swords"/></svg></span><h4>Musobaqa</h4></button>
+      </div>
+      <div class="tiles three">
+        <button class="tile" id="tLive"><span class="ic"><svg><use href="#i-play"/></svg></span><span class="lock" style="background:#ff5a4e;color:#fff">JONLI</span><h4>Jonli o'yinlar</h4></button>
+        <button class="tile" id="tFeed"><span class="ic"><svg><use href="#i-spark"/></svg></span><h4>Eng zo'r partiyalar</h4></button>
+        <button class="tile" id="tLearn"><span class="ic"><svg><use href="#i-target"/></svg></span><h4>O'rganish yo'li</h4></button>
       </div>
       <div class="tiles" style="grid-template-columns:1fr">
         <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">PRO</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
@@ -626,8 +674,49 @@
       <button class="backbtn" data-back>‹ Orqaga</button>
       <h1 class="big">Bot bilan <em>o'ynash</em></h1>
       <p class="sub">Bular LIVO'ning kompyuter raqiblari. Har biri o'z darajasida, odamga o'xshab o'ynaydi. Raqibni tanlang.</p>
+      <div class="ladder" id="ladderBox"></div>
       <button class="mylvl" id="myLevelBot"><span class="av"><svg class="i"><use href="#i-target"/></svg></span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
       <div id="botGroups"><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>
+    </div>
+
+    <!-- ENG ZO'R PARTIYALAR -->
+    <div class="pane" id="p-feed">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Eng zo'r <em>partiyalar</em></h1>
+      <p class="sub">LIVO o'yinchilarining so'nggi qiziq partiyalari. Yoqqanini ❤ bilan belgilang: ko'p yoqtirilgani yuqoriga chiqadi.</p>
+      <div id="feedList"><div class="muted">Yuklanmoqda…</div></div>
+    </div>
+
+    <!-- JONLI O'YINLAR -->
+    <div class="pane" id="p-live">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Jonli <em>o'yinlar</em></h1>
+      <p class="sub">Hozir ketayotgan o'yinlar. Bosib tomosha qiling.</p>
+      <button class="btn block" id="liveRefresh" style="margin-bottom:10px">↻ Yangilash</button>
+      <div id="liveList"><div class="muted">Yuklanmoqda…</div></div>
+    </div>
+
+    <!-- O'RGANISH YO'LI -->
+    <div class="pane" id="p-learn">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">O'rganish <em>yo'li</em></h1>
+      <p class="sub">Noldan boshlab, qadamma-qadam. Har bosqichda kichik mashq bor: bajarsangiz, keyingisi ochiladi.</p>
+      <div class="lprog"><i id="learnBar"></i></div>
+      <div id="learnList"></div>
+      <p class="muted" style="font-size:12.5px;margin-top:12px">Jonli ustoz bilan o'rganmoqchi bo'lsangiz: <a href="/kurs" target="_blank" rel="noopener" style="color:var(--green)">LIVO Chess Maktab kursi</a>.</p>
+    </div>
+
+    <!-- KATAKNI TOP -->
+    <div class="pane" id="p-coords">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Katakni <em>top</em></h1>
+      <p class="sub">Ko'rsatilgan katakni bosing. 30 soniyada nechta topasiz?</p>
+      <div class="cgame">
+        <div class="chead"><div><small>Katak</small><b id="cgT">—</b></div><div><small>Ball</small><b id="cgS">0</b></div><div><small>Soniya</small><b id="cgC">30</b></div><div><small>Rekord</small><b id="cgBest">0</b></div></div>
+        <div class="cboard" id="cgBoard"></div>
+        <div class="seg" id="cgSide" style="margin-top:10px"><button data-v="white" class="on">♔ Oq tomondan</button><button data-v="black">♚ Qora tomondan</button></div>
+        <button class="btn green block" id="cgGo" style="margin-top:10px">▶ Boshlash</button>
+      </div>
     </div>
 
     <!-- ENG KUCHLILAR -->
@@ -891,6 +980,10 @@
   <button class="mi" data-m="puzzle"><span class="ic">🧩</span>Masalalar</button>
   <button class="mi" data-m="rating"><span class="ic">📊</span>Reyting</button>
   <button class="mi" data-m="bots"><span class="ic">🤖</span>Bot bilan o'ynash</button>
+  <button class="mi" data-m="live"><span class="ic">📡</span>Jonli o'yinlar</button>
+  <button class="mi" data-m="feed"><span class="ic">🔥</span>Eng zo'r partiyalar</button>
+  <button class="mi" data-m="learn"><span class="ic">🎓</span>O'rganish yo'li</button>
+  <button class="mi" data-m="coords"><span class="ic">🎯</span>Katakni top</button>
   <button class="mi" data-m="league"><span class="ic">🏅</span>Haftalik liga</button>
   <button class="mi" data-m="top"><span class="ic">🥇</span>Eng kuchlilar</button>
   <button class="mi" data-m="games"><span class="ic">📜</span>Mening o'yinlarim</button>
@@ -1028,7 +1121,7 @@ let ws, me = null, queue = [], retry = 0;
 const handlers = {};
 let spectator = false; // Telegram'siz ochilgan — faqat tomosha
 const send = (msg) => {
-  const free = ['auth', 'open', 'close'].includes(msg.t) && (spectator || msg.t === 'auth');
+  const free = (['auth', 'open', 'close', 'feed', 'live'].includes(msg.t) && (spectator || msg.t === 'auth')) || (spectator && ['feed', 'live'].includes(msg.t));
   if (ws?.readyState === 1 && (me || free)) ws.send(JSON.stringify(msg)); else if (!spectator) queue.push(msg);
 };
 const devName = new URLSearchParams(location.search).get('dev');
@@ -1151,7 +1244,7 @@ handlers.me = (m) => {
   CONTROLS = m.controls || CONTROLS;
   renderControls();
   const q = queue; queue = []; q.forEach(send);
-  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' });
+  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' }); send({ t: 'feed' });
   if (game.id) send({ t: 'open', id: game.id });
 };
 handlers.toast = (m) => toast(m.text);
@@ -1159,6 +1252,7 @@ handlers.toast = (m) => toast(m.text);
 handlers.error = (m) => {
   if (m.code === 'auth') {
     spectator = true; queue = [];
+    send({ t: 'feed' });
     if (game.id) { send({ t: 'open', id: game.id }); return; }
     if ($('s-home').classList.contains('on')) { $('conn').hidden = false; $('conn').textContent = m.message; } else $('conn').hidden = true;
     return;
@@ -1192,9 +1286,12 @@ let pane = 'play';
 const setPane = (p) => {
   pane = p;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
-  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating']) $('p-' + id).classList.toggle('on', id === p);
+  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
   if (p === 'rating') openRating();
+  if (p === 'feed') send({ t: 'feed' });
+  if (p === 'live') send({ t: 'live' });
+  if (p === 'learn') { renderLearn(); send({ t: 'ladder' }); }
   if (p === 'plan') { renderPlan(); renderContinue(); }
   window.scrollTo(0, 0);
   if (p === 'tour') { if ($('appBox').hidden) loadEvents(); else loadTours(); }
@@ -1206,6 +1303,9 @@ document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { ha
 $('tTop').onclick = () => { haptic('move'); setPane('top'); send({ t: 'top' }); };
 $('tGames').onclick = () => { haptic('move'); setPane('games'); send({ t: 'mine' }); };
 $('tTour').onclick = () => { haptic('move'); setPane('tour'); };
+$('tLive').onclick = () => { haptic('move'); setPane('live'); };
+$('tFeed').onclick = () => { haptic('move'); setPane('feed'); };
+$('tLearn').onclick = () => { haptic('move'); setPane('learn'); };
 
 const route = () => {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -1220,6 +1320,13 @@ const route = () => {
   tg?.BackButton?.hide();
   // Maktab ilovasidagi "Musobaqalar" tugmasi: /play/#musobaqa yoki startapp=musobaqa
   if (h.has('musobaqa') || sp === 'musobaqa') { if (typeof setPane === 'function') setPane('tour'); }
+  // Botdagi tugmalar: /play/#v=feed yoki startapp=v_feed
+  const v = h.get('v') || (sp.startsWith('v_') ? sp.slice(2) : '');
+  if (['feed', 'live', 'learn', 'coords', 'puzzle', 'rating', 'plan', 'tour'].includes(v)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => setPane(v), 0);
+  }
+  if (me) send({ t: 'feed' });
 };
 window.addEventListener('hashchange', route);
 const goHome = () => { history.replaceState(null, '', location.pathname + location.search); route(); };
@@ -1395,7 +1502,7 @@ const botSheet = (b) => {
   };
 };
 $('myLevelBot').onclick = () => botSheet('auto');
-$('tBot').onclick = () => { haptic('move'); setPane('bots'); send({ t: 'bots' }); };
+$('tBot').onclick = () => { haptic('move'); setPane('bots'); send({ t: 'bots' }); send({ t: 'ladder' }); };
 let botList = [];
 handlers.bots = (m) => {
   botList = m.bots || [];
@@ -2246,7 +2353,7 @@ const pz = {
     if (this.loading) return;
     this.loading = true; this.status('Masala yuklanmoqda…');
     try {
-      const data = this.mode === 'daily' ? await lichessApi('/puzzle/daily') : await lichessApi('/puzzle/next?difficulty=' + pzDifficulty());
+      const data = this.mode === 'daily' ? await lichessApi('/puzzle/daily') : await lichessApi('/puzzle/next?difficulty=' + pzDifficulty() + (this.angle ? '&angle=' + encodeURIComponent(this.angle) : ''));
       this.load(data);
     } catch (_) { this.status('Masalani yuklab bo\'lmadi. Internetni tekshirib, "Keyingisi"ni bosing.', 'bad'); }
     this.loading = false;
@@ -2271,7 +2378,7 @@ const pz = {
     $('pzSide').className = 'side ' + (side === 'white' ? 'w' : 'b');
     $('pzTurn').textContent = side === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
     $('pzRate').textContent = this.p.rating ? 'Masala ' + this.p.rating : '';
-    this.status(this.mode === 'daily' ? 'Kunning masalasi: eng yaxshi yurishni toping.' : 'Eng yaxshi yurishni toping.');
+    this.status(this.mode === 'daily' ? 'Kunning masalasi: eng yaxshi yurishni toping.' : this.angle ? `O'rganish yo'li: ${this.angleName}. Eng yaxshi yurishni toping.` : 'Eng yaxshi yurishni toping.');
   },
   sync() {
     const free = this.done;
@@ -2286,6 +2393,7 @@ const pz = {
     haptic('success'); sound('move');
     this.status(this.failed || this.hinted ? 'Yechildi (yordam bilan). Endi "Keyingisi"ni bosing.' : 'To\'g\'ri! Masala yechildi. Endi doskada erkin yurib ko\'ring.', 'ok');
     this.sync();
+    window.onPzWin?.(this);
   },
   userMove(orig, dest) {
     if (!this.p) return;
@@ -2388,6 +2496,169 @@ const openCoins = () => {
     <button class="btn green block" id="coinShop" style="margin-top:14px">🛍 Do'konga o'tish</button>`);
   sh.querySelector('#coinShop').onclick = () => { closeSheet(); setTimeout(openShop, 120); };
 };
+
+// ================= Kichik doska (faqat ko'rish uchun) =================
+const miniBoard = (el, fen, lastMove, orientation = 'white') => {
+  try { Chessground(el, { fen, lastMove: lastMove || undefined, viewOnly: true, coordinates: false, orientation, animation: { enabled: false } }); } catch (_) {}
+};
+const tcLabel = (b, i) => `${Math.round((b || 0) / 60)}+${i || 0}`;
+const pName = (p) => `${esc(p?.name || '?')}${p?.bot ? ' <span class="botl">BOT</span>' : ''} <small style="color:var(--muted)">${p?.rating ?? ''}</small>`;
+
+// ================= Eng zo'r partiyalar (lenta) =================
+let feedData = [];
+const shareGame = (id) => {
+  if (!window.LIVO_BOT) { toast('Bir soniyadan keyin qayta bosing'); return; }
+  const link = `https://t.me/${window.LIVO_BOT}?start=g_${id}`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("LIVO Chess Play'dagi zo'r partiyani ko'ring ♞")}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+};
+const RESULT_TXT = { '1-0': '1-0', '0-1': '0-1', '1/2-1/2': '½-½' };
+const renderFeed = () => {
+  const box = $('feedList');
+  if (!feedData.length) { box.innerHTML = '<div class="empty"><span class="e">♞</span>Hali partiya yo\'q. Birinchi bo\'lib o\'ynang!</div>'; return; }
+  box.replaceChildren(...feedData.map((x, i) => {
+    const el = document.createElement('div'); el.className = 'fcard';
+    el.innerHTML = `<div class="ft">🔥 ${i === 0 ? 'Bugungi eng zo\'r partiya' : '#' + (i + 1)} · ${tcLabel(x.base, x.inc)} · ${Math.ceil(x.plies / 2)} yurish · ${RESULT_TXT[x.result] || ''}</div>
+      <h3>${pName(x.white)} — ${pName(x.black)}</h3><div class="cg-wrap board mb"></div><p class="why">${esc(x.why)}</p>
+      <div class="frow"><button class="lk${x.liked ? ' on' : ''}">❤ <span>${x.likes}</span></button><button class="op">♞ Partiyani ochish</button><button class="sh">↗ Ulash</button></div>`;
+    miniBoard(el.querySelector('.mb'), x.fen, x.lastMove, x.result === '0-1' ? 'black' : 'white');
+    el.querySelector('.lk').onclick = () => { if (!me) { toast('Yoqtirish uchun ilovani Telegram orqali oching'); return; } haptic('move'); send({ t: 'like', id: x.id }); };
+    el.querySelector('.op').onclick = () => { location.hash = 'g=' + x.id; };
+    el.querySelector('.sh').onclick = () => shareGame(x.id);
+    el.dataset.id = x.id;
+    return el;
+  }));
+};
+const renderHot = () => {
+  const x = feedData[0]; const b = $('hotBanner');
+  if (!b) return;
+  if (!x) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = `<div class="cg-wrap board mb"></div><span style="flex:1"><b>🔥 Bugungi eng zo'r partiya</b><small>${esc(x.white.name)} — ${esc(x.black.name)} · ${Math.ceil(x.plies / 2)} yurish · ❤ ${x.likes}</small></span><span style="color:var(--gold,#f5c84c);font-size:20px">›</span>`;
+  miniBoard(b.querySelector('.mb'), x.fen, x.lastMove, x.result === '0-1' ? 'black' : 'white');
+};
+handlers.feed = (m) => { feedData = m.list || []; renderFeed(); renderHot(); };
+handlers.liked = (m) => {
+  const x = feedData.find((y) => y.id === m.id); if (x) { x.liked = m.liked; x.likes = m.likes; }
+  const el = document.querySelector(`.fcard[data-id="${CSS.escape(m.id)}"] .lk`);
+  if (el) { el.classList.toggle('on', m.liked); el.querySelector('span').textContent = m.likes; }
+  if (m.liked) haptic('success');
+};
+$('hotBanner').onclick = () => { haptic('move'); setPane('feed'); };
+
+// ================= Jonli o'yinlar =================
+handlers.live = (m) => {
+  const list = m.list || []; const box = $('liveList');
+  const mini = $('liveCount'); if (mini) mini.textContent = list.length ? list.length + ' ta o\'yin ketyapti' : 'Tomosha qiling';
+  if (!list.length) { box.innerHTML = '<div class="empty"><span class="e">📡</span>Hozir jonli o\'yin yo\'q. Birozdan keyin yangilang yoki o\'zingiz o\'ynang!</div>'; return; }
+  box.replaceChildren(...list.map((g) => {
+    const el = document.createElement('button'); el.className = 'lvg';
+    el.innerHTML = `<div class="cg-wrap board mb"></div><span><b>${pName(g.white)}</b><b>${pName(g.black)}</b><small>${tcLabel(g.base, g.inc)} · ${Math.ceil(g.plies / 2)}-yurish<span class="ltag">JONLI</span></small></span>`;
+    miniBoard(el.querySelector('.mb'), g.fen, g.lastMove);
+    el.onclick = () => { location.hash = 'g=' + g.id; };
+    return el;
+  }));
+};
+$('liveRefresh').onclick = () => { haptic('move'); send({ t: 'live' }); };
+
+// ================= Bot zinapoyasi =================
+let ladderSteps = [];
+handlers.ladder = (m) => {
+  ladderSteps = m.steps || [];
+  const box = $('ladderBox'); if (!box) return;
+  if (!ladderSteps.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="lvl"><i style="background:#5bea3a"></i>Botlar zinapoyasi</div>';
+  for (const s of ladderSteps) {
+    const el = document.createElement('div'); el.className = 'lstep ' + s.state;
+    el.innerHTML = `<div class="n">${s.state === 'beat' ? '✓' : s.step}</div><div><b>${esc(s.bot.name)} <span class="botl">BOT</span></b><small>~${s.bot.strength} · ${s.state === 'beat' ? 'Yutilgan' : s.state === 'next' ? 'Navbatdagi raqib' : 'Oldingisini yutsangiz ochiladi'}</small></div>
+      <div class="act">${s.state === 'lock' ? '🔒' : `<button>${s.state === 'beat' ? 'Yana' : "O'ynash"}</button>`}</div>`;
+    const b = el.querySelector('button'); if (b) b.onclick = () => botSheet(s.bot);
+    box.appendChild(el);
+  }
+  const p = document.createElement('p'); p.className = 'muted'; p.style.cssText = 'font-size:12.5px;margin:2px 0 0';
+  p.textContent = ladderSteps.every((s) => s.state === 'beat') ? '🏆 Hamma botlarni yutdingiz! Endi odamlar bilan o\'ynab ko\'ring.' : "G'alaba qozonsangiz, keyingi bot ochiladi. O'quv o'yinida ham hisoblanadi.";
+  box.appendChild(p);
+  renderLearn();
+};
+
+// ================= Katakni top =================
+const FILES = 'abcdefgh';
+const cg2 = { on: false, s: 0, t: 30, i: null, target: null, side: 'white' };
+const drawCoords = () => {
+  const box = $('cgBoard'); box.replaceChildren();
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const file = cg2.side === 'white' ? f : 7 - f; const rank = cg2.side === 'white' ? 7 - r : r;
+    const sq = FILES[file] + (rank + 1);
+    const b = document.createElement('button'); b.dataset.sq = sq;
+    if ((file + rank) % 2 === 0) b.className = 'd';
+    b.onclick = () => {
+      if (!cg2.on) return;
+      const ok = sq === cg2.target;
+      b.classList.add(ok ? 'ok' : 'bad'); setTimeout(() => b.classList.remove('ok', 'bad'), 250);
+      if (ok) { cg2.s++; $('cgS').textContent = cg2.s; haptic('move'); cg2.pick(); } else haptic('error');
+    };
+    box.appendChild(b);
+  }
+};
+cg2.pick = () => { let n; do { n = FILES[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8)); } while (n === cg2.target); cg2.target = n; $('cgT').textContent = n; };
+const cgBest = () => store.get('cgBest', 0);
+$('cgBest').textContent = cgBest();
+segPick($('p-coords'), '#cgSide', (v) => { if (cg2.on) return; cg2.side = v; drawCoords(); });
+$('cgGo').onclick = () => {
+  unlockAudio(); clearInterval(cg2.i);
+  Object.assign(cg2, { on: true, s: 0, t: 30 }); $('cgS').textContent = 0; $('cgC').textContent = 30; $('cgGo').hidden = true; cg2.pick();
+  cg2.i = setInterval(() => {
+    cg2.t--; $('cgC').textContent = cg2.t;
+    if (cg2.t > 0) return;
+    clearInterval(cg2.i); cg2.on = false; $('cgT').textContent = '—'; $('cgGo').hidden = false; $('cgGo').textContent = '↻ Yana o\'ynash';
+    const rec = cg2.s > cgBest();
+    if (rec) { store.set('cgBest', cg2.s); $('cgBest').textContent = cg2.s; }
+    haptic('success'); toast(`${cg2.s} ta katak topdingiz!${rec ? ' Yangi rekord 🏆' : ''}`);
+    renderLearn();
+  }, 1000);
+};
+drawCoords();
+
+// ================= O'rganish yo'li =================
+const LEARN = [
+  { k: 'coords', t: 'Doska va koordinatalar', d: '"Katakni top" o\'yinida 15 ball to\'plang', need: 15 },
+  { k: 'hangingPiece', t: 'Himoyasiz donani olish', d: '3 ta masala yeching', need: 3 },
+  { k: 'mateIn1', t: 'Bir yurishda mot', d: '3 ta masala yeching', need: 3 },
+  { k: 'fork', t: 'Vilka: ikki donaga birdan hujum', d: '3 ta masala yeching', need: 3 },
+  { k: 'pin', t: 'Bog\'lash', d: '3 ta masala yeching', need: 3 },
+  { k: 'mateIn2', t: 'Ikki yurishda mot', d: '3 ta masala yeching', need: 3 },
+  { k: 'pawnEndgame', t: 'Piyoda endshpili', d: '3 ta masala yeching', need: 3 },
+  { k: 'ladder', t: 'Birinchi botni yuting', d: 'Botlar zinapoyasining 1-bosqichi', need: 1 }
+];
+const learnProg = () => store.get('learn', {});
+const learnVal = (s) => (s.k === 'coords' ? cgBest() : s.k === 'ladder' ? (ladderSteps[0]?.state === 'beat' ? 1 : 0) : (learnProg()[s.k] || 0));
+const renderLearn = () => {
+  const box = $('learnList'); if (!box) return;
+  let open = true, done = 0;
+  box.replaceChildren(...LEARN.map((s, i) => {
+    const v = Math.min(learnVal(s), s.need); const ok = v >= s.need; if (ok) done++;
+    const st = ok ? 'done' : open ? 'now' : 'lock'; if (!ok) open = false;
+    const el = document.createElement('button'); el.className = 'lrow ' + st;
+    el.innerHTML = `<div class="n">${ok ? '✓' : i + 1}</div><div style="flex:1"><b>${esc(s.t)}</b><small>${esc(s.d)} · ${v}/${s.need}</small></div><span>${st === 'lock' ? '🔒' : '›'}</span>`;
+    el.onclick = () => {
+      if (st === 'lock') { toast('Avval oldingi bosqichni bajaring'); return; }
+      haptic('move');
+      if (s.k === 'coords') setPane('coords');
+      else if (s.k === 'ladder') { $('tBot').click(); }
+      else { pz.angle = s.k; pz.angleName = s.t; pz.mode = 'next'; pz.p = null; setPane('puzzle'); }
+    };
+    return el;
+  }));
+  $('learnBar').style.width = Math.round(done / LEARN.length * 100) + '%';
+};
+window.onPzWin = (p) => {
+  if (!p.angle || p.failed || p.hinted) return;
+  const g = learnProg(); g[p.angle] = (g[p.angle] || 0) + 1; store.set('learn', g);
+  const s = LEARN.find((x) => x.k === p.angle);
+  if (s && g[p.angle] === s.need) toast(`✅ "${s.t}" bosqichi bajarildi!`);
+  else if (s) toast(`O'rganish yo'li: ${Math.min(g[p.angle], s.need)}/${s.need}`);
+};
+document.querySelector('#tabbar [data-pane="puzzle"]')?.addEventListener('click', () => { if (pz.angle) { pz.angle = null; pz.p = null; } }, true);
 
 // Kundalik: qolgan joydan davom etish
 const renderContinue = () => {

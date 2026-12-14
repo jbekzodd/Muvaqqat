@@ -78,21 +78,52 @@ const WELCOME_TEXT =
   `🎁 Birinchi o'yiningiz uchun 10 kunlik Pro.`;
 
 const welcomeRows = (ctx) => [
-  [playButton(ctx)],
-  [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')],
-  [Markup.button.url("➕ Guruhga qo'shish", `https://t.me/${bot.botInfo.username}?startgroup=true&admin=delete_messages+pin_messages`)]
+  [paint(appButton("♞ O'yinga kirish"), 'success')],
+  [Markup.button.url("👥 Do'stlarga yuborish", `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${bot.botInfo.username}`)}&text=${encodeURIComponent("Keling, LIVO Chess Play'da shaxmat o'ynaymiz ♞")}`)],
+  [Markup.button.url('🎓 LIVO Chess Maktab: kurs haqida', isHttps() ? `${baseUrl()}/kurs` : 'https://t.me')],
+  [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')]
 ];
 
+// Pastki doimiy tugmalar (yozish maydoni o'rnida). Bosilganda ilovaning kerakli bo'limi ochiladi.
+const KB_ROWS = [["♞ O'ynash", "🔥 Eng zo'r partiya"], ['🧩 Masala', '📊 Reyting', '📒 Kundalik', '❓']];
+const KB_TARGET = {
+  "♞ O'ynash": ['', "♞ O'yin oynasi"], "🔥 Eng zo'r partiya": ['#v=feed', "🔥 Eng zo'r partiyalar lentasi"], '🧩 Masala': ['#v=puzzle', '🧩 Bugungi masalalar'],
+  '📊 Reyting': ['#v=rating', '📊 Haftalik liga va eng kuchlilar'], '📒 Kundalik': ['#v=plan', '📒 Kundalik: bugungi ishlar']
+};
+const replyKb = () => ({ reply_markup: { keyboard: KB_ROWS, resize_keyboard: true, is_persistent: true } });
+
 const welcome = async (ctx) => {
-  const extra = { caption: WELCOME_TEXT, parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) };
+  const name = esc(ctx.from?.first_name || '');
+  const text = `Salom${name ? `, <b>${name}</b>` : ''}! 👋\nLIVO Chess Play'ga xush kelibsiz. Do'stingiz bilan o'ynang yoki botlar zinapoyasidan chiqing.\n\n` + WELCOME_TEXT;
+  const extra = { caption: text, parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) };
+  let msg;
   try {
-    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, extra);
+    msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, extra);
     welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
-    return msg;
   } catch (e) {
     logger.warn(`O'yin boti rasmi yuborilmadi: ${e.message}`);
-    return ctx.reply(WELCOME_TEXT, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) });
+    msg = await ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) });
   }
+  // Ikkinchi xabar: bugungi eng zo'r partiya + pastki tugmalar
+  const top = await require('./feed').best().then((l) => l[0]).catch(() => null);
+  const hot = top
+    ? `🔥 Bugungi eng zo'r partiya tayyor: <b>${esc(top.white.name)} — ${esc(top.black.name)}</b>. Pastdagi «🔥 Eng zo'r partiya» tugmasini bosing, 1 daqiqa.`
+    : "🧩 Pastdagi tugmalar bilan masala, reyting va kundalikni tez ochasiz.";
+  await ctx.reply(hot, { parse_mode: 'HTML', ...replyKb() }).catch(() => {});
+  return msg;
+};
+
+// Pastki tugma bosilsa: shu bo'limni ochadigan tugma
+const keyboardText = async (ctx) => {
+  const t = (ctx.message?.text || '').trim();
+  if (t === '❓') {
+    await ctx.reply("❓ <b>Yordam</b>\n♞ O'ynash: raqib, do'st yoki bot bilan o'yin.\n🧩 Masala: darajangizga mos masalalar.\n📊 Reyting: haftalik liga va eng kuchlilar.\n📒 Kundalik: qolgan o'yiningiz va bugungi ishlar.\n\nSavol bo'lsa, ustozga yozing.", { parse_mode: 'HTML' });
+    return true;
+  }
+  const to = KB_TARGET[t];
+  if (!to) return false;
+  await ctx.reply(to[1], Markup.inlineKeyboard([[paint(appButton('Ochish', to[0]), 'success')]]));
+  return true;
 };
 
 const GROUP_HELLO =
@@ -570,6 +601,7 @@ if (bot) {
   bot.on('text', safe(async (ctx) => {
     if (isGroup(ctx)) return;
     if (await reasonText(ctx)) return;
+    if (await keyboardText(ctx)) return;
     return welcome(ctx);
   }));
 
@@ -614,6 +646,7 @@ const startPlayBot = async () => {
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
   gamecard.init(bot.telegram);
+  require('./feed').init({ telegram: bot.telegram, username: bot.botInfo.username });
   refreshPodium().catch(() => {});
   bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));
   logger.success(`✅ O'yin boti ishga tushdi: @${bot.botInfo.username}`);

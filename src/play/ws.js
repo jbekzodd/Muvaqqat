@@ -207,6 +207,15 @@ const handlers = {
   },
 
   // Botlar ro'yxati va bot bilan o'yin
+  // ----- Lenta, jonli o'yinlar, bot zinapoyasi -----
+  async feed(ws) { send(ws, { t: 'feed', list: await require('./feed').best(ws.player?.id) }); },
+  async like(ws, m) {
+    const r = await require('./feed').like(ws.player, m.id);
+    send(ws, { t: 'liked', id: r.id, liked: r.liked, likes: r.likes });
+    if (r.liked) for (const o of r.owners) toPlayer(o, { t: 'toast', text: `❤ ${ws.player.name} partiyangizni yoqtirdi` });
+  },
+  async live(ws) { send(ws, { t: 'live', list: await require('./feed').live() }); },
+  async ladder(ws) { send(ws, { t: 'ladder', steps: await require('./feed').ladder(ws.player.id) }); },
   async bots(ws) {
     send(ws, { t: 'bots', bots: await require('./bots').list() });
   },
@@ -346,7 +355,7 @@ const attach = (server) => {
       try { m = JSON.parse(raw); } catch (_) { return; }
       const fn = handlers[m?.t];
       if (!fn) return;
-      if (!['auth', 'open', 'close'].includes(m.t) && !ws.player) return send(ws, { t: 'error', code: 'auth', message: 'Avval kiring' });
+      if (!['auth', 'open', 'close', 'feed', 'live'].includes(m.t) && !ws.player) return send(ws, { t: 'error', code: 'auth', message: 'Avval kiring' });
       try {
         await fn(ws, m);
       } catch (e) {
