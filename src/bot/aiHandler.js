@@ -83,7 +83,6 @@ const handle = async (ctx) => {
 
   if (!(await allowed(ctx))) {
     if (isPrivate(ctx)) await ctx.reply("🤖 AI yordamchi LIVO o'quvchilari uchun. Avval /start bosib ro'yxatdan o'ting, ustoz tasdiqlagach ochiladi.");
-    if (ctx.state?.aiFree) return true;
     else await ctx.reply("🤖 Yordamchidan foydalanish uchun avval botga shaxsiy yozib /start bosing.", replyOpts);
     return true;
   }
