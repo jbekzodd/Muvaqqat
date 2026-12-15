@@ -2,7 +2,7 @@
  * AI yordamchi — Telegram bot qismi.
  *
  * Shaxsiy chatda: "🤖 AI yordamchi" tugmasi yoki /ai — keyingi 15 daqiqa ichidagi
- * matn va rasmlar yordamchiga boradi. Rasm (masala/daftar) har doim tekshiriladi.
+ * matn va rasmlar yordamchiga boradi. Rasm: daftar bo'lsa tekshiriladi, kitob sahifasi bo'lsa tushuntiriladi.
  * Guruhda (masalan 01, 017): /ai savol, botni @ bilan eslatish yoki bot xabariga
  * javob yozish orqali. Boshqa guruh xabarlariga bot aralashmaydi.
  *
@@ -124,7 +124,7 @@ const start = async (ctx) => {
   return ctx.reply(
     "🤖 AI yordamchi yoqildi.\n\n" +
     "• Savol yozing: masalan, \"bu pozitsiyada nimaga e'tibor beray?\"\n" +
-    "• Yoki masala/daftar rasmini yuboring: javobingiz to'g'rimi, tekshiradi.\n\n" +
+    "• Yoki masala/daftar rasmini yuboring: javobingiz to'g'rimi, tekshiradi.\n• Kitob sahifasini yuborsangiz, o'zbekchada tushuntirib beradi.\n\n" +
     "Yordamchi tayyor javobni aytmaydi, faqat ishora beradi. Qo'lda chizilgan strelkalarni ba'zan noto'g'ri o'qishi mumkin, shubha bo'lsa ustozdan so'rang.\n\n" +
     `Kuniga ${ai.DAILY_LIMIT} ta savol. 15 daqiqa yozmasangiz, o'zi o'chadi.`,
     Markup.inlineKeyboard([[Markup.button.callback('✖️ Yordamchini o\'chirish', 'ai_off')], [Markup.button.callback('🏠 Bosh menyu', 'btn_back')]])
