@@ -182,6 +182,15 @@ const handlers = {
     send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(r.from), gifted: { id: r.item.id, to: r.to.name } });
     toPlayer(r.to.id, { t: 'gift', item: r.item.name, from: r.from.name });
   },
+  // ----- Kolleksiya: natija uchun ochiladigan sovg'a bezaklar (pulga emas) -----
+  async kolleksiya(ws, m) {
+    send(ws, { t: 'kolleksiya', ...(await require('./kolleksiya').stats(ws.player.id, m)) });
+  },
+  async kolwear(ws, m) {
+    const shop = require('./shop');
+    const p = await require('./kolleksiya').wear(ws.player.id, String(m.id || ''), m);
+    send(ws, { t: 'shop', items: shop.ITEMS, ...shop.state(p), kolWorn: String(m.id || '') });
+  },
   async league(ws) {
     const L = await require('./league').table();
     const i = L.rows.findIndex((r) => r.id === ws.player.id);

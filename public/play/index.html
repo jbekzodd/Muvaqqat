@@ -1226,6 +1226,7 @@ handlers.shop = (m) => {
   if (me) { me.coins = m.coins; me.equip = m.equip; }
   $('coinN').textContent = m.coins;
   const b = m.equip.board; if (b) document.body.dataset.board = b.replace('board-', ''); else document.body.dataset.board = settings.board;
+  if (m.kolWorn) { const k = KOL.find((i) => i.id === m.kolWorn); haptic('success'); toast(`✨ ${k?.name || 'Bezak'} kiyildi`); }
   if (m.bought) { const it = m.items.find((i) => i.id === m.bought); toast(`${it?.name || 'Skin'} sizniki! Kiyildi.`); }
   if (m.gifted) { const it = m.items.find((i) => i.id === m.gifted.id); toast(`🎁 ${it?.name || 'Skin'} ${m.gifted.to}ga sovg'a qilindi`); shopGift = null; giftTo = null; }
   renderShop();
@@ -1236,34 +1237,46 @@ const KOL = [
   { id: 'ramka-yashil', name: 'Yashil ramka', kind: 'Profil ramkasi', need: 'puzzles', n: 10, icon: '🟩' },
   { id: 'ramka-toj', name: 'Oltin toj ramka', kind: 'Profil ramkasi', need: 'puzzles', n: 50, icon: '👑' },
   { id: 'ot-sakrovchi', name: 'Sakrovchi ot', kind: 'Ot animatsiyasi', need: 'puzzles', n: 100, icon: '🐎' },
-  { id: 'doska-yongoq', name: "Yong'oq doska", kind: 'Doska', need: 'wins', n: 10, board: ['#e8c99b', '#9a6a3c'] },
+  { id: 'doska-yongoq', name: "Yong'oq doska", kind: 'Doska', need: 'wins', n: 10, board: ['#e8c99b', '#9a6a3c'], wear: 1 },
   { id: 'fil-oltin', name: 'Oltin fil', kind: 'Dona', need: 'wins', n: 50, icon: '♝' },
-  { id: 'knight-oltin', name: 'Oltin ot', kind: 'Dona', need: 'wins', n: 100, img: '/play/skins/knight-oltin-w.svg' },
-  { id: 'nishon-olov', name: 'Olov nishon', kind: 'Nishon', need: 'streak', n: 7, icon: '🔥' },
-  { id: 'king-olmos', name: 'Olmos shoh', kind: 'Dona', need: 'puzzles', n: 300, img: '/play/skins/king-olmos-w.svg' }
+  { id: 'knight-oltin', name: 'Oltin ot', kind: 'Dona', need: 'wins', n: 100, img: '/play/skins/knight-oltin-w.svg', wear: 1 },
+  { id: 'nishon-olov', name: 'Olov nishon', kind: 'Nishon', need: 'streak', n: 7, icon: '🔥', wear: 1 },
+  { id: 'king-olmos', name: 'Olmos shoh', kind: 'Dona', need: 'puzzles', n: 300, img: '/play/skins/king-olmos-w.svg', wear: 1 }
 ];
 const KOL_NEED = { puzzles: (n) => `${n} ta masala yeching`, wins: (n) => `${n} ta partiyada yuting`, streak: (n) => `${n} kun ketma-ket kiring` };
 let kolSheet = null;
+// Ketma-ket kirilgan kunlar (shu qurilmada)
+const kunlar = () => {
+  const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+  const k = store.get('kunlar') || { last: '', n: 0 };
+  if (k.last !== d) {
+    const kecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(Date.now() - 864e5));
+    k.n = k.last === kecha ? (k.n || 0) + 1 : 1; k.last = d; store.set('kunlar', k);
+  }
+  return k.n || 1;
+};
+try { kunlar(); } catch {}
+const kolLocal = () => ({ puzzles: pzStats().solved || 0, streak: kunlar() });
 const kolArt = (k) => k.img ? `<img src="${k.img}" alt="">` : k.board ? `<span style="width:44px;height:44px;border-radius:8px;background:conic-gradient(${k.board[1]} 0 25%, ${k.board[0]} 0 50%, ${k.board[1]} 0 75%, ${k.board[0]} 0);background-size:50% 50%"></span>` : `<span>${k.icon}</span>`;
 const renderKol = (m) => {
   if (!kolSheet) return;
-  const st = m || { puzzles: pzStats().solved || 0, wins: me?.wins || 0, streak: pzStats().streak || 0 };
+  const st = { ...kolLocal(), wins: m?.wins ?? null };
   const got = KOL.filter((k) => (st[k.need] || 0) >= k.n).length;
   kolSheet.querySelector('.kol-body').innerHTML = `
-    <div class="kol-top"><div><b>${st.puzzles || 0}</b><small>masala</small></div><div><b>${st.wins || 0}</b><small>g'alaba</small></div><div><b>${got}/${KOL.length}</b><small>ochilgan</small></div></div>
+    <div class="kol-top"><div><b>${st.puzzles || 0}</b><small>masala</small></div><div><b>${st.wins ?? '…'}</b><small>g'alaba</small></div><div><b>${got}/${KOL.length}</b><small>ochilgan</small></div></div>
     <div class="kol-list">${KOL.map((k) => {
       const have = Math.min(st[k.need] || 0, k.n); const ok = have >= k.n;
       return `<div class="kol-it${ok ? ' ok' : ''}"><div class="kol-art">${kolArt(k)}${ok ? '' : '<span class="lock">🔒</span>'}</div>
         <div><b>${k.name}</b><small>${k.kind} · ${ok ? 'Ochildi!' : KOL_NEED[k.need](k.n)}</small>
         <div class="kol-bar"><i style="width:${Math.round(have / k.n * 100)}%"></i></div><small>${have}/${k.n}</small>
-        ${ok ? `<button class="btn green" data-kol="${k.id}">Kiyish</button>` : ''}</div></div>`;
+        ${ok ? (k.wear ? `<button class="btn green" data-kol="${k.id}">Kiyish</button>` : '<span class="soonb">Tez kunda</span>') : (k.wear ? '' : '<small class="kol-soon">Bu bezak tez kunda qo\'shiladi</small>')}</div></div>`;
     }).join('')}</div>`;
-  kolSheet.querySelectorAll('[data-kol]').forEach((b) => { b.onclick = () => { haptic('success'); send({ t: 'kolwear', id: b.dataset.kol }); toast('✨ Kiyildi'); }; });
+  kolSheet.querySelectorAll('[data-kol]').forEach((b) => { b.onclick = () => { b.disabled = true; send({ t: 'kolwear', id: b.dataset.kol, ...kolLocal() }); }; });
 };
 const openKolleksiya = () => {
   kolSheet = openSheet(`<h3>🎁 Kolleksiya</h3><p class="sub">Sovg'a bezaklar: masala yechib va partiya yutib oching. Pulga sotilmaydi.</p><div class="kol-body"></div>`, () => { kolSheet = null; });
   renderKol(null);
-  send({ t: 'kolleksiya' });
+  send({ t: 'kolleksiya', ...kolLocal() });
 };
 handlers.kolleksiya = (m) => renderKol(m);
 handlers.gift = (m) => { toast(`🎁 ${m.from} sizga sovg'a qildi: ${m.item}`); sound('notify'); };
