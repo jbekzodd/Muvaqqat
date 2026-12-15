@@ -52,11 +52,30 @@ const addressed = (ctx) => {
   return mentions(ctx, text) || repliesToBot(ctx);
 };
 
-const allowed = async (ctx) => {
-  if (ctx.staff) return true;
+// 'ok' — foydalana oladi; 'wait' — ro'yxatdan o'tgan, ustoz tasdig'ini kutyapti; 'guest' — o'quvchi emas
+const access = async (ctx) => {
+  if (ctx.staff) return 'ok';
   const s = await Student.findByTelegramId(ctx.from.id).catch(() => null);
-  return !!s && school.isApproved(s);
+  if (!s) return 'guest';
+  return school.isApproved(s) ? 'ok' : 'wait';
 };
+const allowed = async (ctx) => (await access(ctx)) === 'ok';
+
+// O'quvchi bo'lmaganlarga AI o'rniga LIVO kursiga taklif
+const siteUrl = () => (process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '').replace(/\/$/, '');
+const COURSE_TEXT =
+  "🤖 AI yordamchi LIVO Chess Maktab o'quvchilari uchun.\n\n" +
+  "♟ Kursda ustoz bilan jonli darslar, uy vazifalari va shu AI yordamchi bor. Bolalar ham, kattalar ham noldan boshlashi mumkin.\n\n" +
+  "🎯 Birinchi diagnostika darsi bepul: ustoz darajangizni aniqlaydi.";
+const WAIT_TEXT = "🤖 AI yordamchi ustoz tasdiqlagan o'quvchilar uchun. Ustoz sizni tasdiqlagach, shu yerda ochiladi.";
+const courseInvite = (ctx, extra = {}) => {
+  const site = siteUrl();
+  const rows = [];
+  if (site) rows.push([Markup.button.url('📝 Kursga yozilish', `${site}/kurs#ariza`)]);
+  rows.push([Markup.button.callback("✅ Men o'quvchiman", 'btn_register')]);
+  return ctx.reply(COURSE_TEXT, { ...extra, ...Markup.inlineKeyboard(rows) });
+};
+const deny = async (ctx, extra) => ((await access(ctx)) === 'wait' ? ctx.reply(WAIT_TEXT, extra) : courseInvite(ctx, extra));
 
 const downloadPhoto = async (ctx, photos) => {
   // 1280px atrofidagi o'lcham: daftar yozuvini o'qishga yetadi, ortiqcha emas
@@ -82,7 +101,7 @@ const handle = async (ctx) => {
   const replyOpts = { reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } };
 
   if (!(await allowed(ctx))) {
-    if (isPrivate(ctx)) await ctx.reply("🤖 AI yordamchi LIVO o'quvchilari uchun. Avval /start bosib ro'yxatdan o'ting, ustoz tasdiqlagach ochiladi.");
+    if (isPrivate(ctx)) await deny(ctx);
     else await ctx.reply("🤖 Yordamchidan foydalanish uchun avval botga shaxsiy yozib /start bosing.", replyOpts);
     return true;
   }
@@ -119,7 +138,7 @@ const handle = async (ctx) => {
 const start = async (ctx) => {
   if (ctx.callbackQuery) { try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ } }
   if (!ai.enabled()) return ctx.reply(REASONS.off);
-  if (!(await allowed(ctx))) return ctx.reply("🤖 AI yordamchi ustoz tasdiqlagan o'quvchilar uchun ochiq.");
+  if (!(await allowed(ctx))) return deny(ctx);
   modes.set(ctx.from.id, Date.now() + MODE_MS);
   return ctx.reply(
     "🤖 AI yordamchi yoqildi.\n\n" +
@@ -139,4 +158,4 @@ const stop = async (ctx) => {
 
 const menuRow = (paint) => (ai.enabled() ? [[paint(Markup.button.callback('🤖 AI yordamchi', 'btn_ai'), 'primary')]] : []);
 
-module.exports = { handle, start, stop, menuRow, addressed, _modes: modes };
+module.exports = { handle, start, stop, menuRow, addressed, courseInvite, COURSE_TEXT, _modes: modes };
