@@ -21,6 +21,34 @@ const botUsername = async () => {
   return botName;
 };
 
+// Hamma o'quvchining ota-ona havolasi bitta ro'yxatda (ustoz bittalab ochib o'tirmasin)
+router.get('/', async (req, res) => {
+  const { data: rows, error } = await supabase.from('students')
+    .select('id, name, teacher_id, status').order('name');
+  if (error) throw error;
+  const mine = (rows || []).filter((st) => st.status !== 'rejected' && mayOpen(req.staff, st));
+  const name = await botUsername();
+  let all = [];
+  if (mine.length) {
+    const { data, error: le } = await supabase.from('parent_links')
+      .select('student_id, consent_at, approved_at, stopped_at').in('student_id', mine.map((s) => s.id));
+    if (le && !P.missingTable(le)) throw le;
+    all = data || [];
+  }
+  const count = (id, f) => all.filter((l) => l.student_id === id && f(l)).length;
+  res.json({
+    success: true,
+    bot: name,
+    items: mine.map((st) => ({
+      id: st.id,
+      name: st.name,
+      link: name ? `https://t.me/${name}?start=${P.linkCode(st.id)}` : null,
+      active: count(st.id, (l) => l.consent_at && l.approved_at && !l.stopped_at),
+      waiting: count(st.id, (l) => l.consent_at && !l.approved_at && !l.stopped_at)
+    }))
+  });
+});
+
 router.get('/:studentId', async (req, res) => {
   const id = String(req.params.studentId).slice(0, 40);
   const { data: st, error } = await supabase.from('students')

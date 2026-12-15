@@ -259,7 +259,10 @@
       </div>
 
       <div class="card">
-        <h2>O'quvchilar</h2>
+        <div class="top" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>O'quvchilar</h2>
+          <button id="parentsAll" class="link" type="button">👪 Ota-ona havolalari</button>
+        </div>
         <p id="empty" class="muted hidden">Hali o'quvchi yo'q. Yuqoridan qo'shing.</p>
         <div style="overflow-x:auto"><table id="table" class="hidden">
           <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Daraja</th><th>Masalalar</th><th>O'rganish testlari</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
@@ -1017,6 +1020,43 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
       box.append(pv);
     } catch (e) { box.innerHTML = ''; box.append(el('p', 'msg err', e.message)); const c = el('button', '', '✕ Yopish'); c.onclick = () => wrap.remove(); box.append(c); }
   };
+
+  // Hamma o'quvchining ota-ona havolasi: har biri alohida va hammasi bitta nusxada
+  const openParentsAll = async () => {
+    document.querySelector('.oprof')?.remove();
+    const wrap = el('div', 'oprof'); const box = el('div', 'box'); wrap.append(box);
+    wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    box.append(el('p', 'muted', 'Yuklanmoqda…')); document.body.append(wrap);
+    const copy = async (btn, text) => { try { await navigator.clipboard.writeText(text); btn.textContent = 'Nusxa olindi ✓'; } catch (_) { prompt('Nusxa oling:', text); } };
+    try {
+      const r = await api('GET', '/parents');
+      box.innerHTML = '';
+      const top = el('div', 'top'); top.append(el('h2', '', '👪 Ota-ona havolalari'));
+      const close = el('button', '', '✕ Yopish'); close.onclick = () => wrap.remove(); top.append(close); box.append(top);
+      box.append(el('p', 'muted', "Har o'quvchining o'z havolasi bor. Havolani faqat o'sha o'quvchining ota-onasiga yuboring: u botda \"Roziman\" bossa, sizga tasdiqlash so'rovi keladi."));
+      if (!r.items.length) { box.append(el('p', 'muted', "O'quvchi yo'q.")); return; }
+      const withLink = r.items.filter((x) => x.link);
+      if (withLink.length) {
+        const all = el('button', 'link', 'Hammasini nusxa olish (ism: havola)');
+        all.onclick = () => copy(all, withLink.map((x) => `${x.name}: ${x.link}`).join('\n'));
+        box.append(all);
+      } else box.append(el('p', 'msg err', "Bot nomini aniqlab bo'lmadi, havolalar hozircha yo'q."));
+      const thead = el('thead'); const hr = el('tr'); ['Ism', 'Ota-ona', 'Havola', ''].forEach((h) => hr.append(el('th', '', h))); thead.append(hr);
+      const tbody = el('tbody');
+      for (const x of r.items) {
+        const tr = el('tr');
+        tr.append(el('td', '', x.name));
+        tr.append(el('td', 'badge ' + (x.active ? 'gold' : 'muted'), x.active ? `${x.active} ta ulangan` : x.waiting ? `${x.waiting} ta tasdiq kutmoqda` : 'ulanmagan'));
+        const lt = el('td'); const inp = el('input'); inp.value = x.link || ''; inp.readOnly = true; inp.style.minWidth = '240px'; lt.append(inp); tr.append(lt);
+        const at = el('td', 'actions');
+        if (x.link) { const b = el('button', 'link', 'Nusxa'); b.onclick = () => copy(b, x.link); at.append(b); }
+        tr.append(at); tbody.append(tr);
+      }
+      const table = el('table'); table.append(thead, tbody);
+      const tw = el('div'); tw.style.overflowX = 'auto'; tw.append(table); box.append(tw);
+    } catch (e) { box.innerHTML = ''; box.append(el('p', 'msg err', e.message)); const c = el('button', '', '✕ Yopish'); c.onclick = () => wrap.remove(); box.append(c); }
+  };
+  $('parentsAll').onclick = openParentsAll;
 
   // O'quvchi yoki o'yinchi profili: o'yinlari, faolligi, necha soat faol
   const hm = (min) => { min = Math.round(min || 0); const h = Math.floor(min / 60); return h ? `${h} soat ${min % 60} daq` : `${min} daq`; };
