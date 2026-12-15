@@ -43,6 +43,22 @@ Uslub: o'zbek tilida (o'quvchi rus tilida yozsa, rus tilida), sodda va iliq, 2-6
 Salom yoki rahmat desa, qisqa va iliq javob ber va shaxmat bo'yicha nima yordam kerakligini so'ra. Faqat shaxmat va darslar haqida gaplash. Boshqa mavzudagi savol kelsa, unga javob berma: bir gap bilan "Men faqat shaxmat bo'yicha yordam beraman" de va shaxmatga oid savol berishni taklif qil. Shaxsiy ma'lumot (telefon, manzil) so'rama.`;
 
 let fetchFn = (...a) => fetch(...a);
+
+// Bitta so'rov uchun vaqt: umumiy muddatdan (deadline) oshmaydi.
+// Vaqt tugasa yoki tarmoq uzilsa — xato "skip" bo'ladi va keyingi modelga o'tamiz.
+const PER_CALL_MS = 45000;
+const timeLeft = (deadline) => (deadline ? deadline - Date.now() : PER_CALL_MS);
+const post = async (url, opts, deadline) => {
+  const ms = Math.min(PER_CALL_MS, timeLeft(deadline));
+  if (ms < 4000) { const e = new Error('vaqt tugadi'); e.skip = true; e.out = true; throw e; }
+  try {
+    return await fetchFn(url, { ...opts, signal: AbortSignal.timeout(ms) });
+  } catch (err) {
+    const e = new Error(`${url.split('/')[2]}: ${err.name === 'TimeoutError' || err.name === 'AbortError' ? `${Math.round(ms / 1000)} s ichida javob bermadi` : err.message}`);
+    e.skip = true;
+    throw e;
+  }
+};
 const _setFetch = (f) => { fetchFn = f; };
 
 // Claude: rasmiy kutubxonasiz, to'g'ridan-to'g'ri Messages API'ga so'rov
@@ -87,22 +103,29 @@ const enabled = () => providers().length > 0;
 
 // ---------------- Gemini (REST, qo'shimcha kutubxonasiz) ----------------
 // Natija: {text} yoki {refusal: true}; xato bo'lsa keyingi AI'ga o'tamiz
-const askGemini = async ({ prompt, image }) => {
+const askGemini = async ({ prompt, image, deadline }) => {
   const parts = [];
   if (image) parts.push({ inline_data: { mime_type: image.mediaType || 'image/jpeg', data: image.data } });
   parts.push({ text: prompt });
   let lastErr;
   for (const model of GEMINI_MODELS) {
-    const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    let res;
+    try {
+      res = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey() },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts }],
         generationConfig: { maxOutputTokens: 1500, temperature: 0.4 }
-      }),
-      signal: AbortSignal.timeout(45000)
-    });
+      })
+      }, deadline);
+    } catch (e) {
+      // Sekin model yoki tarmoq: keyingi (tezroq) modelga
+      lastErr = new Error(`Gemini ${model}: ${e.message}`);
+      if (e.out) break;
+      continue;
+    }
     if (!res.ok) {
       // 429 — bepul limit tugadi, 404 — bunday model yo'q: keyingi modelga, keyin Claude'ga
       lastErr = new Error(`Gemini ${model}: HTTP ${res.status}`); lastErr.status = res.status;
@@ -141,7 +164,7 @@ const askClaude = async ({ prompt, image }) => {
   return { text, model: MODEL };
 };
 // ---------------- Mistral va Groq (OpenAI uslubidagi API) ----------------
-const askChat = async ({ url, key, models, imageAsString }, { prompt, image }) => {
+const askChat = async ({ url, key, models, imageAsString }, { prompt, image, deadline }) => {
   const content = [];
   if (image) {
     const dataUrl = `data:${image.mediaType || 'image/jpeg'};base64,${image.data}`;
@@ -150,7 +173,9 @@ const askChat = async ({ url, key, models, imageAsString }, { prompt, image }) =
   content.push({ type: 'text', text: prompt });
   let lastErr;
   for (const model of models) {
-    const res = await fetchFn(url, {
+    let res;
+    try {
+      res = await post(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -158,9 +183,13 @@ const askChat = async ({ url, key, models, imageAsString }, { prompt, image }) =
         messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content }],
         max_tokens: 1500,
         temperature: 0.4
-      }),
-      signal: AbortSignal.timeout(45000)
-    });
+      })
+      }, deadline);
+    } catch (e) {
+      lastErr = new Error(`${model}: ${e.message}`);
+      if (e.out) break;
+      continue;
+    }
     if (!res.ok) {
       lastErr = new Error(`${url.split('/')[2]} ${model}: HTTP ${res.status}`); lastErr.status = res.status;
       if ([401, 403].includes(res.status)) throw lastErr; // kalit noto'g'ri
@@ -216,9 +245,12 @@ const ask = async ({ tgId, text, context, image }) => {
   prompt = prompt.slice(0, 3000);
 
   let refused = false;
+  // Hammasi uchun umumiy vaqt: rasm og'irroq, shuning uchun ko'proq
+  const deadline = Date.now() + (image ? 110000 : 70000);
   for (const p of providers()) {
+    if (timeLeft(deadline) < 4000) break;
     try {
-      const r = await ASK[p]({ prompt, image });
+      const r = await ASK[p]({ prompt, image, deadline });
       if (r.refusal) { refused = true; continue; }
       await markUsed(tgId).catch(() => {});
       return { ok: true, text: r.text, provider: p, left: Math.max(0, DAILY_LIMIT - used - 1) };

@@ -116,6 +116,8 @@ const handle = async (ctx) => {
 
   if (busy.has(ctx.from.id)) { await ctx.reply('🤖 Oldingi savolingizga javob tayyorlanyapti...', replyOpts); return true; }
   busy.add(ctx.from.id);
+  // Rasm uzoqroq ko'riladi: "yozmoqda..." belgisi butun kutish davomida ko'rinib tursin
+  const typing = setInterval(() => ctx.sendChatAction('typing').catch(() => {}), 4500);
   try {
     await ctx.sendChatAction('typing').catch(() => {});
     const image = msg.photo ? await downloadPhoto(ctx, msg.photo) : null;
@@ -129,6 +131,7 @@ const handle = async (ctx) => {
     logger.error(`AI handler: ${e.message}`);
     await ctx.reply(REASONS.error, replyOpts).catch(() => {});
   } finally {
+    clearInterval(typing);
     busy.delete(ctx.from.id);
   }
   return true;

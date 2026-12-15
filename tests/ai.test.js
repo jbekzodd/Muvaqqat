@@ -121,3 +121,25 @@ describe('Gemini bo\'lmasa, bepul Mistral javob beradi', () => {
     expect(calls.length).toBe(0);
   });
 });
+
+describe('Gemini sekin bo\'lsa (vaqt tugasa), keyingi modelga o\'tadi', () => {
+  const hits = [];
+  beforeAll(() => {
+    process.env.GEMINI_API_KEY = 'test-gemini';
+    ai._setFetch(async (url) => {
+      hits.push(url);
+      if (hits.length === 1) { const e = new Error('The operation was aborted due to timeout'); e.name = 'TimeoutError'; throw e; }
+      return { ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Bu sahifa donalarning harakatchanligi haqida.' }] } }] }) };
+    });
+  });
+  afterAll(() => { delete process.env.GEMINI_API_KEY; });
+
+  test('birinchi model javob bermasa, ikkinchisi kitob sahifasini tushuntiradi', async () => {
+    calls.length = 0;
+    const r = await ai.ask({ tgId: 31, text: 'tushuntirib ber', image: { data: 'DDD', mediaType: 'image/jpeg' } });
+    expect(r).toMatchObject({ ok: true, provider: 'gemini' });
+    expect(hits.length).toBe(2);
+    expect(hits[1]).toContain(`${ai.GEMINI_MODELS[1]}:generateContent`);
+    expect(calls.length).toBe(0);
+  });
+});
