@@ -54,6 +54,7 @@ const download = async (ctx, fileId) => {
 
 /** Guruhdagi vazifa rasmi. Ishlasa true qaytaradi. */
 const handle = async (ctx) => {
+  if (process.env.AI_BOT) return false; // guruhda vazifani Bekzod AI tekshiradi
   if (!isGroup(ctx) || !ctx.message?.photo || !ctx.from) return false;
   const caption = ctx.message.caption || '';
   const toBot = ctx.message.reply_to_message?.from?.id === ctx.botInfo?.id;

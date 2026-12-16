@@ -95,7 +95,21 @@ const REASONS = {
 };
 
 /** Xabarni yordamchiga yuboradi. Yordamchi bilan bog'liq bo'lsa true qaytaradi. */
+// AI_BOT o'rnatilgan bo'lsa (masalan BekzodAI_bot), maktab botidagi AI o'chadi: barcha AI ishini Bekzod AI qiladi.
+const aiBotName = () => String(process.env.AI_BOT || '').replace(/^@/, '').trim();
+const redirect = (ctx) => ctx.reply(
+  `🤖 Savollar, rasm va uy vazifasini tekshirish endi alohida yordamchida: @${aiBotName()}
+Unga kirib /start bosing — u sizni taniydi.`,
+  Markup.inlineKeyboard([[Markup.button.url("🤖 Bekzod AI ga o'tish", `https://t.me/${aiBotName()}`)]])
+);
+
 const handle = async (ctx) => {
+  if (aiBotName()) {
+    if (!ctx.from || !isPrivate(ctx) || !addressed(ctx)) return false;
+    modes.delete(ctx.from.id);
+    await redirect(ctx);
+    return true;
+  }
   if (!ai.enabled() || !ctx.from || !addressed(ctx)) return false;
   const msg = ctx.message;
   const replyOpts = { reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } };
@@ -140,6 +154,7 @@ const handle = async (ctx) => {
 /** "🤖 AI yordamchi" tugmasi yoki bo'sh /ai — rejimni yoqadi */
 const start = async (ctx) => {
   if (ctx.callbackQuery) { try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ } }
+  if (aiBotName()) return isPrivate(ctx) ? redirect(ctx) : undefined;
   if (!ai.enabled()) return ctx.reply(REASONS.off);
   if (!(await allowed(ctx))) return deny(ctx);
   modes.set(ctx.from.id, Date.now() + MODE_MS);
