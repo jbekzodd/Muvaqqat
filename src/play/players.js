@@ -81,9 +81,10 @@ const publicPlayer = (p) => (p ? {
 
 const topPlayers = async (limit = 20) => {
   refreshStudents();
-  const { data, error } = await supabase
-    .from('players').select('*').gt('games', 0).eq('is_bot', false).order('rating', { ascending: false }).limit(limit);
+  let { data, error } = await supabase
+    .from('players').select('*').gt('games', 0).eq('is_bot', false).order('rating', { ascending: false }).limit(limit + 10);
   if (error) throw error;
+  data = require('./hidden').visible(data).slice(0, limit);
   podium = { at: Date.now(), ids: data.slice(0, 3).map((p) => p.id) };
   return data;
 };

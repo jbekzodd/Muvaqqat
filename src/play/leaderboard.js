@@ -53,7 +53,7 @@ const gains = async (days) => {
 const playersBy = async (ids) => {
   if (!ids.length) return [];
   const { data, error } = await supabase.from('players')
-    .select('id,name,rating,games,telegram_id,is_bot').in('id', ids.slice(0, 1000));
+    .select('id,name,username,rating,games,telegram_id,is_bot').in('id', ids.slice(0, 1000));
   if (error) throw error;
   return data.filter((p) => !p.is_bot);
 };
@@ -65,11 +65,11 @@ const playersBy = async (ids) => {
 const board = async ({ scope, chatId, kind, period, limit = 10 }) => {
   const days = PERIODS[period]?.days ?? null;
   const inGroup = scope === 'group' ? await groupTgIds(chatId) : null;
-  const keep = (p) => !inGroup || inGroup.has(Number(p.telegram_id));
+  const keep = (p) => !require('./hidden').isHidden(p) && (!inGroup || inGroup.has(Number(p.telegram_id)));
 
   if (kind === 'r' && !days) {
-    let q = supabase.from('players').select('id,name,rating,games,telegram_id').eq('is_bot', false).gt('games', 0)
-      .order('rating', { ascending: false }).limit(inGroup ? 2000 : limit);
+    let q = supabase.from('players').select('id,name,username,rating,games,telegram_id').eq('is_bot', false).gt('games', 0)
+      .order('rating', { ascending: false }).limit(inGroup ? 2000 : limit + 10);
     if (inGroup) q = q.in('telegram_id', [...inGroup].slice(0, 1000));
     const { data, error } = await q;
     if (error) throw error;

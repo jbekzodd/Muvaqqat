@@ -318,9 +318,10 @@ const todayGames = async (telegramId) => {
 
 const league = async (limit = 10) => {
   const { data, error } = await supabase.from('students').select('id,name,coins,puzzle_rating')
-    .order('coins', { ascending: false }).order('puzzle_rating', { ascending: false }).limit(limit);
+    .order('coins', { ascending: false }).order('puzzle_rating', { ascending: false }).limit(limit + 5);
   if (error) throw error;
-  return data;
+  const { isHiddenStudent } = require('../play/hidden');
+  return (data || []).filter((st) => !isHiddenStudent(st)).slice(0, limit);
 };
 
 module.exports = {

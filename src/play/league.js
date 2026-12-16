@@ -54,7 +54,7 @@ const table = async () => {
   const ids = [...new Set(data.flatMap((g) => [g.white_id, g.black_id]).filter(Boolean))];
   let players = [];
   if (ids.length) {
-    const r = await supabase.from('players').select('id,name,rating,is_bot').in('id', ids.slice(0, 1000));
+    const r = await supabase.from('players').select('id,name,username,rating,is_bot').in('id', ids.slice(0, 1000));
     if (r.error) throw r.error;
     players = r.data;
   }
@@ -62,7 +62,7 @@ const table = async () => {
   const byId = new Map(players.map((p) => [p.id, p]));
   const per = tally(data, bots);
   const rows = [...per.entries()].map(([id, v]) => ({ id, name: byId.get(id)?.name || "O'yinchi", rating: byId.get(id)?.rating || null, ...v }))
-    .filter((r) => r.points > 0 || r.games > 0)
+    .filter((r) => (r.points > 0 || r.games > 0) && !require('./hidden').isHidden(byId.get(r.id)))
     .sort((a, b) => b.points - a.points || b.wins - a.wins || a.games - b.games);
   const ends = new Date(from.getTime() + 7 * 86400e3);
   cache = { at: Date.now(), data: { rows, from: from.toISOString(), ends: ends.toISOString() } };
