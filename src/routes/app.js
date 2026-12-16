@@ -126,6 +126,19 @@ router.get('/me', async (req, res) => {
   });
 });
 
+// ---------------- Guruhdagi o'rnim ----------------
+// O'quvchi o'z guruhini, ustoz o'z guruhlarini, ega hamma guruhni ko'radi
+const groupBoard = require('../services/groupBoard');
+router.get('/groups/board', async (req, res) => {
+  try {
+    const list = req.staffView ? await groupBoard.forStaff(req.student)
+      : school.isApproved(req.student) ? await groupBoard.forStudent(req.student.id) : [];
+    res.json({ success: true, teacher: !!req.staffView, points: groupBoard.POINTS, me: req.staffView ? null : req.student.id, groups: list });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Guruh jadvalini olib bo'lmadi" });
+  }
+});
+
 // ---------------- Profil rasmi (Telegram'dagi rasm, bot orqali) ----------------
 // Mini App har doim ham rasm manzilini bermaydi, shuning uchun server botdan so'raydi.
 // Rasm faqat o'sha foydalanuvchining o'ziga qaytadi va xotirada 12 soat saqlanadi.

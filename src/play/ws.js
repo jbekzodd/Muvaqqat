@@ -35,14 +35,23 @@ const seat = async (g, ids) => {
 // ---------------- Raqib topish (navbat) ----------------
 const pool = new Map(); // playerId -> { ws, base, inc, rating, at }
 const window_ = (w) => 150 + 25 * Math.floor((Date.now() - w.at) / 1000); // kutgan sari oraliq kengayadi
+// Odamlar kam: 8 soniya kutgandan keyin vaqt nazorati boshqacha bo'lsa ham juftlaymiz
+// (uzoqroq kutganning vaqti olinadi), 15 soniyadan keyin reyting farqiga qaramaymiz.
+const FLEX_AFTER = 8000; const ANY_RATING_AFTER = 15000;
+const waited = (w) => Date.now() - w.at;
+const canPair = (a, b) => {
+  const sameTc = a.base === b.base && a.inc === b.inc;
+  if (!sameTc && Math.min(waited(a), waited(b)) < FLEX_AFTER) return false;
+  if (Math.min(waited(a), waited(b)) >= ANY_RATING_AFTER) return true;
+  return Math.abs(a.rating - b.rating) <= Math.min(window_(a), window_(b));
+};
 const tryMatch = async () => {
-  const list = [...pool.entries()];
+  const list = [...pool.entries()].sort((x, y) => x[1].at - y[1].at);
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       const [ia, a] = list[i]; const [ib, b] = list[j];
       if (!pool.has(ia) || !pool.has(ib)) continue;
-      if (a.base !== b.base || a.inc !== b.inc) continue;
-      if (Math.abs(a.rating - b.rating) > Math.min(window_(a), window_(b))) continue;
+      if (!canPair(a, b)) continue;
       pool.delete(ia); pool.delete(ib);
       const white = Math.random() < 0.5;
       const g = await games.create({ creatorId: ia, timeBase: a.base, inc: a.inc, whiteId: white ? ia : ib, blackId: white ? ib : ia });
@@ -59,6 +68,7 @@ const tryMatch = async () => {
       if (!B.pickForMatch(w.rating)) await B.load();
       const b = B.pickForMatch(w.rating);
       if (!b) { pool.set(id, w); continue; }
+      if (!lockCreate(id)) { pool.set(id, w); continue; }
       const g = await B.startGame(w.ws.player, b.player.id, w.base, w.inc, { unrated: true, autoMatch: true });
       for (const ws of online.get(id) || []) { subscribe(ws, g.id); send(ws, { t: 'created', id: g.id }); }
       await games.join(g, id);
@@ -66,13 +76,18 @@ const tryMatch = async () => {
   }
   for (const [, w] of pool) send(w.ws, { t: 'seeking', waited: Math.floor((Date.now() - w.at) / 1000), n: pool.size });
 };
-const BOT_AFTER = 9000;
+// Odam topilmasa LIVO o'yinchisi (bot) shuncha kutgandan keyin qo'shiladi
+const BOT_AFTER = Number(process.env.PLAY_BOT_AFTER_MS) || 25000;
 let matching = false;
-setInterval(() => {
-  if (!pool.size || matching) return;
+const runMatch = () => {
+  if (!pool.size || matching) return Promise.resolve();
   matching = true;
-  tryMatch().catch((e) => logger.warn(`Raqib topish: ${e.message}`)).finally(() => { matching = false; });
-}, 2000).unref?.();
+  return tryMatch().catch((e) => logger.warn(`Raqib topish: ${e.message}`)).finally(() => { matching = false; });
+};
+setInterval(runMatch, 2000).unref?.();
+// Bir o'yinchi uchun bir necha soniya ichida faqat bitta yangi o'yin (ikki marta bosish yoki takror xabardan)
+const creating = new Map();
+const lockCreate = (id, ms = 4000) => { const t = creating.get(id); if (t && Date.now() - t < ms) return false; creating.set(id, Date.now()); return true; };
 
 const newLobbyCode = async () => {
   for (let i = 0; i < 8; i++) { const c = social.newCode(); if (!(await games.findByCode(c))) return c; }
@@ -218,6 +233,15 @@ const handlers = {
   // Botlar ro'yxati va bot bilan o'yin
   // ----- Lenta, jonli o'yinlar, bot zinapoyasi -----
   async feed(ws) { send(ws, { t: 'feed', list: await require('./feed').best(ws.player?.id) }); },
+  async comments(ws, m) {
+    const r = await require('./feed').comments(m.id);
+    send(ws, { t: 'comments', id: r.id, list: r.list });
+  },
+  async comment(ws, m) {
+    const r = await require('./feed').comment(ws.player, m.id, m.text);
+    send(ws, { t: 'comments', id: r.id, list: r.list });
+    for (const o of r.owners) toPlayer(o, { t: 'toast', text: `💬 ${ws.player.name} partiyangizga izoh yozdi` });
+  },
   async like(ws, m) {
     const r = await require('./feed').like(ws.player, m.id);
     send(ws, { t: 'liked', id: r.id, liked: r.liked, likes: r.likes });
@@ -229,6 +253,7 @@ const handlers = {
     send(ws, { t: 'bots', bots: await require('./bots').list() });
   },
   async botgame(ws, m) {
+    if (!lockCreate(ws.player.id)) return;
     const g = await require('./bots').startGame(ws.player, m.botId, Number(m.base), Number(m.inc), { color: m.color, casual: !!m.casual });
     subscribe(ws, g.id);
     await games.join(g, ws.player.id);
@@ -251,7 +276,7 @@ const handlers = {
     if (!games.TIME_CONTROLS.some(([b, i]) => b === base && i === inc)) fail("Bunday vaqt nazorati yo'q");
     pool.set(ws.player.id, { ws, base, inc, rating: ws.player.rating || 1500, at: Date.now() });
     send(ws, { t: 'seeking', waited: 0, n: pool.size });
-    await tryMatch();
+    await runMatch();
   },
   async plantick(ws, m) {
     const r = await require('./shop').planTick(ws.player.id, m.item);
@@ -263,7 +288,11 @@ const handlers = {
   async rematch(ws, m) {
     const g = await need(m.id);
     if (g.vsBot || [g.whiteId, g.blackId].some((id) => require('./bots').isBot(id))) {
-      const n = await require('./bots').rematch(g, ws.player);
+      if (g.rematchGame) { const old = g.rematchGame !== 'pending' ? await games.get(g.rematchGame).catch(() => null) : null; if (old) { subscribe(ws, old.id); send(ws, { t: 'created', id: old.id }); } return; }
+      if (!lockCreate(ws.player.id)) return;
+      g.rematchGame = 'pending';
+      const n = await require('./bots').rematch(g, ws.player).catch((e) => { g.rematchGame = null; throw e; });
+      g.rematchGame = n.id;
       subscribe(ws, n.id); await games.join(n, ws.player.id); send(ws, { t: 'created', id: n.id });
       return;
     }

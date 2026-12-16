@@ -93,9 +93,13 @@ const choose = (cands, elo, legal, rnd = Math.random) => {
   if (!cands.length) return legal[0] || null;
   let { temp, blunder } = curve(elo - EASE);
   if (cands[0].cp >= RELAX_FROM && cands[0].cp < 9000) { temp *= 1.6; blunder *= 1.5; }
-  // Qo'pol xato: tasodifiy yurish (lekin mat qo'yib turgan bo'lsa emas)
-  if (legal.length > 1 && rnd() < blunder && cands[0].cp < 9000) return legal[Math.floor(rnd() * legal.length)];
   const best = cands[0].cp;
+  // Xato: odamga o'xshab "ishonarli" xato yurish — dvigatel ko'rgan yurishlardan, eng yaxshisidan
+  // 80–450 santipeshka yomonrog'i. Mutlaqo tasodifiy (bema'ni) yurish endi yo'q. Mat qo'yayotganda xato qilmaydi.
+  if (cands.length > 1 && rnd() < blunder && best < 9000) {
+    const pool = cands.slice(1).filter((c) => best - c.cp >= 80 && best - c.cp <= 450);
+    if (pool.length) return pool[Math.floor(rnd() * pool.length)].move;
+  }
   const w = cands.map((c) => Math.exp(-Math.max(0, best - c.cp) / temp));
   let r = rnd() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < cands.length; i++) { r -= w[i]; if (r <= 0) return cands[i].move; }

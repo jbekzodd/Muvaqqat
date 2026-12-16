@@ -5,6 +5,7 @@ const m = require('./handlers/manageHandler');
 const st = require('./handlers/staffHandler');
 const aiBot = require('./aiHandler');
 const hwPhoto = require('./homeworkPhoto');
+const groupHw = require('./groupHomework');
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
 // Hamma tugmalar rangli bo'lsin (darslar, vazifalar, admin, ustoz ekranlari ham)
@@ -35,6 +36,10 @@ bot.command('aitest', m.safe(async (ctx) => {
 }));
 bot.command('ai', m.safe(async (ctx) => { if (!(await aiBot.handle(ctx))) return aiBot.start(ctx); }));
 bot.action('btn_ai', m.safe(aiBot.start));
+// Guruh mavzusi (ustoz) va bitta tugmada hammaning statistikasi (xodim)
+bot.command('mavzu', m.safe(groupHw.setTopic));
+bot.command('hammasi', m.safe(groupHw.allStats));
+bot.action('all_stats', m.safe(groupHw.allStats));
 bot.action('ai_off', m.safe(aiBot.stop));
 
 // ==================== MAIN MENU ====================
@@ -56,11 +61,17 @@ bot.action('btn_help', m.safe(async (ctx) => {
   const admin = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
   return m.show(ctx,
     `ℹ️ <b>LIVO CHESS QO'LLANMA</b>\n\n` +
-    `📚 <b>Darslar</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
-    `📱 <b>Ro'yxatdan o'tish</b> — /start bosib, telefon raqamingizni yuboring.\n\n` +
-    `📝 <b>Uy vazifalar</b> — ustoz bergan vazifalar. Daftar rasmini "📷 rasm" tugmasi bilan yuboring yoki "✅ Bajardim" ni bosing.\n\n` +
-    `📊 <b>Statistika</b> — reyting va vazifalar natijasi.\n\n` +
-    `♟ <b>Lichess ulash</b> — akkauntingizni ulasangiz, reyting har kuni o'zi yangilanadi.\n\n` +
+    `♟ <b>LIVO Chess ilovasi</b> — masalalar, tahlil doskasi, video darslar, profil va tangalar.\n\n` +
+    `🗓 <b>Jadvalim</b> — darslar qaysi kun va soatda.\n` +
+    `📚 <b>Darslarim</b> — kelasi darslar, onlayn bo'lsa havolasi bilan.\n\n` +
+    `📝 <b>Uy vazifalarim</b> — ustoz bergan vazifalar. Daftar rasmini "📷 rasm" tugmasi bilan yuboring yoki "✅ Bajardim" ni bosing.\n` +
+    `👥 <b>Guruhda</b> — daftar rasmini izohiga "vazifa" deb yozib yuboring: ustozga boradi, izoh shaxsiy chatga keladi.\n\n` +
+    `📊 <b>Statistikam</b> — reyting, masalalar va vazifalar natijasi.\n\n` +
+    `♟ <b>Lichess ulash</b> — reyting har kuni o'zi yangilanadi.\n` +
+    `🔍 <b>O'yinimni tahlil qilish</b> — Lichess yoki LIVO Play'dagi o'yinlardan birini tanlang, kuniga 2 ta.\n\n` +
+    `⚔️ <b>O'yin botida o'ynash</b> — boshqa o'quvchilar va botlar bilan o'ynash, turnirlar.\n\n` +
+    `🤖 <b>AI yordamchi</b> (yoqilgan bo'lsa) — shaxmat savollariga ishora beradi, tayyor javobni aytmaydi.\n\n` +
+    `✉️ <b>Ustozga yozish</b> — savolingizni ustozga yuborish.\n\n` +
     `🔔 Ustoz yangi dars yoki vazifa qo'shganda bot o'zi xabar beradi.\n\n` +
     `📞 Savollar bo'yicha: @${admin}`,
     [[Markup.button.callback('◀️ Orqaga', 'btn_back')]]
@@ -125,7 +136,7 @@ bot.on('contact', m.safe(m.contactHandler));
 
 // ==================== AI YORDAMCHI: RASM (masala / daftar) ====================
 
-bot.on('photo', m.safe(async (ctx) => { if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
+bot.on('photo', m.safe(async (ctx) => { if (await groupHw.handle(ctx)) return; if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
 
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 

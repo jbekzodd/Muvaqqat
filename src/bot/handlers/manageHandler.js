@@ -655,7 +655,7 @@ const adminPanelHandler = async (ctx) => {
       [Markup.button.callback('⭐ Pro berish', 'admin_pro')],
       [Markup.button.callback("➕ Dars qo'shish", 'admin_add_lesson'), Markup.button.callback('📚 Darslar', 'btn_lessons')],
       [Markup.button.callback('➕ Vazifa berish', 'admin_add_hw'), Markup.button.callback('📝 Vazifalar', 'admin_homework')],
-      [Markup.button.callback('📊 Statistika', 'admin_stats')],
+      [Markup.button.callback('📊 Statistika', 'admin_stats'), paint(Markup.button.callback('📋 Hammasi bir joyda', 'all_stats'), 'success')],
       backBtn()
     ]);
 };
