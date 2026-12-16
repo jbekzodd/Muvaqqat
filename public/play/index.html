@@ -217,7 +217,9 @@
   nav.tabbar button.on { color: var(--text); }
   nav.tabbar button.on svg { color: #22c55e; }
   nav.tabbar .badge { top: -2px; right: 18%; }
-  body.ingame nav.tabbar { display: none; }
+  /* Pastki panel doim joyida: faqat o'yin va yozishma oynasida yashiriladi */
+  body[data-screen="game"] nav.tabbar, body[data-screen="dm"] nav.tabbar { display: none; }
+  nav.tabbar { bottom: var(--tb-off, 0px); transform: translateZ(0); }
   nav.tabbar button { max-width: 84px; font-size: 10.5px; }
   /* Reja (kunlik chek-list) */
   .plan-head { display: flex; align-items: center; gap: 14px; padding: 16px; }
@@ -1349,6 +1351,7 @@ const segPick = (root, sel, cb) => root.querySelectorAll(sel + ' button').forEac
 const show = (name) => {
   for (const s of ['home', 'game', 'tour', 'dm']) $('s-' + s).classList.toggle('on', s === name);
   document.body.classList.toggle('ingame', name !== 'home');
+  document.body.dataset.screen = name;
   window.scrollTo(0, 0); requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 };
 let pane = 'play';
@@ -1375,7 +1378,23 @@ const setPane = (p) => {
   if (p === 'friends') send({ t: 'friends' });
   if (p === 'profile') send({ t: 'profile' });
 };
-document.querySelectorAll('#tabbar button').forEach((b) => { b.onclick = () => { haptic('move'); setPane(b.dataset.pane); }; });
+document.querySelectorAll('#tabbar button').forEach((b) => { b.onclick = () => {
+  haptic('move');
+  // Musobaqa sahifasidan ham panel ishlaydi: avval bosh sahifaga qaytamiz
+  if (!$('s-home').classList.contains('on')) goHome();
+  setPane(b.dataset.pane);
+}; });
+// Telegram oynasi to'liq ochilmagan bo'lsa, panel ko'rinadigan joyning pastida tursin
+const pinTabbar = () => {
+  if (!tg) return;
+  if (!tg.isExpanded) { try { tg.expand(); } catch (_) {} }
+  const visible = tg.viewportStableHeight || tg.viewportHeight || window.innerHeight;
+  const off = Math.max(0, Math.round(window.innerHeight - visible));
+  document.documentElement.style.setProperty('--tb-off', off > 4 && off < window.innerHeight / 2 ? off + 'px' : '0px');
+};
+try { tg?.onEvent?.('viewportChanged', pinTabbar); } catch (_) {}
+window.addEventListener('resize', pinTabbar);
+pinTabbar();
 document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { haptic('move'); setPane('play'); }; });
 $('tTop').onclick = () => { haptic('move'); setPane('top'); send({ t: 'top' }); };
 $('tGames').onclick = () => { haptic('move'); setPane('games'); send({ t: 'mine' }); };
