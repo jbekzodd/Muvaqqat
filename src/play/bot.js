@@ -29,17 +29,28 @@ const ANON_TEXT = "🙈 Siz guruhda anonim admin sifatida yozdingiz, shuning uch
   "O'z nomingiz bilan yozing: guruh sozlamalari → Administratorlar → o'zingiz → \"Anonim qolish\"ni o'chiring.";
 const link = (payload) => `https://t.me/${bot.botInfo.username}?start=${payload}`;
 
-// Mini App tugmasi (faqat https'da ishlaydi; kompyuterda sinashda oddiy havola)
-const appButton = (text, hash = '') => (isHttps()
-  ? Markup.button.webApp(text, appUrl(hash))
-  : Markup.button.url(text, appUrl(hash) || 'https://t.me'));
-
 // Rangli tugma (Telegram Bot API: style = success | primary | danger)
 const paint = (btn, style) => ({ ...btn, style });
-// Guruhda Mini App tugmasi ishlamaydi, shuning uchun bot orqali ochiladi
-const playButton = (ctx, text = "♟ O'ynash") => paint(isGroup(ctx)
-  ? Markup.button.url(text, link('play'))
-  : appButton(text), 'success');
+// LIVO o'yin kartasi (Telegram Game): "O'ynash" bosilganda karta chatga tushadi, undagi "Play" bilan o'yin ochiladi.
+// Mini App emas — shuning uchun guruhda ham ishlaydi va natijalar kartadagi jadvalga yoziladi.
+const playButton = (ctx, text = "♟ O'ynash") => paint(Markup.button.callback(text, 'pg'), 'success');
+
+// Kartani ochgan odam qaysi bo'limga (#g=..., #v=feed) o'tishi kerakligini eslab turamiz
+const pendingGo = new Map();
+const sendCard = async (ctx, hash = '') => {
+  if (hash) pendingGo.set(ctx.from.id, { hash, exp: Date.now() + 10 * 60 * 1000 }); else pendingGo.delete(ctx.from.id);
+  try {
+    await ctx.replyWithGame(gamecard.SHORT_NAME);
+  } catch (e) {
+    logger.warn(`O'yin kartasi: ${e.message}`);
+    await ctx.reply(`O'yin kartasi hali BotFather'da ochilmagan: /newgame, short name — ${gamecard.SHORT_NAME}`).catch(() => {});
+  }
+};
+const takeGo = (tgId) => {
+  const p = pendingGo.get(tgId);
+  pendingGo.delete(tgId);
+  return p && p.exp > Date.now() ? p.hash.replace(/^#/, '') : '';
+};
 
 const answer = async (ctx, text, alert = false) => {
   try { await ctx.answerCbQuery(text, { show_alert: alert }); } catch (_) { /* eski tugma */ }
@@ -78,7 +89,7 @@ const WELCOME_TEXT =
   `🎁 Birinchi o'yiningiz uchun 10 kunlik Pro.`;
 
 const welcomeRows = (ctx) => [
-  [paint(appButton("♞ O'yinga kirish"), 'success')],
+  [playButton(ctx, "♞ O'yinga kirish")],
   [Markup.button.url("👥 Do'stlarga yuborish", `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${bot.botInfo.username}`)}&text=${encodeURIComponent("Keling, LIVO Chess Play'da shaxmat o'ynaymiz ♞")}`)],
   [Markup.button.url('🎓 LIVO Chess Maktab: kurs haqida', isHttps() ? `${baseUrl()}/kurs` : 'https://t.me')],
   [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')]
@@ -122,7 +133,7 @@ const keyboardText = async (ctx) => {
   }
   const to = KB_TARGET[t];
   if (!to) return false;
-  await ctx.reply(to[1], Markup.inlineKeyboard([[paint(appButton('Ochish', to[0]), 'success')]]));
+  await sendCard(ctx, to[0]);
   return true;
 };
 
@@ -145,18 +156,21 @@ const startHandler = async (ctx) => {
     const text = g.status === 'waiting'
       ? `♟ <b>${esc(host)}</b> sizni o'yinga chaqiryapti · ${g.timeBase / 60}+${g.inc}`
       : `♟ O'yin: ${esc(v.white?.name || '?')} — ${esc(v.black?.name || '?')}`;
-    return ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard([[appButton("♟ O'yinni ochish", `#g=${g.id}`)]]) });
+    await ctx.reply(text, { parse_mode: 'HTML' });
+    return sendCard(ctx, `#g=${g.id}`);
   }
 
   if (payload.startsWith('p_')) {
     const { supabase } = require('../config/database');
     const { data: p } = await supabase.from('pairings').select('game_id').eq('id', payload.slice(2)).maybeSingle();
     if (!p?.game_id) return ctx.reply("❗ Bu stol hali boshlanmagan.");
-    return ctx.reply('♟ Turnir o\'yini', Markup.inlineKeyboard([[appButton("♟ O'yinni ochish", `#g=${p.game_id}`)]]));
+    await ctx.reply("♟ Turnir o'yini");
+    return sendCard(ctx, `#g=${p.game_id}`);
   }
 
   if (payload.startsWith('t_')) {
-    return ctx.reply('📊 Turnir jadvali', Markup.inlineKeyboard([[appButton('📊 Jadvalni ochish', `#t=${payload.slice(2)}`)]]));
+    await ctx.reply('📊 Turnir jadvali');
+    return sendCard(ctx, `#t=${payload.slice(2)}`);
   }
 
   if (payload.startsWith('m_')) {
@@ -512,7 +526,8 @@ if (bot) {
     if (!isHttps()) return answer(ctx, "O'yin hali sozlanmagan", true);
     const target = gamecard.targetOf(cq);
     gamecard.remember(cq.from.id, target);
-    const url = `${appUrl()}?gt=${gamecard.sign(cq.from, target)}`;
+    const go = takeGo(cq.from.id);
+    const url = `${appUrl()}?gt=${gamecard.sign(cq.from, target)}${go ? `&go=${encodeURIComponent(go)}` : ''}`;
     return ctx.answerCbQuery(undefined, { url }).catch((e) => logger.warn(`O'yin havolasi: ${e.message}`));
   });
 
@@ -521,6 +536,8 @@ if (bot) {
     await ctx.answerInlineQuery([{ type: 'game', id: 'livo', game_short_name: gamecard.SHORT_NAME }], { cache_time: 300 })
       .catch((e) => logger.warn(`Inline o'yin: ${e.message}`));
   });
+
+  bot.action('pg', safe(async (ctx) => { await answer(ctx); return sendCard(ctx); }));
 
   bot.command(['game', 'livo'], safe(async (ctx) => {
     try {
@@ -637,10 +654,9 @@ const startPlayBot = async () => {
       "👥 Guruhda: /oyin 3+2 va /top reytingi\n\n" +
       "Boshlash uchun pastdagi tugmani bosing."
   }).catch(() => {});
-  if (isHttps()) {
-    await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: "O'ynash", web_app: { url: appUrl() } } })
-      .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));
-  }
+  // Mini App menyu tugmasi o'chirildi: o'yin Telegram Game (o'yin kartasi) sifatida ochiladi
+  await bot.telegram.setChatMenuButton({ menuButton: { type: 'commands' } })
+    .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));
   T.init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
   T.startScheduler();
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });

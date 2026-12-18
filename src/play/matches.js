@@ -27,7 +27,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const fail = (message) => { const e = new Error(message); e.expose = true; throw e; };
 const fmtTime = (d) => new Date(d).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const tc = (m) => `${m.time_base / 60}+${m.increment}`;
-const gameButton = (gameId) => ({ inline_keyboard: [[{ text: "♟ Doskani ochish", web_app: { url: `${url}/play/#g=${gameId}` } }]] });
+const gameButton = (gameId) => ({ inline_keyboard: [[{ text: "♟ Doskani ochish", url: `https://t.me/${botName}?start=g_${gameId}` }]] });
 
 const say = (chatId, text, extra = {}) => (tg && chatId > 0
   ? tg.sendMessage(chatId, text, { parse_mode: 'HTML', ...extra }).catch((e) => logger.warn(`Uchrashuv xabari (${chatId}): ${e.message}`))

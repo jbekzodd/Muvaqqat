@@ -185,7 +185,9 @@ const addPhoto = async (e, user, n, dataUrl) => {
 
 // ---------- API ----------
 const router = express.Router();
-const who = (req) => verifyInitData(req.get('x-init-data') || req.body?.initData);
+// Mini App (initData) yoki Telegram Game (o'yin kartasi belgisi) orqali kirgan odam
+const who = (req) => verifyInitData(req.get('x-init-data') || req.body?.initData)
+  || require('./gamecard').verify(req.get('x-game-token'))?.u || null;
 const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) {
     if (!e.status) logger.error(`Musobaqa e'lonlari: ${e.message}`);

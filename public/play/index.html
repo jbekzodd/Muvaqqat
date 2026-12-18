@@ -1234,9 +1234,12 @@ const send = (msg) => {
 const devName = new URLSearchParams(location.search).get('dev');
 // Telegram Game (o'yin kartasi) orqali ochilganda bot bergan imzoli belgi
 const gameToken = (() => {
-  const q = new URLSearchParams(location.search).get('gt');
+  const sp = new URLSearchParams(location.search);
+  const q = sp.get('gt');
+  // Bot o'yin kartasini bo'lim bilan ochgan bo'lsa (masalan go=g%3D<id>): shu bo'limga o'tamiz
+  const go = sp.get('go');
   try {
-    if (q) { sessionStorage.setItem('livo_gt', q); history.replaceState(null, '', location.pathname + location.hash); return q; }
+    if (q) { sessionStorage.setItem('livo_gt', q); history.replaceState(null, '', location.pathname + (go ? '#' + go : location.hash)); return q; }
     return sessionStorage.getItem('livo_gt');
   } catch (_) { return q; }
 })();
@@ -1801,7 +1804,7 @@ $('tCreate').onclick = () => {
 // ================= Musobaqa e'lonlari: jonli va onlayn =================
 const EV_AGES = { all: 'Barcha uchun', kids: 'Bolalar', teens: "O'smirlar", adults: 'Kattalar' };
 let evData = null;
-const evHead = () => ({ 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' });
+const evHead = () => ({ 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '', 'X-Game-Token': tg?.initData ? '' : (gameToken || '') });
 const evDate = (a, b) => {
   const f = (d) => new Date(d + 'T00:00:00').toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' });
   return a ? (b && b !== a ? `${f(a)} — ${f(b)}` : f(a)) : '';

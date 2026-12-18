@@ -345,7 +345,7 @@ const approve = async (tid, tgId) => {
       if (!pl) continue;
       say(pl.telegram_id,
         `♟ <b>${esc(t.title)}</b>, ${t.current_round}-tur\nRaqib: <b>${esc(nm(opp))}</b> · siz ${color} bilan\nMuddat: ${deadline} gacha`,
-        { reply_markup: { inline_keyboard: [[{ text: "♟ O'yinni ochish", web_app: { url: `${publicUrl}/play/#g=${p.game_id}` } }]] } });
+        { reply_markup: { inline_keyboard: [[{ text: "♟ O'yinni ochish", url: `https://t.me/${botName}?start=g_${p.game_id}` }]] } });
     }
   }
   return t2;
@@ -372,7 +372,7 @@ const gameFinishedLocked = locked(async (tid, g) => {
     for (const id of [p.white_id, p.black_id]) {
       const pl = ps.get(id);
       if (pl) say(pl.telegram_id, `🔁 Durang bo'ldi — olimpiya tizimida qayta o'ynaysiz, ranglar almashdi.`,
-        { reply_markup: { inline_keyboard: [[{ text: "♟ Qayta o'yin", web_app: { url: `${publicUrl}/play/#g=${re.id}` } }]] } });
+        { reply_markup: { inline_keyboard: [[{ text: "♟ Qayta o'yin", url: `https://t.me/${botName}?start=g_${re.id}` }]] } });
     }
     return;
   }
