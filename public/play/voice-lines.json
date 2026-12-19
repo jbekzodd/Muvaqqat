@@ -1,0 +1,503 @@
+{
+ "voice": "Akmal (ElevenLabs)",
+ "lines": {
+  "01-kirish-salom": {
+   "text": "[warmly] Assalomu alaykum, shaxmat ishqibozi! LIVO Chess'ga xush kelibsiz. Bugun qaysi raqibni yengamiz?"
+  },
+  "02-kirish-tong": {
+   "text": "[warmly] Xayrli tong! Yangi kun, yangi g'alaba. Doska sizni kutyapti."
+  },
+  "03-kirish-kech": {
+   "text": "[warmly] Xayrli kech! Bir partiya o'ynab, kunni chiroyli yakunlaymizmi?"
+  },
+  "04-oynash": {
+   "text": "[confident] Bu yer jang maydoni. Vaqtni tanlang, raqib bir zumda topiladi."
+  },
+  "05-oynash-dost": {
+   "text": "[warmly] Do'stingizni chaqirmoqchimisiz? Kartani chatga tashlang, birinchi kirgan bilan o'yin boshlanadi."
+  },
+  "06-oynash-botlar": {
+   "text": "Odam topilmasa, qahramon botlarimiz doim tayyor. Har biri o'z darajasidagi odamdek o'ynaydi."
+  },
+  "07-masalalar": {
+   "text": "[warmly] Bu yerda masalalar ishlaymiz. Mavzuni tepadagi yo'riqnomadan tanlang, keyin birinchi masalani boshlang."
+  },
+  "08-shturm": {
+   "text": "[excited] Shturm: uch daqiqa, uch jon. Qancha ko'p yechsangiz, shuncha yuqoriga chiqasiz!"
+  },
+  "09-kun-masalasi": {
+   "text": "Kun masalasi har kuni yangilanadi. [warmly] Olovchangizni o'chirmang!"
+  },
+  "10-xatolarim": {
+   "text": "Bu yerda faqat sizning xatolaringizdan yasalgan masalalar. Xatoni takrorlamaslikning eng yaxshi yo'li!"
+  },
+  "11-tahlil-boshi": {
+   "text": "[curious] Partiya tugadi. Keling, eng muhim lahzalarni birga ko'ramiz."
+  },
+  "12-ajoyib-yurish": {
+   "text": "[excited] Barakalla! Bu ajoyib yurish edi. Grossmeysterlar ham shunday o'ynaydi."
+  },
+  "13-kuchli-yurish": {
+   "text": "[excited] Kuchli yurish! Bu yerda boshqa yo'l yo'q edi, siz uni topdingiz."
+  },
+  "14-qopol-xato": {
+   "text": "[cautiously] Diqqat! Shu yerda qo'pol xato bo'ldi. Keling, yaxshisini ko'ramiz."
+  },
+  "15-boy-berilgan": {
+   "text": "Imkoniyat boy berildi. Raqib xato qildi, lekin jazolanmadi."
+  },
+  "16-kitob-debyut": {
+   "text": "[warmly] Debyutni kitobdagidek o'ynadingiz. Endi o'rta o'yinga e'tibor beramiz."
+  },
+  "17-skaut": {
+   "text": "[curious] Raqibingizni bilmoqchimisiz? Uning nomini yozing, LIVO Skaut qolganini aytib beradi."
+  },
+  "18-skaut-zaif-joy": {
+   "text": "[mischievously] Mana uning zaif joyi. Turnirda aynan shu yerdan uring!"
+  },
+  "19-repertuar": {
+   "text": "[warmly] Bu sizning debyut kitobingiz. Har bir variant g'alaba yo'lini eslab qoladi."
+  },
+  "20-repertuar-boshliq": {
+   "text": "[surprised] Bo'shliq topildi! Bu variantga hali tayyor javobingiz yo'q."
+  },
+  "21-turnir": {
+   "text": "[excited] Turnirlar shu yerda. Arenada qancha ko'p yutsangiz, shuncha ko'p ochko!"
+  },
+  "22-klub": {
+   "text": "[warmly] Klubingiz bilan birga kuchliroqsiz. Klub turniriga qo'shiling!"
+  },
+  "23-ozimga-qarshi": {
+   "text": "[dramatically] Bu sizning egizagingiz. U har bir xatoingizni biladi. [mischievously] Qani, o'zingizni yengib ko'ring!"
+  },
+  "24-egizak-xulosa": {
+   "text": "O'rta o'yin hali zaif. Keyingi safar almashuvdan oldin raqibning tahdidini tekshiring."
+  },
+  "25-profil": {
+   "text": "[warmly] Bu sizning profilingiz: reyting, seriya va eng chiroyli yurishlaringiz shu yerda."
+  },
+  "26-reyting": {
+   "text": "Butun O'zbekiston reytingi. Viloyatingizni tanlang va o'rningizni ko'ring."
+  },
+  "27-pro": {
+   "text": "LIVO Pro bilan cheksiz tahlil, Skaut va repertuar sizniki."
+  },
+  "28-galaba": {
+   "text": "[excited] G'alaba! Ajoyib o'yin bo'ldi."
+  },
+  "29-maglubiyat": {
+   "text": "[softly] Bu safar omad kulib boqmadi. [warmly] Revansh olamizmi?"
+  },
+  "30-durang": {
+   "text": "Durang. Teng kuchlar jangi!"
+  },
+  "d01-italyan": {
+   "text": "Bu partiya Italyan partiyasi bilan boshlandi. [excited] Eng qadimiy va eng mashhur debyutlardan biri!",
+   "name": "Italyan partiyasi"
+  },
+  "d02-ispan": {
+   "text": "Bu partiya Ispan partiyasi bilan boshlandi. [excited] Chempionlarning sevimli quroli!",
+   "name": "Ispan partiyasi"
+  },
+  "d03-sitsiliya": {
+   "text": "Bu partiya Sitsiliya himoyasi bilan boshlandi. [excited] Qoralarning eng jangovar javobi!",
+   "name": "Sitsiliya himoyasi"
+  },
+  "d04-fransuz": {
+   "text": "Bu partiya Fransuz himoyasi bilan boshlandi. Mustahkam qal'a, keyin qarshi hujum!",
+   "name": "Fransuz himoyasi"
+  },
+  "d05-karo-kann": {
+   "text": "Bu partiya Karo-Kann himoyasi bilan boshlandi. Tinch, ammo juda mustahkam yo'l.",
+   "name": "Karo-Kann himoyasi"
+  },
+  "d06-skandinaviya": {
+   "text": "Bu partiya Skandinaviya himoyasi bilan boshlandi. [excited] Qoralar birinchi yurishdanoq jangga kiradi!",
+   "name": "Skandinaviya himoyasi"
+  },
+  "d07-petrov": {
+   "text": "Bu partiya Rus partiyasi, ya'ni Petrov himoyasi bilan boshlandi. Simmetriya va aniqlik o'yini.",
+   "name": "Rus partiyasi, ya'ni Petrov himoyasi"
+  },
+  "d08-filidor": {
+   "text": "Bu partiya Filidor himoyasi bilan boshlandi. Klassik, sabrli himoya.",
+   "name": "Filidor himoyasi"
+  },
+  "d09-shotland": {
+   "text": "Bu partiya Shotland partiyasi bilan boshlandi. [excited] Markaz uchun tezkor jang!",
+   "name": "Shotland partiyasi"
+  },
+  "d10-tort-ot": {
+   "text": "Bu partiya To'rt ot partiyasi bilan boshlandi. Chiroyli va mantiqiy rivojlanish.",
+   "name": "To'rt ot partiyasi"
+  },
+  "d11-shoh-gambiti": {
+   "text": "Bu partiya Shoh gambiti bilan boshlandi. [excited] Romantik davr hujumi, piyoda qurbon!",
+   "name": "Shoh gambiti"
+  },
+  "d12-fil-debyuti": {
+   "text": "Bu partiya Fil debyuti bilan boshlandi. Fil darhol nishonni mo'ljalga oladi.",
+   "name": "Fil debyuti"
+  },
+  "d13-alyoxin": {
+   "text": "Bu partiya Alyoxin himoyasi bilan boshlandi. [mischievously] Raqibni oldinga chorlab, keyin zarba!",
+   "name": "Alyoxin himoyasi"
+  },
+  "d14-pirts": {
+   "text": "Bu partiya Pirts himoyasi bilan boshlandi. Zamonaviy, egiluvchan himoya.",
+   "name": "Pirts himoyasi"
+  },
+  "d15-zamonaviy": {
+   "text": "Bu partiya Zamonaviy himoya bilan boshlandi. Markazni keyinroq egallaymiz.",
+   "name": "Zamonaviy himoya"
+  },
+  "d16-ferz-gambiti": {
+   "text": "Bu partiya Ferz gambiti bilan boshlandi. [excited] Shaxmatning eng mashhur boshlanmasi!",
+   "name": "Ferz gambiti"
+  },
+  "d17-slavyan": {
+   "text": "Bu partiya Slavyan himoyasi bilan boshlandi. Ferz gambitiga ishonchli javob.",
+   "name": "Slavyan himoyasi"
+  },
+  "d18-london": {
+   "text": "Bu partiya London tizimi bilan boshlandi. [mischievously] Oddiy, ammo juda xavfli reja.",
+   "name": "London tizimi"
+  },
+  "d19-shoh-hind": {
+   "text": "Bu partiya Shoh-hind himoyasi bilan boshlandi. [excited] Qoralar shohga qarshi hujumga tayyorlanmoqda!",
+   "name": "Shoh-hind himoyasi"
+  },
+  "d20-nimso-hind": {
+   "text": "Bu partiya Nimso-hind himoyasi bilan boshlandi. Grossmeysterlarning aqlli tanlovi.",
+   "name": "Nimso-hind himoyasi"
+  },
+  "d21-ferz-hind": {
+   "text": "Bu partiya Ferz-hind himoyasi bilan boshlandi. Filni uzun diagonalga qo'yamiz.",
+   "name": "Ferz-hind himoyasi"
+  },
+  "d22-gryunfeld": {
+   "text": "Bu partiya Gryunfeld himoyasi bilan boshlandi. [mischievously] Markazni beramiz, keyin uni buzamiz!",
+   "name": "Gryunfeld himoyasi"
+  },
+  "d23-gollandiya": {
+   "text": "Bu partiya Gollandiya himoyasi bilan boshlandi. Qoralar shoh qanotida hujum qiladi.",
+   "name": "Gollandiya himoyasi"
+  },
+  "d24-benoni": {
+   "text": "Bu partiya Benoni himoyasi bilan boshlandi. [excited] Keskin va jangovar o'yin!",
+   "name": "Benoni himoyasi"
+  },
+  "d25-ingliz": {
+   "text": "Bu partiya Ingliz boshlanmasi bilan boshlandi. Qanotdan markazga nazar.",
+   "name": "Ingliz boshlanmasi"
+  },
+  "d26-reti": {
+   "text": "Bu partiya Reti debyuti bilan boshlandi. Markazni uzoqdan nazorat qilamiz.",
+   "name": "Reti debyuti"
+  },
+  "d27-sukertort": {
+   "text": "Bu partiya Sukertort debyuti bilan boshlandi. Otdan boshlangan egiluvchan o'yin.",
+   "name": "Sukertort debyuti"
+  },
+  "d28-berd": {
+   "text": "Bu partiya Berd debyuti bilan boshlandi. [surprised] Kam uchraydigan, kutilmagan yo'l!",
+   "name": "Berd debyuti"
+  },
+  "d29-katalon": {
+   "text": "Bu partiya Katalon debyuti bilan boshlandi. Uzun diagonaldagi fil kuchi.",
+   "name": "Katalon debyuti"
+  },
+  "d30-vena": {
+   "text": "Bu partiya Vena partiyasi bilan boshlandi. [excited] Ot avval, keyin hujum!",
+   "name": "Vena partiyasi"
+  },
+  "d31-ikki-ot": {
+   "text": "Bu partiya Ikki ot himoyasi bilan boshlandi. [excited] Keskin variantlar kutmoqda!",
+   "name": "Ikki ot himoyasi"
+  },
+  "d32-evans": {
+   "text": "Bu partiya Evans gambiti bilan boshlandi. [excited] Piyoda qurbon evaziga tez hujum!",
+   "name": "Evans gambiti"
+  },
+  "d33-daniya": {
+   "text": "Bu partiya Daniya gambiti bilan boshlandi. [excited] Ikki piyoda qurbon, ikki fil hujumda!",
+   "name": "Daniya gambiti"
+  },
+  "d34-englund": {
+   "text": "Bu partiya Englund gambiti bilan boshlandi. [mischievously] Tuzoqlarga to'la xavfli yo'l.",
+   "name": "Englund gambiti"
+  },
+  "d35-blekmar-dimer": {
+   "text": "Bu partiya Blekmar-Dimer gambiti bilan boshlandi. [excited] Hujum ishqibozlarining tanlovi!",
+   "name": "Blekmar-Dimer gambiti"
+  },
+  "d36-ouen": {
+   "text": "Bu partiya Ouen himoyasi bilan boshlandi. Kam uchraydigan, ammo qiziq yo'l.",
+   "name": "Ouen himoyasi"
+  },
+  "d37-nimtsovich": {
+   "text": "Bu partiya Nimtsovich himoyasi bilan boshlandi. Odatiy bo'lmagan javob.",
+   "name": "Nimtsovich himoyasi"
+  },
+  "d38-polsha": {
+   "text": "Bu partiya Polsha debyuti bilan boshlandi. [surprised] Qanotdan kutilmagan boshlanish.",
+   "name": "Polsha debyuti"
+  },
+  "d39-ferz-piyodasi": {
+   "text": "Bu partiya Ferz piyodasi o'yini bilan boshlandi. Markazdan mustahkam boshlanish.",
+   "name": "Ferz piyodasi o'yini"
+  },
+  "d40-shoh-piyodasi": {
+   "text": "Bu partiya Shoh piyodasi o'yini bilan boshlandi. Klassik birinchi yurish.",
+   "name": "Shoh piyodasi o'yini"
+  }
+ },
+ "openings": [
+  {
+   "key": "d01-italyan",
+   "match": [
+    "Italian Game"
+   ]
+  },
+  {
+   "key": "d02-ispan",
+   "match": [
+    "Ruy Lopez",
+    "Spanish Game"
+   ]
+  },
+  {
+   "key": "d03-sitsiliya",
+   "match": [
+    "Sicilian Defense"
+   ]
+  },
+  {
+   "key": "d04-fransuz",
+   "match": [
+    "French Defense"
+   ]
+  },
+  {
+   "key": "d05-karo-kann",
+   "match": [
+    "Caro-Kann Defense"
+   ]
+  },
+  {
+   "key": "d06-skandinaviya",
+   "match": [
+    "Scandinavian Defense"
+   ]
+  },
+  {
+   "key": "d07-petrov",
+   "match": [
+    "Petrov's Defense",
+    "Russian Game"
+   ]
+  },
+  {
+   "key": "d08-filidor",
+   "match": [
+    "Philidor Defense"
+   ]
+  },
+  {
+   "key": "d09-shotland",
+   "match": [
+    "Scotch Game"
+   ]
+  },
+  {
+   "key": "d10-tort-ot",
+   "match": [
+    "Four Knights Game"
+   ]
+  },
+  {
+   "key": "d11-shoh-gambiti",
+   "match": [
+    "King's Gambit"
+   ]
+  },
+  {
+   "key": "d12-fil-debyuti",
+   "match": [
+    "Bishop's Opening"
+   ]
+  },
+  {
+   "key": "d13-alyoxin",
+   "match": [
+    "Alekhine Defense"
+   ]
+  },
+  {
+   "key": "d14-pirts",
+   "match": [
+    "Pirc Defense"
+   ]
+  },
+  {
+   "key": "d15-zamonaviy",
+   "match": [
+    "Modern Defense"
+   ]
+  },
+  {
+   "key": "d16-ferz-gambiti",
+   "match": [
+    "Queen's Gambit"
+   ]
+  },
+  {
+   "key": "d17-slavyan",
+   "match": [
+    "Slav Defense",
+    "Semi-Slav Defense"
+   ]
+  },
+  {
+   "key": "d18-london",
+   "match": [
+    "London System"
+   ]
+  },
+  {
+   "key": "d19-shoh-hind",
+   "match": [
+    "King's Indian Defense"
+   ]
+  },
+  {
+   "key": "d20-nimso-hind",
+   "match": [
+    "Nimzo-Indian Defense"
+   ]
+  },
+  {
+   "key": "d21-ferz-hind",
+   "match": [
+    "Queen's Indian Defense"
+   ]
+  },
+  {
+   "key": "d22-gryunfeld",
+   "match": [
+    "Grünfeld Defense",
+    "Grunfeld Defense"
+   ]
+  },
+  {
+   "key": "d23-gollandiya",
+   "match": [
+    "Dutch Defense"
+   ]
+  },
+  {
+   "key": "d24-benoni",
+   "match": [
+    "Benoni Defense"
+   ]
+  },
+  {
+   "key": "d25-ingliz",
+   "match": [
+    "English Opening"
+   ]
+  },
+  {
+   "key": "d26-reti",
+   "match": [
+    "Réti Opening",
+    "Reti Opening"
+   ]
+  },
+  {
+   "key": "d27-sukertort",
+   "match": [
+    "Zukertort Opening"
+   ]
+  },
+  {
+   "key": "d28-berd",
+   "match": [
+    "Bird Opening"
+   ]
+  },
+  {
+   "key": "d29-katalon",
+   "match": [
+    "Catalan Opening"
+   ]
+  },
+  {
+   "key": "d30-vena",
+   "match": [
+    "Vienna Game"
+   ]
+  },
+  {
+   "key": "d31-ikki-ot",
+   "match": [
+    "Two Knights Defense"
+   ]
+  },
+  {
+   "key": "d32-evans",
+   "match": [
+    "Evans Gambit"
+   ]
+  },
+  {
+   "key": "d33-daniya",
+   "match": [
+    "Danish Gambit"
+   ]
+  },
+  {
+   "key": "d34-englund",
+   "match": [
+    "Englund Gambit"
+   ]
+  },
+  {
+   "key": "d35-blekmar-dimer",
+   "match": [
+    "Blackmar-Diemer Gambit"
+   ]
+  },
+  {
+   "key": "d36-ouen",
+   "match": [
+    "Owen Defense"
+   ]
+  },
+  {
+   "key": "d37-nimtsovich",
+   "match": [
+    "Nimzowitsch Defense"
+   ]
+  },
+  {
+   "key": "d38-polsha",
+   "match": [
+    "Polish Opening"
+   ]
+  },
+  {
+   "key": "d39-ferz-piyodasi",
+   "match": [
+    "Queen's Pawn Game"
+   ]
+  },
+  {
+   "key": "d40-shoh-piyodasi",
+   "match": [
+    "King's Pawn Game"
+   ]
+  }
+ ],
+ "note": "Fayl nomi = kalit + .mp3. public/ovoz/ papkasiga shu nom bilan qo'yilgan fayl ElevenLabs ovozi o'rniga ishlaydi."
+}

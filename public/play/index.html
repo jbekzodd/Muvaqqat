@@ -935,6 +935,7 @@
             <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
           </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
+        <button class="switch" id="setVoice" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🎙</span><div><b>Ovozli yordamchi</b><small>Bo'limlarda va tahlilda o'zbekcha ovoz</small></div><span class="tg"></span></button>
         <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)">📳</span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
       </div>
 
@@ -1081,6 +1082,7 @@
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { voice } from '/play/voice.js';
 
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
@@ -1450,9 +1452,12 @@ const markTour = () => {
     let b = el.querySelector('.soonb'); if (!TOUR_OPEN && !b) { b = document.createElement('span'); b.className = 'soonb'; b.textContent = 'Tez kunda'; el.appendChild(b); } else if (TOUR_OPEN && b) b.remove();
   }
 };
+// Bo'limga birinchi kirganda o'zbekcha ovozli yo'riqnoma
+const PANE_VOICE = { play: '04-oynash', puzzle: '07-masalalar', bots: '06-oynash-botlar', rating: '26-reyting', top: '26-reyting', profile: '25-profil', prep: '17-skaut', tour: '21-turnir' };
 const setPane = (p) => {
   if (p === 'tour' && !TOUR_OPEN) { toast('🏆 Musobaqalar tez kunda ochiladi'); return; }
   pane = p;
+  if (PANE_VOICE[p]) voice.once(PANE_VOICE[p]);
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
@@ -1608,6 +1613,7 @@ document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
 
 // ================= Do'st bilan: lobbi / kod / chaqirish =================
 const friendSheet = () => {
+  voice.once('05-oynash-dost');
   const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
     <button class="opt" id="fShare"><span class="oi ln"><svg class="i"><use href="#i-send"/></svg></span><div><b>Telegram'da do'stga yuborish</b><small>Do'stingizni tanlaysiz, u bitta bosishda o'yinga kiradi</small></div></button>
     <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
@@ -2045,7 +2051,11 @@ handlers.profile = (m) => {
 const renderSettings = () => {
   document.querySelectorAll('#boards button').forEach((b) => b.classList.toggle('on', b.dataset.b === settings.board));
   $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
+  $('setVoice').classList.toggle('on', voice.on);
 };
+$('setVoice').onclick = () => { voice.on = !voice.on; if (voice.on) { voice.unlock(); voice.resetSeen(); voice.say('01-kirish-salom'); } renderSettings(); };
+// Ovoz faqat birinchi bosishdan keyin ruxsat etiladi: shunda kuniga bir marta salom beramiz
+document.addEventListener('pointerdown', () => { voice.unlock(); voice.greet(); if (pane && PANE_VOICE[pane]) voice.once(PANE_VOICE[pane]); }, { once: true, capture: true });
 document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; if (me?.equip?.board) { me.equip.board = null; send({ t: 'equip', slot: 'board', id: null }); } renderSettings(); }; });
 $('setSound').onclick = () => { settings.sound = !settings.sound; store.set('sound', settings.sound); unlockAudio(); renderSettings(); sound('move'); };
 $('setVibe').onclick = () => { settings.vibe = !settings.vibe; store.set('vibe', settings.vibe); renderSettings(); haptic('move'); };
@@ -2278,6 +2288,11 @@ function applyState(st, keepView = false) {
       else title = winner === 'white' ? 'Oqlar yutdi' : 'Qoralar yutdi';
     }
     $('result').className = 'card result ' + cls;
+    // O'yin tugaganda bir marta ovoz: g'alaba, mag'lubiyat yoki durang
+    if (mineColor && st.status === 'finished' && game.voicedEnd !== game.id) {
+      game.voicedEnd = game.id;
+      voice.say(cls === 'win' ? '28-galaba' : cls === 'loss' ? '29-maglubiyat' : st.result === '1/2-1/2' ? '30-durang' : null);
+    }
     $('rTitle').textContent = title;
     const d = mineColor === 'white' ? st.whiteDelta : mineColor === 'black' ? st.blackDelta : null;
     $('rText').innerHTML = `${esc(REASONS[st.reason] || '')}${st.result && st.result !== '0-0' ? ` · ${st.result.replace('1/2', '½').replace('1/2', '½')}` : ''}` +
@@ -2368,6 +2383,8 @@ $('rAnalyse').onclick = () => {
   if (!st?.moves?.length) { toast("Tahlil uchun yurishlar yo'q"); return; }
   const side = (p) => ({ name: p?.name || '?', rating: p?.rating || null });
   try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
+  // Jonli ovozli tahlil uchun kirish ma'lumoti (faqat shu brauzer sessiyasida)
+  try { sessionStorage.setItem('livo_auth', JSON.stringify({ initData: tg?.initData || '', gt: tg?.initData ? '' : (gameToken || '') })); } catch (_) {}
   location.href = '/review/';
 };
 $('gShare').onclick = () => shareLobby(game.state);

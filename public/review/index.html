@@ -69,6 +69,9 @@
   .nav button:active { background: var(--surface-2); }
 
   .coach { margin-bottom: 12px; min-height: 64px; }
+  .voicebar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .voicebar .btn { flex: 0 0 auto; }
+  .voicebar small { color: var(--muted); font-size: 12px; line-height: 1.3; }
   .coach h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
   .coach p { margin: 0; color: var(--muted); font-size: 14px; }
   .coach .varline { color: var(--text, #fff); font-weight: 700; margin: 2px 0 4px; word-break: break-word; }
@@ -202,6 +205,7 @@
    </div><div class="right">
     <div class="card lines" id="lines"><div class="hd">Dvigatel variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
 
+    <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">🔊 Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
     <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
 
@@ -224,6 +228,7 @@
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { voice, openingKey } from '/play/voice.js';
 
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
@@ -358,6 +363,7 @@ const run = async () => {
   $('progBox').classList.add('done');
   renderSummary(); renderMoments();
   runDone = true; startLines();
+  $('vBar').hidden = false;
   showPly(ply, false);
 };
 
@@ -660,6 +666,52 @@ function startLines() {
 
 renderSummary(); renderMoves(); showPly(0, false);
 run();
+
+// ---------------- Ovozli tahlil ----------------
+let openingsDb = null;
+const detectOpening = async () => {
+  try {
+    if (!openingsDb) openingsDb = await (await fetch('/board/openings.json')).json();
+    const lines = await (await fetch('/play/voice-lines.json')).json();
+    let name = null;
+    for (let i = Math.min(fens.length - 1, 40); i >= 0 && !name; i--) name = openingsDb[fens[i].split(' ').slice(0, 4).join(' ')] || null;
+    return openingKey(name || input.opening || header.Opening, lines.openings);
+  } catch (_) { return null; }
+};
+const keyMoments = () => verdict.map((v, i) => ({ v, i }))
+  .filter((x) => x.v && ['mistake', 'blunder'].includes(x.v.kind))
+  .sort((a, b) => b.v.loss - a.v.loss).slice(0, 3).sort((a, b) => a.i - b.i)
+  .map(({ v, i }) => ({ n: Number(fens[i].split(' ')[5]) || 1, color: moves[i].color, san: moves[i].san, kind: v.kind, best: evals[i]?.best ? sanOf(fens[i], evals[i].best) : null }));
+const authHead = () => {
+  let a = {}; try { a = JSON.parse(sessionStorage.getItem('livo_auth') || '{}'); } catch (_) {}
+  return { 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || a.initData || '', 'X-Game-Token': tg?.initData ? '' : (a.gt || '') };
+};
+let speaking = false;
+$('vBtn').onclick = async () => {
+  if (speaking) { voice.stop(); speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil'; return; }
+  speaking = true; $('vBtn').textContent = '⏹ To\'xtatish';
+  voice.unlock(); voice.stop();
+  const opening = await detectOpening();
+  const moments = keyMoments();
+  const input = { opening, moments, acc: { w: sideStats('w').acc, b: sideStats('b').acc } };
+  // Kirish gapi chalinayotganda jonli tahlil tayyorlanadi
+  voice.say('11-tahlil-boshi', true);
+  let blob = null;
+  try {
+    const r = await fetch('/api/play/voice/live', { method: 'POST', headers: authHead(), body: JSON.stringify({ input }) });
+    if (r.ok) blob = await r.blob();
+    else { const j = await r.json().catch(() => ({})); if (j.code === 'limit') $('vNote').textContent = j.message; }
+  } catch (_) {}
+  if (blob) await voice.sayBlob(blob, true);
+  else {
+    // Jonli ovoz bo'lmasa: tayyor gaplar (bepul)
+    if (opening) voice.say(opening, true);
+    if (moments.some((m) => m.kind === 'blunder')) voice.say('14-qopol-xato', true);
+    else if (!moments.length) voice.say('16-kitob-debyut', true);
+    await voice.say(null, true);
+  }
+  speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil';
+};
 </script>
 </body>
 </html>

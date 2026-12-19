@@ -45,4 +45,37 @@ router.get('/live', async (req, res) => {
   try { res.json({ success: true, list: await require('./feed').live() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
 });
 
+// ---------------- Ovozlar ----------------
+const voice = require('./voice');
+voice.warmup();
+
+// Tayyor gap: /api/play/voice/07-masalalar
+router.get('/voice/:key', async (req, res) => {
+  const key = String(req.params.key || '').replace(/\.mp3$/, '');
+  if (!voice.isKey(key)) return res.status(404).end();
+  try {
+    const f = await voice.ensure(key);
+    if (!f) return res.status(404).end();
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.type('audio/mpeg').sendFile(f);
+  } catch (e) { res.status(503).end(); }
+});
+
+// Jonli ovozli tahlil: matn serverda shablondan yig'iladi, kunlik cheklov bilan
+router.post('/voice/live', async (req, res) => {
+  const { verifyInitData } = require('./auth');
+  const user = verifyInitData(req.get('x-init-data') || req.body?.initData) || require('./gamecard').verify(req.get('x-game-token'))?.u;
+  if (!user) return res.status(401).json({ success: false, message: 'Ilovani Telegram ichidan oching' });
+  try {
+    const P = require('./players');
+    const player = await P.ensurePlayer(user);
+    const out = await voice.live({ playerId: player.id, pro: P.isPro(player), input: req.body?.input || {} });
+    res.set('Cache-Control', 'no-store');
+    res.type('audio/mpeg').send(out.audio);
+  } catch (e) {
+    const code = e.code === 'limit' ? 429 : e.code === 'off' ? 503 : 500;
+    res.status(code).json({ success: false, code: e.code || 'error', message: e.expose || e.code ? e.message : 'Ovoz tayyorlanmadi' });
+  }
+});
+
 module.exports = router;
