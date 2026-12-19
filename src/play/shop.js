@@ -6,6 +6,7 @@ const logger = require('../utils/logger');
  * Shoh, farzin va nishon hammaga ko'rinadi; doska rangi faqat egasiga.
  * Tangalar odam bilan o'yindan keladi: yutish 3, durang 2, mag'lubiyat 1 (kamida 20 yurish),
  * kundalik ish +1 (kuniga 3 tagacha). Hammasi bo'lib kuniga ko'pi bilan 15. Bot bilan o'yin tanga bermaydi.
+ * Bir raqib bilan kuniga faqat bitta o'yin tanga beradi.
  */
 
 const ITEMS = [
@@ -99,6 +100,11 @@ const award = async (g) => {
   let both;
   try { both = await Promise.all([fresh(g.whiteId), fresh(g.blackId)]); } catch (e) { logger.warn(`Tanga: ${e.message}`); return got; }
   if (both.some((x) => !x || x.is_bot)) return got; // bot bilan o'yin tanga bermaydi
+  // Bir juft o'yinchi kuniga faqat bir marta tanga oladi: bir xil raqib bilan qayta-qayta o'ynab tanga yig'ib bo'lmaydi.
+  // Kalit reminder_log jadvaliga yoziladi (planTick bilan bir xil usul); bugun allaqachon bo'lsa, yozuv xato beradi.
+  const pair = [g.whiteId, g.blackId].map(String).sort().join(':');
+  const { error: pe } = await supabase.from('reminder_log').insert({ key: `coinpair:${pair}:${d}` });
+  if (pe) return got;
   for (const [id, color] of [[g.whiteId, 'white'], [g.blackId, 'black']]) {
     try {
       const p = await fresh(id);

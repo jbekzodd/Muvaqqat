@@ -65,10 +65,10 @@
   .pzstatus.ok { border-color: rgba(91,234,58,.5); color: #b8f5a5; } .pzstatus.bad { border-color: rgba(255,90,90,.45); color: #ffb3b3; }
   .pzbtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .pzbtns .btn { justify-content: center; }
-  .pzmode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
+  .pzmode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
   .pzmode button { padding: 9px; border-radius: 11px; font-weight: 800; font-size: 13px; color: var(--muted); }
   .pzmode button.on { background: var(--surface); color: var(--text); }
-  .pzstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .pzstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
   .pzstats div { padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: center; font-size: 11.5px; color: var(--muted); font-weight: 700; }
   .pzstats b { display: block; font-size: 18px; color: var(--text); }
   .rkme { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, #15241a, #0e1a12); border: 1px solid rgba(91,234,58,.25); margin-bottom: 12px; }
@@ -611,6 +611,23 @@
   .lstep b { display: block; font-size: 14.5px; } .lstep small { color: var(--muted); font-size: 12px; }
   .lstep .act { margin-left: auto; }
   .lstep .act button { border-radius: 12px; padding: 9px 14px; font-weight: 800; background: linear-gradient(180deg, #3fbf4f, #22a83a); color: #fff; }
+  /* Bosh ekran: bugungi kartalar */
+  .today { display: grid; gap: 10px; margin: 14px 0 4px; }
+  .tdme { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .tdme .av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); flex: none; }
+  .tdme b { display: block; font-size: 15px; } .tdme small { color: var(--muted); font-size: 12px; }
+  .tdme .tdr { margin-left: auto; text-align: center; padding: 6px 12px; border-radius: 12px; background: rgba(91,234,58,.12); }
+  .tdme .tdr b { font-size: 20px; color: var(--lime); }
+  .tdgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tdc { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; color: #fff; text-align: left; font: inherit; cursor: pointer; min-height: 104px; border: 0; }
+  .tdc .t { font-size: 12px; font-weight: 800; opacity: .92; } .tdc > b { font-size: 16px; } .tdc small { font-size: 12px; opacity: .88; }
+  .tdc.fire { background: linear-gradient(135deg, #f08a24, #c2410c); } .tdc.fire.done { background: linear-gradient(135deg, #12a52a, #0b6b1d); }
+  .tdc.storm { background: linear-gradient(135deg, #6c4ce0, #2f6fe4); }
+  .tdtour, .tdschool { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-align: left; font: inherit; cursor: pointer; text-decoration: none; }
+  .tdtour b, .tdschool b { display: block; font-size: 14.5px; } .tdtour small, .tdschool small { color: var(--muted); font-size: 12px; }
+  .tdtour .go, .tdschool .go { margin-left: auto; font-size: 20px; color: var(--lime); }
+  .tdschool { border-color: rgba(245,179,1,.35); } .tdschool .ic, .tdtour .ic { font-size: 22px; }
+  .stormbar { display: flex; gap: 16px; justify-content: center; align-items: center; padding: 8px; margin-bottom: 10px; border-radius: 12px; background: var(--surface-2); font-weight: 800; }
   .lprog { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin: 4px 0 14px; }
   .lprog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22a83a, #5bea3a); transition: width .4s; }
   .lrow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); }
@@ -715,6 +732,15 @@
         <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg>Raqib topish</button>
       </div>
 
+      <div class="today" id="todayBox">
+        <button class="tdme" id="tdMe"><span class="av" id="tdAv">L</span><span><b id="tdName">O'yinchi</b><small id="tdSub">Haftalik liga</small></span><span class="tdr"><b id="tdRating">—</b><small>reyting</small></span></button>
+        <div class="tdgrid">
+          <button class="tdc fire" id="tdDaily"><span class="t">🔥 <b id="tdDays">0</b> kun ketma-ket</span><b>Kunning masalasi</b><small id="tdDailyS">Bugun boshlang: 1 ta masala</small></button>
+          <button class="tdc storm" id="tdStorm"><span class="t">⚡ Rekord: <b id="tdStormBest">0</b></span><b>Shturm</b><small>3 daqiqada nechta masala yechasiz?</small></button>
+        </div>
+        <button class="tdtour" id="tdTour" hidden><span class="ic">🏆</span><span><b id="tdTourT">Musobaqa</b><small id="tdTourS"></small></span><span class="go">›</span></button>
+        <a class="tdschool" href="/kurs" target="_blank" rel="noopener"><span class="ic">🎓</span><span><b>LIVO Chess Maktab</b><small>Ustoz bilan online darslar, 5 yoshdan. Bepul diagnostika darsi</small></span><span class="go">›</span></a>
+      </div>
       <button class="hotb" id="hotBanner" hidden></button>
       <div class="tiles">
         <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p></button>
@@ -859,7 +885,8 @@
     <!-- MASALA: Lichess masalalari -->
     <div class="pane" id="p-puzzle">
       <h1 class="big"><em>Masalalar</em></h1>
-      <div class="pzmode" id="pzMode"><button data-v="next" class="on">Darajamga mos</button><button data-v="daily">Kunning masalasi</button></div>
+      <div class="pzmode" id="pzMode"><button data-v="next" class="on">Darajamga mos</button><button data-v="daily">Kunning masalasi</button><button data-v="storm">⚡ Shturm</button></div>
+      <div class="stormbar" id="stormBar" hidden></div>
       <div class="pzwrap">
         <div class="pztest" id="pzTest" hidden></div>
         <div class="pzhead"><span class="side w" id="pzSide"></span><b id="pzTurn">Masala yuklanmoqda…</b><small id="pzRate"></small></div>
@@ -871,7 +898,7 @@
           <button class="btn green" id="pzNext"><svg class="i"><use href="#i-right"/></svg>Keyingisi</button>
         </div>
         <div class="pzlvl"><span id="pzLvl"></span><button id="pzRetest">Darajani qayta aniqlash</button></div>
-        <div class="pzstats"><div><b id="pzSolved">0</b>Yechildi</div><div><b id="pzStreak">0</b>Ketma-ket</div><div><b id="pzToday">0</b>Bugun</div></div>
+        <div class="pzstats"><div><b id="pzSolved">0</b>Yechildi</div><div><b id="pzStreak">0</b>Ketma-ket</div><div><b id="pzToday">0</b>Bugun</div><div><b id="pzDays">0</b>🔥 Kun</div></div>
         <p class="sub" style="margin-top:12px">Masalalar Lichess bazasidan olinadi. Maktab o'quvchilari masalani LIVO Chess Maktab ilovasida yechsa, tanga ham oladi.</p>
       </div>
     </div>
@@ -1284,7 +1311,7 @@ const renderShop = () => {
     body.querySelector('#giftBack').onclick = () => { shopGift = null; giftTo = null; renderShop(); };
     return;
   }
-  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi.</p>
+  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi. Bir raqib bilan kuniga faqat 1 ta o'yin tanga beradi.</p>
     <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
     <div class="shop-grid">${d.items.filter((i) => i.slot === shopTab).map((it) => {
@@ -1405,7 +1432,8 @@ handlers.me = (m) => {
   CONTROLS = m.controls || CONTROLS;
   renderControls();
   const q = queue; queue = []; q.forEach(send);
-  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' }); send({ t: 'feed' });
+  send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' }); send({ t: 'feed' }); send({ t: 'league' });
+  renderToday(); loadTodayTour();
   if (game.id) send({ t: 'open', id: game.id });
 };
 handlers.toast = (m) => toast(m.text);
@@ -1461,6 +1489,7 @@ const setPane = (p) => {
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
+  if (p === 'play') { renderToday(); loadTodayTour(); }
   if (p === 'rating') openRating();
   if (p === 'feed') { if (me) send({ t: 'feed' }); else loadFeedHttp(); }
   if (p === 'live') { if (me) send({ t: 'live' }); else loadLiveHttp(); }
@@ -2496,7 +2525,7 @@ const helpSheet = () => openSheet(`<h3 style="margin:0 0 8px">Yordam</h3>
   <div class="muted" style="font-size:14px;line-height:1.55">
   <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan o'ynash uchun 8 xonali kod bilan lobbi oching.<br><br>
   <b style="color:var(--text)">Kundalik.</b> Qolgan o'yiningizga qaytish va bugungi vazifalar. Har belgilangan vazifa +1 tanga (kuniga 3 tagacha).<br><br>
-  <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi.<br><br>
+  <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi, bir raqib bilan kuniga faqat 1 ta o'yin hisoblanadi.<br><br>
   <b style="color:var(--text)">Musobaqalar.</b> O'zbekistondagi jonli turnirlar chess-results.com'dan, onlayn turnirlar Lichess'dan avtomatik olinadi. Ustozlar ham e'lon qo'sha oladi.<br><br>
   Savol bo'lsa, ustozga Telegram orqali yozing.</div>`);
 drawer.querySelectorAll('[data-m]').forEach((b) => {
@@ -2529,6 +2558,7 @@ const openLeague = () => {
   send({ t: 'league' });
 };
 handlers.league = (m) => {
+  todayLg = m.mine || null; renderToday();
   renderRatingLeague(m);
   if (!leagueSheet) return;
   const ends = new Date(m.ends);
@@ -2563,13 +2593,22 @@ const pzDifficulty = () => {
   const r = me?.rating || 1200;
   return r < 900 ? 'easiest' : r < 1200 ? 'easier' : r < 1700 ? 'normal' : r < 2100 ? 'harder' : 'hardest';
 };
+// Masala kunlari: har kuni kamida 1 ta masala yechilsa olovcha o'smaydi (shu qurilmada)
+const tkDay = (ms = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(Date.now() - ms));
+const pzDays = () => { const k = store.get('pzDays', { last: '', n: 0 }); return k.last === tkDay() || k.last === tkDay(864e5) ? (k.n || 0) : 0; };
+const pzDayMark = () => {
+  const k = store.get('pzDays', { last: '', n: 0 }); const d = tkDay();
+  if (k.last === d) return;
+  k.n = k.last === tkDay(864e5) ? (k.n || 0) + 1 : 1; k.last = d; store.set('pzDays', k);
+  if ([3, 7, 14, 30].includes(k.n)) toast(`🔥 ${k.n} kun ketma-ket masala yechdingiz!`);
+};
 const pzStats = () => {
   const s = store.get('pzStats', { solved: 0, streak: 0, day: '', today: 0 });
   const d = new Date().toISOString().slice(0, 10);
   if (s.day !== d) { s.day = d; s.today = 0; }
   return s;
 };
-const pzRender = () => { const s = pzStats(); $('pzSolved').textContent = s.solved; $('pzStreak').textContent = s.streak; $('pzToday').textContent = s.today; };
+const pzRender = () => { const s = pzStats(); $('pzSolved').textContent = s.solved; $('pzStreak').textContent = s.streak; $('pzToday').textContent = s.today; $('pzDays').textContent = pzDays(); };
 const uciTo = (chess, u) => chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
 const pz = {
   cg: null, chess: null, p: null, step: 0, failed: false, done: false, hinted: false, loading: false, mode: 'next',
@@ -2617,7 +2656,7 @@ const pz = {
     $('pzSide').className = 'side ' + (side === 'white' ? 'w' : 'b');
     $('pzTurn').textContent = side === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
     $('pzRate').textContent = this.p.rating ? 'Masala ' + this.p.rating : '';
-    this.status(this.mode === 'daily' ? 'Kunning masalasi: eng yaxshi yurishni toping.' : this.angle ? `O'rganish yo'li: ${this.angleName}. Eng yaxshi yurishni toping.` : 'Eng yaxshi yurishni toping.');
+    this.status(this.mode === 'storm' ? 'Shturm: eng yaxshi yurishni tez toping!' : this.mode === 'daily' ? 'Kunning masalasi: eng yaxshi yurishni toping.' : this.angle ? `O'rganish yo'li: ${this.angleName}. Eng yaxshi yurishni toping.` : 'Eng yaxshi yurishni toping.');
   },
   sync() {
     const free = this.done;
@@ -2628,12 +2667,15 @@ const pz = {
     this.done = true;
     const s = pzStats(); s.today += 1;
     if (!this.failed && !this.hinted) { s.solved += 1; s.streak += 1; } else s.streak = 0;
-    store.set('pzStats', s); pzRender();
+    store.set('pzStats', s); pzDayMark();
+    if (this.mode === 'daily') store.set('pzDailyDone', tkDay());
+    pzRender(); renderToday();
     haptic('success'); sound('move');
     this.status(this.failed || this.hinted ? 'Yechildi (yordam bilan). Endi "Keyingisi"ni bosing.' : 'To\'g\'ri! Masala yechildi. Endi doskada erkin yurib ko\'ring.', 'ok');
     this.sync();
     window.onPzWin?.(this);
     pzAfter(!this.failed && !this.hinted);
+    if (storm.on) stormSolved();
   },
   userMove(orig, dest) {
     if (!this.p) return;
@@ -2655,6 +2697,7 @@ const pz = {
     }
     this.chess.undo(); haptic('error');
     if (!this.failed) { this.failed = true; const s = pzStats(); s.streak = 0; store.set('pzStats', s); pzRender(); }
+    if (storm.on) { this.done = true; this.sync(); stormMiss(mv.san); return; }
     this.status(`${mv.san}: bu eng yaxshi yurish emas, yana o'ylab ko'ring`, 'bad');
     setTimeout(() => this.sync(), 250);
   },
@@ -2713,8 +2756,84 @@ $('pzHint').onclick = () => pz.hint();
 $('pzShow').onclick = () => pz.show();
 document.querySelectorAll('#pzMode button').forEach((b) => { b.onclick = () => {
   document.querySelectorAll('#pzMode button').forEach((x) => x.classList.toggle('on', x === b));
-  pz.mode = b.dataset.v; pz.next();
+  pz.mode = b.dataset.v;
+  if (pz.mode === 'storm') stormStart(); else { stormStop(); pz.next(); }
 }; });
+
+// ---- Shturm: 3 daqiqa, 3 ta xatoda tugaydi, rekord shu qurilmada saqlanadi ----
+const storm = { on: false, t: 0, score: 0, lives: 3, iv: null };
+const stormBar = () => {
+  $('stormBar').innerHTML = `<span>⏱ ${Math.floor(storm.t / 60)}:${String(storm.t % 60).padStart(2, '0')}</span><span>✓ ${storm.score}</span><span>${'❤️'.repeat(storm.lives)}${'🤍'.repeat(3 - storm.lives)}</span>`;
+};
+const stormStop = () => {
+  clearInterval(storm.iv); storm.on = false;
+  $('stormBar').hidden = true; $('pzHint').disabled = false; $('pzShow').disabled = false;
+};
+const stormStart = () => {
+  stormStop();
+  Object.assign(storm, { on: true, t: 180, score: 0, lives: 3 });
+  $('stormBar').hidden = false; $('pzHint').disabled = true; $('pzShow').disabled = true;
+  stormBar(); pz.p = null; pz.next();
+  storm.iv = setInterval(() => { storm.t -= 1; stormBar(); if (storm.t <= 0) stormEnd('Vaqt tugadi'); }, 1000);
+};
+const stormEnd = (why) => {
+  if (!storm.on) return;
+  const best = store.get('stormBest', 0); const rec = storm.score > best;
+  if (rec) store.set('stormBest', storm.score);
+  stormStop(); renderToday(); haptic(rec ? 'success' : 'move');
+  const sh = openSheet(`<div class="peek"><div class="bigav">⚡</div><h3 style="margin:0">${esc(why)}: ${storm.score} ta masala</h3>
+    <p class="sub" style="margin-top:8px">${rec ? '🎉 Yangi rekord!' : `Rekordingiz: ${Math.max(best, storm.score)} ta`}</p>
+    <button class="btn green block" data-again>⚡ Yana bir bor</button></div>`);
+  const b = (sh || document).querySelector('[data-again]');
+  if (b) b.onclick = () => { closeSheet(); stormStart(); };
+};
+const stormSolved = () => { if (!storm.on) return; storm.score += 1; stormBar(); setTimeout(() => { if (storm.on) pz.next(); }, 450); };
+const stormMiss = (san) => {
+  storm.lives -= 1; stormBar(); haptic('error');
+  pz.status(`${san}: xato.${storm.lives ? ' Keyingi masala…' : ''}`, 'bad');
+  if (storm.lives <= 0) { setTimeout(() => stormEnd('3 ta xato'), 500); return; }
+  setTimeout(() => { if (storm.on) pz.next(); }, 700);
+};
+const pzOpenMode = (mode) => {
+  pz.mode = mode; pz.angle = null; pz.p = null;
+  document.querySelectorAll('#pzMode button').forEach((x) => x.classList.toggle('on', x.dataset.v === mode));
+  if (mode !== 'storm') stormStop();
+  setPane('puzzle');
+  if (mode === 'storm') stormStart();
+};
+
+// ---- Bosh ekran: profil, kunning masalasi, shturm, eng yaqin musobaqa ----
+let todayLg = null; let todayTour = null; let todayTourAt = 0;
+const renderToday = () => {
+  if (!$('todayBox')) return;
+  if (me) {
+    $('tdAv').textContent = (me.name || 'L').trim().charAt(0).toUpperCase() || 'L';
+    $('tdName').textContent = me.name || "O'yinchi";
+    $('tdRating').textContent = me.rating ?? '—';
+    $('tdSub').textContent = todayLg ? `Haftalik ligada ${todayLg.place}-o'rin · ${todayLg.points} ochko` : "Haftalik liga: odam bilan o'ynab ochko yig'ing";
+  }
+  const n = pzDays(); const done = store.get('pzDailyDone', '') === tkDay();
+  $('tdDays').textContent = n;
+  $('tdDaily').classList.toggle('done', done);
+  $('tdDailyS').textContent = done ? 'Bugun yechildi ✓ Ertaga yana keling' : n ? "Bugun yeching, olovcha o'chmasin" : 'Bugun boshlang: 1 ta masala';
+  $('tdStormBest').textContent = store.get('stormBest', 0);
+  const t = todayTour; $('tdTour').hidden = !t;
+  if (t) { $('tdTourT').textContent = t.title; $('tdTourS').textContent = `${STATUS[t.status] || ''} · 👥 ${t.players} · ${tcName(t.timeBase, t.inc)}`; }
+};
+const loadTodayTour = async () => {
+  if (!TOUR_OPEN || Date.now() - todayTourAt < 5 * 60e3) return;
+  todayTourAt = Date.now();
+  try {
+    const list = (await fetch('/api/play/tournaments').then((x) => x.json())).tournaments || [];
+    todayTour = list.find((x) => x.status === 'registration') || list.find((x) => x.status === 'running') || null;
+  } catch (_) { todayTour = null; }
+  renderToday();
+};
+$('tdMe').onclick = () => { haptic('move'); setPane('profile'); };
+$('tdDaily').onclick = () => { haptic('move'); pzOpenMode('daily'); };
+$('tdStorm').onclick = () => { haptic('move'); pzOpenMode('storm'); };
+$('tdTour').onclick = () => { haptic('move'); if (todayTour) location.hash = 't=' + todayTour.id; };
+renderToday();
 
 // ================= Reyting bo'limi: haftalik liga va eng kuchlilar =================
 const RK_MEDAL = ['🥇', '🥈', '🥉'];
@@ -2749,7 +2868,7 @@ const openCoins = () => {
   const bal = me ? (me.coins ?? 0) : null;
   const earn = [
     ["Yangi o'yinchiga sovg'a", '+20', 'bir marta'],
-    ["G'alaba (odam bilan, kamida 20 yurish)", '+3', ''],
+    ["G'alaba (odam bilan, kamida 20 yurish)", '+3', 'bir raqib bilan kuniga 1 marta'],
     ['Durang', '+2', ''],
     ["Mag'lubiyat (oxirigacha o'ynalsa)", '+1', ''],
     ['Kundalikdagi ish bajarilsa', '+1', 'kuniga 3 tagacha'],
@@ -2865,14 +2984,18 @@ $('liveRefresh').onclick = () => { haptic('move'); if (me) send({ t: 'live' }); 
 
 // ================= Bot zinapoyasi =================
 let ladderSteps = [];
+// Botning qisqa tavsifi (kuchiga qarab)
+const botNote = (r) => (r < 950 ? "Hali o'rganyapti, xato qiladi" : r < 1250 ? 'Donani bekorga bermaydi' : r < 1550 ? "Ikki yurish oldinni ko'radi" : r < 1850 ? "Taktikada o'tkir" : 'Usta darajasi, xatoni kechirmaydi');
 handlers.ladder = (m) => {
   ladderSteps = m.steps || [];
   const box = $('ladderBox'); if (!box) return;
   if (!ladderSteps.length) { box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="lvl"><i style="background:#5bea3a"></i>Botlar zinapoyasi</div>';
+  const won = ladderSteps.filter((s) => s.state === 'beat').length;
+  box.innerHTML = `<div class="lvl"><i style="background:#5bea3a"></i>Botlar zinapoyasi<span style="margin-left:auto;color:var(--muted)">${won} / ${ladderSteps.length}</span></div>
+    <div class="lprog" style="margin:0 0 10px"><i style="width:${Math.round((won / ladderSteps.length) * 100)}%"></i></div>`;
   for (const s of ladderSteps) {
     const el = document.createElement('div'); el.className = 'lstep ' + s.state;
-    el.innerHTML = `<div class="n">${s.state === 'beat' ? '✓' : s.step}</div><div><b>${esc(s.bot.name)} <span class="botl">BOT</span></b><small>~${s.bot.strength} · ${s.state === 'beat' ? 'Yutilgan' : s.state === 'next' ? 'Navbatdagi raqib' : 'Oldingisini yutsangiz ochiladi'}</small></div>
+    el.innerHTML = `<div class="n">${s.state === 'beat' ? '✓' : s.step}</div><div><b>${esc(s.bot.name)} <span class="botl">BOT</span></b><small>~${s.bot.strength} · ${botNote(s.bot.strength)}<br>${s.state === 'beat' ? 'Yutilgan' : s.state === 'next' ? 'Navbatdagi raqib' : 'Oldingisini yutsangiz ochiladi'}</small></div>
       <div class="act">${s.state === 'lock' ? '🔒' : `<button>${s.state === 'beat' ? 'Yana' : "O'ynash"}</button>`}</div>`;
     const b = el.querySelector('button'); if (b) b.onclick = () => botSheet(s.bot);
     box.appendChild(el);
