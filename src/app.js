@@ -27,6 +27,7 @@ app.get('/health', (req, res) => {
 
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
+app.use('/ovoz', express.static(path.join(__dirname, '..', 'public', 'ovoz'), { maxAge: '7d' }));
 app.use('/brand', express.static(path.join(__dirname, '..', 'public', 'brand'), { maxAge: '7d' }));
 // Sahifalar (HTML) har ochilganda yangisi tekshiriladi: Telegram ilovasi va brauzer eski nusxani ko'rsatib qolmasin
 const fresh = { setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache, must-revalidate'); } };

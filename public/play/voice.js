@@ -1,5 +1,6 @@
 // LIVO ovozli yordamchi: bo'limlarga kirganda gapiradi, tahlilni ovozda aytadi.
-// Ovozlar /api/play/voice/<kalit> dan olinadi (public/ovoz/ dagi fayl bo'lsa, o'sha chalinadi).
+// Ovozlar avval /ovoz/<kalit>.mp3 dan (tez, keshlanadi), bo'lmasa /api/play/voice/<kalit> dan olinadi.
+// Bo'lim ovozi darhol boshlanadi va boshqa bo'limga o'tilsa to'xtaydi.
 
 const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } };
 const SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -7,6 +8,9 @@ const SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 let current = null;
 let queue = Promise.resolve();
 let unlocked = false;
+let gen = 0; // stop() har chaqirilganda oshadi: eski navbatdagi gaplar chalinmaydi
+const cache = new Map(); // oldindan yuklangan fayllar
+const srcOf = (key) => `/ovoz/${encodeURIComponent(key)}.mp3`;
 
 export const voice = {
   get on() { return LS('livo_voice', true); },
@@ -19,31 +23,57 @@ export const voice = {
     try { const a = new Audio(); a.muted = true; a.play().catch(() => {}); } catch (_) {}
   },
 
-  stop() { try { current?.pause(); } catch (_) {} current = null; queue = Promise.resolve(); },
+  stop() { gen++; try { if (current) { current.pause(); current.currentTime = 0; } } catch (_) {} current = null; queue = Promise.resolve(); },
 
-  _play(src) {
+  // Fayllarni oldindan yuklab qo'yish (bo'limga kirganda kechikmasin)
+  preload(keys) {
+    for (const k of keys) {
+      if (!k || cache.has(k)) continue;
+      try { const a = new Audio(); a.preload = 'auto'; a.src = srcOf(k); cache.set(k, a); } catch (_) {}
+    }
+  },
+
+  _play(src, g, fallback) {
     return new Promise((resolve) => {
+      if (g !== gen) return resolve();
       const a = new Audio(src);
       current = a;
-      a.onended = a.onerror = () => { if (current === a) current = null; resolve(); };
+      let tried = false;
+      a.onended = () => { if (current === a) current = null; resolve(); };
+      a.onerror = () => {
+        if (fallback && !tried && g === gen) { tried = true; a.src = fallback; a.play().catch(() => resolve()); return; }
+        if (current === a) current = null; resolve();
+      };
       a.play().catch(() => resolve());
     });
   },
 
+  _key(key, g) { return this._play(srcOf(key), g, `/api/play/voice/${encodeURIComponent(key)}`); },
+
   // Kalit bo'yicha gap (navbat bilan, ketma-ket)
   say(key, force = false) {
     if ((!this.on && !force) || !key) return queue;
-    queue = queue.then(() => this._play(`/api/play/voice/${encodeURIComponent(key)}`));
+    const g = gen;
+    queue = queue.then(() => this._key(key, g));
     return queue;
   },
 
-  // Bir marta (birinchi kirishda) gapiradi
+  // Hozirgi gapni to'xtatib, darhol shu gapni aytadi
+  now(key, force = false) {
+    if ((!this.on && !force) || !key) return queue;
+    this.stop();
+    const g = gen;
+    queue = this._key(key, g);
+    return queue;
+  },
+
+  // Bo'lim ovozi: birinchi kirishda bir marta, darhol (oldingi gapni to'xtatib)
   once(key) {
     const seen = LS('livo_voice_seen', {});
     // Hali hech narsa bosilmagan bo'lsa ovoz chiqmaydi, shuning uchun "eshitildi" deb belgilamaymiz
     if (!this.on || !unlocked || seen[key]) return queue;
     seen[key] = 1; SS('livo_voice_seen', seen);
-    return this.say(key);
+    return this.now(key);
   },
 
   // Kuniga bir marta salom: tong / kun / kech
@@ -59,7 +89,8 @@ export const voice = {
   sayBlob(blob, force = false) {
     if ((!this.on && !force) || !blob) return queue;
     const url = URL.createObjectURL(blob);
-    queue = queue.then(() => this._play(url)).then(() => URL.revokeObjectURL(url));
+    const g = gen;
+    queue = queue.then(() => this._play(url, g)).then(() => URL.revokeObjectURL(url));
     return queue;
   },
 

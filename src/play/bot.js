@@ -75,46 +75,21 @@ const TC = { '1+0': [60, 0], '3+0': [180, 0], '3+2': [180, 2], '5+0': [300, 0], 
 // =====================================================
 
 
-const WELCOME_TEXT =
-  `♞ <b>LIVO Chess Play</b>\n` +
-  `Telegram ichida shaxmat: do'stlar, botlar va reyting.\n\n` +
-  `<b>Qanday o'ynaladi?</b>\n` +
-  `⚡ <b>Raqib topish</b> — vaqtni tanlaysiz, darajangizga yaqin o'yinchi topiladi.\n` +
-  `🤝 <b>Do'st bilan</b> — lobbi ochasiz va 8 xonali kodni do'stingizga berasiz.\n` +
-  `🤖 <b>Bot bilan</b> — 800 dan 2400 gacha botlar, o'quv o'yinida maslahat ham bor.\n` +
-  `👥 <b>Guruhda</b> — <code>/oyin 3+2</code> yozing, kim birinchi bossa o'ynaydi.\n` +
-  `🏆 <b>Top</b> — <code>/top</code>: LIVO va guruhingizdagi eng kuchlilar.\n\n` +
-  `🎁 Birinchi o'yiningiz uchun 10 kunlik Pro.`;
-
-// Salom xabaridagi tugmalar. Ulashish oynasini ochadigan tugma yo'q:
-// o'yin kartasining o'zida Telegram'ning ulashish belgisi bor.
-const welcomeRows = (ctx) => [
-  [Markup.button.url('🎓 LIVO Chess Maktab: kurs haqida', isHttps() ? `${baseUrl()}/kurs` : 'https://t.me')],
-  [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')]
-];
-
-// Pastki doimiy tugmalar (yozish maydoni o'rnida). Bosilganda ilovaning kerakli bo'limi ochiladi.
-const KB_ROWS = [["♞ O'ynash", "🔥 Eng zo'r partiya"], ['🧩 Masala', '📊 Reyting', '📒 Kundalik', '❓']];
+// Eski pastki tugmalar (ba'zi foydalanuvchilarda hali turgan bo'lishi mumkin) bosilsa: kerakli bo'lim bilan karta yuboriladi.
 const KB_TARGET = {
   "♞ O'ynash": ['', "♞ O'yin oynasi"], "🔥 Eng zo'r partiya": ['#v=feed', "🔥 Eng zo'r partiyalar lentasi"], '🧩 Masala': ['#v=puzzle', '🧩 Bugungi masalalar'],
   '📊 Reyting': ['#v=rating', '📊 Haftalik liga va eng kuchlilar'], '📒 Kundalik': ['#v=plan', '📒 Kundalik: bugungi ishlar']
 };
-const replyKb = () => ({ reply_markup: { keyboard: KB_ROWS, resize_keyboard: true, is_persistent: true } });
 
-// /start: birinchi navbatda o'yin kartasi (Telegram Game) keladi.
+// /start: faqat o'yin kartasi (Telegram Game). Boshqa xabar yo'q.
 // Kartadagi animatsiya BotFather'da (/editgame) o'rnatiladi; "Play" bosilsa o'yin darhol ochiladi.
+// Eski foydalanuvchilarda qolgan pastki tugmalarni olib tashlash uchun ko'rinmas xabar yuborib, darhol o'chiramiz.
 const welcome = async (ctx) => {
-  const name = esc(ctx.from?.first_name || '');
-  await sendCard(ctx);
-  const text = `Salom${name ? `, <b>${name}</b>` : ''}! 👋 Yuqoridagi kartada <b>Play</b> tugmasini bosing, o'yin shu yerda ochiladi.\n\n` + WELCOME_TEXT;
-  const msg = await ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) }).catch(() => null);
-  // Ikkinchi xabar: bugungi eng zo'r partiya + pastki tugmalar
-  const top = await require('./feed').best().then((l) => l[0]).catch(() => null);
-  const hot = top
-    ? `🔥 Bugungi eng zo'r partiya tayyor: <b>${esc(top.white.name)} — ${esc(top.black.name)}</b>. Pastdagi «🔥 Eng zo'r partiya» tugmasini bosing, 1 daqiqa.`
-    : "🧩 Pastdagi tugmalar bilan masala, reyting va kundalikni tez ochasiz.";
-  await ctx.reply(hot, { parse_mode: 'HTML', ...replyKb() }).catch(() => {});
-  return msg;
+  try {
+    const m = await ctx.reply('♞', { reply_markup: { remove_keyboard: true } });
+    await ctx.deleteMessage(m.message_id).catch(() => {});
+  } catch (_) { /* muhim emas */ }
+  return sendCard(ctx);
 };
 
 // Pastki tugma bosilsa: shu bo'limni ochadigan tugma

@@ -1496,6 +1496,7 @@ const PANE_VOICE = { play: '04-oynash', puzzle: '07-masalalar', bots: '06-oynash
 const setPane = (p) => {
   if (p === 'tour' && !TOUR_OPEN) { toast('🏆 Musobaqalar tez kunda ochiladi'); return; }
   pane = p;
+  voice.stop(); // boshqa bo'limga o'tilsa eski gap darhol to'xtaydi
   if (PANE_VOICE[p]) voice.once(PANE_VOICE[p]);
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
   for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect']) $('p-' + id).classList.toggle('on', id === p);
@@ -2093,9 +2094,15 @@ const renderSettings = () => {
   $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
   $('setVoice').classList.toggle('on', voice.on);
 };
-$('setVoice').onclick = () => { voice.on = !voice.on; if (voice.on) { voice.unlock(); voice.resetSeen(); voice.say('01-kirish-salom'); } renderSettings(); };
+$('setVoice').onclick = () => { voice.on = !voice.on; if (voice.on) { voice.unlock(); voice.resetSeen(); voice.now('01-kirish-salom'); } renderSettings(); };
 // Ovoz faqat birinchi bosishdan keyin ruxsat etiladi: shunda kuniga bir marta salom beramiz
-document.addEventListener('pointerdown', () => { voice.unlock(); voice.greet(); if (pane && PANE_VOICE[pane]) voice.once(PANE_VOICE[pane]); }, { once: true, capture: true });
+if (voice.on) voice.preload([...new Set(Object.values(PANE_VOICE))]);
+// Birinchi bosishda: bo'lim ovozi hali eshitilmagan bo'lsa o'sha darhol, aks holda kunlik salom
+document.addEventListener('pointerdown', () => {
+  voice.unlock();
+  const seen = (() => { try { return JSON.parse(localStorage.getItem('livo_voice_seen') || '{}'); } catch (_) { return {}; } })();
+  if (pane && PANE_VOICE[pane] && !seen[PANE_VOICE[pane]]) voice.once(PANE_VOICE[pane]); else voice.greet();
+}, { once: true, capture: true });
 document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; if (me?.equip?.board) { me.equip.board = null; send({ t: 'equip', slot: 'board', id: null }); } renderSettings(); }; });
 $('setSound').onclick = () => { settings.sound = !settings.sound; store.set('sound', settings.sound); unlockAudio(); renderSettings(); sound('move'); };
 $('setVibe').onclick = () => { settings.vibe = !settings.vibe; store.set('vibe', settings.vibe); renderSettings(); haptic('move'); };
