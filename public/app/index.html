@@ -2105,14 +2105,15 @@ course = {
     const bar = el('div', 'cbar'); const bi = el('i'); bi.style.width = Math.round(n / Math.max(1, withTest.length) * 100) + '%'; bar.append(bi);
     const parts = [head, bar, el('p', 'muted', this.isTeacher() ? "Ustoz sifatida hamma mavzu ochiq." : "Bosqichni bosing. Har mavzu: video dars, keyin test. Testni topshirsangiz keyingi mavzu ochiladi.")];
     CHAPTERS.forEach((c, ci) => {
-      const ready = c.topics.length > 0;
+      const allowed = this.isTeacher() || (me?.student?.openChapters || ['b1']).includes(c.id);
+      const ready = c.topics.length > 0 && allowed;
       const ts = c.topics.map((id) => TOPICS.findIndex((t) => t.id === id)).filter((x) => x >= 0);
       const dn = ts.filter((x) => TOPICS[x].test && r[TOPICS[x].id]?.done).length; const tt = ts.filter((x) => TOPICS[x].test).length;
       const isOpen = this.open1 === null ? ci === 0 && dn > 0 : this.open1 === c.id;
       const card = el('button', 'chap' + (ready ? '' : ' lock'));
-      const tx = el('div'); tx.append(el('h4', '', c.t), el('p', '', c.sub));
+      const tx = el('div'); tx.append(el('h4', '', c.t), el('p', '', c.topics.length && !allowed ? 'Bu bosqichni ustoz ochadi' : c.sub));
       card.append(el('span', 'cn', ready ? String(ci + 1) : '🔒'), tx, el('span', 'cv', ready ? `${dn}/${tt} ${isOpen ? '▴' : '▾'}` : ''));
-      card.onclick = () => { if (!ready) { toast('Bu bosqichni ustoz ochadi'); return; } this.open1 = isOpen ? '' : c.id; this.render(); };
+      card.onclick = () => { if (!ready) { toast(c.topics.length ? 'Bu bosqichni ustoz ochadi' : 'Bu bosqich tez orada qo\'shiladi'); return; } this.open1 = isOpen ? '' : c.id; this.render(); };
       parts.push(card);
       if (!ready || !isOpen) return;
       const body = el('div', 'chap-body card'); let sec = null;

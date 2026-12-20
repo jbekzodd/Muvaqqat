@@ -109,7 +109,8 @@ router.get('/me', async (req, res) => {
       staff: req.staffView ? { role: s.staffRole, roleName: staffSvc.ROLES[s.staffRole] || 'Ustoz' } : null,
       chesscom: s.chess_com_id || null,
       startLevel: s.start_level || null,
-      levelLocked: (s.puzzles_solved || 0) >= 20
+      levelLocked: (s.puzzles_solved || 0) >= 20,
+      openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1']
     },
     puzzle: school.puzzleState(s),
     // Donat: Click do'kon raqamlari Render'da bo'lsa ko'rinadi (bular maxfiy kalit emas)

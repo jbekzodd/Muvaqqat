@@ -589,6 +589,7 @@
       if (can('students') && s.status !== 'approved') btn('Tasdiqlash', 'link', () => setStatus(s, 'approved'));
       if (can('students') && s.status === 'pending') btn('Rad etish', 'link danger', () => setStatus(s, 'rejected'));
       if (can('premium')) btn('Premium', 'link', () => premium(s));
+      if (can('students')) btn('📚 Bosqich', 'link', () => chapters(s));
       btn('👪 Ota-ona', 'link', () => openParents(s));
       if (can('students')) { btn('Tahrirlash', 'link', () => startEdit(s)); btn("O'chirish", 'link danger', () => remove(s)); }
       tbody.append(tr);
@@ -599,6 +600,16 @@
   const setStatus = async (s, status) => {
     if (status === 'rejected' && !confirm(`${s.name}ni rad etamizmi? U faqat o'yin botidan foydalanadi.`)) return;
     try { await api('POST', `/students/${s.id}/status`, { status }); await Promise.all([loadStudents(), loadSummary()]); }
+    catch (e) { alert(e.message); }
+  };
+
+  // O'rganish bosqichlari: o'quvchiga qaysilari ochiq
+  const chapters = async (s) => {
+    const cur = (s.openChapters || ['b1']).map((c) => c.slice(1)).join(', ');
+    const v = prompt(`${s.name}ga qaysi bosqichlar ochiq bo'lsin?\nRaqamlarni vergul bilan yozing (masalan: 1, 2). Hozir: ${cur || 'hech biri'}`, cur);
+    if (v === null) return;
+    const list = v.split(/[\s,]+/).filter(Boolean).map((x) => 'b' + Number(x)).filter((x) => /^b\d{1,2}$/.test(x) && x !== 'b0');
+    try { await api('POST', `/students/${s.id}/chapters`, { chapters: list }); await loadStudents(); }
     catch (e) { alert(e.message); }
   };
 
