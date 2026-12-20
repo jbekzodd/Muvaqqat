@@ -1,5 +1,6 @@
 // Avtomatik yaratilgan: node scripts/organish-gen.js (qo'lda o'zgartirmang)
 // O'rganish bo'limi: mavzular, video joyi va testlar.
+export const CHAPTERS = [{"id":"b1","t":"1-bosqich","sub":"Doska, donalar, hujum va himoya, shax va mat, o'yin qoidalari","topics":["t_doska","t_rux","t_fil","t_ferz","t_ot","t_shoh","t_hujum","t_piyoda","t_himoya","t_himoyasiz","t_takror1","t_shax","t_mat1","t_matga","t_rokirovka","t_almash","t_takror2","t_ikki","t_pat","t_ferzmat","t_takror3","t_piyoda2","t_notatsiya","t_moddiy"]},{"id":"b2","t":"2-bosqich","sub":"Tez orada","topics":[]},{"id":"b3","t":"3-bosqich","sub":"Tez orada","topics":[]}];
 export const TOPICS = [
  {
   "id": "t_doska",
@@ -41,7 +42,7 @@ export const TOPICS = [
    },
    {
     "k": "choice",
-    "q": "Qora Rux qaysi katakda turibdi?",
+    "q": "Sariq belgi qaysi katakda turibdi?",
     "opts": [
      "c6",
      "c3",
@@ -49,11 +50,13 @@ export const TOPICS = [
      "b6"
     ],
     "a": 0,
-    "fen": "q7/8/2r5/8/8/5N2/8/8 w - - 0 1"
+    "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
+    "mark": "c6",
+    "orient": "white"
    },
    {
     "k": "choice",
-    "q": "Oq Rux qaysi katakda turibdi?",
+    "q": "Sariq belgi qaysi katakda turibdi?",
     "opts": [
      "d6",
      "d3",
@@ -61,7 +64,9 @@ export const TOPICS = [
      "c3"
     ],
     "a": 1,
-    "fen": "7k/4q3/8/8/8/3R4/8/8 w - - 0 1"
+    "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
+    "mark": "d3",
+    "orient": "white"
    },
    {
     "k": "choice",
@@ -75,15 +80,17 @@ export const TOPICS = [
    },
    {
     "k": "choice",
-    "q": "O'yin boshida oq Ferz qaysi katakda turadi?",
+    "q": "Doska qoralar tomonidan ko'rsatilgan. Sariq belgi qaysi katakda?",
     "opts": [
-     "d1",
-     "e1",
-     "d8",
-     "c1"
+     "b7",
+     "g2",
+     "b2",
+     "g7"
     ],
-    "a": 0,
-    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    "a": 1,
+    "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
+    "mark": "g2",
+    "orient": "black"
    },
    {
     "k": "choice",
@@ -102,7 +109,8 @@ export const TOPICS = [
     "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
     "orient": "black"
    }
-  ]
+  ],
+  "ic": "board"
  },
  {
   "id": "t_rux",
@@ -145,8 +153,8 @@ export const TOPICS = [
    },
    {
     "k": "tapall",
-    "q": "Rux yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
-    "fen": "8/8/8/1P6/8/8/1R3n2/8 w - - 0 1",
+    "q": "b2 dagi Rux yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
+    "fen": "8/8/8/1R6/8/8/1R3r2/8 w - - 0 1",
     "from": "b2",
     "ans": [
      "a2",
@@ -171,19 +179,44 @@ export const TOPICS = [
     "a": 2
    },
    {
-    "k": "move",
-    "q": "Oq Rux bilan qora donani urib oling.",
-    "fen": "6k1/8/4b3/n7/8/8/8/4R1K1 w - - 0 1",
+    "k": "smove",
+    "q": "Oq Rux bilan qora Ruxni urib oling.",
+    "fen": "8/8/4r3/r7/8/8/8/4R3 w - - 0 1",
+    "dests": {
+     "e1": [
+      "a1",
+      "b1",
+      "c1",
+      "d1",
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6",
+      "f1",
+      "g1",
+      "h1"
+     ]
+    },
     "ans": [
-     "Rxe6"
+     "e1e6"
     ]
    },
    {
-    "k": "move",
-    "q": "Rux qaysi donani urib ola oladi? Urib oling.",
-    "fen": "7k/b7/8/8/N7/8/7K/R2n4 w - - 0 1",
+    "k": "smove",
+    "q": "a1 dagi Rux qaysi Ruxni ura oladi? Urib oling.",
+    "fen": "8/r7/8/8/R7/8/8/R2r4 w - - 0 1",
+    "dests": {
+     "a1": [
+      "a2",
+      "a3",
+      "b1",
+      "c1",
+      "d1"
+     ]
+    },
     "ans": [
-     "Rxd1"
+     "a1d1"
     ]
    },
    {
@@ -199,14 +232,28 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
-    "q": "Qoralar yuradi. Qora Rux bilan oq donani urib oling.",
-    "fen": "2r3kN/8/8/8/8/2B5/8/6K1 b - - 0 1",
+    "k": "smove",
+    "q": "Qoralar yuradi. c8 dagi qora Rux bilan oq Ruxni urib oling.",
+    "fen": "2r2r1R/8/8/8/8/2R5/8/8 b - - 0 1",
+    "dests": {
+     "c8": [
+      "a8",
+      "b8",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "d8",
+      "e8"
+     ]
+    },
     "ans": [
-     "Rxc3"
+     "c8c3"
     ]
    }
-  ]
+  ],
+  "ic": "rook white"
  },
  {
   "id": "t_fil",
@@ -258,7 +305,7 @@ export const TOPICS = [
    {
     "k": "tapall",
     "q": "Fil yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
-    "fen": "8/8/7r/8/8/8/1P6/2B5 w - - 0 1",
+    "fen": "8/8/7r/8/8/8/1R6/2B5 w - - 0 1",
     "from": "c1",
     "ans": [
      "d2",
@@ -269,20 +316,44 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Oq Fil bilan qora donani urib oling.",
-    "fen": "6k1/8/5r2/1n6/8/8/1B6/6K1 w - - 0 1",
+    "fen": "8/8/5r2/1r6/8/8/1B6/8 w - - 0 1",
+    "dests": {
+     "b2": [
+      "a1",
+      "a3",
+      "c1",
+      "c3",
+      "d4",
+      "e5",
+      "f6"
+     ]
+    },
     "ans": [
-     "Bxf6"
+     "b2f6"
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Qoralar yuradi. Qora Fil bilan oq donani urib oling.",
-    "fen": "6k1/4b3/8/8/7N/R7/8/6K1 b - - 0 1",
+    "fen": "8/4b3/8/8/7R/R7/8/8 b - - 0 1",
+    "dests": {
+     "e7": [
+      "a3",
+      "b4",
+      "c5",
+      "d6",
+      "d8",
+      "f6",
+      "f8",
+      "g5",
+      "h4"
+     ]
+    },
     "ans": [
-     "Bxh4",
-     "Bxa3"
+     "e7a3",
+     "e7h4"
     ]
    },
    {
@@ -307,7 +378,8 @@ export const TOPICS = [
     ],
     "a": 1
    }
-  ]
+  ],
+  "ic": "bishop white"
  },
  {
   "id": "t_ferz",
@@ -367,14 +439,14 @@ export const TOPICS = [
     "opts": [
      "Ferz",
      "Rux",
-     "Shoh"
+     "Fil"
     ],
     "a": 0
    },
    {
     "k": "tapall",
     "q": "Ferz yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
-    "fen": "8/8/8/8/p5n1/3P4/8/3Q4 w - - 0 1",
+    "fen": "8/8/8/8/r5b1/3R4/8/3Q4 w - - 0 1",
     "from": "d1",
     "ans": [
      "a1",
@@ -394,19 +466,66 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Oq Ferz bilan qora Ferzni urib oling.",
-    "fen": "6k1/3q4/8/8/Q7/8/8/6K1 w - - 0 1",
+    "fen": "8/3q4/8/8/Q7/8/8/8 w - - 0 1",
+    "dests": {
+     "a4": [
+      "a1",
+      "a2",
+      "a3",
+      "a5",
+      "a6",
+      "a7",
+      "a8",
+      "b3",
+      "b4",
+      "b5",
+      "c2",
+      "c4",
+      "c6",
+      "d1",
+      "d4",
+      "d7",
+      "e4",
+      "f4",
+      "g4",
+      "h4"
+     ]
+    },
     "ans": [
-     "Qxd7"
+     "a4d7"
     ]
    },
    {
-    "k": "move",
-    "q": "Ferz bilan himoyasiz donani urib oling.",
-    "fen": "6k1/4p3/3r4/7b/8/8/8/3Q2K1 w - - 0 1",
+    "k": "smove",
+    "q": "Ferz bilan himoyasiz donani urib oling (d6 dagi Ruxni d8 dagi Rux himoya qilyapti).",
+    "fen": "3r4/8/3r4/7b/8/8/8/3Q4 w - - 0 1",
+    "dests": {
+     "d1": [
+      "a1",
+      "a4",
+      "b1",
+      "b3",
+      "c1",
+      "c2",
+      "d2",
+      "d3",
+      "d4",
+      "d5",
+      "d6",
+      "e1",
+      "e2",
+      "f1",
+      "f3",
+      "g1",
+      "g4",
+      "h1",
+      "h5"
+     ]
+    },
     "ans": [
-     "Qxh5"
+     "d1h5"
     ]
    },
    {
@@ -422,14 +541,43 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Qoralar yuradi. Qora Ferz bilan himoyasiz donani urib oling.",
-    "fen": "6k1/8/2q5/8/8/8/2N5/6KR b - - 0 1",
+    "fen": "8/8/2q5/8/8/8/2B5/6RR b - - 0 1",
+    "dests": {
+     "c6": [
+      "a4",
+      "a6",
+      "a8",
+      "b5",
+      "b6",
+      "b7",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c7",
+      "c8",
+      "d5",
+      "d6",
+      "d7",
+      "e4",
+      "e6",
+      "e8",
+      "f3",
+      "f6",
+      "g2",
+      "g6",
+      "h1",
+      "h6"
+     ]
+    },
     "ans": [
-     "Qxc2"
+     "c6c2"
     ]
    }
-  ]
+  ],
+  "ic": "queen white"
  },
  {
   "id": "t_ot",
@@ -476,7 +624,7 @@ export const TOPICS = [
    {
     "k": "tapall",
     "q": "Ot yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
-    "fen": "8/8/8/8/8/2r5/3P4/1N6 w - - 0 1",
+    "fen": "8/8/8/8/8/2r5/3B4/1N6 w - - 0 1",
     "from": "b1",
     "ans": [
      "a3",
@@ -494,11 +642,23 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Ot bilan himoyasiz donani urib oling.",
-    "fen": "6k1/5p2/4r3/1b6/3N4/8/8/6K1 w - - 0 1",
+    "fen": "8/8/4rr2/1b6/3N4/8/8/8 w - - 0 1",
+    "dests": {
+     "d4": [
+      "b3",
+      "b5",
+      "c2",
+      "c6",
+      "e2",
+      "e6",
+      "f3",
+      "f5"
+     ]
+    },
     "ans": [
-     "Nxb5"
+     "d4b5"
     ]
    },
    {
@@ -514,14 +674,27 @@ export const TOPICS = [
     ]
    },
    {
-    "k": "move",
+    "k": "smove",
     "q": "Qoralar yuradi. Ot bilan eng kuchli oq donani urib oling.",
-    "fen": "6k1/8/8/3n4/5R2/2Q5/8/6K1 b - - 0 1",
+    "fen": "8/8/8/3n4/5R2/2Q5/8/8 b - - 0 1",
+    "dests": {
+     "d5": [
+      "b4",
+      "b6",
+      "c3",
+      "c7",
+      "e3",
+      "e7",
+      "f4",
+      "f6"
+     ]
+    },
     "ans": [
-     "Nxc3"
+     "d5c3"
     ]
    }
-  ]
+  ],
+  "ic": "knight white"
  },
  {
   "id": "t_shoh",
@@ -617,7 +790,8 @@ export const TOPICS = [
      "h5"
     ]
    }
-  ]
+  ],
+  "ic": "king white"
  },
  {
   "id": "t_hujum",
@@ -693,13 +867,15 @@ export const TOPICS = [
    {
     "k": "move",
     "q": "Ferz bilan qora Filga hujum qiling. Ferz xavfsiz katakda tursin.",
-    "fen": "7k/p1p5/1b6/8/8/8/8/3Q3K w - - 0 1",
+    "fen": "7k/r1r5/1b6/8/8/8/8/3Q3K w - - 0 1",
     "ans": [
      "Qb3",
+     "Qd6",
      "Qb1"
     ]
    }
-  ]
+  ],
+  "ic": "knight black"
  },
  {
   "id": "t_piyoda",
@@ -784,7 +960,8 @@ export const TOPICS = [
      "a7"
     ]
    }
-  ]
+  ],
+  "ic": "pawn white"
  },
  {
   "id": "t_himoya",
@@ -879,7 +1056,8 @@ export const TOPICS = [
      "bxc5"
     ]
    }
-  ]
+  ],
+  "ic": "rook black"
  },
  {
   "id": "t_himoyasiz",
@@ -952,7 +1130,8 @@ export const TOPICS = [
      "Qxh5+"
     ]
    }
-  ]
+  ],
+  "ic": "bishop black"
  },
  {
   "id": "t_takror1",
@@ -960,7 +1139,8 @@ export const TOPICS = [
   "t": "Takrorlash va aralash test (1)",
   "goal": "O'tilgan mavzularni bitta testda mustahkamlaysiz.",
   "text": "<p>Donalar yurishi, hujum va himoya bo'yicha aralash savollar.</p>",
-  "test": null
+  "test": null,
+  "ic": "star"
  },
  {
   "id": "t_shax",
@@ -1053,7 +1233,8 @@ export const TOPICS = [
      "f5"
     ]
    }
-  ]
+  ],
+  "ic": "king black"
  },
  {
   "id": "t_mat1",
@@ -1128,7 +1309,8 @@ export const TOPICS = [
      "Re1#"
     ]
    }
-  ]
+  ],
+  "ic": "king black"
  },
  {
   "id": "t_matga",
@@ -1136,7 +1318,8 @@ export const TOPICS = [
   "t": "Matga tayyorgarlik",
   "goal": "Matga olib boradigan yurishni topishni o'rganasiz.",
   "text": "<p>Ba'zan mat darhol chiqmaydi: avval tayyorlovchi yurish kerak.</p>",
-  "test": null
+  "test": null,
+  "ic": "queen black"
  },
  {
   "id": "t_rokirovka",
@@ -1144,7 +1327,8 @@ export const TOPICS = [
   "t": "Rokirovka",
   "goal": "Rokirovka qoidalarini o'rganasiz.",
   "text": "<p>Rokirovka — Shoh va Ruxning bir vaqtdagi yurishi. Shoh yon tomonga 2 katak suriladi, Rux uning ustidan o'tib yoniga turadi.</p>",
-  "test": null
+  "test": null,
+  "ic": "rook white"
  },
  {
   "id": "t_almash",
@@ -1152,7 +1336,8 @@ export const TOPICS = [
   "t": "Almashtirish va foydali almashtirish",
   "goal": "Qaysi almashtirish foydali ekanini hisoblashni o'rganasiz.",
   "text": "<p>Donalarning qiymati: Piyoda 1, Ot 3, Fil 3, Rux 5, Ferz 9 ochko. Arzon dona bilan qimmat donani urish foydali.</p>",
-  "test": null
+  "test": null,
+  "ic": "knight white"
  },
  {
   "id": "t_takror2",
@@ -1160,7 +1345,8 @@ export const TOPICS = [
   "t": "Takrorlash va aralash test (2)",
   "goal": "Mat, shax va almashtirishni mustahkamlaysiz.",
   "text": "<p>Aralash savollar.</p>",
-  "test": null
+  "test": null,
+  "ic": "star"
  },
  {
   "id": "t_ikki",
@@ -1168,7 +1354,8 @@ export const TOPICS = [
   "t": "Ikki tomonlama hujum",
   "goal": "Bir yurishda ikki donaga hujum qilishni o'rganasiz.",
   "text": "<p>Bitta dona bir vaqtda ikkita raqib donasiga hujum qilsa, raqib ikkalasini qutqara olmaydi.</p>",
-  "test": null
+  "test": null,
+  "ic": "rook black"
  },
  {
   "id": "t_pat",
@@ -1176,7 +1363,8 @@ export const TOPICS = [
   "t": "Durang va pat",
   "goal": "Durang qanday holatlarda bo'lishini o'rganasiz.",
   "text": "<p>Pat — navbat kelgan tomonning Shohi shaxda emas, lekin qonuniy yurish yo'q. Bu durang.</p>",
-  "test": null
+  "test": null,
+  "ic": "king white"
  },
  {
   "id": "t_ferzmat",
@@ -1184,7 +1372,8 @@ export const TOPICS = [
   "t": "Ferz bilan mat",
   "goal": "Ferz bilan mat qo'yish usullarini o'rganasiz.",
   "text": "<p>Ferz Shoh yordamida tez mat qo'ya oladi.</p>",
-  "test": null
+  "test": null,
+  "ic": "queen white"
  },
  {
   "id": "t_takror3",
@@ -1192,7 +1381,8 @@ export const TOPICS = [
   "t": "Takrorlash va aralash test (3)",
   "goal": "Butun bosqichni yakuniy testda tekshirasiz.",
   "text": "<p>Yakuniy aralash test.</p>",
-  "test": null
+  "test": null,
+  "ic": "star"
  },
  {
   "id": "t_piyoda2",
@@ -1200,7 +1390,8 @@ export const TOPICS = [
   "t": "O'tib olish va Piyodaning aylanishi",
   "goal": "Piyodaning maxsus yurishlarini o'rganasiz.",
   "text": "<p>Oxirgi qatorga yetgan Piyoda Ferz, Rux, Fil yoki Otga aylanadi. Yonidan 2 katak o'tib ketgan Piyodani o'tib olish mumkin.</p>",
-  "test": null
+  "test": null,
+  "ic": "pawn black"
  },
  {
   "id": "t_notatsiya",
@@ -1208,7 +1399,8 @@ export const TOPICS = [
   "t": "Notatsiya: yurishlarni yozish",
   "goal": "O'yiningizni yozib borishni o'rganasiz.",
   "text": "<p>Har bir yurish dona harfi va katak nomi bilan yoziladi: masalan, Of3 yoki e4.</p>",
-  "test": null
+  "test": null,
+  "ic": "pen"
  },
  {
   "id": "t_moddiy",
@@ -1216,6 +1408,7 @@ export const TOPICS = [
   "t": "Moddiy ustunlikka erishish",
   "goal": "Raqibdan ko'proq dona yutishni o'rganasiz.",
   "text": "<p>Moddiy ustunlik — raqibingizdan ko'proq ochkoli donaga ega bo'lish.</p>",
-  "test": null
+  "test": null,
+  "ic": "queen black"
  }
 ];

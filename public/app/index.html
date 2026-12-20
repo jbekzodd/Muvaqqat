@@ -337,6 +337,24 @@
   .tq-opts button.ok { background: rgba(18,165,42,.25); border-color: #12a52a; } .tq-opts button.bad { background: rgba(239,68,68,.2); border-color: #ef4444; }
   .tq-end { text-align: center; padding: 18px 10px; } .tq-end .stars { font-size: 34px; letter-spacing: 4px; } .tq-end h3 { margin: 8px 0 4px; font-size: 22px; } .tq-end p { color: var(--muted); margin: 0; }
   #lxBoardWrap .board { margin: 0 auto; }
+  /* Bosqich kartasi va mavzu belgilari */
+  .chap { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; margin: 0 0 10px; border-radius: 16px; border: 1px solid #2c4a33; background: linear-gradient(135deg, #1d3a26, #0e1a12); color: var(--text); font: inherit; text-align: left; }
+  .chap .cn { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-weight: 900; font-size: 20px; color: #1b1300; background: linear-gradient(160deg, #ffd34d, #f5b301); box-shadow: 0 4px 12px rgba(245,179,1,.25); }
+  .chap h4 { margin: 0; font-size: 17px; font-weight: 800; } .chap p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+  .chap .cv { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .chap.lock { opacity: .55; } .chap.lock .cn { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+  .chap-body { margin: -4px 0 12px; }
+  .cles .tic { position: relative; flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(160deg, #24402c, #15241a); border: 1px solid #2c4a33; }
+  .cles .tic piece { position: static; display: block; width: 36px; height: 36px; background-size: cover; }
+  .cles .tic svg { width: 26px; height: 26px; color: #f5b301; }
+  .cles .tic .bd { position: absolute; right: -5px; bottom: -5px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; font-weight: 900; background: var(--surface-2); border: 2px solid var(--surface); color: var(--text); }
+  .cles.done .tic { background: linear-gradient(160deg, #1e7a2e, #12511f); border-color: #2fae45; } .cles.done .tic .bd { background: #12a52a; color: #fff; }
+  .cles.cur .tic { border-color: #f5b301; box-shadow: 0 0 0 3px rgba(245,179,1,.18); } .cles.cur .tic .bd { background: #f5b301; color: #1b1300; }
+  .cles.lock .tic piece, .cles.lock .tic svg { filter: grayscale(1); opacity: .6; }
+  .cles .stars { color: #f5b301; font-size: 12px; letter-spacing: 1px; margin-left: 4px; }
+  /* Doskadagi belgilar va strelkalar aniq ko'rinsin */
+  .cg-wrap svg.cg-shapes, .cg-wrap svg.cg-custom-svgs { opacity: 1 !important; }
+  .cg-wrap svg.cg-shapes circle { stroke-width: 0.09 !important; }
   /* ---------- Guruhdagi o'rnim ---------- */
   .grp-card { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: var(--radius); background: linear-gradient(135deg, #1d3a26, #0e1a12); border: 1px solid #2c4a33; color: var(--text); font: inherit; text-align: left; }
   .grp-card[hidden] { display: none; }
@@ -739,7 +757,7 @@
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-import { TOPICS } from '/app/organish.js?v=1';
+import { TOPICS, CHAPTERS } from '/app/organish.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -752,6 +770,17 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('livo_' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
   set(k, v) { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) {} }
 };
+// Doskadagi belgi va strelkalar: yorqin, qalinroq (o'ng tugma bilan chiziladi)
+const CG_DRAW = { enabled: true, visible: true, brushes: {
+  green: { key: 'g', color: '#3ee05a', opacity: 0.95, lineWidth: 12 },
+  red: { key: 'r', color: '#ff4d4d', opacity: 0.95, lineWidth: 12 },
+  blue: { key: 'b', color: '#3aa8ff', opacity: 0.95, lineWidth: 12 },
+  yellow: { key: 'y', color: '#ffc400', opacity: 0.95, lineWidth: 12 },
+  paleGreen: { key: 'pg', color: '#3ee05a', opacity: 0.5, lineWidth: 10 },
+  paleBlue: { key: 'pb', color: '#3aa8ff', opacity: 0.5, lineWidth: 10 },
+  paleRed: { key: 'pr', color: '#ff4d4d', opacity: 0.5, lineWidth: 10 },
+  paleGrey: { key: 'pgr', color: '#cfd8d2', opacity: 0.5, lineWidth: 10 }
+} };
 const state = { pzRating: 1500, pzSolved: 0, coins: 0, streak: 0, left: FREE_PUZZLES, limit: FREE_PUZZLES, board: store.get('board', 'green') };
 let me = null; // serverdagi ma'lumotlar (o'quvchi ro'yxatdan o'tgan bo'lsa)
 const devName = new URLSearchParams(location.search).get('dev');
@@ -966,7 +995,7 @@ const themeReport = () => {
 
 // ---------------- Kunning masalasi (bosh sahifa) ----------------
 let dailyPuzzle = null;
-const dailyCg = Chessground($('dailyBoard'), { viewOnly: true, coordinates: false });
+const dailyCg = Chessground($('dailyBoard'), { viewOnly: true, coordinates: false, drawable: CG_DRAW });
 lichess('/puzzle/daily').then((p) => {
   dailyPuzzle = p;
   const chess = new Chess(p.puzzle.fen);
@@ -1105,7 +1134,7 @@ const puzzles = {
 
   open() {
     if (!this.cg) {
-      this.cg = Chessground($('pzBoard'), {
+      this.cg = Chessground($('pzBoard'), { drawable: CG_DRAW,
         animation: { duration: 220 },
         highlight: { lastMove: true, check: true },
         movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
@@ -1470,7 +1499,7 @@ const analysis = {
 
   open() {
     if (!this.cg) {
-      this.cg = Chessground($('anBoard'), {
+      this.cg = Chessground($('anBoard'), { drawable: CG_DRAW,
         animation: { duration: 180 },
         highlight: { lastMove: true, check: true },
         movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
@@ -2058,24 +2087,50 @@ course = {
     for (let k = i - 1; k >= 0; k--) if (TOPICS[k].test) return !!this.res()[TOPICS[k].id]?.done;
     return true;
   },
+  open1: null,
+  icon(t) {
+    const box = el('span', 'tic');
+    if (t.ic === 'board') box.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="3" width="6" height="6" fill="currentColor"/><rect x="15" y="3" width="6" height="6" fill="currentColor"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/><rect x="3" y="15" width="6" height="6" fill="currentColor"/><rect x="15" y="15" width="6" height="6" fill="currentColor"/></svg>';
+    else if (t.ic === 'star') box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.3l-5.6 2.9 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg>';
+    else if (t.ic === 'pen') box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor"/><path d="M14 7l3 3" stroke="#15241a" stroke-width="1.5"/></svg>';
+    else { const w = el('span', 'cg-wrap'); w.style.cssText = 'display:block;width:36px;height:36px'; const pc = document.createElement('piece'); pc.className = t.ic; w.append(pc); box.append(w); }
+    return box;
+  },
   render() {
     const box = $('courseBox'); if (!box) return;
     const r = this.res(); const withTest = TOPICS.filter((t) => t.test);
     const n = withTest.filter((t) => r[t.id]?.done).length;
     const curIdx = TOPICS.findIndex((t) => t.test && !r[t.id]?.done);
-    const head = el('div', 'course-head'); head.append(el('b', '', "O'rganish: mavzular"), el('span', '', `${n} / ${withTest.length}`));
+    const head = el('div', 'course-head'); head.append(el('b', '', "O'rganish"), el('span', '', `${n} / ${withTest.length} test`));
     const bar = el('div', 'cbar'); const bi = el('i'); bi.style.width = Math.round(n / Math.max(1, withTest.length) * 100) + '%'; bar.append(bi);
-    const parts = [head, bar, el('p', 'muted', this.isTeacher() ? "Ustoz sifatida hamma mavzu ochiq. O'quvchida oldingi mavzu testi topshirilgach keyingisi ochiladi." : "Har mavzu: video dars, keyin test. Testni topshirsangiz keyingi mavzu ochiladi.")];
-    let sec = null;
-    TOPICS.forEach((t, i) => {
-      if (t.sec !== sec) { sec = t.sec; parts.push(el('div', 'csec', sec)); }
-      const open = this.unlocked(i); const done = !!r[t.id]?.done; const hasVid = topicVideos.some((v) => v.topic === t.id);
-      const b = el('button', 'cles' + (done ? ' done' : i === curIdx ? ' cur' : '') + (open ? '' : ' lock'));
-      const sub = done ? `Test: ${r[t.id].best}/${r[t.id].n} ✓` : !open ? 'Oldingi mavzu testini topshiring' : !t.test ? 'Tez orada' : [hasVid ? '🎬 Video' : null, `${t.test.length} ta savol`].filter(Boolean).join(' · ');
-      const tx = el('div'); tx.append(el('h4', '', t.t), el('p', '', sub));
-      b.append(el('span', 'n', done ? '✓' : open ? String(i + 1) : '🔒'), tx, el('span', 'go', open ? '›' : ''));
-      b.onclick = () => { if (!open) { toast('Avval oldingi mavzu testini topshiring'); haptic('error'); return; } this.open(i); };
-      parts.push(b);
+    const parts = [head, bar, el('p', 'muted', this.isTeacher() ? "Ustoz sifatida hamma mavzu ochiq." : "Bosqichni bosing. Har mavzu: video dars, keyin test. Testni topshirsangiz keyingi mavzu ochiladi.")];
+    CHAPTERS.forEach((c, ci) => {
+      const ready = c.topics.length > 0;
+      const ts = c.topics.map((id) => TOPICS.findIndex((t) => t.id === id)).filter((x) => x >= 0);
+      const dn = ts.filter((x) => TOPICS[x].test && r[TOPICS[x].id]?.done).length; const tt = ts.filter((x) => TOPICS[x].test).length;
+      const isOpen = this.open1 === null ? ci === 0 && dn > 0 : this.open1 === c.id;
+      const card = el('button', 'chap' + (ready ? '' : ' lock'));
+      const tx = el('div'); tx.append(el('h4', '', c.t), el('p', '', c.sub));
+      card.append(el('span', 'cn', ready ? String(ci + 1) : '🔒'), tx, el('span', 'cv', ready ? `${dn}/${tt} ${isOpen ? '▴' : '▾'}` : ''));
+      card.onclick = () => { if (!ready) { toast('Bu bosqichni ustoz ochadi'); return; } this.open1 = isOpen ? '' : c.id; this.render(); };
+      parts.push(card);
+      if (!ready || !isOpen) return;
+      const body = el('div', 'chap-body card'); let sec = null;
+      for (const i of ts) {
+        const t = TOPICS[i];
+        if (t.sec !== sec) { sec = t.sec; body.append(el('div', 'csec', sec)); }
+        const open = this.unlocked(i); const done = !!r[t.id]?.done; const hasVid = topicVideos.some((v) => v.topic === t.id);
+        const b = el('button', 'cles' + (done ? ' done' : i === curIdx ? ' cur' : '') + (open ? '' : ' lock'));
+        const sub = done ? `Test: ${r[t.id].best}/${r[t.id].n}` : !open ? 'Oldingi mavzu testini topshiring' : !t.test ? 'Tez orada' : [hasVid ? 'Video' : null, `${t.test.length} ta savol`].filter(Boolean).join(' · ');
+        const ic = this.icon(t); ic.append(el('span', 'bd', done ? '✓' : open ? String(i + 1) : '🔒'));
+        const h = el('h4', '', t.t); const p = el('p', '', sub);
+        if (done) { const st = r[t.id].best / r[t.id].n; p.append(el('span', 'stars', st >= 0.95 ? '★★★' : st >= 0.8 ? '★★☆' : '★☆☆')); }
+        const tx2 = el('div'); tx2.append(h, p);
+        b.append(ic, tx2, el('span', 'go', open ? '›' : ''));
+        b.onclick = () => { if (!open) { toast('Avval oldingi mavzu testini topshiring'); haptic('error'); return; } this.open(i); };
+        body.append(b);
+      }
+      parts.push(body);
     });
     box.replaceChildren(...parts);
   },
@@ -2134,7 +2189,7 @@ course = {
   board(fen, orientation, opts = {}) {
     const wrap = $('lxBoardWrap'); wrap.replaceChildren();
     const b = el('div', 'cg-wrap board'); wrap.append(b);
-    this.cg = Chessground(b, { fen, orientation, coordinates: true, animation: { duration: 180 }, draggable: { showGhost: true },
+    this.cg = Chessground(b, { fen, orientation, coordinates: true, animation: { duration: 180 }, draggable: { showGhost: true }, drawable: CG_DRAW,
       movable: { free: false, color: undefined, dests: new Map() }, ...opts });
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     return this.cg;
@@ -2173,7 +2228,7 @@ course = {
   },
   // Savol turlari
   q_choice(q) {
-    if (q.fen) this.board(q.fen, 'white', { viewOnly: true });
+    if (q.fen) { const cg = this.board(q.fen, q.orient || 'white', { viewOnly: true }); if (q.mark) cg.setAutoShapes([{ orig: q.mark, brush: 'yellow' }]); }
     const btns = q.opts.map((o, i) => {
       const b = el('button', '', o);
       b.onclick = () => {
@@ -2228,6 +2283,18 @@ course = {
         this.answer(ok, ok ? (mv.san.endsWith('#') ? 'Mat! To\'g\'ri. 👏' : null) : `Noto'g'ri. To'g'ri yurish: ${q.ans.join(' yoki ')} (yashil strelka).`);
       } } }
     });
+    this.status(turn === 'white' ? 'Oqlar yuradi: donani suring' : 'Qoralar yuradi: donani suring');
+  },
+  // Shohsiz pozitsiya: faqat o'tilgan donalar
+  q_smove(q) {
+    const turn = q.fen.split(' ')[1] === 'w' ? 'white' : 'black';
+    const dests = new Map(Object.entries(q.dests));
+    const cg = this.board(q.fen, turn, { turnColor: turn, movable: { free: false, color: turn, dests, showDests: true, events: { after: (o, d) => {
+      const ok = q.ans.includes(o + d);
+      cg.set({ movable: { dests: new Map() } });
+      if (!ok) { const a = q.ans[0]; setTimeout(() => { cg.set({ fen: q.fen, lastMove: undefined }); cg.setAutoShapes([{ orig: a.slice(0, 2), dest: a.slice(2, 4), brush: 'green' }]); }, 500); }
+      this.answer(ok, ok ? null : "Noto'g'ri. To'g'ri yurish yashil strelka bilan ko'rsatildi.");
+    } } } });
     this.status(turn === 'white' ? 'Oqlar yuradi: donani suring' : 'Qoralar yuradi: donani suring');
   },
   q_collect(q) {

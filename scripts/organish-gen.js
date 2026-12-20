@@ -12,12 +12,12 @@ const FILES = 'abcdefgh';
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 // ['Kg1','kg8','Rd1'] → FEN (katta harf oq, kichik qora)
-const fen = (list, turn = 'w') => {
+const fen = (list, turn = 'w', castle = '-', ep = '-') => {
   const b = Array.from({ length: 8 }, () => Array(8).fill(''));
   for (const s of list) { const p = s[0], sq = s.slice(1); const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; if (b[r][f]) throw new Error('band katak ' + s); b[r][f] = p; }
   const rows = [];
   for (let r = 7; r >= 0; r--) { let row = '', e = 0; for (let f = 0; f < 8; f++) { if (b[r][f]) { if (e) row += e; e = 0; row += b[r][f]; } else e++; } if (e) row += e; rows.push(row); }
-  return rows.join('/') + ` ${turn} - - 0 1`;
+  return rows.join('/') + ` ${turn} ${castle} ${ep} 0 1`;
 };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY = '8/8/8/8/8/8/8/8 w - - 0 1';
@@ -45,8 +45,28 @@ const soloDests = (f, sq) => {
   return out.sort();
 };
 
+// Shohsiz doska: dona ro'yxati {sq: 'R'}
+const boardOf = (f) => { const B = {}; f.split(' ')[0].split('/').forEach((row, i) => { let x = 0; for (const c of row) { if (/\d/.test(c)) x += +c; else { B[FILES[x] + (8 - i)] = c; x++; } } }); return B; };
+const fenOf = (B, turn) => { const rows = []; for (let r = 8; r >= 1; r--) { let row = '', e = 0; for (const fl of FILES) { const p = B[fl + r]; if (p) { if (e) row += e; e = 0; row += p; } else e++; } if (e) row += e; rows.push(row); } return rows.join('/') + ` ${turn} - - 0 1`; };
+const isWhite = (p) => p === p.toUpperCase();
 const oppCaptures = (c, sq) => c.moves({ verbose: true }).filter((m) => m.to === sq);
+// Bir katakdagi almashuvlar: navbatdagi tomon eng arzon dona bilan uradi; qancha yutishi
+const see = (c, sq) => {
+  const caps = c.moves({ verbose: true }).filter((m) => m.to === sq && m.captured);
+  if (!caps.length) return 0;
+  caps.sort((a, b) => VAL[a.piece] - VAL[b.piece]);
+  const m = caps[0]; const t = new Chess(c.fen()); t.move(m.san);
+  return Math.max(0, VAL[m.captured] - see(t, sq));
+};
+const mateIn1 = (c) => c.moves({ verbose: true }).some((m) => m.san.endsWith('#'));
 const RULES = {
+  win_capture: (c, m) => { if (!m.captured) return false; const t = new Chess(c.fen()); t.move(m.san); return VAL[m.captured] - see(t, m.to) > 0; },
+  promote: (c, m) => !!m.promotion && m.promotion === 'q',
+  mate2: (c, m) => {
+    const t = new Chess(c.fen()); t.move(m.san);
+    if (t.isGameOver()) return false;
+    return t.moves().every((r) => { const u = new Chess(t.fen()); u.move(r); return mateIn1(u); });
+  },
   capture_free: (c, m) => { if (!m.captured) return false; const t = new Chess(c.fen()); t.move(m.san); return oppCaptures(t, m.to).length === 0; },
   capture_any: (c, m) => !!m.captured,
   mate: (c, m) => m.san.endsWith('#'),
@@ -81,7 +101,8 @@ const Q = {
   tapall: (q, list, from) => { const f = fen(list); return { k: 'tapall', q, fen: f, from, ans: soloDests(f, from), _list: list }; },
   tapallK: (q, list, from, turn = 'w') => { const f = fen(list, turn); const c = new Chess(f); return { k: 'tapall', q, fen: f, from, ans: [...new Set(c.moves({ square: from, verbose: true }).map((m) => m.to))].sort() }; },
   move: (q, list, turn, rule, extra = {}) => {
-    const f = fen(list, turn); const c = new Chess(f);
+    const f = fen(list, turn, extra.castle, extra.ep); const c = new Chess(f);
+    if (rule === 'mate2' && mateIn1(c)) throw new Error('bir yurishda mat bor: ' + f);
     const all = c.moves({ verbose: true });
     let ans;
     if (rule === 'explicit') { ans = extra.ans; for (const s of ans) if (!all.find((m) => m.san === s)) throw new Error(`noqonuniy javob ${s} ${f}`); }
@@ -92,6 +113,40 @@ const Q = {
     if (new Chess(flip.join(' ')).inCheck()) throw new Error('navbati yo\'q tomonga shax: ' + f);
     return { k: 'move', q, fen: f, ans };
   },
+  // Holat savoli: mat / pat / yurish bor (javob chess.js bilan hisoblanadi)
+  state: (list, turn) => {
+    const f = fen(list, turn); const c = new Chess(f);
+    const a = c.isCheckmate() ? 0 : c.isStalemate() ? 1 : 2;
+    const side = turn === 'w' ? 'Oqlar' : 'Qoralar';
+    return { k: 'choice', q: `Navbat: ${side}. Bu qanday holat?`, opts: ['Mat', 'Pat (durang)', "Yurish bor, o'yin davom etadi"], a, fen: f };
+  },
+  // Rokirovka qila oladimi? (javob chess.js bilan)
+  castle: (list, turn, rights, side) => {
+    const f = fen(list, turn, rights); const c = new Chess(f);
+    const can = c.moves().includes(side);
+    const who = turn === 'w' ? 'Oqlar' : 'Qoralar'; const kind = side === 'O-O' ? 'kichik' : 'katta';
+    return { k: 'choice', q: `${who} ${kind} rokirovka qila oladimi?`, opts: ['Ha', "Yo'q"], a: can ? 0 : 1, fen: f };
+  },
+  // Shohsiz pozitsiyada yurish (faqat o'tilgan donalar bilan). rule: capture_free | capture_any | explicit
+  smove: (q, list, turn, rule, extra = {}) => {
+    const f = fen(list, turn); const B = boardOf(f); const white = turn === 'w';
+    const dests = {};
+    for (const [sq, p] of Object.entries(B)) if (isWhite(p) === white && (!extra.from || extra.from === sq)) { const d = soloDests(f, sq); if (d.length) dests[sq] = d; }
+    const moves = []; for (const [o, ds] of Object.entries(dests)) for (const d of ds) moves.push([o, d]);
+    const enemyReach = (B2) => { const g = fenOf(B2, white ? 'b' : 'w'); const out = new Set(); for (const [sq, p] of Object.entries(B2)) if (isWhite(p) !== white) soloDests(g, sq).forEach((x) => out.add(x)); return out; };
+    let ans;
+    if (rule === 'explicit') ans = extra.ans;
+    else ans = moves.filter(([o, d]) => {
+      if (!B[d]) return false;
+      if (rule === 'capture_any') return true;
+      const B2 = { ...B }; B2[d] = B2[o]; delete B2[o]; return !enemyReach(B2).has(d);
+    }).map(([o, d]) => o + d);
+    for (const a of ans) if (!moves.find(([o, d]) => o + d === a)) throw new Error('noqonuniy ' + a + ' ' + f);
+    if (!ans.length) throw new Error(`javob yo'q: ${q} ${f}`);
+    return { k: 'smove', q, fen: f, dests, ans };
+  },
+  // Bo'sh doskada belgi (yulduzcha) qaysi katakda?
+  mark: (q, sq, opts, orient = 'white') => ({ k: 'choice', q, opts, a: opts.indexOf(sq), fen: EMPTY, mark: sq, orient }),
   collect: (q, p, from, stars) => ({ k: 'collect', q, p, from, stars })
 };
 const W = 'w', B = 'b';
@@ -106,10 +161,10 @@ const TOPICS = [
       Q.tap('e4 katagini bosing.', 'e4'),
       Q.tap('b2 katagini bosing.', 'b2'),
       Q.tap('h7 katagini bosing.', 'h7'),
-      Q.choice('Qora Rux qaysi katakda turibdi?', ['c6', 'c3', 'f6', 'b6'], 0, fen(['qa8', 'rc6', 'Nf3'])),
-      Q.choice('Oq Rux qaysi katakda turibdi?', ['d6', 'd3', 'e3', 'c3'], 1, fen(['kh8', 'qe7', 'Rd3'])),
+      Q.mark('Sariq belgi qaysi katakda turibdi?', 'c6', ['c6', 'c3', 'f6', 'b6']),
+      Q.mark('Sariq belgi qaysi katakda turibdi?', 'd3', ['d6', 'd3', 'e3', 'c3']),
       Q.choice("a1–h8 diagonalida nechta katak bor?", ['6', '7', '8'], 2),
-      Q.choice("O'yin boshida oq Ferz qaysi katakda turadi?", ['d1', 'e1', 'd8', 'c1'], 0, START),
+      Q.mark("Doska qoralar tomonidan ko'rsatilgan. Sariq belgi qaysi katakda?", 'g2', ['b7', 'g2', 'b2', 'g7'], 'black'),
       Q.choice("O'yinni kim boshlaydi?", ['Oqlar', 'Qoralar', 'Ikkalasi bir vaqtda'], 0),
       Q.tap("Doska qoralar tomonidan ko'rsatilgan. c7 katagini bosing.", 'c7', 'black')
     ] },
@@ -120,12 +175,12 @@ const TOPICS = [
     test: [
       Q.choice('Rux qanday yuradi?', ["To'g'ri chiziq bo'ylab: oldinga, orqaga va yonga", "Faqat diagonal bo'ylab", '"G" harfi shaklida'], 0),
       Q.tapall('Rux yura oladigan barcha kataklarni belgilang.', ['Re4'], 'e4'),
-      Q.tapall("Rux yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Rb2', 'Pb5', 'nf2'], 'b2'),
+      Q.tapall("b2 dagi Rux yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Rb2', 'Rb5', 'rf2'], 'b2'),
       Q.choice("Bo'sh doskada Rux nechta katakka yura oladi?", ['8', '13', '14', '27'], 2),
-      Q.move('Oq Rux bilan qora donani urib oling.', ['Kg1', 'kg8', 'Re1', 'be6', 'na5'], W, 'capture_free'),
-      Q.move("Rux qaysi donani urib ola oladi? Urib oling.", ['Kh2', 'kh8', 'Ra1', 'Na4', 'ba7', 'nd1'], W, 'capture_any'),
+      Q.smove('Oq Rux bilan qora Ruxni urib oling.', ['Re1', 're6', 'ra5'], W, 'capture_any'),
+      Q.smove("a1 dagi Rux qaysi Ruxni ura oladi? Urib oling.", ['Ra1', 'Ra4', 'ra7', 'rd1'], W, 'capture_any', { from: 'a1' }),
       Q.collect("Rux bilan hamma yulduzlarni yig'ing.", 'r', 'a1', ['a6', 'f6', 'f2', 'h2']),
-      Q.move('Qoralar yuradi. Qora Rux bilan oq donani urib oling.', ['Kg1', 'kg8', 'rc8', 'Bc3', 'Nh8'], B, 'capture_free')
+      Q.smove('Qoralar yuradi. c8 dagi qora Rux bilan oq Ruxni urib oling.', ['rc8', 'rf8', 'Rc3', 'Rh8'], B, 'capture_any', { from: 'c8' })
     ] },
   // ---------------- 3. Fil ----------------
   { id: 't_fil', sec: 'Donalar qanday yuradi', t: 'Fil',
@@ -135,9 +190,9 @@ const TOPICS = [
       Q.choice('Fil qanday yuradi?', ["Faqat diagonal bo'ylab", "To'g'ri chiziq bo'ylab", '1 katakdan istalgan tomonga'], 0),
       Q.tapall('Fil yura oladigan barcha kataklarni belgilang.', ['Bd5'], 'd5'),
       Q.choice("Oq katakdagi Fil qora katakka o'ta oladimi?", ['Ha', "Yo'q, u doim o'z rangidagi katakda qoladi"], 1),
-      Q.tapall("Fil yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Bc1', 'Pb2', 'rh6'], 'c1'),
-      Q.move('Oq Fil bilan qora donani urib oling.', ['Kg1', 'kg8', 'Bb2', 'rf6', 'nb5'], W, 'capture_free'),
-      Q.move('Qoralar yuradi. Qora Fil bilan oq donani urib oling.', ['Kg1', 'kg8', 'be7', 'Ra3', 'Nh4'], B, 'capture_free'),
+      Q.tapall("Fil yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Bc1', 'Rb2', 'rh6'], 'c1'),
+      Q.smove('Oq Fil bilan qora donani urib oling.', ['Bb2', 'rf6', 'rb5'], W, 'capture_any'),
+      Q.smove('Qoralar yuradi. Qora Fil bilan oq donani urib oling.', ['be7', 'Ra3', 'Rh4'], B, 'capture_any'),
       Q.collect("Fil bilan hamma yulduzlarni yig'ing.", 'b', 'c1', ['e3', 'g5', 'e7', 'b4']),
       Q.choice("Bo'sh doskada d4 katagidagi Fil nechta katakka yura oladi?", ['7', '13', '14'], 1)
     ] },
@@ -148,12 +203,12 @@ const TOPICS = [
     test: [
       Q.choice('Ferz qanday yuradi?', ["Rux va Fil kabi: to'g'ri chiziq va diagonal bo'ylab", 'Faqat 1 katak', '"G" harfi shaklida'], 0),
       Q.tapall('Ferz yura oladigan barcha kataklarni belgilang.', ['Qe5'], 'e5'),
-      Q.choice('Eng kuchli dona qaysi?', ['Ferz', 'Rux', 'Shoh'], 0),
-      Q.tapall("Ferz yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Qd1', 'Pd3', 'ng4', 'pa4'], 'd1'),
-      Q.move('Oq Ferz bilan qora Ferzni urib oling.', ['Kg1', 'kg8', 'Qa4', 'qd7'], W, 'capture_free'),
-      Q.move("Ferz bilan himoyasiz donani urib oling.", ['Kg1', 'kg8', 'Qd1', 'rd6', 'bh5', 'pe7'], W, 'capture_free'),
+      Q.choice('Eng kuchli dona qaysi?', ['Ferz', 'Rux', 'Fil'], 0),
+      Q.tapall("Ferz yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Qd1', 'Rd3', 'bg4', 'ra4'], 'd1'),
+      Q.smove('Oq Ferz bilan qora Ferzni urib oling.', ['Qa4', 'qd7'], W, 'capture_any'),
+      Q.smove("Ferz bilan himoyasiz donani urib oling (d6 dagi Ruxni d8 dagi Rux himoya qilyapti).", ['Qd1', 'rd6', 'rd8', 'bh5'], W, 'capture_free'),
       Q.collect("Ferz bilan hamma yulduzlarni yig'ing.", 'q', 'd1', ['d5', 'h5', 'e8', 'a4']),
-      Q.move('Qoralar yuradi. Qora Ferz bilan himoyasiz donani urib oling.', ['Kg1', 'kg8', 'qc6', 'Nc2', 'Rh1'], B, 'capture_free')
+      Q.smove('Qoralar yuradi. Qora Ferz bilan himoyasiz donani urib oling.', ['qc6', 'Bc2', 'Rh1', 'Rg1'], B, 'capture_free')
     ] },
   // ---------------- 5. Ot ----------------
   { id: 't_ot', sec: 'Donalar qanday yuradi', t: 'Ot',
@@ -163,11 +218,11 @@ const TOPICS = [
       Q.choice('Ot qanday yuradi?', ["\"G\" harfi shaklida: 2 katak to'g'ri va 1 katak yonga", "Diagonal bo'ylab", "To'g'ri chiziq bo'ylab istalgancha"], 0),
       Q.tapall('Ot yura oladigan barcha kataklarni belgilang.', ['Nd4'], 'd4'),
       Q.choice('Ot boshqa donalar ustidan sakray oladimi?', ['Ha', "Yo'q"], 0),
-      Q.tapall("Ot yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Nb1', 'Pd2', 'rc3'], 'b1'),
+      Q.tapall("Ot yura oladigan barcha kataklarni belgilang (urib olish ham hisob).", ['Nb1', 'Bd2', 'rc3'], 'b1'),
       Q.tapall('Burchakdagi Ot qaysi kataklarga yura oladi? Hammasini belgilang.', ['Nh8'], 'h8'),
-      Q.move("Ot bilan himoyasiz donani urib oling.", ['Kg1', 'kg8', 'Nd4', 're6', 'bb5', 'pf7'], W, 'capture_free'),
+      Q.smove("Ot bilan himoyasiz donani urib oling.", ['Nd4', 're6', 'rf6', 'bb5'], W, 'capture_free'),
       Q.collect("Ot bilan hamma yulduzlarni yig'ing.", 'n', 'b1', ['c3', 'd5', 'f4', 'h5']),
-      Q.move('Qoralar yuradi. Ot bilan eng kuchli oq donani urib oling.', ['Kg1', 'kg8', 'nd5', 'Qc3', 'Rf4'], B, 'explicit', { ans: ['Nxc3'] })
+      Q.smove('Qoralar yuradi. Ot bilan eng kuchli oq donani urib oling.', ['nd5', 'Qc3', 'Rf4'], B, 'explicit', { ans: ['d5c3'] })
     ] },
   // ---------------- 6. Shoh ----------------
   { id: 't_shoh', sec: 'Donalar qanday yuradi', t: 'Shoh',
@@ -195,7 +250,7 @@ const TOPICS = [
       Q.move('Oq Rux bilan himoyasiz donani urib oling.', ['Kg1', 'kg8', 'Rc1', 'nc7', 'bh6'], W, 'capture_free'),
       Q.move("Qoralar yuradi. Ot bilan oq Ferzga hujum qiling. Ot xavfsiz katakda tursin.", ['Kg1', 'kg8', 'ne8', 'Qe4'], B, 'attack_safe', { t: 'e4' }),
       Q.move('Ferz bilan himoyasiz donani urib oling.', ['Kg1', 'kh8', 'Qb3', 'rb7', 'nf6'], W, 'capture_free'),
-      Q.move("Ferz bilan qora Filga hujum qiling. Ferz xavfsiz katakda tursin.", ['Kh1', 'kh8', 'Qd1', 'bb6', 'pa7', 'pc7'], W, 'attack_safe', { t: 'b6' })
+      Q.move("Ferz bilan qora Filga hujum qiling. Ferz xavfsiz katakda tursin.", ['Kh1', 'kh8', 'Qd1', 'bb6', 'ra7', 'rc7'], W, 'attack_safe', { t: 'b6' })
     ] },
   // ---------------- 8. Piyoda ----------------
   { id: 't_piyoda', sec: 'Hujum va himoya', t: 'Piyoda',
@@ -281,6 +336,22 @@ const TOPICS = [
   { id: 't_moddiy', sec: 'Moddiy ustunlik', t: 'Moddiy ustunlikka erishish', goal: "Raqibdan ko'proq dona yutishni o'rganasiz.", text: "<p>Moddiy ustunlik — raqibingizdan ko'proq ochkoli donaga ega bo'lish.</p>", test: null }
 ];
 
+// Bosqichlar (boblar). Hozir 1-bosqich to'liq; keyingilari ustoz ochganda qo'shiladi.
+const CHAPTERS = [
+  { id: 'b1', t: '1-bosqich', sub: "Doska, donalar, hujum va himoya, shax va mat, o'yin qoidalari", topics: TOPICS.map((t) => t.id) },
+  { id: 'b2', t: '2-bosqich', sub: 'Tez orada', topics: [] },
+  { id: 'b3', t: '3-bosqich', sub: 'Tez orada', topics: [] }
+];
+// Mavzu belgisi: dona rasmi yoki oddiy belgi
+const ICONS = {
+  t_doska: 'board', t_rux: 'rook white', t_fil: 'bishop white', t_ferz: 'queen white', t_ot: 'knight white', t_shoh: 'king white',
+  t_hujum: 'knight black', t_piyoda: 'pawn white', t_himoya: 'rook black', t_himoyasiz: 'bishop black', t_takror1: 'star',
+  t_shax: 'king black', t_mat1: 'king black', t_matga: 'queen black', t_rokirovka: 'rook white', t_almash: 'knight white',
+  t_takror2: 'star', t_ikki: 'rook black', t_pat: 'king white', t_ferzmat: 'queen white', t_takror3: 'star',
+  t_piyoda2: 'pawn black', t_notatsiya: 'pen', t_moddiy: 'queen black'
+};
+for (const t of TOPICS) t.ic = ICONS[t.id] || 'star';
+
 // Tekshiruv va chiqish
 let n = 0;
 for (const t of TOPICS) {
@@ -293,6 +364,6 @@ for (const t of TOPICS) {
     if (process.argv.includes('-v')) console.log(t.id.padEnd(12), q.k.padEnd(7), (q.ans || q.sq || q.opts?.[q.a] || q.stars || '').toString().slice(0, 70), '|', q.fen || '');
   }
 }
-const out = `// Avtomatik yaratilgan: node scripts/organish-gen.js (qo'lda o'zgartirmang)\n// O'rganish bo'limi: mavzular, video joyi va testlar.\nexport const TOPICS = ${JSON.stringify(TOPICS, null, 1)};\n`;
+const out = `// Avtomatik yaratilgan: node scripts/organish-gen.js (qo'lda o'zgartirmang)\n// O'rganish bo'limi: mavzular, video joyi va testlar.\nexport const CHAPTERS = ${JSON.stringify(CHAPTERS)};\nexport const TOPICS = ${JSON.stringify(TOPICS, null, 1)};\n`;
 fs.writeFileSync(path.join(__dirname, '..', 'public', 'app', 'organish.js'), out);
 console.log(`${TOPICS.length} mavzu, ${TOPICS.filter((t) => t.test).length} tasida test, ${n} savol tekshirildi.`);
