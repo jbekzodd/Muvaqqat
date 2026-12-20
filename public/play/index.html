@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>LIVO Chess Play</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
@@ -10,6 +10,12 @@
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
 <script src="/intro/start.js"></script>
+<script>
+// Telefonda ikki barmoq bilan kattalashtirish sahifani buzmasin: masshtab doim 1
+['gesturestart', 'gesturechange'].forEach((e) => document.addEventListener(e, (ev) => ev.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
+</script>
 <script src="/play/ot3d.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
@@ -35,7 +41,7 @@
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
   body[data-board="violet"] { --sq-light: #ece6fb; --sq-dark: #9a86d6; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; }
+  html, body { margin: 0; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
   body::before {
     content: ""; position: fixed; inset: 0 0 auto 0; height: 340px; z-index: -1; pointer-events: none;
@@ -753,12 +759,13 @@
         <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p></button>
         <button class="tile" id="tBot"><span class="ic"><svg><use href="#i-bot"/></svg></span><span class="arr">›</span><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
       </div>
-      <div class="tiles three">
+      <!-- Bu ikki qator menyuda va pastki panelda bor, bosh ekranda takrorlanmasin (tugmalar JS uchun qoladi) -->
+      <div class="tiles three" hidden>
         <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
         <button class="tile" id="tGames"><span class="ic"><svg><use href="#i-history"/></svg></span><h4>Mening o'yinlarim</h4></button>
         <button class="tile" id="tTour"><span class="ic"><svg><use href="#i-swords"/></svg></span><h4>Musobaqa</h4></button>
       </div>
-      <div class="tiles three">
+      <div class="tiles three" hidden>
         <button class="tile" id="tLive"><span class="ic"><svg><use href="#i-play"/></svg></span><span class="lock" style="background:#ff5a4e;color:#fff">JONLI</span><h4>Jonli o'yinlar</h4></button>
         <button class="tile" id="tFeed"><span class="ic"><svg><use href="#i-spark"/></svg></span><h4>Eng zo'r partiyalar</h4></button>
         <button class="tile" id="tLearn"><span class="ic"><svg><use href="#i-target"/></svg></span><h4>O'rganish yo'li</h4></button>
@@ -1629,6 +1636,17 @@ handlers.seeking = (m) => { const el = seekView?.querySelector('#seekInfo'); if 
 handlers.unseeked = () => {};
 $('goSeek').onclick = () => startSeek();
 
+// Karta xonasi: guruhga tashlangan kartani birinchi ochgan ikki kishi bitta doskada o'ynaydi
+let cardHandled = false;
+handlers.cardroom = (m) => {
+  if (cardHandled) return; cardHandled = true;
+  if (m.state !== 'empty') { send({ t: 'card' }); return; }
+  const chips = CONTROLS.map(([b, i]) => `<button class="opt" data-b="${b}" data-i="${i}" style="justify-content:center"><b>${tcName(b, i)}</b></button>`).join('');
+  const sh = openSheet(`<h3>♞ Bu kartani birinchi bo'lib ochdingiz</h3>
+    <p class="sub">Vaqtni tanlang. Kartani keyingi ochgan odam raqibingiz bo'ladi, qolganlar o'yinni tomosha qiladi.</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${chips}</div>`);
+  sh.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { closeSheet(); send({ t: 'card', base: Number(b.dataset.b), inc: Number(b.dataset.i) }); }; });
+};
 handlers.created = (m) => { if (seekTimer || seekView) stopSeek(false); closeSheet(); location.hash = 'g=' + m.id; };
 
 // ================= Logotip: LIVO Chess Play haqida =================
@@ -2310,13 +2328,16 @@ function applyState(st, keepView = false) {
   // Durang taklifi
   const offerFromOpp = playing && st.drawOffer && mineColor && st.drawOffer !== mineColor;
   $('offer').hidden = !offerFromOpp;
-  $('aDraw').hidden = casual && playing;
+  $('aDraw').hidden = (casual && playing) || !mineColor;
   $('aDraw').disabled = !playing || !mineColor || st.drawOffer === mineColor;
   $('aDraw').querySelector('span').textContent = st.drawOffer === mineColor ? 'Taklif qilindi' : 'Durang';
   $('aResign').disabled = !playing || !mineColor;
   $('aResign').querySelector('span').textContent = playing && st.moves.length < 2 && !st.tournamentId ? 'Bekor' : 'Taslim';
-  $('actions').hidden = !mineColor || !playing;
-  $('aChat').hidden = !mineColor || st.vsBot;
+  // Karta o'yinida tomoshabinlar ham chatda izoh yoza oladi
+  const watcherChat = !mineColor && st.cardRoom && st.status !== 'waiting';
+  $('aResign').hidden = !mineColor;
+  $('actions').hidden = !(mineColor && playing) && !watcherChat;
+  $('aChat').hidden = (!mineColor && !watcherChat) || st.vsBot;
 
   // Boshlash oynasi
   renderReady(st, mineColor);
@@ -2459,7 +2480,7 @@ const addMsg = (c, notify = true) => {
   game.chatKeys.add(key);
   const el = document.createElement('div');
   el.className = 'm' + (me && c.from === me.id ? ' mine' : '');
-  el.innerHTML = `<small>${esc(c.name)}</small>`; el.append(c.text);
+  el.innerHTML = `<small>${c.watcher ? '👀 ' : ''}${esc(c.name)}</small>`; el.append(c.text);
   $('msgs').appendChild(el); $('msgs').scrollTop = 1e6;
   if (notify && !(me && c.from === me.id)) {
     sound('chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {}

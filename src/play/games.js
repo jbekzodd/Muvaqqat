@@ -276,8 +276,10 @@ const declineDraw = async (g, playerId) => {
 const chat = async (g, player, text) => {
   const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!clean) return;
-  if (!colorOf(g, player.id)) fail("Faqat o'yinchilar yoza oladi");
-  const msg = { from: player.id, name: player.name, text: clean, at: Date.now() };
+  const watcher = !colorOf(g, player.id);
+  // Guruhga tashlangan karta o'yinida tomoshabinlar ham izoh yoza oladi
+  if (watcher && !g.cardRoom) fail("Faqat o'yinchilar yoza oladi");
+  const msg = { from: player.id, name: player.name, text: clean, at: Date.now(), ...(watcher ? { watcher: true } : {}) };
   g.chat.push(msg);
   if (g.chat.length > CHAT_LIMIT) g.chat.splice(0, g.chat.length - CHAT_LIMIT);
   save(g);
@@ -389,6 +391,7 @@ const view = async (g) => {
   return {
     id: g.id,
     status: g.status,
+    cardRoom: !!g.cardRoom,
     white: publicPlayer(ps.get(g.whiteId)),
     black: publicPlayer(ps.get(g.blackId)),
     creatorId: g.creatorId,

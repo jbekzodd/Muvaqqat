@@ -3,6 +3,7 @@ const logger = require('../utils/logger');
 const { verifyInitData, devUser } = require('./auth');
 const gamecard = require('./gamecard');
 const { ensurePlayer, publicPlayer, topPlayers, refreshPodium } = require('./players');
+const P = require('./players');
 const games = require('./games');
 
 /**
@@ -124,11 +125,38 @@ const subscribe = (ws, id) => {
   ws.rooms.add(id);
 };
 
+// ---------------- Karta xonasi ----------------
+// O'yin kartasi guruhga yoki boshqa odamning chatiga tashlansa: kartani birinchi ochgan ikki kishi
+// bitta doskada o'ynaydi, keyin ochganlar shu o'yinni tomosha qiladi va izoh yozadi.
+// Botning o'z chatidagi karta (bir o'zi kirgan) oddiy bosh ekranni ochadi.
+const cardRooms = new Map(); // kalit -> o'yin id
+const cardLocks = new Map(); // bir vaqtda bosilsa ikki o'yin ochilmasin
+const cardKey = (t, uid) => {
+  if (!t) return null;
+  if (t.inline_message_id) return 'i:' + t.inline_message_id;
+  if (t.chat_id && t.message_id && Number(t.chat_id) !== Number(uid)) return `c:${t.chat_id}:${t.message_id}`;
+  return null;
+};
+const cardState = async (ws) => {
+  const id = cardRooms.get(ws.cardKey);
+  const g = id ? await games.get(id) : null;
+  if (!g || g.status === 'finished' || g.status === 'aborted') return { state: 'empty' };
+  if (games.colorOf(g, ws.player.id)) return { state: 'mine', id: g.id, g };
+  return { state: g.status === 'waiting' ? 'waiting' : 'playing', id: g.id, g, tc: [g.timeBase, g.inc] };
+};
+const withCardLock = async (key, fn) => {
+  const prev = cardLocks.get(key) || Promise.resolve();
+  const run = prev.catch(() => {}).then(fn);
+  cardLocks.set(key, run);
+  try { return await run; } finally { if (cardLocks.get(key) === run) cardLocks.delete(key); }
+};
+
 const handlers = {
   async auth(ws, m) {
     const gt = !m.initData && m.gt ? gamecard.verify(m.gt) : null;
     const user = verifyInitData(m.initData) || gt?.u || devUser(m.dev);
     if (gt) gamecard.remember(gt.u.id, gt.t);
+    ws.cardKey = gt ? cardKey(gt.t, gt.u.id) : null;
     if (!user) return send(ws, { t: 'error', code: 'auth', message: 'Ilovani Telegram ichidan oching' });
     ws.player = await ensurePlayer(user);
     if (!online.has(ws.player.id)) online.set(ws.player.id, new Set());
@@ -136,8 +164,36 @@ const handlers = {
     await refreshPodium();
     const livoId = await social.livoId(ws.player).catch(() => null);
     ws.isAdmin = await isAdmin(user);
+    // Ega va adminlar doim Pro (muddati tugagan bo'lsa, 100 yilga yangilanadi)
+    if (ws.isAdmin && !P.isPro(ws.player)) ws.player = await P.grantPro(ws.player, 36500).catch(() => ws.player);
     send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games, coins: ws.player.coins ?? 0, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
       ...(ws.isAdmin ? { admin: true, online: online.size } : {}) });
+    if (ws.cardKey) {
+      const st = await cardState(ws);
+      send(ws, { t: 'cardroom', state: st.state, id: st.id || null, tc: st.tc || null });
+    }
+  },
+
+  // Karta xonasiga kirish: bo'sh bo'lsa o'yin ochiladi (vaqtni birinchi kirgan tanlaydi),
+  // kutayotgan o'yin bo'lsa ikkinchi o'yinchi bo'lib qo'shiladi, o'yin ketayotgan bo'lsa tomosha.
+  async card(ws, m) {
+    if (!ws.cardKey) fail('Bu karta o\'yini emas');
+    return withCardLock(ws.cardKey, async () => {
+      const st = await cardState(ws);
+      if (st.state === 'empty') {
+        const tc = (games.TIME_CONTROLS || []).find((c) => c[0] === Number(m.base) && c[1] === Number(m.inc)) ? [Number(m.base), Number(m.inc)] : [300, 0];
+        const g = await games.create({ creatorId: ws.player.id, timeBase: tc[0], inc: tc[1], code: await newLobbyCode() });
+        g.cardRoom = true;
+        cardRooms.set(ws.cardKey, g.id);
+        if (cardRooms.size > 5000) cardRooms.delete(cardRooms.keys().next().value);
+        subscribe(ws, g.id);
+        await games.join(g, ws.player.id);
+        return send(ws, { t: 'created', id: g.id });
+      }
+      subscribe(ws, st.g.id);
+      if (st.state === 'mine' || st.state === 'waiting') await games.join(st.g, ws.player.id);
+      return send(ws, { t: 'created', id: st.g.id });
+    });
   },
 
   async create(ws, m) {
