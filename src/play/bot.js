@@ -81,14 +81,33 @@ const KB_TARGET = {
   '📊 Reyting': ['#v=rating', '📊 Haftalik liga va eng kuchlilar'], '📒 Kundalik': ['#v=plan', '📒 Kundalik: bugungi ishlar']
 };
 
-// /start: faqat o'yin kartasi (Telegram Game). Boshqa xabar yo'q.
+// /start: avval qisqa salom (rasm bilan), ikkinchi xabar o'yin kartasi (Telegram Game).
 // Kartadagi animatsiya BotFather'da (/editgame) o'rnatiladi; "Play" bosilsa o'yin darhol ochiladi.
-// Eski foydalanuvchilarda qolgan pastki tugmalarni olib tashlash uchun ko'rinmas xabar yuborib, darhol o'chiramiz.
+const WELCOME_IMG = require('path').join(__dirname, '../../public/brand/play-welcome.png');
+let welcomeFileId = null;
+const welcomeText = (name) =>
+  `Salom${name ? `, <b>${name}</b>` : ''}! 👋\n` +
+  `♞ <b>LIVO Chess Play</b> — Telegram ichida jonli shaxmat.\n\n` +
+  `⚡ Raqib bir zumda topiladi\n` +
+  `🤝 Do'stingizni o'yinga chaqirasiz\n` +
+  `🤖 Botlar bilan mashq qilasiz\n` +
+  `📊 Haftalik ligada o'rningizni ko'rasiz\n\n` +
+  `👇 Pastdagi kartada <b>Play</b> tugmasini bosing.`;
+
 const welcome = async (ctx) => {
+  // Eski foydalanuvchilarda qolgan pastki tugmalarni olib tashlash: ko'rinmas xabar yuborib, darhol o'chiramiz
   try {
     const m = await ctx.reply('♞', { reply_markup: { remove_keyboard: true } });
     await ctx.deleteMessage(m.message_id).catch(() => {});
   } catch (_) { /* muhim emas */ }
+  const caption = welcomeText(esc(ctx.from?.first_name || ''));
+  try {
+    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, { caption, parse_mode: 'HTML' });
+    welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
+  } catch (e) {
+    logger.warn(`O'yin boti rasmi yuborilmadi: ${e.message}`);
+    await ctx.reply(caption, { parse_mode: 'HTML' }).catch(() => {});
+  }
   return sendCard(ctx);
 };
 

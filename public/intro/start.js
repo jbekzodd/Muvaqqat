@@ -42,7 +42,7 @@
       <div class="title"><b>LIVO Chess <em>Play</em></b><small>Jonli shaxmat o'ynang, do'stlaringizni chaqiring</small></div>
       <div class="shadow"></div><div class="horse"><img src="/brand/ot-asl-512.png" alt="LIVO ot"></div>
       <button class="skip">O'tkazib yuborish</button>
-      <div class="ui"><button class="main" data-b="play">♞ O'yinga kirish</button><button data-b="share">✈️ Do'stga yuborish</button><button data-b="kurs">🎓 LIVO Chess Maktab kursi haqida</button></div>`;
+      <div class="ui"><button class="main" data-b="play">♞ O'yinga kirish</button><button data-b="kurs">🎓 LIVO Chess Maktab kursi haqida</button></div>`;
     document.body.appendChild(scene);
     requestAnimationFrame(() => scene.classList.add('on'));
     const horse = scene.querySelector('.horse'), shadow = scene.querySelector('.shadow');
@@ -119,12 +119,6 @@
     scene.querySelector('.skip').onclick = () => { if (done) close(); else t0 = performance.now() - 1000 * (hopsEnd + 1.6); };
     const tg = window.Telegram?.WebApp;
     scene.querySelector('[data-b="play"]').onclick = close;
-    scene.querySelector('[data-b="share"]').onclick = () => {
-      const bot = window.LIVO_BOT;
-      const link = bot ? `https://t.me/${bot}` : location.origin + '/play/';
-      const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("LIVO Chess Play'da men bilan shaxmat o'ynang!")}`;
-      if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
-    };
     scene.querySelector('[data-b="kurs"]').onclick = () => {
       const u = location.origin + '/kurs';
       if (tg?.openLink) tg.openLink(u); else window.open(u, '_blank');
