@@ -74,8 +74,6 @@ const TC = { '1+0': [60, 0], '3+0': [180, 0], '3+2': [180, 2], '5+0': [300, 0], 
 // SHAXSIY CHAT
 // =====================================================
 
-const WELCOME_IMG = require('path').join(__dirname, '../../public/brand/play-welcome.png');
-let welcomeFileId = null;
 
 const WELCOME_TEXT =
   `♞ <b>LIVO Chess Play</b>\n` +
@@ -88,9 +86,9 @@ const WELCOME_TEXT =
   `🏆 <b>Top</b> — <code>/top</code>: LIVO va guruhingizdagi eng kuchlilar.\n\n` +
   `🎁 Birinchi o'yiningiz uchun 10 kunlik Pro.`;
 
+// Salom xabaridagi tugmalar. Ulashish oynasini ochadigan tugma yo'q:
+// o'yin kartasining o'zida Telegram'ning ulashish belgisi bor.
 const welcomeRows = (ctx) => [
-  [playButton(ctx, "♞ O'yinga kirish")],
-  [Markup.button.url("👥 Do'stlarga yuborish", `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${bot.botInfo.username}`)}&text=${encodeURIComponent("Keling, LIVO Chess Play'da shaxmat o'ynaymiz ♞")}`)],
   [Markup.button.url('🎓 LIVO Chess Maktab: kurs haqida', isHttps() ? `${baseUrl()}/kurs` : 'https://t.me')],
   [paint(Markup.button.callback('🏆 Top o\'yinchilar', 'lb:a:r:a'), 'primary')]
 ];
@@ -103,18 +101,13 @@ const KB_TARGET = {
 };
 const replyKb = () => ({ reply_markup: { keyboard: KB_ROWS, resize_keyboard: true, is_persistent: true } });
 
+// /start: birinchi navbatda o'yin kartasi (Telegram Game) keladi.
+// Kartadagi animatsiya BotFather'da (/editgame) o'rnatiladi; "Play" bosilsa o'yin darhol ochiladi.
 const welcome = async (ctx) => {
   const name = esc(ctx.from?.first_name || '');
-  const text = `Salom${name ? `, <b>${name}</b>` : ''}! 👋\nLIVO Chess Play'ga xush kelibsiz. Do'stingiz bilan o'ynang yoki botlar zinapoyasidan chiqing.\n\n` + WELCOME_TEXT;
-  const extra = { caption: text, parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) };
-  let msg;
-  try {
-    msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, extra);
-    welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
-  } catch (e) {
-    logger.warn(`O'yin boti rasmi yuborilmadi: ${e.message}`);
-    msg = await ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) });
-  }
+  await sendCard(ctx);
+  const text = `Salom${name ? `, <b>${name}</b>` : ''}! 👋 Yuqoridagi kartada <b>Play</b> tugmasini bosing, o'yin shu yerda ochiladi.\n\n` + WELCOME_TEXT;
+  const msg = await ctx.reply(text, { parse_mode: 'HTML', ...Markup.inlineKeyboard(welcomeRows(ctx)) }).catch(() => null);
   // Ikkinchi xabar: bugungi eng zo'r partiya + pastki tugmalar
   const top = await require('./feed').best().then((l) => l[0]).catch(() => null);
   const hot = top

@@ -86,6 +86,13 @@
   .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
   .pstats div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 11px; color: var(--muted); }
   .pstats b { display: block; font-size: 16px; color: var(--text); }
+  .mg-h { margin: 14px 4px 6px; font: 700 11px/1 inherit; font-family: inherit; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8a9a90); }
+  .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mt { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 72px; padding: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 600 13px/1.2 inherit; font-family: inherit; border-radius: 14px; cursor: pointer; text-align: left; }
+  .mt:active { transform: scale(.97); }
+  .mt .ic { font-size: 20px; }
+  .mt .soonb, .mt .mt-pro { position: absolute; top: 8px; right: 8px; }
+  .mt-pro { font: 800 9px/1 inherit; font-family: inherit; padding: 3px 5px; border-radius: 6px; background: #f2b84b; color: #1b1300; }
   .mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: 0; background: none; color: var(--text); font: 600 15px/1.2 inherit; font-family: inherit; border-radius: 12px; cursor: pointer; text-align: left; }
   .mi:active, .mi:hover { background: var(--surface); }
   .mi .ic { width: 28px; text-align: center; font-size: 18px; }
@@ -1085,24 +1092,28 @@
 <aside class="drawer" id="drawer" aria-label="Menyu">
   <button class="pcard" id="dProfile"><div class="av" id="dAv">L</div><div><b id="dName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
   <div class="pstats"><div><b id="dRating">—</b>Reyting</div><div><b id="dCoins">0</b>Tanga</div><div><b id="dGames">—</b>O'yinlar</div></div>
-  <button class="mi" data-m="play"><span class="ic">♟</span>O'ynash</button>
-  <button class="mi" data-m="tour"><span class="ic">🏆</span>Musobaqalar</button>
-  <button class="mi" data-m="plan"><span class="ic">📒</span>Kundalik</button>
-  <button class="mi" data-m="puzzle"><span class="ic">🧩</span>Masalalar</button>
-  <button class="mi" data-m="rating"><span class="ic">📊</span>Reyting</button>
-  <button class="mi" data-m="bots"><span class="ic">🤖</span>Bot bilan o'ynash</button>
-  <button class="mi" data-m="live"><span class="ic">📡</span>Jonli o'yinlar</button>
-  <button class="mi" data-m="feed"><span class="ic">🔥</span>Eng zo'r partiyalar</button>
-  <button class="mi" data-m="learn"><span class="ic">🎓</span>O'rganish yo'li</button>
-  <button class="mi" data-m="coords"><span class="ic">🎯</span>Katakni top</button>
-  <button class="mi" data-m="league"><span class="ic">🏅</span>Haftalik liga</button>
-  <button class="mi" data-m="top"><span class="ic">🥇</span>Eng kuchlilar</button>
-  <button class="mi" data-m="games"><span class="ic">📜</span>Mening o'yinlarim</button>
-  <button class="mi" data-m="prep"><span class="ic">🎯</span>Musobaqa repertuari</button>
-  <button class="mi" data-m="friends"><span class="ic">💬</span>Xabarlar va do'stlar</button>
-  <button class="mi" data-m="shop"><span class="ic">🪙</span>Tangalar va do'kon</button>
-  <button class="mi" data-m="kolleksiya"><span class="ic">🎁</span>Kolleksiya<span class="soonb newb">Yangi</span></button>
-  <button class="mi" data-m="profile"><span class="ic">👤</span>Profil va sozlamalar</button>
+  <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Kundalik pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
+  <div class="mg-h">O'ynash</div>
+  <div class="mg">
+    <button class="mt" data-m="bots"><span class="ic">🤖</span>Botlar</button>
+    <button class="mt" data-m="tour"><span class="ic">🏆</span>Musobaqalar</button>
+    <button class="mt" data-m="live"><span class="ic">📡</span>Jonli o'yinlar</button>
+    <button class="mt" data-m="feed"><span class="ic">🔥</span>Zo'r partiyalar</button>
+  </div>
+  <div class="mg-h">O'rganish</div>
+  <div class="mg">
+    <button class="mt" data-m="learn"><span class="ic">🎓</span>O'rganish yo'li</button>
+    <button class="mt" data-m="coords"><span class="ic">🎯</span>Katakni top</button>
+    <button class="mt" data-m="prep"><span class="ic">📋</span>Raqibga tayyorgarlik<span class="mt-pro">PRO</span></button>
+  </div>
+  <div class="mg-h">Men</div>
+  <div class="mg">
+    <button class="mt" data-m="games"><span class="ic">📜</span>O'yinlarim</button>
+    <button class="mt" data-m="friends"><span class="ic">💬</span>Do'stlar</button>
+    <button class="mt" data-m="shop"><span class="ic">🪙</span>Do'kon</button>
+    <button class="mt" data-m="kolleksiya"><span class="ic">🎁</span>Kolleksiya<span class="soonb newb">Yangi</span></button>
+  </div>
+  <button class="mi" data-m="profile"><span class="ic">⚙️</span>Profil va sozlamalar</button>
   <button class="mi" data-m="help"><span class="ic">❓</span>Yordam</button>
 </aside>
 <div class="toast" id="toast"></div>
