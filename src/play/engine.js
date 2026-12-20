@@ -165,4 +165,39 @@ const bestMove = (fen, elo) => {
   return run;
 };
 
-module.exports = { bestMove, start, choose, curve, EASE };
+/**
+ * Pozitsiyani to'liq kuchda baholaydi (AI tekshiruvi uchun).
+ * Qaytaradi: { move: UCI, score } — score navbatdagi tomon nuqtai nazaridan
+ * (santipeshka; mat bo'lsa ±10000 atrofida), yoki null.
+ */
+const analyse = (fen, { movetime = 1200 } = {}) => {
+  const run = queue.then(async () => {
+    await start();
+    if (!proc) return null;
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { send('stop'); }, movetime + 6000);
+      let score = null;
+      listener = (line) => {
+        if (line.startsWith('info ') && line.includes(' score ') && !line.includes(' multipv 2')) {
+          const s = scoreOf(line);
+          if (s != null) score = s;
+          return;
+        }
+        if (!line.startsWith('bestmove')) return;
+        clearTimeout(t); listener = null;
+        const bm = line.split(' ')[1];
+        resolve({ move: bm && bm !== '(none)' ? bm : null, score });
+      };
+      send('setoption name UCI_LimitStrength value false');
+      send('setoption name Skill Level value 20');
+      send('setoption name MultiPV value 1');
+      send('ucinewgame');
+      send('position fen ' + fen);
+      send(`go movetime ${movetime}`);
+    });
+  });
+  queue = run.catch(() => null);
+  return run;
+};
+
+module.exports = { bestMove, analyse, start, choose, curve, EASE };
