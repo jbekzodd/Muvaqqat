@@ -314,15 +314,25 @@ router.delete('/lessons/:id', need('lessons'), async (req, res) => {
 // VIDEO DARSLAR (videoni ustoz botga yuboradi, bu yerda sozlanadi)
 // =====================================================
 
+const adminVideo = ({ file_id, ...v }) => ({
+  ...v, description: school.cleanDesc(v.description), topic: school.topicOf(v),
+  kind: String(file_id || '').startsWith('yt:') ? 'yt' : 'tg', ...(String(file_id || '').startsWith('yt:') ? { yt: file_id.slice(3) } : {})
+});
+
 router.get('/videos', need('videos'), async (req, res) => {
   const list = await school.listVideos();
-  res.json({ success: true, videos: list.map(({ file_id, ...v }) => v) });
+  res.json({ success: true, videos: list.map(adminVideo) });
+});
+
+// YouTube havolasi bilan video (O'rganish mavzusi uchun)
+router.post('/videos/link', need('videos'), async (req, res) => {
+  const v = await school.saveVideoLink(req.body || {});
+  res.json({ success: true, video: adminVideo(v) });
 });
 
 router.patch('/videos/:id', need('videos'), async (req, res) => {
   if (!(await school.getVideo(req.params.id))) return fail(res, 404, 'Dars topilmadi.');
-  const { file_id, ...v } = await school.updateVideo(req.params.id, req.body || {});
-  res.json({ success: true, video: v });
+  res.json({ success: true, video: adminVideo(await school.updateVideo(req.params.id, req.body || {})) });
 });
 
 router.delete('/videos/:id', need('videos'), async (req, res) => {
@@ -335,6 +345,7 @@ router.post('/videos/:id/preview', need('videos'), async (req, res) => {
   const v = await school.getVideo(req.params.id);
   const t = req.staff;
   if (!v || !t?.telegram_id) return fail(res, 404, 'Dars topilmadi.');
+  if (String(v.file_id).startsWith('yt:')) return fail(res, 400, "Bu YouTube video: “Ko'rish” o'rniga havolani oching.");
   await bot().telegram.sendVideo(t.telegram_id, v.file_id, { caption: `👁 Ko'rib chiqish: ${v.title}`, protect_content: true });
   res.json({ success: true });
 });
