@@ -97,6 +97,25 @@ const lessonsForStudent = async (student) => {
 // VIDEO DARSLAR (himoyalangan)
 // =====================================================
 
+// O'rganish bo'limi: video qaysi mavzuga tegishli ekani izohdagi "#mavzu:t_rux" qatorida saqlanadi
+// (baza o'zgarmaydi). YouTube havolasi bilan qo'shilgan video file_id = "yt:<id>" bo'ladi.
+const TOPIC_RE = /^\s*#mavzu:([a-z0-9_]+)\s*$/m;
+const topicOf = (v) => (String(v?.description || '').match(TOPIC_RE) || [])[1] || null;
+const cleanDesc = (d) => String(d || '').replace(TOPIC_RE, '').trim() || null;
+const withTopic = (d, topic) => {
+  const rest = cleanDesc(d);
+  const t = String(topic || '').trim();
+  if (!t) return rest;
+  if (!/^[a-z0-9_]{2,40}$/.test(t)) fail("Mavzu noto'g'ri.");
+  return [rest, `#mavzu:${t}`].filter(Boolean).join('\n');
+};
+const ytIdOf = (v) => (String(v?.file_id || '').startsWith('yt:') ? v.file_id.slice(3) : null);
+// youtube.com/watch?v=…, youtu.be/…, youtube.com/shorts/…, /embed/… → 11 belgili id
+const parseYouTube = (url) => {
+  const m = String(url || '').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+};
+
 const listVideos = async ({ publishedOnly = false } = {}) => {
   let q = supabase.from('video_lessons').select('*').order('position').order('created_at');
   if (publishedOnly) q = q.eq('published', true);
@@ -129,11 +148,29 @@ const updateVideo = async (id, body) => {
     if (String(body.title).trim().length < 2) fail('Dars nomini yozing.');
     patch.title = String(body.title).trim().slice(0, 120);
   }
-  if (body.description !== undefined) patch.description = String(body.description || '').trim().slice(0, 1000) || null;
+  if (body.description !== undefined || body.topic !== undefined) {
+    const cur = await getVideo(id);
+    const desc = body.description !== undefined ? String(body.description || '').trim().slice(0, 1000) : cleanDesc(cur?.description);
+    const topic = body.topic !== undefined ? body.topic : topicOf(cur);
+    patch.description = withTopic(desc, topic);
+  }
   if (body.position !== undefined) patch.position = Number(body.position) || 0;
   for (const k of ['is_free', 'access_all', 'published']) if (body[k] !== undefined) patch[k] = !!body[k];
   if (body.student_ids !== undefined) patch.student_ids = Array.isArray(body.student_ids) ? body.student_ids.map(String) : [];
   const { data, error } = await supabase.from('video_lessons').update(patch).eq('id', id).select('*').single();
+  if (error) throw error;
+  return data;
+};
+
+// YouTube (yopiq havola) videosini mavzuga qo'shish: ilovaning o'zida ochiladi
+const saveVideoLink = async ({ url, title, topic }) => {
+  const yt = parseYouTube(url);
+  if (!yt) fail("YouTube havolasini tekshiring (masalan, https://youtu.be/...).");
+  if (String(title || '').trim().length < 2) fail('Dars nomini yozing.');
+  const { data: last } = await supabase.from('video_lessons').select('position').order('position', { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await supabase.from('video_lessons').insert({
+    title: String(title).trim().slice(0, 120), description: withTopic('', topic), file_id: `yt:${yt}`, position: (last?.position ?? 0) + 1
+  }).select('*').single();
   if (error) throw error;
   return data;
 };
@@ -162,7 +199,10 @@ const videoAccess = (lesson, student) => {
 const videosForStudent = async (student) => (await listVideos({ publishedOnly: true }))
   .map((v) => ({ v, access: videoAccess(v, student) }))
   .filter((x) => x.access !== 'hidden')
-  .map(({ v, access }) => ({ id: v.id, title: v.title, description: v.description, durationSec: v.duration_sec, isFree: v.is_free, access }));
+  .map(({ v, access }) => ({
+    id: v.id, title: v.title, description: cleanDesc(v.description), durationSec: v.duration_sec, isFree: v.is_free, access,
+    topic: topicOf(v), kind: ytIdOf(v) ? 'yt' : 'tg', ...(access === 'open' && ytIdOf(v) ? { yt: ytIdOf(v) } : {})
+  }));
 
 // Videoni botdagi chatga himoyalangan holda yuborish
 const deliverVideo = async (student, lessonId) => {
@@ -173,6 +213,7 @@ const deliverVideo = async (student, lessonId) => {
   if (access === 'locked') fail(isApproved(student)
     ? 'Bu dars Premium tarifda. Ustozingizga murojaat qiling.'
     : "Bu dars ustoz tasdiqlagandan yoki to'lovdan keyin ochiladi.", 403);
+  if (ytIdOf(lesson)) fail("Bu video ilovaning o'zida, O'rganish bo'limida ochiladi.");
   if (!student.telegram_id) fail('Avval botda telefon raqamingizni ulang.');
 
   const caption = `🎬 <b>${esc(lesson.title)}</b>${lesson.description ? `\n\n${esc(lesson.description)}` : ''}\n\n` +
@@ -326,7 +367,7 @@ const league = async (limit = 10) => {
 
 module.exports = {
   isPremium, isApproved, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
-  listVideos, getVideo, saveVideoDraft, updateVideo, deleteVideo, videosForStudent, deliverVideo, cleanupDeliveries,
+  listVideos, getVideo, saveVideoDraft, saveVideoLink, updateVideo, deleteVideo, topicOf, cleanDesc, parseYouTube, videosForStudent, deliverVideo, cleanupDeliveries,
   puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY, STUDENT_PUZZLES_PER_DAY,
   logCoins, coinHistory, LEVELS, setLevel, todayGames
 };

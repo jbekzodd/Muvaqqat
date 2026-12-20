@@ -302,6 +302,21 @@
         <p class="muted" style="font-size:14px;margin-bottom:0">O'quvchi ilovada darsni bosganda video unga botda <b>himoyalangan</b> holda keladi: boshqaga yuborish, saqlash va telefonda ekranni yozib olish taqiqlangan. 24 soatdan keyin chatdan o'chadi.</p>
       </div>
       <div class="card">
+        <h2>O'rganish mavzusiga video</h2>
+        <p class="muted" style="font-size:14px">Har mavzu sahifasida video, uning tagida “Testga o'tish” tugmasi bor. Videoni mavzuga ikki yo'l bilan biriktirasiz:</p>
+        <ol class="steps">
+          <li><b>Botga yuborilgan video:</b> ro'yxatdagi videoda “Sozlash” → “O'rganish mavzusi”ni tanlang → E'lon qiling. O'quvchiga botdagi chatga himoyalangan holda keladi.</li>
+          <li><b>YouTube havolasi</b> (yopiq / “Доступ по ссылке”): pastga havolani qo'ying. Video ilovaning o'zida, mavzu sahifasida ochiladi.</li>
+        </ol>
+        <div class="grid2 field">
+          <div><label for="ytUrl">YouTube havolasi</label><input id="ytUrl" placeholder="https://youtu.be/..."></div>
+          <div><label for="ytTopic">Mavzu</label><select id="ytTopic"></select></div>
+        </div>
+        <div class="field"><label for="ytTitle">Dars nomi</label><input id="ytTitle" placeholder="Masalan: Rux qanday yuradi"></div>
+        <div id="ytMsg" class="msg"></div>
+        <button class="primary" id="ytAdd" type="button">Qo'shish (qoralama)</button>
+      </div>
+      <div class="card">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 style="margin:0">Video darslar</h2><div style="flex:1"></div><button id="vReload">Yangilash</button></div>
         <div id="videoList"><p class="muted">Yuklanmoqda…</p></div>
       </div>
@@ -429,6 +444,8 @@
     <h2>Video darsni sozlash</h2>
     <div class="field"><label for="vTitle">Nomi</label><input id="vTitle" required minlength="2"></div>
     <div class="field"><label for="vDesc">Qisqa izoh</label><textarea id="vDesc"></textarea></div>
+    <div class="field"><label for="vTopic">O'rganish mavzusi</label><select id="vTopic"></select>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">Tanlansa, video shu mavzu sahifasida chiqadi, tagida “Testga o'tish” tugmasi bo'ladi.</p></div>
     <div class="grid2 field">
       <div><label for="vPos">Tartib raqami</label><input id="vPos" type="number" min="0"></div>
       <div><label>Narxi</label><div class="seg" id="vFreeSeg"><button type="button" data-v="free">Bepul</button><button type="button" data-v="pro" class="on">Premium</button></div></div>
@@ -448,6 +465,7 @@
   </form>
 </dialog>
 
+<script type="module">import { TOPICS } from '/app/organish.js?v=1'; window.LIVO_TOPICS = TOPICS; window.dispatchEvent(new Event('livo-topics'));</script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -673,6 +691,27 @@
   const vWho = seg('vWhoSeg');
   const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
 
+  const topics = () => window.LIVO_TOPICS || [];
+  const topicName = (id) => { const i = topics().findIndex((t) => t.id === id); return i >= 0 ? `${i + 1}. ${topics()[i].t}` : id; };
+  const fillTopics = (sel, value) => {
+    const box = $(sel); box.replaceChildren(el('option', '', '— Mavzusiz —'));
+    box.firstChild.value = '';
+    topics().forEach((t, i) => { const o = el('option', '', `${i + 1}. ${t.t}`); o.value = t.id; box.append(o); });
+    box.value = value || '';
+  };
+  window.addEventListener('livo-topics', () => fillTopics('ytTopic'));
+  if (window.LIVO_TOPICS) fillTopics('ytTopic');
+  $('ytAdd').onclick = async () => {
+    if (!$('ytTopic').value) return say($('ytMsg'), 'Mavzuni tanlang.');
+    $('ytAdd').disabled = true;
+    try {
+      await api('POST', '/videos/link', { url: $('ytUrl').value, title: $('ytTitle').value, topic: $('ytTopic').value });
+      say($('ytMsg'), "Qo'shildi. Ro'yxatda “Sozlash” → E'lon qiling.", true);
+      $('ytUrl').value = ''; $('ytTitle').value = ''; loadVideos();
+    } catch (e) { say($('ytMsg'), e.message); }
+    $('ytAdd').disabled = false;
+  };
+
   const loadVideos = async () => {
     const box = $('videoList');
     try {
@@ -691,12 +730,15 @@
         chips.append(el('span', 'chip ' + (v.is_free ? 'green' : 'gold'), v.is_free ? 'Bepul' : 'Premium'));
         chips.append(el('span', 'chip blue', v.access_all ? "Hamma ko'radi" : 'Faqat tanlanganlar'));
         if (v.duration_sec) chips.append(el('span', 'chip', fmtDur(v.duration_sec)));
+        if (v.kind === 'yt') chips.append(el('span', 'chip', 'YouTube'));
+        if (v.topic) chips.append(el('span', 'chip green', '📚 ' + topicName(v.topic)));
         (v.student_ids || []).forEach((id) => chips.append(el('span', 'chip', '+ ' + (names[id] || '?'))));
         info.append(chips);
         const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
         const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
         b('Sozlash', 'primary', () => openVideo(v));
-        b("Ko'rish", '', async () => { try { await api('POST', `/videos/${v.id}/preview`); alert('Video Telegram chatingizga yuborildi.'); } catch (e) { alert(e.message); } });
+        if (v.kind === 'yt') b("Ko'rish", '', () => window.open('https://youtu.be/' + v.yt, '_blank'));
+        else b("Ko'rish", '', async () => { try { await api('POST', `/videos/${v.id}/preview`); alert('Video Telegram chatingizga yuborildi.'); } catch (e) { alert(e.message); } });
         b("O'chirish", 'danger', async () => { if (!confirm(`“${v.title}” o'chirilsinmi?`)) return; try { await api('DELETE', '/videos/' + v.id); loadVideos(); } catch (e) { alert(e.message); } });
         top.append(info, acts); it.append(top); box.append(it);
       }
@@ -707,6 +749,7 @@
   const openVideo = (v) => {
     vEditing = v.id;
     $('vTitle').value = v.title; $('vDesc').value = v.description || ''; $('vPos').value = v.position;
+    fillTopics('vTopic', v.topic);
     vFree.set(v.is_free ? 'free' : 'pro'); vWho.set(v.access_all ? 'all' : 'some');
     picker('vPick', v.student_ids || []); $('vPub').checked = v.published; say($('vMsg'), '');
     $('vDlg').showModal();
@@ -719,7 +762,7 @@
     $('vSave').disabled = true;
     try {
       await api('PATCH', '/videos/' + vEditing, {
-        title: $('vTitle').value, description: $('vDesc').value, position: Number($('vPos').value),
+        title: $('vTitle').value, description: $('vDesc').value, topic: $('vTopic').value, position: Number($('vPos').value),
         is_free: vFree.get() === 'free', access_all: vWho.get() === 'all', student_ids: ids, published: $('vPub').checked
       });
       $('vDlg').close(); loadVideos();
