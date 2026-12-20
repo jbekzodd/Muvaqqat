@@ -95,18 +95,14 @@ const welcomeText = (name) =>
   `👇 Pastdagi kartada <b>Play</b> tugmasini bosing.`;
 
 const welcome = async (ctx) => {
-  // Eski foydalanuvchilarda qolgan pastki tugmalarni olib tashlash: ko'rinmas xabar yuborib, darhol o'chiramiz
-  try {
-    const m = await ctx.reply('♞', { reply_markup: { remove_keyboard: true } });
-    await ctx.deleteMessage(m.message_id).catch(() => {});
-  } catch (_) { /* muhim emas */ }
   const caption = welcomeText(esc(ctx.from?.first_name || ''));
   try {
-    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, { caption, parse_mode: 'HTML' });
+    // remove_keyboard: eski pastki tugmalar (O'ynash, Eng zo'r partiya...) shu xabar bilan yo'qoladi
+    const msg = await ctx.replyWithPhoto(welcomeFileId || { source: WELCOME_IMG }, { caption, parse_mode: 'HTML', reply_markup: { remove_keyboard: true } });
     welcomeFileId = msg.photo?.[msg.photo.length - 1]?.file_id || welcomeFileId;
   } catch (e) {
     logger.warn(`O'yin boti rasmi yuborilmadi: ${e.message}`);
-    await ctx.reply(caption, { parse_mode: 'HTML' }).catch(() => {});
+    await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: { remove_keyboard: true } }).catch(() => {});
   }
   return sendCard(ctx);
 };
