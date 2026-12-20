@@ -230,6 +230,14 @@ const handlers = {
     send(ws, { t: 'mine', games: await games.listForPlayer(ws.player.id) });
   },
 
+  // ----- Promo kod -----
+  async promo(ws, m) {
+    const promo = require('./promo');
+    const r = await promo.redeem({ player: ws.player, code: m.code, telegram: gamecard.telegram() });
+    ws.player = (await P.getPlayer(ws.player.id).catch(() => null)) || ws.player;
+    send(ws, { t: 'promo', ok: true, text: promo.text(r), kind: r.kind, coins: r.coins ?? null, pro: r.kind === 'pro' });
+  },
+
   // ----- Do'kon: skinlar faqat LIVO tangalariga -----
   async shop(ws) {
     const shop = require('./shop');

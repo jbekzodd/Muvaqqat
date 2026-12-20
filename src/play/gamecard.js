@@ -83,4 +83,4 @@ const targetOf = (cq) => (cq.inline_message_id
   ? { inline_message_id: cq.inline_message_id }
   : cq.message ? { chat_id: cq.message.chat.id, message_id: cq.message.message_id } : null);
 
-module.exports = { SHORT_NAME, sign, verify, remember, init, targetOf };
+module.exports = { SHORT_NAME, sign, verify, remember, init, targetOf, telegram: () => telegram };
