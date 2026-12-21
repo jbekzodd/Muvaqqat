@@ -262,6 +262,8 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .rep .sc { font-weight: 800; font-size: 12.5px; } .rep .wdl { grid-column: 1 / -1; height: 5px; border-radius: 99px; overflow: hidden; display: flex; }
   .rep .wdl i:nth-child(1) { background: #22c55e } .rep .wdl i:nth-child(2) { background: #8a8f98 } .rep .wdl i:nth-child(3) { background: #ef4444 }
   /* Reklama joyi (keyinroq yoqiladi) */
+  .game-mode .promo-slot, .game-mode .tdschool, .game-mode .school-note, .game-mode .news a, .game-mode #tTour,
+  .game-mode #drawer [data-m="tour"], .game-mode .evph a { display: none !important; }
   .promo-slot { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
     background: linear-gradient(120deg, rgba(34,197,94,.16), rgba(255,255,255,.03)); border: 1px solid rgba(91,234,58,.22); }
   .promo-slot img { width: 40px; height: 40px; border-radius: 12px; } .promo-slot b { display: block; font-size: 14px; } .promo-slot small { color: var(--muted); font-size: 12px; }
@@ -810,7 +812,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
       <p class="sub">Noldan boshlab, qadamma-qadam. Har bosqichda kichik mashq bor: bajarsangiz, keyingisi ochiladi.</p>
       <div class="lprog"><i id="learnBar"></i></div>
       <div id="learnList"></div>
-      <p class="muted" style="font-size:12.5px;margin-top:12px">Jonli ustoz bilan o'rganmoqchi bo'lsangiz: <a href="/kurs" target="_blank" rel="noopener" style="color:var(--green)">LIVO Chess Maktab kursi</a>.</p>
+      <p class="muted school-note" style="font-size:12.5px;margin-top:12px">Jonli ustoz bilan o'rganmoqchi bo'lsangiz: <a href="/kurs" target="_blank" rel="noopener" style="color:var(--green)">LIVO Chess Maktab kursi</a>.</p>
     </div>
 
     <!-- KATAKNI TOP -->
@@ -1132,6 +1134,10 @@ import { voice } from '/play/voice.js';
 
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
+// Telegram Game (o'yin kartasi) rejimi: BotFather qoidalariga ko'ra reklama, tashqi havola va pullik xizmatga chaqiriq bo'lmasligi kerak.
+// Mini App va oddiy brauzerda hech narsa o'zgarmaydi.
+const GAME_MODE = !tg?.initData && !!(new URLSearchParams(location.search).get('gt') || (() => { try { return sessionStorage.getItem('livo_gt'); } catch (_) { return null; } })());
+if (GAME_MODE) document.documentElement.classList.add('game-mode');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2400); };
 
@@ -1903,7 +1909,7 @@ const loadEvents = async () => {
     }));
   } catch (_) { box.innerHTML = '<div class="muted">Yuklab bo\'lmadi</div>'; }
 };
-const openLink = (u) => { if (/^https:\/\/t\.me\//.test(u) && tg?.openTelegramLink) tg.openTelegramLink(u); else if (tg?.openLink) tg.openLink(u); else window.open(u, '_blank'); };
+const openLink = (u) => { if (GAME_MODE && !/^https:\/\/t\.me\//.test(u)) return; if (/^https:\/\/t\.me\//.test(u) && tg?.openTelegramLink) tg.openTelegramLink(u); else if (tg?.openLink) tg.openLink(u); else window.open(u, '_blank'); };
 const openEvent = (e) => {
   haptic('move');
   const join = e.kind === 'online' ? e.link : (e.organizer ? 'https://t.me/' + e.organizer : null);
