@@ -7,8 +7,8 @@ describe('voice', () => {
   const OLD = { ...process.env };
   afterEach(() => { process.env = { ...OLD }; voice._reset(); jest.restoreAllMocks(); });
 
-  test('70 ta gap kaliti bor va faqat ular qabul qilinadi', () => {
-    expect(Object.keys(voice.LINES)).toHaveLength(70);
+  test('76 ta gap kaliti bor (6 tasi start uchun) va faqat ular qabul qilinadi', () => {
+    expect(Object.keys(voice.LINES)).toHaveLength(76);
     expect(voice.isKey('07-masalalar')).toBe(true);
     expect(voice.isKey('d01-italyan')).toBe(true);
     expect(voice.isKey('../secret')).toBe(false);

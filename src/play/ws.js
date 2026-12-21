@@ -224,7 +224,7 @@ const handlers = {
   async resign(ws, m) { await games.resign(await need(m.id), ws.player.id); },
   async draw(ws, m) { await games.offerDraw(await need(m.id), ws.player.id); },
   async decline(ws, m) { await games.declineDraw(await need(m.id), ws.player.id); },
-  async chat(ws, m) { await games.chat(await need(m.id), ws.player, m.text); },
+  async chat(ws, m) { await games.chat(await need(m.id), ws.player, m.text, m.sticker); },
 
   async mine(ws) {
     send(ws, { t: 'mine', games: await games.listForPlayer(ws.player.id) });

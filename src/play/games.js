@@ -19,7 +19,10 @@ const live = new Map(); // id -> game
 const CHAT_LIMIT = 100;
 const newId = () => crypto.randomBytes(6).toString('base64url');
 
-const TIME_CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
+// Vaqt tanlovlari, stikerlar va chat cheklovi sahifa bilan bitta fayldan olinadi
+const KIT = require('../../public/play/play-kit.js');
+const TIME_CONTROLS = KIT.TIME_CONTROLS;
+const chatLimiter = KIT.createChatLimiter();
 
 // ---------------- Bazaga yozish (navbat bilan, aralashib ketmasligi uchun) ----------------
 
@@ -273,13 +276,17 @@ const declineDraw = async (g, playerId) => {
   events.emit('update', g);
 };
 
-const chat = async (g, player, text) => {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+// sticker: play-kit.js dagi stiker id si (matn o'rniga yuboriladi)
+const chat = async (g, player, text, sticker = null) => {
+  const st = sticker ? KIT.stickerById(String(sticker)) : null;
+  if (sticker && !st) return;
+  const clean = st ? st.t : String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!clean) return;
   const watcher = !colorOf(g, player.id);
   // Guruhga tashlangan karta o'yinida tomoshabinlar ham izoh yoza oladi
   if (watcher && !g.cardRoom) fail("Faqat o'yinchilar yoza oladi");
-  const msg = { from: player.id, name: player.name, text: clean, at: Date.now(), ...(watcher ? { watcher: true } : {}) };
+  if (!chatLimiter.take(`${g.id}:${player.id}`, Date.now(), !!st).ok) fail('Juda tez yozyapsiz, biroz kuting');
+  const msg = { from: player.id, name: player.name, text: clean, at: Date.now(), ...(st ? { sticker: st.id } : {}), ...(watcher ? { watcher: true } : {}) };
   g.chat.push(msg);
   if (g.chat.length > CHAT_LIMIT) g.chat.splice(0, g.chat.length - CHAT_LIMIT);
   save(g);

@@ -6,7 +6,7 @@ const logger = require('../utils/logger');
 /**
  * LIVO ovozlari.
  *
- * 1) Tayyor gaplar (70 ta): har biri kalit bilan, masalan "07-masalalar".
+ * 1) Tayyor gaplar (76 ta): har biri kalit bilan, masalan "07-masalalar".
  *    Qaysi fayl chalinadi (birinchisi topilsa, o'sha):
  *      a) public/ovoz/<kalit>.mp3  — Ustozning o'z yoki klon ovozi (almashtirish uchun)
  *      b) ElevenLabs tarixidan olingan nusxa (server ishga tushganda yuklab olinadi, pul ketmaydi)

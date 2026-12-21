@@ -91,6 +91,24 @@
   "30-durang": {
    "text": "Durang. Teng kuchlar jangi!"
   },
+  "31-start-omad": {
+   "text": "[warmly] O'yiningizga omad!"
+  },
+  "32-start-oq": {
+   "text": "Siz oq bilan o'ynaysiz. Birinchi yurish sizdan, e'tiborli bo'ling."
+  },
+  "33-start-qora": {
+   "text": "Siz qora bilan o'ynaysiz. Shoshilmang, raqibning har yurishiga qarang."
+  },
+  "34-start-oylab": {
+   "text": "Yaxshilab o'ylab yuring. Har yurishdan oldin bir soniya to'xtang."
+  },
+  "35-start-markaz": {
+   "text": "[confident] Markazni egallang va donalarni tezroq chiqaring."
+  },
+  "36-start-shoh": {
+   "text": "[warmly] Boshladik! Shohingizni xavfsiz joyda saqlang."
+  },
   "d01-italyan": {
    "text": "Bu partiya Italyan partiyasi bilan boshlandi. [excited] Eng qadimiy va eng mashhur debyutlardan biri!",
    "name": "Italyan partiyasi"

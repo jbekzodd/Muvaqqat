@@ -17,6 +17,7 @@ document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.p
 document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
 </script>
 <script src="/play/ot3d.js" defer></script>
+<script src="/play/play-kit.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
@@ -143,7 +144,12 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .playcard::after { content: ""; position: absolute; right: -30px; top: -30px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.1); }
   .playcard h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.4px; }
   .playcard p { margin: 2px 0 12px; opacity: .9; font-size: 13px; }
-  .tcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; position: relative; z-index: 1; }
+  .tcs { display: grid; gap: 6px; position: relative; z-index: 1; }
+  .tcrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .tcrow.inc { grid-template-columns: repeat(3, 1fr); }
+  .tcrow.inc .tc { padding: 6px 2px; } .tcrow.inc .tc b { font-size: 15px; display: inline; } .tcrow.inc .tc span { margin-left: 4px; }
+  .gobtn small { display: block; font-size: 12.5px; font-weight: 800; opacity: .75; }
+  .sheet .tc, .tcpick .tc { background: var(--surface-2); color: var(--text); border-color: var(--line); } .sheet .tc.on, .tcpick .tc.on { border-color: #22c55e; background: rgba(34,197,94,.16); }
   .tc { border-radius: 12px; padding: 9px 2px; background: rgba(0,0,0,.18); text-align: center; color: #fff; border: 2px solid transparent; }
   .tc b { display: block; font-size: 17px; font-weight: 800; }
   .tc span { font-size: 10px; opacity: .8; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
@@ -391,8 +397,34 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .offer { margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(245, 179, 1, .45); }
   .offer span { flex: 1; font-weight: 800; }
 
-  .chat { margin-top: 10px; }
-  .msgs { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+  /* O'yin ekrani: doska tepada qotib turadi, faqat pastki qism va chat aylanadi.
+     Balandlik o'yin ochilganda qulflanadi (--game-h), klaviatura chiqsa doska siljimaydi. */
+  body[data-screen="game"] { overflow: hidden; overscroll-behavior: none; }
+  #s-game.on { position: fixed; z-index: 30; top: 0; left: 50%; width: 100%; max-width: 520px; height: var(--game-h, 100vh); box-sizing: border-box;
+    transform: translate(-50%, var(--vvo, 0px)); display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+    padding: calc(6px + var(--tg-content-safe-area-inset-top, 0px) + var(--tg-safe-area-inset-top, 0px)) 12px 0; }
+  #s-game > .top { flex: none; margin-bottom: 2px; min-height: 40px; }
+  #s-game > #gWait { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #gPlay { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .gpin { flex: none; position: relative; z-index: 3; background: var(--bg); }
+  .gpin .player { padding: 5px 2px; }
+  .gpin .boardwrap { width: var(--bsz, 100%); margin: 0 auto; }
+  .glow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .gchat { position: fixed; z-index: 2; left: 0; right: 0; top: var(--pin-b, 55%); bottom: calc(var(--kb, 0px) + var(--cmp-h, 110px)); display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--line); border-bottom: none; border-radius: 18px 18px 0 0; padding: 0 12px; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+  .gchat-h { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
+  .gchat-h .ibtn { width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; }
+  .gcompose { position: fixed; z-index: 4; left: 0; right: 0; bottom: var(--kb, 0px); background: var(--surface); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  body.kbd .gcompose { padding-bottom: 8px; }
+  .stkbtn { padding: 0 10px; font-size: 20px; flex: none; }
+  .stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .stickers button { display: grid; justify-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-size: 10.5px; font-weight: 800; }
+  .stickers button:disabled, .quick button:disabled { opacity: .45; }
+  .stk-e { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; letter-spacing: -2px; color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .m.stk { background: none; padding: 2px 0; display: grid; justify-items: start; gap: 2px; } .m.stk.mine { background: none; color: inherit; justify-items: end; }
+  .m.stk .stk-e { width: 72px; height: 72px; font-size: 32px; border-radius: 20px; }
+  .m.stk span { font-size: 12px; font-weight: 800; color: var(--muted); }
+  .msgs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
   .m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: var(--surface-2); font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
   .m.mine { align-self: flex-end; background: var(--accent); color: #fff; }
   .m small { display: block; font-size: 11px; opacity: .7; font-weight: 800; }
@@ -509,7 +541,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
 
   .toast { position: fixed; left: 50%; top: 14px; z-index: 60; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
   .toast.show { transform: translate(-50%, 0); }
-  .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 25; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
+  .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 35; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
   .empty { text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
   .empty .e { font-size: 34px; display: block; margin-bottom: 6px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -658,6 +690,9 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .cboard button.d.lbl::after { color: rgba(255,255,255,.6); }
   .cgoal { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(91,234,58,.08); border: 1px solid rgba(91,234,58,.3); font-size: 13.5px; }
   .collect .chead { grid-template-columns: repeat(3, 1fr); }
+  #rdBoard square.danger { background: rgba(255, 70, 70, .38); }
+  #rdBoard square.hit { background: rgba(255, 40, 40, .75); }
+  #rdBoard square.goal { background: radial-gradient(circle, #ffd54a 0 26%, rgba(91,234,58,.45) 27% 100%); box-shadow: inset 0 0 0 3px #5bea3a; }
   #clBoard square.star { background: radial-gradient(circle, #ffd54a 0 22%, rgba(255,213,74,.35) 23% 34%, transparent 35%); }
   .pztest { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(245,179,1,.1); border: 1px solid rgba(245,179,1,.4); font-size: 13.5px; font-weight: 700; }
   .pzlvl { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
@@ -744,7 +779,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
         <h2>O'ynash</h2>
         <p>Vaqtni tanlang, sizga darajangizga yaqin raqib topamiz.</p>
         <div class="tcs" id="tcs"></div>
-        <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg>Raqib topish</button>
+        <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg><span>Raqib topish<small id="goTc"></small></span></button>
       </div>
 
       <div class="today" id="todayBox">
@@ -818,10 +853,10 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
     <div class="pane" id="p-coords">
       <button class="backbtn" data-back>‹ Orqaga</button>
       <h1 class="big">Katakni <em>top</em></h1>
-      <p class="sub">Ko'rsatilgan katakni bosing. 30 soniyada nechta topasiz?</p>
+      <p class="sub" id="cgSub">Ko'rsatilgan katakni bosing. 60 soniyada nechta topasiz?</p>
       <div class="cgoal" id="cgGoal" hidden></div>
       <div class="cgame">
-        <div class="chead"><div><small>Katak</small><b id="cgT">—</b></div><div><small>Ball</small><b id="cgS">0</b></div><div><small>Soniya</small><b id="cgC">30</b></div><div><small>Rekord</small><b id="cgBest">0</b></div></div>
+        <div class="chead"><div><small>Katak</small><b id="cgT">—</b></div><div><small>Ball</small><b id="cgS">0</b></div><div><small>Soniya</small><b id="cgC">60</b></div><div><small>Rekord</small><b id="cgBest">0</b></div></div>
         <div class="cboard" id="cgBoard"></div>
         <div class="seg" id="cgSide" style="margin-top:10px"><button data-v="white" class="on">♔ Oq tomondan</button><button data-v="black">♚ Qora tomondan</button></div>
         <button class="btn green block" id="cgGo" style="margin-top:10px">▶ Boshlash</button>
@@ -838,6 +873,19 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
         <div class="cg-wrap board" id="clBoard"></div>
         <div class="pzstatus" id="clStatus">Dona bilan yuring.</div>
         <div class="pzbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="clReset">↺ Qaytadan</button><button class="btn green" id="clNext" hidden>Keyingisi ›</button></div>
+      </div>
+    </div>
+
+    <!-- YO'L-YO'LAKAY -->
+    <div class="pane" id="p-road">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Yo'l-<em>yo'lakay</em></h1>
+      <p class="sub" id="rdSub">Donangiz bilan sariq katakka yeting. Qora donalar urib turgan katakka to'xtamang.</p>
+      <div class="cgame collect">
+        <div class="chead"><div><small>Dona</small><b id="rdP">—</b></div><div><small>Yurish</small><b id="rdM">0</b></div><div><small>Rekord</small><b id="rdBest">—</b></div></div>
+        <div class="cg-wrap board" id="rdBoard"></div>
+        <div class="pzstatus" id="rdStatus">Dona bilan yuring.</div>
+        <div class="pzbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="rdReset">↺ Qaytadan</button><button class="btn green" id="rdNext" hidden>Keyingisi ›</button></div>
       </div>
     </div>
 
@@ -1013,6 +1061,8 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
     </div>
 
     <div id="gPlay">
+      <!-- Doska joyida qotib turadi: pastdagi qism va chat uning ostida aylanadi -->
+      <div class="gpin" id="gPin">
       <div class="player" id="pTop"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><div class="clock">0:00</div></div>
       <div class="boardwrap">
         <div class="cg-wrap board" id="board"></div>
@@ -1020,6 +1070,8 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
         <div class="promo" id="promo" hidden><div class="box" id="promoBox"></div></div>
       </div>
       <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><div class="clock">0:00</div></div>
+      </div>
+      <div class="glow" id="gLow">
       <div class="moves" id="moves"></div>
       <div class="nav">
         <button id="nFirst" aria-label="Boshiga"><svg class="i"><use href="#i-first"/></svg></button>
@@ -1052,11 +1104,18 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
         </div>
       </div>
 
-      <div class="card chat" id="chat" hidden>
-        <div class="msgs" id="msgs"></div>
-        <div class="quick" id="quick"></div>
-        <form class="chatform" id="chatForm"><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
       </div>
+    </div>
+
+    <!-- Chat: pastdan chiqadigan oyna. Xabarlar doska ostida aylanadi, doska qimirlamaydi -->
+    <div class="gchat" id="chat" hidden>
+      <div class="gchat-h"><b>Chat</b><button class="ibtn" id="chatClose" aria-label="Yopish">✕</button></div>
+      <div class="msgs" id="msgs"></div>
+    </div>
+    <div class="gcompose" id="chatCompose" hidden>
+      <div class="quick" id="quick"></div>
+      <div class="stickers" id="stickers" hidden></div>
+      <form class="chatform" id="chatForm"><button type="button" class="btn stkbtn" id="stkBtn" aria-label="Stikerlar">😊</button><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off" enterkeyhint="send"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
     </div>
   </section>
 
@@ -1442,7 +1501,7 @@ handlers.onlinelist = (m) => {
 };
 
 let CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
-let pickedTc = store.get('tc', [300, 0]);
+let pickedTc = window.LivoKit.normalizeTc(store.get('tc', [300, 0]));
 handlers.me = (m) => {
   me = m.player; $('conn').hidden = true;
   $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
@@ -1512,7 +1571,7 @@ const setPane = (p) => {
   voice.stop(); // boshqa bo'limga o'tilsa eski gap darhol to'xtaydi
   if (PANE_VOICE[p]) voice.once(PANE_VOICE[p]);
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
-  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect']) $('p-' + id).classList.toggle('on', id === p);
+  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect', 'road']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
   if (p === 'play') { renderToday(); loadTodayTour(); }
   if (p === 'rating') openRating();
@@ -1520,6 +1579,7 @@ const setPane = (p) => {
   if (p === 'live') { if (me) send({ t: 'live' }); else loadLiveHttp(); }
   if (p === 'learn') { renderLearn(); send({ t: 'ladder' }); }
   if (p === 'collect') cl.open();
+  if (p === 'road') rd.open();
   if (p === 'coords') { if (!cg2.fromLearn) cgSetLevel(0); cg2.fromLearn = false; }
   if (p === 'plan') { renderPlan(); renderContinue(); }
   window.scrollTo(0, 0);
@@ -1567,7 +1627,7 @@ const route = () => {
   if (h.has('musobaqa') || sp === 'musobaqa') { if (typeof setPane === 'function') setPane('tour'); }
   // Botdagi tugmalar: /play/#v=feed yoki startapp=v_feed
   const v = h.get('v') || (sp.startsWith('v_') ? sp.slice(2) : '');
-  if (['feed', 'live', 'learn', 'coords', 'collect', 'puzzle', 'rating', 'plan', 'tour'].includes(v)) {
+  if (['feed', 'live', 'learn', 'coords', 'collect', 'road', 'puzzle', 'rating', 'plan', 'tour'].includes(v)) {
     history.replaceState(null, '', location.pathname + location.search);
     setTimeout(() => setPane(v), 0);
   }
@@ -1590,15 +1650,18 @@ fetch('/api/play/news').then((r) => r.json()).then((r) => {
 }).catch(() => {});
 
 // ================= O'ynash: vaqt va raqib topish =================
-const renderControls = () => {
-  $('tcs').replaceChildren(...CONTROLS.map(([b, i]) => {
-    const el = document.createElement('button');
-    el.className = 'tc' + (b === pickedTc[0] && i === pickedTc[1] ? ' on' : '');
-    el.innerHTML = `<b>${tcName(b, i)}</b><span>${KIND[tcKind(b)]}</span>`;
-    el.onclick = () => { pickedTc = [b, i]; store.set('tc', pickedTc); haptic('move'); renderControls(); };
-    return el;
-  }));
+// Vaqt tanlash: daqiqa (1, 3, 5, 10, 15, 30) va har yurishga qo'shimcha soniya (+0, +2, +5)
+const tcPickerHTML = (tc) => `<div class="tcrow">${window.LivoKit.MINUTES.map((m) => `<button type="button" class="tc${tc[0] === m * 60 ? ' on' : ''}" data-m="${m}"><b>${m}</b><span>daqiqa</span></button>`).join('')}</div>
+  <div class="tcrow inc">${window.LivoKit.INCS.map((i) => `<button type="button" class="tc${tc[1] === i ? ' on' : ''}" data-i="${i}"><b>+${i}</b><span>soniya</span></button>`).join('')}</div>`;
+const bindTcPicker = (root, tc, onChange) => {
+  const draw = () => { root.innerHTML = tcPickerHTML(tc); root.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { tc = [Number(b.dataset.m) * 60, tc[1]]; haptic('move'); draw(); onChange(tc); }; });
+    root.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { tc = [tc[0], Number(b.dataset.i)]; haptic('move'); draw(); onChange(tc); }; }); };
+  draw(); onChange(tc);
 };
+const renderControls = () => bindTcPicker($('tcs'), pickedTc, (tc) => {
+  pickedTc = tc; store.set('tc', pickedTc);
+  $('goTc').textContent = `${tcName(...tc)} · ${KIND[tcKind(tc[0])]}`;
+});
 renderControls();
 
 let seekTimer = null, seekStart = 0, seekView = null;
@@ -1647,11 +1710,12 @@ let cardHandled = false;
 handlers.cardroom = (m) => {
   if (cardHandled) return; cardHandled = true;
   if (m.state !== 'empty') { send({ t: 'card' }); return; }
-  const chips = CONTROLS.map(([b, i]) => `<button class="opt" data-b="${b}" data-i="${i}" style="justify-content:center"><b>${tcName(b, i)}</b></button>`).join('');
+  let tc = pickedTc;
   const sh = openSheet(`<h3>♞ Bu kartani birinchi bo'lib ochdingiz</h3>
     <p class="sub">Vaqtni tanlang. Kartani keyingi ochgan odam raqibingiz bo'ladi, qolganlar o'yinni tomosha qiladi.</p>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${chips}</div>`);
-  sh.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { closeSheet(); send({ t: 'card', base: Number(b.dataset.b), inc: Number(b.dataset.i) }); }; });
+    <div class="tcs tcpick" id="cardTc"></div><button class="btn green block" id="cardGo" style="margin-top:12px">✅ Boshlash</button>`);
+  bindTcPicker(sh.querySelector('#cardTc'), tc, (v) => { tc = v; sh.querySelector('#cardGo').textContent = `✅ Boshlash · ${tcName(...v)}`; });
+  sh.querySelector('#cardGo').onclick = () => { closeSheet(); pickedTc = tc; store.set('tc', tc); send({ t: 'card', base: tc[0], inc: tc[1] }); };
 };
 handlers.created = (m) => { if (seekTimer || seekView) stopSeek(false); closeSheet(); location.hash = 'g=' + m.id; };
 
@@ -2145,8 +2209,8 @@ const openGame = (id) => {
   store.set('lastGame', { id, at: Date.now() });
   game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
-  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('chat').hidden = true; game.chatOpen = false;
-  show('game'); tg?.BackButton?.show();
+  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; setChat(false); game.lay = null;
+  show('game'); tg?.BackButton?.show(); requestAnimationFrame(gameLayout);
   if (!game.cg) {
     game.cg = Chessground($('board'), {
       animation: { duration: 200 },
@@ -2264,6 +2328,7 @@ function applyState(st, keepView = false) {
   $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.vsBot ? (st.rated ? 'Bot bilan (reytingli)' : "O'quv o'yini") : st.rated ? 'Reytingli o\'yin' : "O'yin";
   const waiting = st.status === 'waiting';
   $('gWait').hidden = !waiting; $('gPlay').hidden = waiting;
+  requestAnimationFrame(gameLayout);
   if (waiting) {
     $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—';
     if (shareOnCreate && me && (st.white?.id === me.id || st.black?.id === me.id)) { shareOnCreate = false; shareLobby(st); }
@@ -2308,6 +2373,15 @@ function applyState(st, keepView = false) {
     if (lastM?.captured) { const h = $('gHorse'); if (h && !h.classList.contains('run')) { h.classList.remove('hop'); void h.offsetWidth; h.classList.add('hop'); } }
   }
   if (first && playing && st.moves.length === 0) sound('start');
+  // O'yin boshlanganda bitta qisqa o'zbekcha gap (navbat bilan almashadi). Ovozlar o'chiq bo'lsa jim.
+  if (playing && mineColor && st.moves.length === 0 && game.startVoiced !== st.id) {
+    game.startVoiced = st.id;
+    if (!first) sound('start');
+    if (settings.sound && voice.on) {
+      const n = store.get('startVoiceN', 0); store.set('startVoiceN', n + 1);
+      voice.now(window.LivoKit.pickStartLine(mineColor, n));
+    }
+  }
   if (!first && st.moves.length < game.lastPly) toast('↩️ Yurish qaytarildi');
   game.lastPly = st.moves.length;
 
@@ -2423,7 +2497,12 @@ function renderReady(st, mineColor) {
 // Soat: server vaqtidan hisoblab, har 100 ms yangilanadi
 function tick() {
   const st = game.state;
-  if (!st || st.status === 'waiting') return;
+  if (!st) return;
+  // Raqib kutilayotganda soat 0:00 emas, tanlangan vaqtni ko'rsatadi
+  if (st.status === 'waiting') {
+    for (const el of [$('pTop'), $('pBottom')]) { const c = el.querySelector('.clock'); c.textContent = fmtClock((st.timeBase || 0) * 1000); c.classList.remove('run', 'low'); }
+    return;
+  }
   const elapsed = performance.now() - game.receivedAt;
   for (const el of [$('pTop'), $('pBottom')]) {
     const side = el.dataset.side;
@@ -2464,19 +2543,44 @@ $('rAnalyse').onclick = () => {
 $('gShare').onclick = () => shareLobby(game.state);
 $('gCopy').onclick = async () => { const c = game.state?.code; if (!c) return; try { await navigator.clipboard.writeText(c); toast('Kod nusxalandi'); } catch (_) { toast(c); } };
 
-// O'yin ichidagi chat
-const QUICK = ['Salom!', 'Omad!', 'Zo\'r yurish', 'Rahmat, yaxshi o\'yin', 'Yana bittami?'];
-$('quick').replaceChildren(...QUICK.map((q) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => send({ t: 'chat', id: game.id, text: q }); return b; }));
-$('aChat').onclick = () => {
-  game.chatOpen = !game.chatOpen; $('chat').hidden = !game.chatOpen;
-  if (game.chatOpen) { game.unread = 0; $('unread').hidden = true; $('msgs').scrollTop = 1e6; }
+// O'yin ichidagi chat: tez iboralar, stikerlar, spam cheklovi (play-kit.js)
+const KIT = window.LivoKit;
+const chatLim = KIT.createChatLimiter();
+const stickerEl = (st) => { const d = document.createElement('div'); d.className = 'stk-e'; d.style.background = st.bg; d.textContent = st.e; return d; };
+const chatBusy = (ms = KIT.CHAT_LIMIT.minGapMs) => {
+  const btns = [...$('quick').children, ...$('stickers').children];
+  btns.forEach((b) => { b.disabled = true; });
+  clearTimeout(chatBusy.h); chatBusy.h = setTimeout(() => btns.forEach((b) => { b.disabled = false; }), ms);
 };
-$('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (!v) return; send({ t: 'chat', id: game.id, text: v }); $('chatInput').value = ''; };
+const sendChat = (text, sticker = null) => {
+  if (!game.id) return false;
+  const r = chatLim.take('me', Date.now(), !!sticker);
+  if (!r.ok) { toast('Juda tez yozyapsiz, biroz kuting'); haptic('error'); return false; }
+  send({ t: 'chat', id: game.id, ...(sticker ? { sticker } : { text }) });
+  haptic('move'); chatBusy(sticker ? KIT.CHAT_LIMIT.stickerGapMs : undefined);
+  return true;
+};
+$('quick').replaceChildren(...KIT.QUICK.map((q) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => sendChat(q); return b; }));
+$('stickers').replaceChildren(...KIT.STICKERS.map((st) => {
+  const b = document.createElement('button'); b.type = 'button'; b.append(stickerEl(st), st.t);
+  b.onclick = () => { if (sendChat('', st.id)) { $('stickers').hidden = true; $('quick').hidden = false; gameLayout(); } };
+  return b;
+}));
+$('stkBtn').onclick = () => { const on = $('stickers').hidden; $('stickers').hidden = !on; $('quick').hidden = on; if (on) $('chatInput').blur(); gameLayout(); };
+function setChat(open) {
+  game.chatOpen = open; $('chat').hidden = !open; $('chatCompose').hidden = !open;
+  if (open) { game.unread = 0; $('unread').hidden = true; gameLayout(); $('msgs').scrollTop = 1e6; }
+  else { $('chatInput').blur(); $('stickers').hidden = true; $('quick').hidden = false; }
+}
+$('aChat').onclick = () => setChat(!game.chatOpen);
+$('chatClose').onclick = () => setChat(false);
+$('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (!v) return; if (sendChat(v)) $('chatInput').value = ''; };
 const chatPop = (c) => {
   let el = document.querySelector('.chatpop');
   if (!el) { el = document.createElement('div'); el.className = 'chatpop'; document.body.appendChild(el); }
-  el.innerHTML = ''; const b = document.createElement('b'); b.textContent = c.name + ':'; el.append('💬 ', b, ' ', c.text.slice(0, 80));
-  el.onclick = () => { el.classList.remove('show'); if (!game.chatOpen) $('aChat').click(); };
+  const st = c.sticker && KIT.stickerById(c.sticker);
+  el.innerHTML = ''; const b = document.createElement('b'); b.textContent = c.name + ':'; el.append(st ? st.e : '💬', ' ', b, ' ', c.text.slice(0, 80));
+  el.onclick = () => { el.classList.remove('show'); if (!game.chatOpen) setChat(true); };
   el.classList.add('show'); clearTimeout(chatPop.h); chatPop.h = setTimeout(() => el.classList.remove('show'), 4000);
 };
 const addMsg = (c, notify = true) => {
@@ -2485,8 +2589,10 @@ const addMsg = (c, notify = true) => {
   if (game.chatKeys.has(key)) return;
   game.chatKeys.add(key);
   const el = document.createElement('div');
-  el.className = 'm' + (me && c.from === me.id ? ' mine' : '');
-  el.innerHTML = `<small>${c.watcher ? '👀 ' : ''}${esc(c.name)}</small>`; el.append(c.text);
+  const st = c.sticker && KIT.stickerById(c.sticker);
+  el.className = 'm' + (st ? ' stk' : '') + (me && c.from === me.id ? ' mine' : '');
+  el.innerHTML = `<small>${c.watcher ? '👀 ' : ''}${esc(c.name)}</small>`;
+  if (st) { const t = document.createElement('span'); t.textContent = st.t; el.append(stickerEl(st), t); } else el.append(c.text);
   $('msgs').appendChild(el); $('msgs').scrollTop = 1e6;
   if (notify && !(me && c.from === me.id)) {
     sound('chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {}
@@ -2494,6 +2600,42 @@ const addMsg = (c, notify = true) => {
   }
 };
 handlers.chat = (m) => { if (m.id === game.id) addMsg(m.msg); };
+
+// ---------- O'yin ekrani joylashuvi ----------
+// Balandlik o'yin ochilganda qulflanadi: klaviatura chiqqanda ham doska joyida qoladi.
+// Klaviatura balandligi (--kb) faqat chat oynasini yuqoriga suradi, chat doska ostidan o'tadi.
+function gameLayout() {
+  const s = $('s-game'); if (!s.classList.contains('on')) return;
+  const vv = window.visualViewport;
+  const typing = document.activeElement === $('chatInput');
+  const stable = Math.round(Math.min(window.innerHeight, tg?.viewportStableHeight || Infinity));
+  const w = s.clientWidth;
+  if (!game.lay || !typing || w !== game.lay.w || stable > game.lay.h) game.lay = { w, h: stable };
+  const H = game.lay.h;
+  s.style.setProperty('--game-h', H + 'px');
+  // Doska o'lchami: kenglik yoki (balandlik - tepa qism - ikki o'yinchi - pastda kamida 150px)
+  const cs = getComputedStyle(s);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight + $('pTop').offsetHeight + $('pBottom').offsetHeight;
+  const bsz = Math.floor(Math.max(220, Math.min(w - padX, H - used - 150)));
+  if (s.style.getPropertyValue('--bsz') !== bsz + 'px') { s.style.setProperty('--bsz', bsz + 'px'); document.body.dispatchEvent(new Event('chessground.resize')); }
+  const vh = vv ? vv.height : window.innerHeight;
+  const kb = typing ? Math.max(0, Math.round(H - vh)) : 0;
+  s.style.setProperty('--kb', kb + 'px');
+  s.style.setProperty('--vvo', (vv && typing ? Math.round(vv.offsetTop) : 0) + 'px');
+  document.body.classList.toggle('kbd', kb > 40);
+  const pin = $('gPlay').hidden ? s.querySelector('.top') : $('gPin');
+  s.style.setProperty('--pin-b', Math.round(pin.getBoundingClientRect().bottom - s.getBoundingClientRect().top) + 'px');
+  s.style.setProperty('--cmp-h', $('chatCompose').offsetHeight + 'px');
+  if (window.scrollY) window.scrollTo(0, 0);
+}
+window.addEventListener('resize', gameLayout);
+window.visualViewport?.addEventListener('resize', gameLayout);
+window.visualViewport?.addEventListener('scroll', gameLayout);
+try { tg?.onEvent?.('viewportChanged', gameLayout); } catch (_) {}
+$('chatInput').addEventListener('focus', () => { gameLayout(); setTimeout(gameLayout, 250); setTimeout(gameLayout, 600); });
+$('chatInput').addEventListener('blur', () => setTimeout(gameLayout, 50));
+try { new ResizeObserver(() => gameLayout()).observe($('chatCompose')); } catch (_) {}
 
 // ================= Turnir jadvali (kirishsiz ham ochiladi) =================
 let tour = null, tourTab = 'table', tourTimer = null;
@@ -3053,16 +3195,17 @@ handlers.ladder = (m) => {
 
 // ================= Katakni top =================
 const FILES = 'abcdefgh';
-const cg2 = { on: false, s: 0, t: 30, i: null, target: null, side: 'white', level: 0, fromLearn: false };
-// Bosqichlar: 1) koordinatalar yozilgan, 2) yozuvsiz, 3) qora tomondan
-const CG_LV = { 1: { need: 10, labels: true, side: 'white', t: 'Katakni top: 1-bosqich', d: 'Kataklarda nomi yozilgan. 30 soniyada 10 ta toping' },
-  2: { need: 15, labels: false, side: 'white', t: 'Katakni top: 2-bosqich', d: 'Yozuvsiz. 30 soniyada 15 ta toping' },
-  3: { need: 12, labels: false, side: 'black', t: 'Katakni top: qora tomondan', d: 'Doska teskari. 30 soniyada 12 ta toping' } };
+// Bosqichlar: 1) koordinatalar yozilgan, 2) yozuvsiz, 3) qora tomondan. Vaqt bosqichga qarab (play-kit.js)
+const CG_LV = Object.fromEntries(Object.entries(window.LivoKit.CG_LEVELS).map(([k, L]) => [k, { ...L, d: window.LivoKit.cgGoalText(k) }]));
+const cg2 = { on: false, s: 0, t: window.LivoKit.CG_FREE_SEC, i: null, target: null, side: 'white', level: 0, fromLearn: false };
+const cgSec = () => window.LivoKit.cgSeconds(cg2.level);
 const cgSetLevel = (lv) => {
   cg2.level = lv; const L = CG_LV[lv];
   $('cgGoal').hidden = !L; $('cgSide').hidden = !!L;
   if (L) { $('cgGoal').innerHTML = `<b>${esc(L.t)}</b><br>${esc(L.d)}. Rekordingiz: ${store.get('cgBest' + lv, 0)}`; cg2.side = L.side; }
   $('cgBest').textContent = L ? store.get('cgBest' + lv, 0) : cgBest();
+  $('cgSub').textContent = `Ko'rsatilgan katakni bosing. ${cgSec()} soniyada nechta topasiz?`;
+  if (!cg2.on) $('cgC').textContent = cgSec();
   $('cgGo').textContent = '▶ Boshlash'; drawCoords();
 };
 const drawCoords = () => {
@@ -3088,7 +3231,7 @@ $('cgBest').textContent = cgBest();
 segPick($('p-coords'), '#cgSide', (v) => { if (cg2.on) return; cg2.side = v; drawCoords(); });
 $('cgGo').onclick = () => {
   unlockAudio(); clearInterval(cg2.i);
-  Object.assign(cg2, { on: true, s: 0, t: 30 }); $('cgS').textContent = 0; $('cgC').textContent = 30; $('cgGo').hidden = true; cg2.pick();
+  Object.assign(cg2, { on: true, s: 0, t: cgSec() }); $('cgS').textContent = 0; $('cgC').textContent = cg2.t; $('cgGo').hidden = true; cg2.pick();
   cg2.i = setInterval(() => {
     cg2.t--; $('cgC').textContent = cg2.t;
     if (cg2.t > 0) return;
@@ -3111,7 +3254,7 @@ drawCoords();
 const CL = {
   r: { n: 'Rux', f: 'R', lv: [['a1', ['a6', 'f6', 'f2', 'h2']], ['d4', ['d8', 'a8', 'a1', 'h1', 'h5']]] },
   b: { n: 'Fil', f: 'B', lv: [['c1', ['e3', 'g5', 'e7', 'b4']], ['f1', ['c4', 'e6', 'h3', 'd7', 'a4']]] },
-  q: { n: 'Farzin', f: 'Q', lv: [['d1', ['d5', 'h5', 'e8', 'a4']], ['a1', ['h8', 'h1', 'c6', 'c2', 'f5']]] },
+  q: { n: 'Ferz', f: 'Q', lv: [['d1', ['d5', 'h5', 'e8', 'a4']], ['a1', ['h8', 'h1', 'c6', 'c2', 'f5']]] },
   n: { n: 'Ot', f: 'N', lv: [['b1', ['c3', 'd5', 'f4', 'h5']], ['g1', ['e2', 'c3', 'b5', 'd6', 'f7']]] },
   k: { n: 'Shoh', f: 'K', lv: [['e1', ['e3', 'f4', 'g4', 'h5']], ['a1', ['b2', 'c3', 'c5', 'd6', 'e6']]] },
   p: { n: 'Piyoda', f: 'P', lv: [['e2', ['e4', 'e6']], ['a2', ['a3', 'a5', 'a7']]] }
@@ -3168,12 +3311,65 @@ const cl = {
 $('clReset').onclick = () => { haptic('move'); cl.start(); };
 $('clNext').onclick = () => { haptic('move'); if (cl.lv + 1 < CL[cl.t].lv.length) { cl.lv += 1; cl.start(); } else setPane('learn'); };
 
+// ================= Yo'l-yo'lakay =================
+// Oq dona sariq katakka yetishi kerak; qora donalar urib turgan katakka to'xtab bo'lmaydi (play-kit.js)
+const RD = window.LivoKit.ROAD;
+const rdProg = () => store.get('rdProg', 0); // nechta bosqich o'tilgan
+const rdBest = () => store.get('rdBest', {}); // bosqich -> eng kam yurish
+const rd = {
+  cg: null, lv: 0, sq: null, moves: 0, over: false, danger: new Set(),
+  open() {
+    if (!this.cg) this.cg = Chessground($('rdBoard'), { coordinates: true, animation: { duration: 180 }, premovable: { enabled: false }, movable: { free: false, color: 'white', showDests: true, events: { after: (o, d) => this.moved(d) } }, draggable: { showGhost: true } });
+    this.start();
+  },
+  start() {
+    const L = RD[this.lv]; const nm = window.LivoKit.PIECE_NAMES[L.p];
+    this.sq = L.from; this.moves = 0; this.over = false; this.danger = window.LivoKit.roadDanger(L);
+    $('rdP').textContent = nm; $('rdM').textContent = 0; $('rdBest').textContent = rdBest()[this.lv] ?? '—';
+    $('rdSub').textContent = `${this.lv + 1}-bosqich: ${nm} bilan sariq katakka yeting. Qora donalar urib turgan katakka to'xtamang.`;
+    $('rdNext').hidden = true;
+    this.status(L.hint ? "Qizil kataklar xavfli: u yerda to'xtab bo'lmaydi." : "Qaysi kataklar xavfli ekanini endi o'zingiz toping.");
+    this.draw();
+  },
+  status(t, k) { const s = $('rdStatus'); s.className = 'pzstatus' + (k ? ' ' + k : ''); s.textContent = t; },
+  draw(hit) {
+    const L = RD[this.lv]; const K = window.LivoKit; const custom = new Map();
+    if (L.hint || hit) for (const x of this.danger) custom.set(x, 'danger');
+    custom.set(L.to, 'goal'); if (hit) custom.set(hit, 'hit');
+    this.cg.set({ fen: K.roadFen(L, this.sq), orientation: 'white', turnColor: 'white', lastMove: undefined, check: false, highlight: { custom },
+      movable: { color: 'white', dests: this.over ? new Map() : new Map([[this.sq, K.roadMoves(L, this.sq)]]) } });
+    // Eski Chessground'da maxsus kataklar bo'lmasa, maqsadni doira bilan ko'rsatamiz
+    requestAnimationFrame(() => { if (!document.querySelector('#rdBoard square.goal')) this.cg.setAutoShapes([{ orig: L.to, brush: 'green' }]); else this.cg.setAutoShapes([]); });
+  },
+  moved(d) {
+    const L = RD[this.lv];
+    this.sq = d; this.moves += 1; $('rdM').textContent = this.moves;
+    if (this.danger.has(d)) {
+      this.over = true; haptic('error'); sound('capture');
+      this.status("Bu katak hujum ostida edi, donangiz urib olindi. Qizil kataklarga qarang va qaytadan urinib ko'ring.", 'bad');
+      setTimeout(() => this.draw(d), 60); return;
+    }
+    if (d === L.to) {
+      this.over = true; haptic('success'); sound('move');
+      const best = rdBest(); const rec = !(best[this.lv] <= this.moves); if (rec) { best[this.lv] = this.moves; store.set('rdBest', best); $('rdBest').textContent = this.moves; }
+      store.set('rdProg', Math.max(rdProg(), this.lv + 1));
+      this.status(this.moves <= L.par ? `Barakalla! ${this.moves} yurishda yetdingiz, bu eng qisqa yo'l ⭐` : `Yetdingiz! ${this.moves} yurish. Eng qisqa yo'l ${L.par} yurish, yana urinib ko'ring.`, 'ok');
+      $('rdNext').hidden = false; $('rdNext').textContent = this.lv + 1 < RD.length ? 'Keyingi bosqich ›' : "O'rganish yo'liga ›";
+    } else { haptic('move'); sound('move'); }
+    setTimeout(() => this.draw(), 60);
+  }
+};
+$('rdReset').onclick = () => { haptic('move'); rd.start(); };
+$('rdNext').onclick = () => { haptic('move'); if (rd.lv + 1 < RD.length) { rd.lv += 1; rd.start(); } else setPane('learn'); };
+
 // ================= O'rganish yo'li =================
+// Ketma-ket: Katakni top -> Donalarni yig'ish -> Yo'l-yo'lakay -> masalalar. Oldingisi bajarilmasa keyingisi yopiq.
 const LEARN = [
   { k: 'cg1', t: CG_LV[1].t, d: CG_LV[1].d, need: CG_LV[1].need },
   { k: 'cg2', t: CG_LV[2].t, d: CG_LV[2].d, need: CG_LV[2].need },
   { k: 'cg3', t: CG_LV[3].t, d: CG_LV[3].d, need: CG_LV[3].need },
   ...['r', 'b', 'q', 'n', 'k', 'p'].map((t) => ({ k: 'cl_' + t, t: `Donalarni yig'ish: ${CL[t].n}`, d: `${CL[t].n} bilan yulduzlarni yig'ing, 2 ta topshiriq`, need: 2 })),
+  ...RD.map((L, i) => ({ k: 'rd_' + i, t: `Yo'l-yo'lakay: ${i + 1}-bosqich`, d: `${window.LivoKit.PIECE_NAMES[L.p]} bilan xavfsiz yo'ldan maqsadga yeting`, need: 1 })),
   { k: 'hangingPiece', t: 'Himoyasiz donani olish', d: '3 ta masala yeching', need: 3 },
   { k: 'mateIn1', t: 'Bir yurishda mot', d: '3 ta masala yeching', need: 3 },
   { k: 'fork', t: 'Vilka: ikki donaga birdan hujum', d: '3 ta masala yeching', need: 3 },
@@ -3183,7 +3379,7 @@ const LEARN = [
   { k: 'ladder', t: 'Birinchi botni yuting', d: 'Botlar zinapoyasining 1-bosqichi', need: 1 }
 ];
 const learnProg = () => store.get('learn', {});
-const learnVal = (s) => (s.k.startsWith('cg') ? Math.max(store.get('cgBest' + s.k[2], 0), s.k === 'cg2' ? cgBest() : 0) : s.k.startsWith('cl_') ? (clProg()[s.k[3]] || 0) : s.k === 'ladder' ? (ladderSteps[0]?.state === 'beat' ? 1 : 0) : (learnProg()[s.k] || 0));
+const learnVal = (s) => (s.k.startsWith('cg') ? Math.max(store.get('cgBest' + s.k[2], 0), s.k === 'cg2' ? cgBest() : 0) : s.k.startsWith('cl_') ? (clProg()[s.k[3]] || 0) : s.k.startsWith('rd_') ? (rdProg() > +s.k.slice(3) ? 1 : 0) : s.k === 'ladder' ? (ladderSteps[0]?.state === 'beat' ? 1 : 0) : (learnProg()[s.k] || 0));
 const renderLearn = () => {
   const box = $('learnList'); if (!box) return;
   let open = true, done = 0;
@@ -3197,6 +3393,7 @@ const renderLearn = () => {
       haptic('move');
       if (s.k.startsWith('cg')) { cg2.fromLearn = true; setPane('coords'); cgSetLevel(+s.k[2]); }
       else if (s.k.startsWith('cl_')) { const t = s.k[3]; cl.set(t, Math.min(clProg()[t] || 0, CL[t].lv.length - 1)); setPane('collect'); }
+      else if (s.k.startsWith('rd_')) { rd.lv = +s.k.slice(3); setPane('road'); }
       else if (s.k === 'ladder') { $('tBot').click(); }
       else { pz.angle = s.k; pz.angleName = s.t; pz.mode = 'next'; pz.p = null; setPane('puzzle'); }
     };

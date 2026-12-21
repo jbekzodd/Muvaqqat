@@ -626,17 +626,8 @@ const startPlayBot = async () => {
   ], { scope: { type: 'all_group_chats' } }).catch(() => {});
   await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});
   require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'play');
-  await bot.telegram.callApi('setMyShortDescription', {
-    short_description: "Telegram ichida shaxmat: do'stlar, botlar, guruh reytingi."
-  }).catch(() => {});
-  await bot.telegram.callApi('setMyDescription', {
-    description: '♞ LIVO Chess Play\n\n' +
-      "⚡ Raqib topish: darajangizga yaqin o'yinchi bilan o'ynang\n" +
-      "🤝 Do'st bilan: 8 xonali kod bilan lobbi\n" +
-      "🤖 Botlar: 800 dan 2400 gacha, o'quv o'yinida maslahat\n" +
-      "👥 Guruhda: /oyin 3+2 va /top reytingi\n\n" +
-      "Boshlash uchun pastdagi tugmani bosing."
-  }).catch(() => {});
+  // Profil matnlari (uz + ru): faqat Telegram'dagidan farq qilsa yangilanadi
+  await require('./botProfile').sync(bot.telegram, logger).catch((e) => logger.warn(`Bot profili: ${e.message}`));
   // Mini App menyu tugmasi o'chirildi: o'yin Telegram Game (o'yin kartasi) sifatida ochiladi
   await bot.telegram.setChatMenuButton({ menuButton: { type: 'commands' } })
     .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));
