@@ -18,6 +18,8 @@ bot.use(st.relayMiddleware);
 
 // Ota-ona havolasi (/start p...) va hisobot tugmalari — oddiy /start dan oldin
 require('./handlers/parentHandler').install(bot, m.safe);
+// Do'st taklif havolasi (/start r...) — ro'yxatdan o'tishdan oldin eslab qolinadi
+require('./handlers/referralHandler').install(bot);
 
 // ==================== COMMANDS ====================
 
@@ -150,7 +152,7 @@ bot.on(['video', 'document'], m.safe(async (ctx) => {
   const site = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
   return ctx.reply(
     `✅ Video saqlandi: <b>${lesson.title.replace(/</g, '&lt;')}</b>\n\n` +
-    `Hozircha o'quvchilarga ko'rinmaydi. Saytda nomini, kimlar ko'rishini (hamma / tanlanganlar, bepul / Premium) belgilab, “E'lon qilish”ni bosing.` +
+    `Hozircha o'quvchilarga ko'rinmaydi. Saytda nomini, kimlar ko'rishini (hamma / tanlanganlar, bepul / Pro) belgilab, “E'lon qilish”ni bosing.` +
     (site ? `\n\n${site}/admin` : '') +
     `\n\nMaslahat: videoni yuborganda izohning 1-qatoriga dars nomini yozsangiz, nomi o'zi qo'yiladi.`,
     { parse_mode: 'HTML' });

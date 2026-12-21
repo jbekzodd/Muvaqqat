@@ -69,7 +69,7 @@ router.post('/voice/live', async (req, res) => {
   try {
     const P = require('./players');
     const player = await P.ensurePlayer(user);
-    const out = await voice.live({ playerId: player.id, pro: P.isPro(player), input: req.body?.input || {} });
+    const out = await voice.live({ playerId: player.id, pro: P.hasPro(player), input: req.body?.input || {} });
     res.set('Cache-Control', 'no-store');
     res.type('audio/mpeg').send(out.audio);
   } catch (e) {

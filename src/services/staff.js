@@ -17,7 +17,7 @@ const PERMISSIONS = {
   homework: 'Uy vazifasi berish',
   attendance: 'Davomat',
   messages: "O'quvchilarga xabar yuborish",
-  premium: 'Premium berish',
+  premium: 'Pro / Max berish',
   stats: 'Statistika va hisobotlar',
   staff: 'Xodimlar va ruxsatlar'
 };

@@ -372,7 +372,7 @@ const videoHelp = async (ctx) => {
   await answer(ctx);
   return show(ctx,
     `🎬 <b>Video dars qo'shish</b>\n\n1. Videoni <b>shu chatga</b> yuboring. Izohning 1-qatoriga dars nomini yozing.\n` +
-    `2. Bot “Video saqlandi” deydi.\n3. Saytdagi <b>Video darslar</b> bo'limida: bepul yoki Premium, kimlar ko'rishi → “E'lon qilish”.\n\n` +
+    `2. Bot “Video saqlandi” deydi.\n3. Saytdagi <b>Video darslar</b> bo'limida: bepul yoki Pro, kimlar ko'rishi → “E'lon qilish”.\n\n` +
     `O'quvchiga video himoyalangan holda boradi: yuborib, saqlab, ekranni yozib bo'lmaydi.`, [back()]);
 };
 
