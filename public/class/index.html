@@ -65,12 +65,56 @@
   .chat .log b { color: var(--gold); }
   .chat form { display: flex; gap: 6px; padding: 8px; }
   .chat input { flex: 1; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 7px 10px; font: inherit; }
+  /* ---------- Doska devori ---------- */
+  #wallPane { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; padding: 10px 14px 16px; gap: 10px; }
+  .whead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .whead h2 { font-size: 16px; margin: 0; flex: 1; min-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap; }
+  .chip.ok { color: #7ee08f; border-color: #1f6b2c; } .chip.bad { color: #fca5a5; border-color: #7a2626; }
+  .chip.think { color: #9cc9ff; border-color: #24496f; } .chip.hand { color: var(--gold); border-color: #7a6320; }
+  .wsol { font-size: 12px; color: var(--muted); }
+  .wgrid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; width: 100%; margin: 0 auto; }
+  .cell { position: relative; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 6px; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .12s; }
+  .cell:hover { transform: translateY(-2px); }
+  .cell .mini { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; pointer-events: none; }
+  .cell .cap { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .cell .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 13px; }
+  .cell .sub { font-size: 11px; color: var(--muted); margin-top: 2px; min-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; font-weight: 700; }
+  .st.thinking { background: #16314d; color: #9cc9ff; } .st.moved { background: #2a3530; color: #cfe3d4; }
+  .st.correct { background: var(--accent); color: #fff; } .st.wrong { background: var(--red); color: #fff; }
+  .cell.thinking { border-color: #24496f; } .cell.correct { border-color: var(--accent); } .cell.wrong { border-color: var(--red); }
+  .cell.hand { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232, 185, 49, .28); animation: handPulse 1.6s ease-in-out infinite; }
+  @keyframes handPulse { 50% { box-shadow: 0 0 0 6px rgba(232, 185, 49, .12); } }
+  .cell .handBadge { position: absolute; top: -9px; right: -7px; background: var(--gold); color: #1a1405; border-radius: 999px; padding: 1px 8px; font-size: 14px; font-weight: 800; z-index: 3; }
+  .cell.off { opacity: .45; }
+  .wcard { max-width: 560px; margin: 4vh auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+  .wcard h3 { margin: 0; font-size: 17px; }
+  .wcard input, .wcard select, .finfo input { background: var(--surface-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 11px; font: inherit; width: 100%; }
+  .wcard .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .small { font-size: 12px; }
+  .fwrap { display: flex; gap: 16px; align-items: flex-start; justify-content: center; }
+  .fboard { width: min(64vh, 58vw, 640px); flex: none; }
+  .finfo { flex: 1; max-width: 360px; display: grid; gap: 10px; align-content: start; }
+  .finfo h2 { margin: 0; font-size: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .finfo .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .finfo form { display: flex; gap: 6px; }
+  .noteBox { background: rgba(232, 185, 49, .1); border: 1px solid #7a6320; color: #f3dc8f; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .bigHand { font-size: 15px; padding: 10px 16px; border-radius: 12px; }
+  .bigHand.on { background: var(--gold); border-color: var(--gold); color: #1a1405; }
+  .turnbar.ok { background: var(--accent); color: #fff; } .turnbar.bad { background: var(--red); color: #fff; }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #222; padding: 9px 14px; border-radius: 10px; z-index: 9; max-width: 90vw; }
   @media (max-width: 760px) {
     .main { flex-direction: column; }
     .side { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
     .vids { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: none; }
     .boardbox { width: min(94vw, 58vh); }
+    .wgrid { --cols: 2 !important; max-width: none !important; }
+    .fwrap { flex-direction: column; align-items: stretch; }
+    .fboard { width: min(94vw, 60vh); margin: 0 auto; }
+    .finfo { max-width: none; }
+    #wallPane { padding: 8px; }
   }
 </style>
 </head>
@@ -84,6 +128,7 @@
     <button id="bMic" title="Mikrofon">🎤 O'chiq</button>
     <button id="bCam" title="Kamera">📷 O'chiq</button>
     <button id="bHand" class="hidden">✋ Qo'l ko'tarish</button>
+    <button id="bWall" class="hidden" title="Hamma o'quvchining doskasi bir ekranda">🧩 Devor</button>
     <button id="bSide">👥 Kameralar</button>
     <button id="bEnd" class="red hidden">Darsni tugatish</button>
   </div>
@@ -107,9 +152,52 @@
         <button id="tFlip">⇅ Aylantirish</button>
         <button id="tTake">Navbatni olish</button>
       </div>
-      <div class="tools" id="studentTools"><button id="tFlip2">⇅ Aylantirish</button></div>
+      <div class="noteBox hidden" id="myNote"></div>
+      <div class="tools" id="studentTools">
+        <button id="tHand2" class="bigHand hidden">✋ Qo'l ko'tarish</button>
+        <button id="tRetry" class="hidden">↺ Qayta urinish</button>
+        <button id="tFlip2">⇅ Aylantirish</button>
+      </div>
       <div class="moves" id="moves"></div>
     </div>
+    <section id="wallPane" class="hidden">
+      <div class="whead" id="wHead">
+        <h2 id="wName">Doska devori</h2>
+        <div class="chips" id="wChips"></div>
+        <button id="wNew" class="hidden">+ Yangi vazifa</button>
+        <button id="wStop" class="red hidden">Vazifani tugatish</button>
+      </div>
+      <div class="wsol hidden" id="wSolLine"></div>
+      <div class="wcard hidden" id="wForm">
+        <h3>🧩 Yangi vazifa</h3>
+        <p class="muted small" style="margin:0">Har bir o'quvchi pozitsiyani o'z doskasida yechadi, siz hammasini shu yerda bir vaqtda ko'rasiz.</p>
+        <input id="wTitle" maxlength="60" placeholder="Nomi, masalan: 2 yurishda mat">
+        <select id="wFrom"><option value="board">Pozitsiya: umumiy doskadagi holat</option><option value="start">Pozitsiya: boshlang'ich holat</option><option value="fen">Pozitsiya: FEN yozaman</option></select>
+        <input id="wFen" class="hidden" placeholder="FEN">
+        <input id="wSol" placeholder="Yechim (ixtiyoriy): Qxf7# yoki 1. Rxe8+ Qxe8 2. Qxe8#">
+        <p class="muted small" style="margin:0">Yechim yozilsa, o'quvchining yurishi o'zi tekshiriladi va raqib javobi o'zi yuriladi. Yozilmasa, bahoni o'zingiz qo'yasiz.</p>
+        <div class="row"><button class="on" id="wGo">Vazifani boshlash</button><button id="wCancel">Bekor qilish</button></div>
+      </div>
+      <p class="muted hidden" id="wWait" style="text-align:center;margin-top:8vh">Ustoz hali vazifa bermagan. Vazifa berilganda o'quvchilarning doskalari shu yerda chiqadi.</p>
+      <div class="wgrid" id="wGrid"></div>
+      <div class="fwrap hidden" id="wFocus">
+        <div class="fboard"><div class="cg-wrap board" id="fBoard"></div></div>
+        <div class="finfo">
+          <div class="row"><button id="fBack">← Devorga qaytish</button><button id="fPrev" title="Oldingi o'quvchi">‹</button><button id="fNext" title="Keyingi o'quvchi">›</button></div>
+          <h2><span id="fName"></span><span class="st" id="fSt"></span></h2>
+          <div class="muted small" id="fSub"></div>
+          <div class="moves" id="fMoves" style="margin:0"></div>
+          <div class="noteBox hidden" id="fNoteNow"></div>
+          <div class="hostOnly row">
+            <button id="fOk">✅ To'g'ri</button><button id="fBad">❌ Xato</button><button id="fRetry">↺ Qaytadan</button>
+            <button id="fLower" class="hidden">✋ Qo'lni tushirish</button>
+          </div>
+          <form id="fNoteForm" class="hostOnly"><input id="fNote" maxlength="200" placeholder="Izoh yozing (o'quvchiga ko'rinadi)" autocomplete="off"><button>Yuborish</button></form>
+          <button id="fShow" class="hostOnly">📢 Shu doskani hammaga ko'rsatish</button>
+          <p class="muted small hostOnly" style="margin:0">Doskada yurib ko'rsating yoki o'ng tugma bilan strelka chizing: o'quvchi darhol ko'radi.</p>
+        </div>
+      </div>
+    </section>
     <aside class="side" id="side">
       <div class="vids" id="vids"></div>
       <div class="people" id="people"></div>
@@ -137,10 +225,16 @@ try { tg?.ready(); tg?.expand(); } catch (_) {}
 const qs = new URLSearchParams(location.search);
 const hash = new URLSearchParams(location.hash.slice(1));
 const code = (qs.get('r') || qs.get('code') || '').toUpperCase();
-const hostKey = hash.get('h') || '';
+const hostStore = 'livo_host_' + code;
+const hostKey = hash.get('h') || sessionStorage.getItem(hostStore) || '';
+if (hostKey) sessionStorage.setItem(hostStore, hostKey); // sahifa yangilansa ham ustoz bo'lib qoladi
+const watchStore = 'livo_watch_' + code;
+const watchKey = hash.get('w') || sessionStorage.getItem(watchStore) || '';
+if (watchKey) sessionStorage.setItem(watchStore, watchKey);
 const storeKey = 'livo_class_' + code;
 let studentKey = hash.get('k') || sessionStorage.getItem(storeKey) || '';
-if (hostKey || hash.get('k')) history.replaceState(null, '', location.pathname + location.search); // kalit manzilda ko'rinib qolmasin
+if (hash.get('k')) sessionStorage.setItem(storeKey, studentKey); // sahifa yangilansa ham kalit qolsin
+if (hostKey || watchKey || hash.get('k')) history.replaceState(null, '', location.pathname + location.search); // kalit manzilda ko'rinib qolmasin
 const gate = (t) => { $('gateText').textContent = t; $('gate').classList.remove('hidden'); $('room').classList.add('hidden'); };
 if (!code) gate("Dars kodi yo'q. Darsni ustoz saytidan yoki botdagi tugma orqali oching.");
 
@@ -148,6 +242,11 @@ if (!code) gate("Dars kodi yo'q. Darsni ustoz saytidan yoki botdagi tugma orqali
 let me = null; let ice = []; let people = []; let boardState = null; let ws = null; let closed = false;
 let fileKey = '';
 const isHost = () => me?.role === 'host';
+const isWatcher = () => me?.role === 'staff';      // ega/xodim: devorni faqat ko'radi
+const isStaffView = () => isHost() || isWatcher();
+let wall = null;    // ustoz/kuzatuvchi: hamma kataklar
+let myWall = null;  // o'quvchi: faqat o'z doskasi
+let shownTask = null;
 const myTurn = () => isHost() || boardState?.turn === me?.pid;
 
 // ---------- Doska ----------
@@ -165,6 +264,7 @@ const cg = Chessground($('board'), {
 });
 const turnColor = () => (chess.turn() === 'w' ? 'white' : 'black');
 const renderBoard = () => {
+  if (myWall && !isStaffView()) return renderMine();
   if (!boardState) return;
   try { chess = new Chess(boardState.fen); } catch (_) { return; }
   const mine = myTurn() && !chess.isGameOver();
@@ -183,11 +283,208 @@ const renderBoard = () => {
   const h = boardState.history || [];
   $('moves').textContent = h.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : '') + m.san).join(' ');
 };
+const promoOf = (c, from, to) => (c.get(from)?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined);
 const onMove = (from, to) => {
-  const piece = chess.get(from);
-  const promotion = piece?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined;
-  send({ t: 'move', from, to, promotion });
+  const promotion = promoOf(chess, from, to);
+  if (myWall && !isStaffView()) send({ t: 'wmove', from, to, promotion });
+  else send({ t: 'move', from, to, promotion });
 };
+
+// ---------- O'quvchi: devor vazifasi o'z doskasida ----------
+const STATUS = { thinking: "🤔 O'ylayapti", moved: '♟ Yurdi', correct: "✅ To'g'ri", wrong: '❌ Xato' };
+const colorName = (c) => (c === 'white' ? 'Oq' : 'Qora');
+const renderMine = () => {
+  const b = myWall.board;
+  try { chess = new Chess(b.fen); } catch (_) { return; }
+  const active = b.status === 'thinking' || b.status === 'moved';
+  const canGo = active && !chess.isGameOver() && (!myWall.hasSolution || turnColor() === myWall.color);
+  if (shownTask !== myWall.id) { shownTask = myWall.id; cg.set({ orientation: myWall.color }); }
+  cg.set({
+    fen: b.fen, turnColor: turnColor(), check: chess.inCheck(), lastMove: b.lastMove || undefined,
+    movable: { color: canGo ? turnColor() : undefined, dests: canGo ? destsOf(chess) : new Map() }
+  });
+  cg.setShapes(b.shapes || []);
+  const tb = $('turnbar');
+  tb.classList.toggle('me', b.status === 'thinking' && canGo);
+  tb.classList.toggle('ok', b.status === 'correct');
+  tb.classList.toggle('bad', b.status === 'wrong');
+  const progress = myWall.hasSolution && b.total > 1 && b.status === 'thinking' && b.step ? ` (${b.step}/${b.total})` : '';
+  tb.textContent = b.status === 'correct' ? "✅ To'g'ri! Barakalla. Ustozni kuting."
+    : b.status === 'wrong' ? "❌ Bu yurish to'g'ri emas. \"Qayta urinish\"ni bosing."
+    : b.status === 'moved' ? '♟ Yurdingiz. Davom eting yoki ustozni kuting.'
+    : canGo ? `🧩 ${myWall.title}: ${colorName(myWall.color)} yuradi, o'z doskangizda yeching${progress}`
+    : `🧩 ${myWall.title}: raqib yurishini kuting`;
+  $('moves').textContent = (b.moves || []).join(' ');
+  $('myNote').textContent = b.note ? '👨‍🏫 Ustoz: ' + b.note : '';
+  $('myNote').classList.toggle('hidden', !b.note);
+  $('tRetry').classList.toggle('hidden', !(b.status === 'wrong' || (b.moves?.length && b.status !== 'correct')));
+};
+const setStudentWall = (w) => {
+  const prev = myWall;
+  myWall = w;
+  $('tHand2').classList.toggle('hidden', !myWall);
+  if (!myWall) {
+    $('myNote').classList.add('hidden'); $('tRetry').classList.add('hidden');
+    $('turnbar').classList.remove('ok', 'bad');
+    if (prev) { shownTask = null; cg.set({ orientation: 'white' }); toast('Vazifa tugadi. Umumiy doskaga qaytdingiz.'); }
+    renderBoard();
+    return;
+  }
+  const buzz = (k) => { try { tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
+  if (!prev || prev.id !== myWall.id) {
+    toast('🧩 Ustoz vazifa berdi! O\'z doskangizda yeching.'); buzz('warning');
+    // Telefonda doska to'liq ko'rinsin: kameralar paneli yig'iladi (tugma bilan qayta ochiladi)
+    if (innerWidth < 760 && !$('side').classList.contains('closed')) $('bSide').click();
+  }
+  else if (prev.board.status !== myWall.board.status) {
+    if (myWall.board.status === 'correct') { toast("✅ To'g'ri!"); buzz('success'); }
+    if (myWall.board.status === 'wrong') { toast("❌ Xato. Yana urinib ko'ring."); buzz('error'); }
+  }
+  if (prev && prev.board.note !== myWall.board.note && myWall.board.note) toast('👨‍🏫 Ustoz izoh yozdi');
+  renderBoard();
+};
+
+// ---------- Ustoz/kuzatuvchi: doska devori ----------
+let wallMode = false; let focus = null; let formOpen = false; let fcg = null; let fchess = new Chess(); let showPending = false;
+const minis = new Map(); // pid -> { el, cg }
+const handOf = (pid) => !!people.find((p) => p.pid === pid)?.hand;
+const cellOf = (pid) => wall?.cells.find((c) => c.pid === pid);
+const subText = (c) => {
+  const bits = [];
+  if (c.tries) bits.push(`${c.tries} ta xato`);
+  if (wall?.hasSolution && c.total > 1 && c.status !== 'correct') bits.push(`${c.step}/${c.total} yurish`);
+  if (c.moves?.length) bits.push('oxirgi: ' + c.moves[c.moves.length - 1]);
+  if (!c.online) bits.push('chiqib ketgan');
+  return bits.join(' · ');
+};
+const setWallMode = (on) => {
+  wallMode = on;
+  $('wallPane').classList.toggle('hidden', !on);
+  document.querySelector('.center').classList.toggle('hidden', on);
+  $('bWall').classList.toggle('on', on);
+  if (on && innerWidth < 760 && !$('side').classList.contains('closed')) $('bSide').click(); // telefonda joy devorga
+  if (!on) closeFocus();
+  renderWall();
+};
+const layoutGrid = () => {
+  const n = wall?.cells.length || 0;
+  const cols = Math.max(1, Math.min(5, n));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  const g = $('wGrid');
+  g.style.setProperty('--cols', cols);
+  const head = g.getBoundingClientRect().top - $('wallPane').getBoundingClientRect().top + 30;
+  const h = Math.max(260, $('wallPane').clientHeight - head);
+  g.style.maxWidth = Math.round(((h / Math.min(rows, 2)) - 46) * cols + (cols - 1) * 10) + 'px';
+};
+const updateCell = (c) => {
+  let m = minis.get(c.pid);
+  if (!m) {
+    const box = el('div', 'cell');
+    const mini = el('div', 'cg-wrap mini');
+    const cap = el('div', 'cap'); cap.append(el('span', 'nm'), el('span', 'st'));
+    box.append(mini, cap, el('div', 'sub'));
+    box.onclick = () => openFocus(c.pid);
+    $('wGrid').append(box);
+    const g = Chessground(mini, { viewOnly: true, coordinates: false, animation: { duration: 150 }, drawable: { enabled: false, visible: true } });
+    m = { el: box, cg: g };
+    minis.set(c.pid, m);
+  }
+  const hand = handOf(c.pid);
+  m.el.className = `cell ${c.status}${hand ? ' hand' : ''}${c.online ? '' : ' off'}`;
+  m.el.querySelector('.nm').textContent = c.name;
+  const st = m.el.querySelector('.st'); st.className = 'st ' + c.status; st.textContent = STATUS[c.status] || c.status;
+  m.el.querySelector('.sub').textContent = subText(c);
+  let badge = m.el.querySelector('.handBadge');
+  if (hand && !badge) { badge = el('span', 'handBadge', '✋'); m.el.append(badge); } else if (!hand && badge) badge.remove();
+  m.cg.set({ fen: c.fen, orientation: wall.color, lastMove: c.lastMove || undefined, check: c.check });
+  m.cg.setShapes(c.shapes || []);
+};
+const renderChips = () => {
+  const box = $('wChips'); box.replaceChildren();
+  if (!wall) return;
+  const count = (s) => wall.cells.filter((c) => c.status === s).length;
+  const hands = wall.cells.filter((c) => handOf(c.pid)).length;
+  const add = (cls, t) => box.append(el('span', 'chip ' + cls, t));
+  add('', `👥 ${wall.cells.length}`);
+  add('ok', `✅ ${count('correct')}`);
+  add('bad', `❌ ${count('wrong')}`);
+  add('think', `🤔 ${count('thinking') + count('moved')}`);
+  if (hands) add('hand', `✋ ${hands}`);
+};
+const renderWall = () => {
+  if (!wallMode) return;
+  const host = isHost();
+  $('wName').textContent = wall ? '🧩 ' + wall.title : '🧩 Doska devori';
+  $('wNew').classList.toggle('hidden', !host || !wall || formOpen);
+  $('wStop').classList.toggle('hidden', !host || !wall);
+  $('wSolLine').classList.toggle('hidden', !wall);
+  if (wall) $('wSolLine').textContent = (wall.hasSolution ? 'Yechim: ' + wall.solution.join(' ') : "Yechim yozilmagan: bahoni o'zingiz qo'yasiz.") + ` · ${colorName(wall.color)} yuradi`;
+  $('wForm').classList.toggle('hidden', !host || !(formOpen || !wall));
+  $('wWait').classList.toggle('hidden', host || !!wall);
+  renderChips();
+  const ids = new Set((wall?.cells || []).map((c) => c.pid));
+  for (const [pid, m] of minis) if (!ids.has(pid)) { m.cg.destroy?.(); m.el.remove(); minis.delete(pid); }
+  if (wall && !wall.cells.length) $('wSolLine').textContent += " · Hali o'quvchi yo'q";
+  for (const c of wall?.cells || []) updateCell(c);
+  const focused = focus && cellOf(focus);
+  if (focus && !focused) closeFocus();
+  $('wGrid').classList.toggle('hidden', !!focused || (host && formOpen));
+  $('wFocus').classList.toggle('hidden', !focused);
+  if (focused) renderFocus(false); else requestAnimationFrame(layoutGrid);
+};
+const openFocus = (pid) => {
+  focus = pid;
+  if (!fcg) {
+    fcg = Chessground($('fBoard'), {
+      animation: { duration: 200 }, highlight: { lastMove: true, check: true },
+      movable: { free: false, showDests: true, events: { after: (o, d) => send({ t: 'wmove', pid: focus, from: o, to: d, promotion: promoOf(fchess, o, d) }) } },
+      drawable: { enabled: true, onChange: (shapes) => { if (isHost() && focus) send({ t: 'wshapes', pid: focus, shapes: shapes.map(({ orig, dest, brush }) => ({ orig, dest, brush })) }); } }
+    });
+  }
+  $('fNote').value = '';
+  renderWall();
+  renderFocus(true);
+};
+const closeFocus = () => { focus = null; $('wFocus').classList.add('hidden'); $('wGrid').classList.remove('hidden'); };
+const renderFocus = (fresh) => {
+  const c = cellOf(focus);
+  if (!c || !fcg) return;
+  try { fchess = new Chess(c.fen); } catch (_) { return; }
+  const tc = fchess.turn() === 'w' ? 'white' : 'black';
+  const live = isHost() && !fchess.isGameOver();
+  fcg.set({ fen: c.fen, orientation: wall.color, turnColor: tc, check: c.check, lastMove: c.lastMove || undefined, drawable: { enabled: isHost() },
+    movable: { color: live ? tc : undefined, dests: live ? destsOf(fchess) : new Map() } });
+  if (fresh || !isHost()) fcg.setShapes(c.shapes || []);
+  $('fName').textContent = c.name + (c.online ? '' : ' (chiqib ketgan)');
+  $('fSt').className = 'st ' + c.status; $('fSt').textContent = STATUS[c.status] || c.status;
+  $('fSub').textContent = subText(c) || 'Hali yurmagan';
+  $('fMoves').textContent = c.moves?.length ? 'Yurishlar: ' + c.moves.join(' ') : '';
+  $('fNoteNow').textContent = c.note ? 'Izoh: ' + c.note : ''; $('fNoteNow').classList.toggle('hidden', !c.note);
+  $('fLower').classList.toggle('hidden', !isHost() || !handOf(c.pid));
+};
+const stepFocus = (d) => {
+  const list = wall?.cells || []; if (!list.length) return;
+  const i = list.findIndex((c) => c.pid === focus);
+  openFocus(list[(i + d + list.length) % list.length].pid);
+};
+const onWall = (w) => {
+  const had = wall;
+  wall = w;
+  if (w && (!had || had.id !== w.id)) { formOpen = false; if (isHost() && !wallMode) setWallMode(true); }
+  if (!w && showPending) { showPending = false; setWallMode(false); return; }
+  renderWall();
+};
+const onCell = (c) => {
+  if (!wall) return;
+  const i = wall.cells.findIndex((x) => x.pid === c.pid);
+  if (i >= 0) wall.cells[i] = c; else wall.cells.push(c);
+  if (!wallMode) return;
+  if (i < 0) { renderWall(); return; }
+  updateCell(c); renderChips();
+  if (focus === c.pid) renderFocus(false);
+};
+addEventListener('resize', () => { if (wallMode && !focus) layoutGrid(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && focus) { closeFocus(); renderWall(); } });
 
 // ---------- Video (WebRTC): ustoz ↔ har bir o'quvchi ----------
 let local = null; let micOn = false; let camOn = false;
@@ -303,12 +600,16 @@ const onSig = async (from, data) => {
 // ---------- Ishtirokchilar va fayllar ----------
 const renderPeople = () => {
   const box = $('people'); box.replaceChildren();
-  box.append(el('div', 'muted', `Darsda: ${people.filter((p) => p.role !== 'host').length} o'quvchi`));
+  box.append(el('div', 'muted', `Darsda: ${people.filter((p) => p.role === 'student').length} o'quvchi`));
   for (const p of people) {
     const row = el('div', 'person');
     const icons = (p.hand ? '✋ ' : '') + (p.mic ? '🎤' : '') + (p.cam ? '📷' : '');
-    row.append(el('span', 'n', (p.role === 'host' ? '👨‍🏫 ' : '') + p.name + (p.pid === me?.pid ? ' (siz)' : '')), el('span', '', icons));
-    if (isHost() && p.role !== 'host') {
+    row.append(el('span', 'n', (p.role === 'host' ? '👨‍🏫 ' : p.role === 'staff' ? '👁 ' : '') + p.name + (p.pid === me?.pid ? ' (siz)' : '')), el('span', '', icons));
+    if (isHost() && p.role === 'student' && p.hand) {
+      const low = el('button', '', '✋↓'); low.title = "Qo'lini tushirish"; low.onclick = () => send({ t: 'lower', pid: p.pid });
+      row.append(low);
+    }
+    if (isHost() && p.role === 'student') {
       const give = el('button', boardState?.turn === p.pid ? 'on' : '', boardState?.turn === p.pid ? 'Navbatda' : 'Navbat ber');
       give.onclick = () => send({ t: 'turn', to: boardState?.turn === p.pid ? 'host' : p.pid });
       const mute = el('button', '', '🔇'); mute.title = "Mikrofonini o'chirish"; mute.onclick = () => send({ t: 'mute', pid: p.pid });
@@ -318,11 +619,14 @@ const renderPeople = () => {
   }
   // Ustoz hammaga ulanadi, chiqib ketganlarni yopadi
   if (isHost()) {
-    const ids = new Set(people.filter((p) => p.role !== 'host').map((p) => p.pid));
+    const ids = new Set(people.filter((p) => p.role === 'student').map((p) => p.pid));
     for (const pid of ids) hostConnect(pid);
     for (const pid of [...pcs.keys()]) if (!ids.has(pid)) dropPc(pid);
   } else if (!people.some((p) => p.pid === 'host')) dropPc('host');
   for (const [pid, t] of tiles) if (pid !== 'me') t.querySelector('.nm').textContent = nameOf(pid);
+  const mine = people.find((p) => p.pid === me?.pid);
+  if (mine && me.role === 'student') setHand(!!mine.hand, false);
+  if (wallMode) renderWall();
 };
 const fileUrl = (f, view) => `/api/class/${encodeURIComponent(code)}/files/${f.id}?k=${encodeURIComponent(fileKey)}${view ? '&view=1' : ''}`;
 let files = [];
@@ -351,6 +655,7 @@ const connect = () => {
     retry = 0;
     const auth = { t: 'auth', code };
     if (hostKey) auth.host = hostKey;
+    else if (watchKey) auth.watch = watchKey;
     else if (studentKey) auth.key = studentKey;
     else auth.initData = tg?.initData || '';
     send(auth);
@@ -360,7 +665,7 @@ const connect = () => {
     if (m.t === 'hello') {
       me = m.me; ice = m.ice || [];
       if (m.key) { studentKey = m.key; sessionStorage.setItem(storeKey, m.key); }
-      fileKey = hostKey || studentKey;
+      fileKey = hostKey || watchKey || studentKey;
       const r = m.room;
       $('title').textContent = r.title + (r.groupName ? ` · ${r.groupName}` : '');
       $('code').textContent = 'Kod: ' + r.code;
@@ -368,20 +673,28 @@ const connect = () => {
       $('log').replaceChildren(); (r.chat || []).forEach(addChat);
       $('gate').classList.add('hidden'); $('room').classList.remove('hidden');
       $('bEnd').classList.toggle('hidden', !isHost());
-      $('bHand').classList.toggle('hidden', isHost());
+      $('bHand').classList.toggle('hidden', isStaffView());
+      $('bWall').classList.toggle('hidden', !isStaffView());
+      $('bMic').classList.toggle('hidden', isWatcher()); $('bCam').classList.toggle('hidden', isWatcher());
+      document.querySelectorAll('.hostOnly').forEach((x) => x.classList.toggle('hidden', !isHost()));
       $('upWrap').classList.toggle('hidden', !isHost());
       $('hostTools').classList.toggle('hidden', !isHost());
-      $('studentTools').classList.toggle('hidden', isHost());
+      $('studentTools').classList.toggle('hidden', isStaffView());
       cg.set({ drawable: { enabled: isHost() } });
-      renderBoard(); renderPeople(); renderFiles();
+      if (isStaffView()) { wall = m.wall || null; if (isWatcher() || wall) setWallMode(true); }
+      else setStudentWall(m.wall || null);
+      renderBoard(); renderPeople(); renderFiles(); renderWall();
       if (micOn || camOn) send({ t: 'flags', mic: micOn, cam: camOn });
     } else if (m.t === 'board') {
       const prev = boardState?.turn;
       boardState = m; renderBoard();
       if (prev !== m.turn) renderPeople();
       if (!isHost() && m.turn === me?.pid && prev !== me?.pid) { toast('Ustoz sizga navbat berdi!'); try { tg?.HapticFeedback?.notificationOccurred('success'); } catch (_) {} }
-    } else if (m.t === 'shapes') {
-      if (!isHost()) { boardState.shapes = m.shapes; cg.setShapes(m.shapes); }
+    } else if (m.t === 'wall') onWall(m.wall);
+    else if (m.t === 'wcell') onCell(m.cell);
+    else if (m.t === 'mywall') setStudentWall(m.wall);
+    else if (m.t === 'shapes') {
+      if (!isHost() && !myWall) { boardState.shapes = m.shapes; cg.setShapes(m.shapes); }
     } else if (m.t === 'people') { people = m.list; renderPeople(); renderBoard(); }
     else if (m.t === 'file') { files.push(m.file); renderFiles(); if (!isHost()) toast('Ustoz fayl yubordi: ' + m.file.name); }
     else if (m.t === 'chat') addChat(m.msg);
@@ -395,7 +708,8 @@ const connect = () => {
         if (!me) { closed = true; gate(m.message); return; }
       }
       toast(m.message);
-      if (m.code === 'move') renderBoard();
+      if (m.code === 'move' || m.code === 'wmove') { renderBoard(); if (focus) renderFocus(false); }
+      if (m.code === 'wstart') { formOpen = true; renderWall(); }
     }
   };
   ws.onclose = () => {
@@ -414,7 +728,41 @@ $('bCam').onclick = () => setCam(!camOn);
 $('bSide').onclick = () => { $('side').classList.toggle('closed'); $('bSide').classList.toggle('on', !$('side').classList.contains('closed')); };
 $('bSide').classList.add('on');
 let hand = false;
-$('bHand').onclick = () => { hand = !hand; $('bHand').classList.toggle('on', hand); send({ t: 'flags', hand }); };
+function setHand(on, tell = true) {
+  hand = on;
+  $('bHand').classList.toggle('on', on);
+  $('tHand2').classList.toggle('on', on);
+  $('tHand2').textContent = on ? "✋ Qo'lim ko'tarilgan (tushirish)" : "✋ Qo'l ko'tarish";
+  if (tell) send({ t: 'flags', hand: on });
+}
+$('bHand').onclick = () => setHand(!hand);
+$('tHand2').onclick = () => setHand(!hand);
+$('tRetry').onclick = () => send({ t: 'wretry' });
+// Devor tugmalari (ustoz)
+$('bWall').onclick = () => setWallMode(!wallMode);
+$('wNew').onclick = () => { formOpen = true; closeFocus(); renderWall(); };
+$('wCancel').onclick = () => { formOpen = false; if (!wall) setWallMode(false); else renderWall(); };
+$('wFrom').onchange = () => $('wFen').classList.toggle('hidden', $('wFrom').value !== 'fen');
+$('wGo').onclick = () => {
+  const from = $('wFrom').value;
+  const fen = from === 'fen' ? $('wFen').value.trim() : from === 'start' ? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' : '';
+  if (from === 'fen' && !fen) return toast('FEN yozing.');
+  formOpen = false;
+  send({ t: 'wstart', title: $('wTitle').value.trim(), fen, solution: $('wSol').value.trim() });
+};
+$('wStop').onclick = () => { if (confirm("Vazifani tugatasizmi? O'quvchilar umumiy doskaga qaytadi.")) send({ t: 'wstop' }); };
+$('fBack').onclick = () => { closeFocus(); renderWall(); };
+$('fPrev').onclick = () => stepFocus(-1);
+$('fNext').onclick = () => stepFocus(1);
+$('fOk').onclick = () => send({ t: 'wmark', pid: focus, status: 'correct' });
+$('fBad').onclick = () => send({ t: 'wmark', pid: focus, status: 'wrong' });
+$('fRetry').onclick = () => send({ t: 'wretry', pid: focus });
+$('fLower').onclick = () => send({ t: 'lower', pid: focus });
+$('fNoteForm').onsubmit = (e) => { e.preventDefault(); send({ t: 'wnote', pid: focus, text: $('fNote').value.trim() }); $('fNote').value = ''; };
+$('fShow').onclick = () => {
+  const c = cellOf(focus);
+  if (c && confirm(`${c.name}ning doskasi hammaga ko'rsatilsinmi? Vazifa tugaydi va hamma umumiy doskaga qaytadi.`)) { showPending = true; send({ t: 'wshow', pid: focus }); }
+};
 $('bEnd').onclick = () => { if (confirm("Darsni tugatasizmi? Hamma chiqariladi va fayllar o'chadi.")) send({ t: 'end' }); };
 $('tUndo').onclick = () => send({ t: 'undo' });
 $('tStart').onclick = () => { if (confirm("Doskani boshlang'ich holatga qaytarasizmi?")) send({ t: 'fen', fen: '' }); };

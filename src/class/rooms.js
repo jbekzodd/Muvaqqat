@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { Chess } = require('chess.js');
+const W = require('./wall');
 
 /**
  * Onlayn dars xonasi: doska, navbat, fayllar va chat holati.
@@ -9,6 +10,7 @@ const { Chess } = require('chess.js');
  * Ishtirokchi "pid" bilan tanilad:
  *   'host'       — darsni ochgan ustoz
  *   's:<id>'     — o'quvchi (students jadvalidagi id)
+ *   'w:<id>'     — ega/xodim, darsni kuzatadi (doska devorini ko'radi, o'zgartirmaydi)
  */
 
 const SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
@@ -63,6 +65,7 @@ const verify = (key) => {
 };
 const hostKey = (room) => sign({ c: room.code, p: 'host', n: room.nonce, exp: now() + KEY_TTL });
 const studentKey = (room, student) => sign({ c: room.code, p: `s:${student.id}`, name: student.name, t: student.telegram_id || null, n: room.nonce, exp: now() + KEY_TTL });
+const watchKey = (room, staff) => sign({ c: room.code, p: `w:${staff.id}`, name: staff.name, n: room.nonce, exp: now() + KEY_TTL });
 // Kalit faqat shu xona uchun va xona qayta ochilsa eskiradi
 const checkKey = (room, key) => {
   const p = verify(key);
@@ -105,6 +108,8 @@ const create = ({ staff, title, group = null }) => {
     files: [],
     filesSize: 0,
     chat: [],
+    wall: null,      // doska devori: joriy vazifa (wall.js)
+    wallTasks: [],   // tugagan vazifalar va ularning voqealari
     closed: false
   };
   rooms.set(room.code, room);
@@ -145,6 +150,7 @@ const enter = (room, { pid, name, role, telegramId = null }, socket) => {
     room.people.set(pid, p);
   }
   p.sockets.add(socket);
+  W.ensureBoard(room, p);
   room.touched = now();
   return p;
 };
@@ -156,6 +162,7 @@ const leave = (room, pid, socket) => {
   p.sockets.delete(socket);
   if (p.sockets.size) return false;
   room.people.delete(pid);
+  W.offline(room, pid);
   if (room.turn === pid) room.turn = 'host';
   return true;
 };
@@ -224,7 +231,7 @@ const setShapes = (room, pid, shapes) => {
 const giveTurn = (room, pid, to) => {
   if (!isHost(pid)) fail('Navbatni faqat ustoz beradi.');
   if (!to || to === 'host') { room.turn = 'host'; return; }
-  if (!room.people.has(to) || isHost(to)) fail("Bu o'quvchi hozir darsda emas.");
+  if (!room.people.has(to) || !W.isStudent(to)) fail("Bu o'quvchi hozir darsda emas.");
   room.turn = to;
   const p = room.people.get(to);
   p.hand = false;
@@ -234,9 +241,19 @@ const giveTurn = (room, pid, to) => {
 const setFlags = (room, pid, f) => {
   const p = room.people.get(pid);
   if (!p) return null;
-  if (typeof f.hand === 'boolean' && !isHost(pid)) p.hand = f.hand;
+  if (typeof f.hand === 'boolean' && W.isStudent(pid) && p.hand !== f.hand) { p.hand = f.hand; W.handEvent(room, pid, f.hand); }
   if (typeof f.cam === 'boolean') p.cam = f.cam;
   if (typeof f.mic === 'boolean') p.mic = f.mic;
+  return p;
+};
+
+// Ustoz o'quvchining qo'lini tushiradi
+const lowerHand = (room, pid, target) => {
+  if (!isHost(pid)) fail("Qo'lni faqat ustoz tushiradi.");
+  const p = room.people.get(String(target || ''));
+  if (!p || !p.hand) return null;
+  p.hand = false;
+  W.handEvent(room, p.pid, false);
   return p;
 };
 
@@ -292,7 +309,8 @@ const summary = (room) => ({
   groupId: room.groupId,
   groupName: room.groupName,
   createdAt: new Date(room.createdAt).toISOString(),
-  students: [...room.people.keys()].filter((p) => p !== 'host').length,
+  students: [...room.people.keys()].filter(W.isStudent).length,
+  wall: !!room.wall,
   files: room.files.length
 });
 
@@ -300,9 +318,9 @@ setInterval(sweep, 10 * 60 * 1000).unref?.();
 
 module.exports = {
   create, get, byHost, close, sweep, mayJoin, enter, leave, people,
-  canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, say,
+  canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, lowerHand, say,
   addFile, publicFile, snapshot, summary,
-  hostKey, studentKey, checkKey,
+  hostKey, studentKey, watchKey, checkKey,
   FILE_TYPES, FILE_MAX,
   _rooms: rooms
 };

@@ -1108,10 +1108,13 @@
       if (!r.rooms.length) { box.append(el('p', 'muted', "Hozir ochiq dars yo'q.")); return; }
       for (const room of r.rooms) {
         const it = el('div', 'item');
-        it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.mine ? '' : ' · ustoz: ' + room.host}`));
+        it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.wall ? ' · 🧩 devor ochiq' : ''}${room.mine ? '' : ' · ustoz: ' + room.host}`));
         const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
         const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
         if (room.mine) b('Ochish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/open`)).url, '_blank'); } catch (e) { alert(e.message); } });
+        else b('👁 Kuzatish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/watch`)).url, '_blank'); } catch (e) { alert(e.message); } });
+        const boss = room.mine || me?.role === 'owner';
+        if (!boss) { it.append(acts); box.append(it); continue; }
         if (room.groupId) b("O'quvchilarga botda taklif", '', async () => { try { const x = await api('POST', `/class/${room.code}/invite`); alert(`${x.sent} / ${x.total} o'quvchiga yuborildi.`); } catch (e) { alert(e.message); } });
         b('Yopish', 'danger', async () => { if (!confirm('Dars yopilsinmi? Hamma chiqariladi.')) return; try { await api('DELETE', '/class/' + room.code); loadClass(); } catch (e) { alert(e.message); } });
         it.append(acts); box.append(it);
