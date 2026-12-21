@@ -180,9 +180,12 @@
       <button data-tab="staff" data-perm="staff">Xodimlar</button>
       <button data-tab="class" data-teach>🎥 Jonli dars</button>
       <button data-tab="owner" data-perm="owner">👑 Owner Panel</button>
+      <button data-tab="girrom" class="hidden" id="girromTab">🛡 G'irrom</button>
     </nav>
 
     <!-- ===== OWNER PANEL (faqat ega; server ham tekshiradi) ===== -->
+    <div data-pane="girrom" class="hidden"><div class="card" id="girrom"></div></div>
+
     <div data-pane="owner" class="hidden">
       <div class="card">
         <div class="own-head">
@@ -1377,5 +1380,6 @@
   start();
 })();
 </script>
+<script src="/admin/girrom.js" defer></script>
 </body>
 </html>

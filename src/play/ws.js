@@ -221,6 +221,8 @@ const handlers = {
   },
 
   async move(ws, m) { await games.move(await need(m.id), ws.player.id, m.uci); },
+  // Ilova yashirildi/qaytdi (o'yin tahlili va g'irrom nazorati uchun)
+  async focus(ws, m) { const g = await games.get(m.id); if (g) require('./tahlil').focus(g, ws.player.id, !!m.away); },
   async resign(ws, m) { await games.resign(await need(m.id), ws.player.id); },
   async draw(ws, m) { await games.offerDraw(await need(m.id), ws.player.id); },
   async decline(ws, m) { await games.declineDraw(await need(m.id), ws.player.id); },
@@ -436,6 +438,8 @@ const need = async (id) => {
   return g;
 };
 
+const PLAY_ACTIONS = new Set(['seek', 'create', 'botgame', 'joincode', 'card', 'rematch', 'move', 'ready']);
+
 const attach = (server) => {
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
@@ -450,6 +454,10 @@ const attach = (server) => {
       const fn = handlers[m?.t];
       if (!fn) return;
       if (!['auth', 'open', 'close', 'feed', 'live'].includes(m.t) && !ws.player) return send(ws, { t: 'error', code: 'auth', message: 'Avval kiring' });
+      // Admin bloklagan o'yinchi (g'irrom) yangi o'yin boshlay olmaydi va yura olmaydi; ko'rish mumkin
+      if (ws.player && PLAY_ACTIONS.has(m.t) && require('./tahlil').isBlocked(ws.player.id)) {
+        return send(ws, { t: 'error', code: 'blocked', message: "⛔ Hisobingiz tekshiruv uchun to'xtatilgan. Savol bo'lsa, ustozga yozing.", ref: m.ref });
+      }
       try {
         await fn(ws, m);
       } catch (e) {

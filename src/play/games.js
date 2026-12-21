@@ -190,7 +190,7 @@ const askReady = (g, ms) => {
 const markReady = (g, playerId) => {
   if (!g.ready || !colorOf(g, playerId)) return false;
   g.ready.add(playerId);
-  if (g.ready.has(g.whiteId) && g.ready.has(g.blackId)) { g.ready = null; g.readyBy = null; clearTimeout(g.readyTimer); }
+  if (g.ready.has(g.whiteId) && g.ready.has(g.blackId)) { g.ready = null; g.readyBy = null; clearTimeout(g.readyTimer); g.lastAt = Date.now(); }
   events.emit('update', g);
   return true;
 };
@@ -233,6 +233,11 @@ const move = async (g, playerId, uci) => {
     m = null;
   }
   if (!m) fail("Bu yurish qoidaga zid");
+  // Tahlil uchun: har yurishga sarflangan vaqt va qolgan soat (faqat xotirada)
+  g.times = g.times || []; g.lefts = g.lefts || [];
+  g.times[g.moves.length] = g.lastAt ? now - g.lastAt : null;
+  g.lefts[g.moves.length] = clockRunning(g) ? Math.round(color === 'white' ? g.whiteMs : g.blackMs) : null;
+  g.lastAt = now;
   g.moves.push(m.san);
   g.drawOffer = null;
   g.turnStartedAt = g.moves.length >= 2 ? now : null;
@@ -297,7 +302,8 @@ const takeback = async (g, playerId) => {
   let n = 0;
   for (let i = hist.length - 1; i >= 0; i--) { n++; if (hist[i].color === mine) break; }
   if (!hist.length || hist.every((h) => h.color !== mine)) fail("Qaytaradigan yurish yo'q");
-  for (let i = 0; i < n; i++) { g.chess.undo(); g.moves.pop(); }
+  for (let i = 0; i < n; i++) { g.chess.undo(); g.moves.pop(); g.times?.splice(g.moves.length); g.lefts?.splice(g.moves.length); }
+  g.lastAt = Date.now();
   g.drawOffer = null;
   g.botPly = null;
   g.takebacks = (g.takebacks || 0) + 1;

@@ -114,6 +114,9 @@ router.use('/class', require('./classroom'));
 // Ota-onaga haftalik hisobot: havola, ulanganlar, namuna (ustozlar)
 router.use('/parents', require('./parents'));
 
+// LIVO Chess Play: g'irrom shubhasi bo'lgan o'yinchilar (faqat ega va admin)
+router.use('/girrom', require('../play/tahlil/adminRoutes'));
+
 router.get('/me', (req, res) => {
   res.json({ success: true, me: staffSvc.publicStaff(req.staff), permissions: staffSvc.PERMISSIONS, roles: staffSvc.ROLES });
 });

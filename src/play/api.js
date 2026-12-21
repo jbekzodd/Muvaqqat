@@ -45,6 +45,22 @@ router.get('/live', async (req, res) => {
   try { res.json({ success: true, list: await require('./feed').live() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
 });
 
+// ---------------- O'yin tahlili (LIVO tahlili) ----------------
+// Kirgan o'yinchiga (Telegram imzosi yoki o'yin kartasi belgisi) to'liq yurishlar, boshqalarga qisqa xulosa
+router.get('/tahlil/:id', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const { verifyInitData } = require('./auth');
+    const user = verifyInitData(req.get('x-init-data')) || require('./gamecard').verify(req.get('x-game-token'))?.u || require('./auth').devUser(req.get('x-dev'));
+    const player = user ? await require('./players').ensurePlayer(user).catch(() => null) : null;
+    const view = await require('./tahlil').viewFor(String(req.params.id), player);
+    if (!view) return res.status(404).json({ success: false, code: 'none', message: "Bu partiya tahlili hali tayyor emas" });
+    res.json({ success: true, tahlil: view, me: player ? player.id : null });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'Tahlil ochilmadi' });
+  }
+});
+
 // ---------------- Ovozlar ----------------
 const voice = require('./voice');
 voice.warmup();
