@@ -1,6 +1,7 @@
 const { WebSocketServer } = require('ws');
 const logger = require('../utils/logger');
 const R = require('./rooms');
+const W = require('./wall');
 const { verifyInitData, devUser } = require('../play/auth');
 const activity = require('../services/activity');
 
@@ -38,6 +39,20 @@ const toRoom = (room, msg, except = null) => {
 const toPid = (room, pid, msg) => { for (const s of room.people.get(pid)?.sockets || []) send(s, msg); };
 const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
 
+// Doska devori: kataklar faqat ustoz va kuzatuvchilarga, o'quvchiga faqat o'z doskasi
+const toStaff = (room, msg) => { for (const p of room.people.values()) if (W.isStaff(p.pid)) for (const s of p.sockets) send(s, msg); };
+const myWall = (room, pid) => toPid(room, pid, { t: 'mywall', wall: W.studentView(room, pid) });
+const wallAll = (room) => {
+  toStaff(room, { t: 'wall', wall: W.staffView(room) });
+  for (const p of room.people.values()) if (W.isStudent(p.pid)) myWall(room, p.pid);
+};
+const cellOut = (room, b) => {
+  if (!room.wall || !b) return;
+  toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
+  myWall(room, b.pid);
+};
+const hostOnly = (ws) => { if (!W.isHost(ws.pid)) fail('Bu faqat ustoz uchun.'); };
+
 const boardMsg = (room) => ({ t: 'board', ...R.board(room) });
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
@@ -60,6 +75,10 @@ const handlers = {
       const p = R.checkKey(room, m.host);
       if (!p || p.p !== 'host') fail('Ustoz kaliti eskirgan. Darsni ustoz saytidan qayta oching.');
       who = { pid: 'host', name: room.hostName, role: 'host' };
+    } else if (m.watch) {
+      const p = R.checkKey(room, m.watch);
+      if (!p || !p.p.startsWith('w:')) fail('Kuzatish havolasi eskirgan. Ustoz saytidan qayta oching.');
+      who = { pid: p.p, name: p.name, role: 'staff' };
     } else if (m.key) {
       const p = R.checkKey(room, m.key);
       if (!p || !p.p.startsWith('s:')) fail("Havola eskirgan. Darsni Telegram'dan qayta oching.");
@@ -78,8 +97,10 @@ const handlers = {
     ws.tg = who.telegramId || null; // o'quvchining darsdagi faol daqiqalari
     const fresh = !room.people.has(who.pid);
     R.enter(room, who, ws);
-    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room) });
+    const wall = W.isStaff(who.pid) ? W.staffView(room) : W.studentView(room, who.pid);
+    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room), wall });
     if (fresh) toRoom(room, peopleMsg(room), ws);
+    if (room.wall && W.isStudent(who.pid)) toStaff(room, { t: 'wcell', cell: W.cell(room.wall.boards.get(who.pid), room.wall) });
     if (who.pid === 'host') toRoom(room, { t: 'host', on: true }, ws);
   },
 
@@ -98,6 +119,36 @@ const handlers = {
 
   flags(ws, m) {
     if (R.setFlags(ws.room, ws.pid, m)) toRoom(ws.room, peopleMsg(ws.room));
+  },
+  // Ustoz o'quvchining qo'lini tushiradi
+  lower(ws, m) {
+    if (R.lowerHand(ws.room, ws.pid, m.pid)) toRoom(ws.room, peopleMsg(ws.room));
+  },
+
+  // ---------- Doska devori ----------
+  wstart(ws, m) {
+    W.start(ws.room, ws.pid, { fen: m.fen, solution: m.solution, title: m.title });
+    wallAll(ws.room);
+  },
+  wstop(ws) { if (W.stop(ws.room, ws.pid)) wallAll(ws.room); },
+  // O'quvchi — faqat o'z doskasida (pid ulanishdan olinadi), ustoz — tanlangan o'quvchinikida
+  wmove(ws, m) {
+    const b = W.isHost(ws.pid) ? W.hostMove(ws.room, ws.pid, m.pid, m) : W.studentMove(ws.room, ws.pid, m);
+    cellOut(ws.room, b);
+  },
+  wretry(ws, m) { cellOut(ws.room, W.retry(ws.room, ws.pid, W.isHost(ws.pid) ? m.pid : ws.pid)); },
+  wmark(ws, m) { cellOut(ws.room, W.mark(ws.room, ws.pid, m.pid, m.status)); },
+  wnote(ws, m) { cellOut(ws.room, W.note(ws.room, ws.pid, m.pid, m.text)); },
+  wshapes(ws, m) { cellOut(ws.room, W.setShapes(ws.room, ws.pid, m.pid, m.shapes)); },
+  // O'quvchining doskasini umumiy doskaga chiqarish (devor yopiladi, hamma birga muhokama qiladi)
+  wshow(ws, m) {
+    hostOnly(ws);
+    const b = ws.room.wall?.boards.get(String(m.pid || ''));
+    if (!b) fail("Bu o'quvchining doskasi yo'q.");
+    R.setFen(ws.room, ws.pid, b.chess.fen());
+    W.stop(ws.room, ws.pid);
+    wallAll(ws.room);
+    toRoom(ws.room, boardMsg(ws.room));
   },
   // Ustoz o'quvchining mikrofonini o'chirishni so'raydi (o'chirish o'quvchi qurilmasida bo'ladi)
   mute(ws, m) {
@@ -135,6 +186,8 @@ const onClose = (ws) => {
   if (!room || room.closed) return;
   if (R.leave(room, ws.pid, ws)) {
     toRoom(room, peopleMsg(room));
+    const b = room.wall?.boards.get(ws.pid);
+    if (b) toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
     toRoom(room, boardMsg(room));
     if (ws.pid === 'host') toRoom(room, { t: 'host', on: false });
   }
