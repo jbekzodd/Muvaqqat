@@ -430,7 +430,7 @@ class Painter {
 }
 
 // ---------------- Kodlash ----------------
-const FPS = 24;
+const FPS = Number(process.env.TAHLIL_FPS) || 15; // sekin serverda tezroq tayyor bo'lsin
 
 const frames = (segs) => {
   const out = [];
@@ -460,7 +460,7 @@ const soundEvents = (segs, plies) => {
 const runFfmpeg = (args, feed) => new Promise((resolve, reject) => {
   const bin = ffmpegPath();
   if (!bin) return reject(new Error('ffmpeg topilmadi'));
-  const p = spawn(bin, args, { stdio: ['pipe', 'ignore', 'pipe'] });
+  const p = spawn(bin, args, { stdio: ['pipe', 'ignore', 'pipe'], timeout: Number(process.env.TAHLIL_FFMPEG_TIMEOUT_MS) || 12 * 60 * 1000 });
   let err = '';
   p.stderr.on('data', (d) => { err = (err + d).slice(-2000); });
   p.on('error', reject);

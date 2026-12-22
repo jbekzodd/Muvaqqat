@@ -209,9 +209,12 @@ const pumpVideo = () => {
   const job = videoQueue.shift();
   sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; setImmediate(pumpVideo); });
 };
+const VIDEO_TIMEOUT = Number(process.env.TAHLIL_VIDEO_TIMEOUT_MS) || 10 * 60 * 1000;
 const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
   const t0 = Date.now();
-  const media = await renderFor(record, viewer);
+  // Video osilib qolsa navbat to'xtab qolmasin
+  const media = await Promise.race([renderFor(record, viewer),
+    new Promise((_, no) => { const t = setTimeout(() => no(new Error('video juda uzoq tayyorlandi')), VIDEO_TIMEOUT); t.unref?.(); })]);
   const extra = {
     caption: "🎬 <b>Partiya videosi</b> — eng muhim lahzalar. Do'stlaringizga ham yuboring!", parse_mode: 'HTML', reply_markup: kb,
     ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {})
