@@ -425,6 +425,7 @@ const view = async (g) => {
     rated: g.rated,
     tournamentId: g.tournamentId,
     code: g.status === 'waiting' ? g.code : null,
+    friend: !!g.code,
     rematch: g.rematch || [],
     hints: g.hints ?? null,
     takebacks: g.takebacks || 0,

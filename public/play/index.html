@@ -71,8 +71,9 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .pzhead b { flex: 1; font-size: 15px; } .pzhead small { color: var(--muted); font-weight: 700; }
   .pzstatus { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: 14.5px; }
   .pzstatus.ok { border-color: rgba(91,234,58,.5); color: #b8f5a5; } .pzstatus.bad { border-color: rgba(255,90,90,.45); color: #ffb3b3; }
-  .pzbtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .pzbtns .btn { justify-content: center; }
+  .pzbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pzbtns .btn { justify-content: center; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+  .pzbtns[style*="1fr 1fr"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .pzmode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
   .pzmode button { padding: 9px; border-radius: 11px; font-weight: 800; font-size: 13px; color: var(--muted); }
   .pzmode button.on { background: var(--surface); color: var(--text); }
@@ -110,6 +111,20 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; }
   .brand img { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 18px rgba(31,163,91,.35); }
   .brand small { display: block; font-size: 11px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+  .brand > div { white-space: nowrap; }
+  .top .pill, .top .helpbtn { flex: none; }
+  @media (max-width: 400px) {
+    .top { gap: 7px; }
+    .top .brand { font-size: 17px; gap: 8px; }
+    .top .brand img { width: 32px; height: 32px; }
+    #onlinePill { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  }
+  #planNew { font-family: inherit; font-weight: 600; font-size: 15px; letter-spacing: 0; }
+  #bTc { display: grid; gap: 8px; margin: 10px 0; }
+  .lav { position: relative; width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    background: var(--surface-2); color: var(--muted); font-weight: 800; font-size: 13px; }
+  .lav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+  .lav img.in { opacity: 1; }
   .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
   .pill .live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
   .back { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
@@ -776,6 +791,10 @@ cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255
 .player .say.show { opacity: 1; transform: translateY(-50%) scale(1); }
 .player .say.stk { background: none; box-shadow: none; padding: 0; overflow: visible; display: block; }
 .player .say.stk .stk-i { width: 46px; height: 46px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+.player .say.up { top: auto; bottom: calc(100% - 8px); transform: scale(.4); transform-origin: 0 100%; }
+.player .say.dn { top: calc(100% - 8px); transform: scale(.4); transform-origin: 0 0; border-radius: 4px 14px 14px 14px; }
+.player .say.up.show, .player .say.dn.show { transform: scale(1); }
+.player .say.up.stk .stk-i, .player .say.dn.stk .stk-i { width: 54px; height: 54px; }
 
 /* Stiker rasmlari */
 .stk-i { width: 46px; height: 46px; display: block; }
@@ -1237,7 +1256,7 @@ cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255
 
 <div class="drawer-bg" id="drawerBg"></div>
 <aside class="drawer" id="drawer" aria-label="Menyu">
-  <button class="pcard" id="dProfile"><div class="av" id="dAv">L</div><div><b id="dName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
+  <button class="pcard" id="dProfile"><div class="av" id="mnAv">L</div><div><b id="mnName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
   <div class="pstats"><div><b id="dRating">—</b>Reyting</div><div><b id="dCoins">0</b>Tanga</div><div><b id="dGames">—</b>O'yinlar</div></div>
   <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Kundalik pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
   <div class="mg-h">O'ynash</div>
@@ -1933,17 +1952,17 @@ const BOT_LEVELS = [
 const botSheet = (b) => {
   const auto = b === 'auto';
   const title = auto ? 'Mening darajamdagi bot' : `${b.name} · ${b.strength}`;
-  let color = 'random', tc = '300:0', casual = store.get('casual', true);
+  let color = 'random', tc = window.LivoKit.normalizeTc(pickedTc || [300, 0]), casual = store.get('casual', true);
   const sh = openSheet(`<h3>${esc(title)}</h3><p class="sub">${auto ? `Bot sizning reytingingizda (${me?.rating || '—'}) o'ynaydi.` : 'Bot shu darajada o\'ynaydi.'}</p>
     <div class="seg" id="bCol"><button data-v="white">♔ Oq</button><button data-v="random" class="on">🎲 Tasodifiy</button><button data-v="black">♚ Qora</button></div>
-    <div class="seg" id="bTc"><button data-v="180:2">3+2</button><button data-v="300:0" class="on">5+0</button><button data-v="600:0">10+0</button><button data-v="900:10">15+10</button></div>
+    <div id="bTc"></div>
     <button class="switch${casual ? ' on' : ''}" id="bCasual"><div><b>O'quv o'yini</b><small>Reytingsiz: 3 ta maslahat va yurishni qaytarish bor</small></div><span class="tg"></span></button>
     <button class="btn sun block" id="bGo">♟ Boshlash</button>`);
   segPick(sh, '#bCol', (v) => { color = v; });
-  segPick(sh, '#bTc', (v) => { tc = v; });
+  bindTcPicker(sh.querySelector('#bTc'), tc, (v) => { tc = v; sh.querySelector('#bGo').textContent = `♟ Boshlash · ${tcName(...v)}`; });
   sh.querySelector('#bCasual').onclick = (e) => { casual = !casual; store.set('casual', casual); e.currentTarget.classList.toggle('on', casual); };
   sh.querySelector('#bGo').onclick = () => {
-    const [base, inc] = tc.split(':').map(Number);
+    const [base, inc] = tc;
     closeSheet(); unlockAudio();
     send({ t: 'botgame', botId: auto ? 'auto' : b.id, base, inc, color, casual });
   };
@@ -2333,7 +2352,7 @@ const game = { id: null, state: null, cg: null, color: null, receivedAt: 0, chat
 const openGame = (id) => {
   if (game.id && game.id !== id) send({ t: 'close', id: game.id });
   store.set('lastGame', { id, at: Date.now() });
-  game.id = id; game.state = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
+  game.id = id; game.state = null; game.hint = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
   $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; setChat(false); game.lay = null;
   show('game'); tg?.BackButton?.show(); requestAnimationFrame(gameLayout);
@@ -2376,6 +2395,7 @@ function onUserMove(orig, dest) {
 handlers.state = (m) => { if (m.game.id === game.id) applyState(m.game); };
 handlers.hint = (m) => {
   if (m.id !== game.id || !m.uci) return;
+  game.hint = { uci: m.uci, ply: game.state ? game.state.moves.length : 0 };
   game.cg.setAutoShapes([{ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'green' }]);
   toast('💡 Yashil strelka — tavsiya etilgan yurish');
 };
@@ -2417,8 +2437,8 @@ const setAva = (av, p) => {
 };
 const fillPlayer = (el, p, side, st, caps) => {
   const av = el.querySelector('.av');
-  // Ikkalasi "Boshlash"ni bosmaguncha raqib noma'lum
-  if (p && st.ready && game.color && side !== game.color) {
+  // Ikkalasi "Boshlash"ni bosmaguncha raqib noma'lum (do'st lobbisida emas: u yerda kimligi ma'lum)
+  if (p && st.ready && !st.friend && game.color && side !== game.color) {
     av.textContent = '?'; av.dataset.pid = ''; av.className = 'av'; av.style.background = 'var(--surface-2)'; av.style.color = 'var(--muted)';
     el.querySelector('b').textContent = "Noma'lum raqib"; el.querySelector('small').textContent = '';
     el.querySelector('.caps').innerHTML = ''; el.dataset.side = side; return;
@@ -2502,7 +2522,10 @@ function applyState(st, keepView = false) {
       movable: { color: playing && mineColor ? mineColor : undefined, dests: myTurn ? destsOf(chess) : new Map() },
       premovable: { enabled: playing && !!mineColor }
     });
-    game.cg.setAutoShapes([]);
+    // Maslahat strelkasi keyingi yurishgacha turadi (holat yangilansa ham o'chmaydi)
+    const h = game.hint && game.hint.ply === st.moves.length && playing ? game.hint : null;
+    game.cg.setAutoShapes(h ? [{ orig: h.uci.slice(0, 2), dest: h.uci.slice(2, 4), brush: 'green' }] : []);
+    if (!h) game.hint = null;
     if (myTurn) game.cg.playPremove();
   }
   // Ovoz
@@ -2620,7 +2643,7 @@ function renderReady(st, mineColor) {
   if (!box) {
     box = document.createElement('div'); box.id = 'readyBox'; box.className = 'readybox';
     box.innerHTML = `<div class="rb"><h3>O'yinga tayyormisiz?</h3><div class="muted" style="font-size:13px;font-weight:700" id="rbTc"></div>
-      <div class="vs"><div><div class="av" id="rbMe"></div><small>Siz</small></div><b style="font-size:18px">vs</b><div><div class="av">?</div><small id="rbOpp"></small></div></div>
+      <div class="vs"><div><div class="av" id="rbMe"></div><small>Siz</small></div><b style="font-size:18px">vs</b><div><div class="av" id="rbOppAv">?</div><small id="rbOpp"></small></div></div>
       <button class="go" id="rbGo">▶ Boshlash</button><div class="cnt" id="rbCnt"></div></div>`;
     document.querySelector('#gPlay .boardwrap').appendChild(box);
     $('rbGo').onclick = () => { haptic('move'); send({ t: 'ready', id: st.id }); $('rbGo').disabled = true; $('rbGo').textContent = 'Raqib kutilmoqda…'; };
@@ -2628,7 +2651,9 @@ function renderReady(st, mineColor) {
   const iReady = st.ready[mineColor]; const oppReady = st.ready[mineColor === 'white' ? 'black' : 'white'];
   $('rbTc').textContent = tcName(st.timeBase, st.inc) + (st.rated ? ' · reytingli' : '');
   $('rbMe').textContent = (me?.name || '?')[0].toUpperCase();
-  $('rbOpp').textContent = oppReady ? 'Tayyor ✓' : "Noma'lum raqib";
+  const oppP = st[mineColor === 'white' ? 'black' : 'white'];
+  $('rbOppAv').textContent = st.friend && oppP?.name ? oppP.name.trim().charAt(0).toUpperCase() : '?';
+  $('rbOpp').textContent = oppReady ? 'Tayyor ✓' : st.friend && oppP?.name ? oppP.name.split(' ')[0] : "Noma'lum raqib";
   $('rbGo').disabled = iReady; $('rbGo').textContent = iReady ? 'Raqib kutilmoqda…' : '▶ Boshlash';
   clearInterval(readyTimer);
   const upd = () => {
@@ -2714,7 +2739,7 @@ $('stkBtn').onclick = () => { const on = $('stickers').hidden; $('stickers').hid
 function setChat(open) {
   game.chatOpen = open; $('chat').hidden = !open; $('chatCompose').hidden = !open;
   if (open) { game.unread = 0; $('unread').hidden = true; gameLayout(); $('msgs').scrollTop = 1e6; }
-  else { $('chatInput').blur(); $('stickers').hidden = true; $('quick').hidden = false; }
+  else { $('chatInput').blur(); $('stickers').hidden = true; $('quick').hidden = false; gameLayout(); }
 }
 $('aChat').onclick = () => setChat(!game.chatOpen);
 $('chatClose').onclick = () => setChat(false);
@@ -2738,12 +2763,16 @@ const sayAt = (c) => {
   const sticker = c.sticker && KIT.stickerById(c.sticker);
   b.classList.toggle('stk', !!sticker);
   if (sticker) b.replaceChildren(stickerEl(sticker)); else b.textContent = String(c.text || '').slice(0, 70);
-  // Pufakcha ism tugagan joydan boshlanadi; joy yetmasa ism ustiga chiqadi
+  // Pufakcha ism tugagan joydan boshlanadi. Joy yetmasa ismni yopmaydi:
+  // doska tomonga chiqadi (pastki o'yinchida tepaga, tepadagida pastga)
   const nm = row.querySelector('.nm'); const nb = nm.querySelector('b'); const clock = row.querySelector('.clock');
   const nameEnd = nm.offsetLeft + Math.min(nb.scrollWidth, nm.clientWidth) + 10;
   const room = clock.offsetLeft - 8;
-  const left = room - nameEnd >= (sticker ? 64 : 96) ? nameEnd : nm.offsetLeft;
-  b.style.left = left + 'px'; b.style.maxWidth = Math.max(80, room - left) + 'px';
+  const fits = room - nameEnd >= (sticker ? 64 : 96);
+  const left = fits ? nameEnd : Math.max(4, nm.offsetLeft - 6);
+  b.classList.toggle('up', !fits && row.id === 'pBottom');
+  b.classList.toggle('dn', !fits && row.id !== 'pBottom');
+  b.style.left = left + 'px'; b.style.maxWidth = (fits ? Math.max(80, room - left) : Math.max(160, room - left)) + 'px';
   b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
   clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove('show'), sticker ? 3800 : 5000);
   return true;
@@ -2783,7 +2812,9 @@ function gameLayout() {
   const cs = getComputedStyle(s);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight + $('pTop').offsetHeight + $('pBottom').offsetHeight;
-  const bsz = Math.floor(Math.max(220, Math.min(w - padX, H - used - 150)));
+  // Chat ochiq bo'lsa doska ostida xabarlar uchun kamida ~110 px joy qolsin (kichik ekranlar)
+  const below = game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 150;
+  const bsz = Math.floor(Math.max(game.chatOpen ? 200 : 220, Math.min(w - padX, H - used - below)));
   if (s.style.getPropertyValue('--bsz') !== bsz + 'px') { s.style.setProperty('--bsz', bsz + 'px'); document.body.dispatchEvent(new Event('chessground.resize')); }
   const vh = vv ? vv.height : window.innerHeight;
   const kb = typing ? Math.max(0, Math.round(H - vh)) : 0;
@@ -2861,10 +2892,11 @@ const closeMenu = () => { drawer.classList.remove('on'); drawerBg.classList.remo
 const fillMenu = () => {
   const u = tg?.initDataUnsafe?.user || {};
   const name = me?.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || "O'yinchi";
-  $('dName').textContent = name;
+  $('mnName').textContent = name;
   $('dSub').textContent = me?.username ? '@' + me.username + ' · profilni ochish' : 'Profilni ochish';
-  const av = $('dAv');
-  if (u.photo_url && /^https:\/\//.test(u.photo_url)) av.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`; else av.textContent = (name[0] || 'L').toUpperCase();
+  const av = $('mnAv');
+  if (av.dataset.pid !== String(me?.id)) { av.textContent = (name[0] || 'L').toUpperCase(); av.dataset.pid = String(me?.id); }
+  if (me) setAva(av, me);
   $('dRating').textContent = me?.rating ?? '—';
   $('dCoins').textContent = $('coinN').textContent;
   const g = me?.games ?? me?.gamesPlayed ?? ((me?.wins ?? 0) + (me?.losses ?? 0) + (me?.draws ?? 0));
@@ -3200,10 +3232,10 @@ const renderRatingLeague = (m) => {
   const left = Math.max(0, Math.ceil((new Date(m.ends) - Date.now()) / 86400e3));
   const rows = m.rows || [];
   $('rkMe').innerHTML = m.mine
-    ? `<span class="pl">${m.mine.place <= 3 ? RK_MEDAL[m.mine.place - 1] : '#' + m.mine.place}</span><span><b>Siz: ${m.mine.points} ochko</b><small>${m.mine.games} o'yin, ${m.mine.wins} g'alaba · haftaga ${left} kun qoldi</small></span>`
+    ? `<span class="pl">${m.mine.place <= 3 && m.mine.points > 0 ? RK_MEDAL[m.mine.place - 1] : '#' + m.mine.place}</span><span><b>Siz: ${m.mine.points} ochko</b><small>${m.mine.games} o'yin, ${m.mine.wins} g'alaba · haftaga ${left} kun qoldi</small></span>`
     : `<span class="pl">—</span><span><b>Bu hafta hali ochko yo'q</b><small>Odam bilan o'ynang · haftaga ${left} kun qoldi</small></span>`;
   box.innerHTML = (rows.length
-    ? `<div class="card list">${rows.map((r, i) => `<div class="item"${me && r.id === me.id ? ' style="color:#4ade80"' : ''}><span class="rank r${i + 1}">${i < 3 ? RK_MEDAL[i] : i + 1}</span><b>${esc(r.name)}<small style="display:block;color:var(--muted);font-weight:700;font-size:11.5px">${r.games} o'yin · ${r.wins} g'alaba</small></b><span class="r">${r.points}</span></div>`).join('')}</div>`
+    ? `<div class="card list">${rows.map((r, i) => `<div class="item"${me && r.id === me.id ? ' style="color:#4ade80"' : ''}><span class="rank${i < 3 && r.points > 0 ? ' r' + (i + 1) : ''}">${i < 3 && r.points > 0 ? RK_MEDAL[i] : i + 1}</span><span class="lav">${esc((r.name || '?').trim().charAt(0).toUpperCase())}<img src="/api/play/ava/${encodeURIComponent(r.id)}" alt="" loading="lazy" onload="this.classList.add('in')" onerror="this.remove()"></span><b>${esc(r.name)}<small style="display:block;color:var(--muted);font-weight:700;font-size:11.5px">${r.games} o'yin · ${r.wins} g'alaba</small></b><span class="r">${r.points}</span></div>`).join('')}</div>`
     : '<div class="empty"><span class="e">🏅</span>Bu hafta hali hech kim ochko olmagan.</div>')
     + `<p class="sub" style="margin-top:12px">Faqat odam bilan o'yinlar hisoblanadi (kamida 10 yurish, kuniga 10 tagacha). Yutish: 1-2 daqiqa +2, 3-5 daqiqa +3, 10 daqiqa +5, 15 daqiqa va uzunroq +6. Durang shularning yarmicha. Hafta yakshanba kechasi tugaydi.</p>`;
 };
