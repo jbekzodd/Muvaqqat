@@ -30,7 +30,18 @@ create table if not exists play_flags (
   updated_at timestamptz not null default now()
 );
 
+-- Kichik yozuvlar: ns = 'abandon' (o'yindan chiqib ketish hisobi va 10 daqiqalik pauza),
+-- ns = 'ext' (Max: ulangan Lichess / Chess.com hisoblari va oxirgi ko'rilgan partiya vaqti)
+create table if not exists play_kv (
+  ns         text not null,
+  key        text not null,
+  data       jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (ns, key)
+);
+
 -- Server service key bilan ishlaydi; ochiq (anon) kirish yopiq
 alter table play_analyses enable row level security;
 alter table play_player_metrics enable row level security;
 alter table play_flags enable row level security;
+alter table play_kv enable row level security;

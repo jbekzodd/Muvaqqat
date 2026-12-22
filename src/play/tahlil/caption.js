@@ -55,9 +55,10 @@ const advice = (an, color) => {
  * To'liq tahlil xabari (video ostida, ≤1024 belgi).
  * names: { w: {name, rating, bot}, b: {...} }, viewer: 'w' | 'b'
  */
-const fullCaption = ({ an, km, names, result, reason, tc, viewer }) => {
+const fullCaption = ({ an, km, names, result, reason, tc, viewer, head }) => {
   const P = an.plies;
   const lines = [];
+  if (head) lines.push(head);
   lines.push(`♞ <b>Partiya tahlili</b>${tc ? ` · ${esc(tc)}` : ''}`);
   lines.push(`🏁 ${resultText(result)} · ${reasonText(reason).toLowerCase()} · ${Math.ceil(P.length / 2)} yurish`);
   if (an.opening) lines.push(`📖 ${esc(String(an.opening).replace(/^[A-E]\d\d /, '').slice(0, 60))}`);

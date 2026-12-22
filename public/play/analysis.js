@@ -20,6 +20,7 @@
             if (m.t === 'state' && m.game) {
               if (m.game.status === 'active') activeId = m.game.id;
               else if (activeId === m.game.id) activeId = null;
+              showAway(m.game);
             }
           } catch (_) { /* e'tiborsiz */ }
         });
@@ -37,6 +38,38 @@
     if (!activeId || !sock || sock.readyState !== 1) return;
     try { sock.send(JSON.stringify({ t: 'focus', id: activeId, away: isAway })); } catch (_) { /* uzilgan */ }
   };
+  // Ilova yashirildi / yopildi — server 25 s qaytishini kutadi (o'yindan chiqib ketish qoidasi)
+  const presence = (hidden) => {
+    if (!activeId || !sock || sock.readyState !== 1) return;
+    try { sock.send(JSON.stringify({ t: 'presence', id: activeId, hidden })); } catch (_) { /* uzilgan */ }
+  };
+  document.addEventListener('visibilitychange', () => presence(document.visibilityState === 'hidden'));
+  window.addEventListener('pagehide', () => presence(true));
+  window.addEventListener('pageshow', () => presence(false));
+
+  // Raqib chiqib ketgan bo'lsa — ismi ostida qaytish uchun qolgan soniyalar
+  let awayMap = null; let awayTick = null;
+  function paintAway() {
+    for (const row of document.querySelectorAll('#gPlay .player')) {
+      const until = awayMap && awayMap[row.dataset.side];
+      let el = row.querySelector('.lvAway');
+      if (!until) { if (el) el.remove(); continue; }
+      if (!el) {
+        el = document.createElement('div'); el.className = 'lvAway';
+        el.style.cssText = 'font-size:12px;font-weight:800;color:#f5a524;margin-top:2px;white-space:nowrap';
+        (row.querySelector('.nm') || row).appendChild(el);
+      }
+      const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      el.textContent = `⏳ O'yindan chiqdi · ${s} s kutilmoqda`;
+    }
+  }
+  function showAway(g) {
+    awayMap = null;
+    if (g.status === 'active' && g.away) { awayMap = {}; for (const k in g.away) awayMap[k] = Date.now() + g.away[k]; }
+    paintAway();
+    if (awayMap && !awayTick) awayTick = setInterval(paintAway, 250);
+    if (!awayMap && awayTick) { clearInterval(awayTick); awayTick = null; }
+  }
   document.addEventListener('visibilitychange', () => report(document.visibilityState === 'hidden'));
   window.addEventListener('blur', () => report(true));
   window.addEventListener('focus', () => report(false));

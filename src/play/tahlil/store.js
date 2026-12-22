@@ -51,7 +51,18 @@ const init = async () => {
       logger.info('🛡 Tahlil: Supabase jadvallari ulandi');
     }
   } catch (_) { /* jadval yo'q — fayl rejimi */ }
+  // Kichik yozuvlar (chiqib ketish hisobi, Lichess/Chess.com ulanishlari) — play_kv jadvali bo'lsa
+  try {
+    const { supabase } = require('../../config/database');
+    const { data, error } = await supabase.from('play_kv').select('ns,key,data');
+    if (!error) {
+      kv = supabase;
+      state.meta = state.meta || {};
+      for (const r of data || []) (state.meta[r.ns] = state.meta[r.ns] || {})[r.key] = r.data;
+    }
+  } catch (_) { /* jadval yo'q */ }
 };
+let kv = null;
 
 const dbWrite = (fn) => { if (db) fn(db).then(({ error } = {}) => { if (error) logger.warn(`Tahlil bazasi: ${error.message}`); }).catch(() => {}); };
 
@@ -128,7 +139,25 @@ const useOne = (playerId) => {
   return n;
 };
 
-// Testlar uchun
-const _reset = () => { state = { profiles: {}, flags: {}, usage: {} }; mem.clear(); db = null; };
+// ---------------- Boshqa kichik yozuvlar (masalan, chiqib ketish hisobi) ----------------
+const meta = (ns, key) => load().meta?.[ns]?.[key] ?? null;
+const setMeta = (ns, key, val) => {
+  load();
+  state.meta = state.meta || {};
+  state.meta[ns] = state.meta[ns] || {};
+  if (val == null) delete state.meta[ns][key]; else state.meta[ns][key] = val;
+  persist();
+  if (kv) {
+    const q = val == null ? kv.from('play_kv').delete().eq('ns', ns).eq('key', String(key))
+      : kv.from('play_kv').upsert({ ns, key: String(key), data: val, updated_at: new Date().toISOString() });
+    q.then(({ error } = {}) => { if (error) logger.warn(`play_kv: ${error.message}`); }).catch(() => {});
+  }
+  return val;
+};
 
-module.exports = { init, saveAnalysis, getAnalysis, addProfile, profile, getFlag, setFlag, listFlags, isBlocked, usedToday, useOne, today, _reset, DIR };
+const metaAll = (ns) => ({ ...(load().meta?.[ns] || {}) });
+
+// Testlar uchun
+const _reset = () => { state = { profiles: {}, flags: {}, usage: {}, meta: {} }; mem.clear(); db = null; };
+
+module.exports = { meta, setMeta, metaAll, init, saveAnalysis, getAnalysis, addProfile, profile, getFlag, setFlag, listFlags, isBlocked, usedToday, useOne, today, _reset, DIR };

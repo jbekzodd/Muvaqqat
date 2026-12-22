@@ -331,11 +331,11 @@ const findByCode = async (code) => {
   return data?.[0] ? get(data[0].id) : null;
 };
 
-const abort = async (g) => {
+const abort = async (g, reason = 'abort') => {
   if (g.status === 'finished' || g.status === 'aborted') return;
   clearTimeout(g.timer); clearTimeout(g.readyTimer);
   g.status = 'aborted';
-  g.reason = 'abort';
+  g.reason = reason;
   g.finishedAt = Date.now();
   await save(g);
   events.emit('update', g);
@@ -424,6 +424,8 @@ const view = async (g) => {
     vsBot: !!g.vsBot,
     ready: pendingReady(g) ? { white: g.ready.has(g.whiteId), black: g.ready.has(g.blackId), until: g.readyBy } : null,
     noReady: !!g.noReady,
+    // O'yindan chiqib ketgan tomon: qachongacha qaytishi kutiladi (ms)
+    away: require('./abandon').view(g),
     chat: g.chat.slice(-50),
     pgn: g.chess.pgn()
   };

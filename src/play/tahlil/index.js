@@ -79,7 +79,7 @@ const pump = () => {
   if (running || !queue.length) return;
   running = true;
   const job = queue.shift();
-  process_(job).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { running = false; setImmediate(pump); });
+  (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { running = false; setImmediate(pump); });
 };
 
 const engineFn = () => {
@@ -128,6 +128,63 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
 
   if (notify) await sendAll(job, record, ps, humans).catch((e) => logger.warn(`Tahlil xabari: ${e.message}`));
   return record;
+};
+
+// ---------------- Max: Lichess / Chess.com partiyalari ----------------
+const X = require('./external');
+const extGameId = (g) => `${g.source === 'lichess' ? 'lc' : 'cc'}-${String(g.extId).replace(/[^\w-]/g, '').slice(-24)}`;
+
+const enqueueExternal = (playerId, g) => {
+  if (!enabled) return false;
+  if (queue.length >= QUEUE_MAX) { logger.warn(`Tahlil navbati to'la — ${g.source} partiyasi o'tkazib yuborildi`); return false; }
+  queue.push({ ext: true, id: extGameId(g), playerId, g, at: g.at || Date.now() });
+  pump();
+  return true;
+};
+
+const isMaxId = async (playerId) => {
+  const p = (await P.getPlayers([playerId])).get(playerId);
+  return !!p && (P.isMax(p) || (await isAdminTg(p.telegram_id)));
+};
+
+const processExternal = async (job, { engine = engineFn(), notify = true } = {}) => {
+  const { g } = job;
+  const me = (await P.getPlayers([job.playerId])).get(job.playerId);
+  if (!me) return null;
+  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, ENGINE);
+  const km = A.keyMoments(an);
+  const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
+  const record = {
+    v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, rated: g.rated,
+    startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
+  };
+  store.saveAnalysis(job.id, record);
+  logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name})`);
+  if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
+  return record;
+};
+
+const extHead = (g, viewer) => {
+  const opp = viewer === 'w' ? g.black : g.white;
+  const sc = g.result === '1/2-1/2' ? 'durang' : (g.result === '1-0') === (viewer === 'w') ? "yutdingiz" : "yutqazdingiz";
+  return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}. Mana partiyangiz tahlili:`;
+};
+
+const sendExternal = async (me, record, g) => {
+  if (!telegram || !me.telegram_id) return;
+  const viewer = g.me;
+  const caption = CAP.fullCaption({ an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, tc: record.tc, viewer, head: extHead(g, viewer) });
+  const kb = { inline_keyboard: [[{ text: '🔍 Tahlilni ochish', callback_data: `tz:${record.gameId}`, style: 'primary' }], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
+  let media = null;
+  try { media = await renderFor(record, viewer); } catch (e) { logger.warn(`Tahlil videosi: ${e.message}`); }
+  const extra = { caption, parse_mode: 'HTML', reply_markup: kb };
+  try {
+    if (media?.mp4) await telegram.sendVideo(me.telegram_id, { source: media.mp4 }, { ...extra, supports_streaming: true, width: 720, height: 1280, duration: Math.round(media.duration), thumbnail: media.poster ? { source: media.poster } : undefined });
+    else if (media?.gif) await telegram.sendAnimation(me.telegram_id, { source: media.gif }, extra);
+    else await telegram.sendMessage(me.telegram_id, caption, { parse_mode: 'HTML', reply_markup: kb });
+  } finally {
+    for (const f of [media?.mp4, media?.gif, media?.poster]) if (f) fs.unlink(f, () => {});
+  }
 };
 
 // Bosqichlar bo'yicha aniqlik (keyinchalik o'yinchi kartasi uchun)
@@ -300,7 +357,41 @@ const deepRecheck = async (playerId) => {
 };
 
 // ---------------- Bot tugmalari ----------------
+// /lichess <nik>, /chesscom <nik>, "... off" — Max uchun hisob ulash
+const EXT_LOCKED = "🔒 Lichess va Chess.com partiyalaringizni avtomatik tahlil qilish — <b>LIVO Max</b> imkoniyati.\nBatafsil bilish uchun ustozga yozing.";
+const extCommand = async (ctx, site) => {
+  const S = X.SITES[site];
+  const me = await P.ensurePlayer(ctx.from);
+  const arg = String(ctx.message?.text || '').split(/\s+/).slice(1).join(' ').trim();
+  const cur = X.linksOf(me.id)[site];
+  if (/^(off|o'chirish|uzish)$/i.test(arg)) {
+    X.unlink(me.id, site);
+    return ctx.reply(`✅ ${S.name} hisobi uzildi. Endi u yerdagi partiyalar tahlil qilinmaydi.`);
+  }
+  if (!(P.isMax(me) || (await isAdminTg(ctx.from.id)))) return ctx.reply(EXT_LOCKED, { parse_mode: 'HTML' });
+  if (!arg) {
+    return ctx.reply(cur
+      ? `🌐 ${S.name}: <b>${CAP.esc(cur.user)}</b> ulangan.
+Har partiyangizdan 2-3 daqiqa o'tib tahlil shu yerga keladi.
+
+Uzish: <code>/${site} off</code>`
+      : `🌐 ${S.name} hisobingizni ulang — har partiyangizdan keyin tahlil va video shu yerga keladi.
+
+Yozing: <code>/${site} nikingiz</code>`, { parse_mode: 'HTML' });
+  }
+  const r = await X.link(me.id, site, arg);
+  if (!r.ok) return ctx.reply(r.code === 'none' ? `❗ ${S.name}'da bunday o'yinchi topilmadi. Nikni tekshirib, qayta yozing.` : `❗ Nik noto'g'ri yozilgan. Masalan: <code>/${site} Magnus</code>`, { parse_mode: 'HTML' });
+  return ctx.reply(`✅ ${S.name} hisobingiz ulandi: <b>${CAP.esc(r.user)}</b>
+Endi u yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu yerga keladi.`, { parse_mode: 'HTML' });
+};
+
 const registerBot = (bot, { safe, answer, sendCard }) => {
+  for (const site of Object.keys(X.SITES)) {
+    bot.command(site === 'chesscom' ? ['chesscom', 'chess'] : site, safe(async (ctx) => {
+      if (ctx.chat?.type !== 'private') return;
+      await extCommand(ctx, site);
+    }));
+  }
   bot.action(/^tz:([\w-]{4,40})$/, safe(async (ctx) => {
     await answer(ctx);
     await sendCard(ctx, '#tahlil=' + ctx.match[1]);
@@ -319,11 +410,12 @@ const init = ({ telegram: tg, username }) => {
   telegram = tg; botUsername = username || null;
   store.init().catch(() => {});
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Tahlil navbati: ${e.message}`)); });
+  X.start({ isAllowed: isMaxId, onGame: async (pid, g) => { enqueueExternal(pid, g); } });
 };
 
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
-  init, registerBot, focus, onFinished, process_, review, decide, viewFor, deepRecheck, entitled, renderFor,
+  init, registerBot, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
   isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, ENGINE
 };

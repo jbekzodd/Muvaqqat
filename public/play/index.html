@@ -1203,7 +1203,7 @@ if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBac
 
 const REASONS = {
   mate: 'Mat', resign: "Taslim bo'ldi", timeout: 'Vaqt tugadi', stalemate: 'Pat', repetition: 'Uch marta takror',
-  material: 'Material yetarli emas', draw: 'Kelishilgan durang', forfeit: "Texnik natija (o'ynalmadi)", arbiter: 'Hakam qarori', abort: 'Bekor qilindi'
+  material: 'Material yetarli emas', draw: 'Kelishilgan durang', forfeit: "Texnik natija (o'ynalmadi)", arbiter: 'Hakam qarori', abort: 'Bekor qilindi', abandon: "O'yindan chiqib ketdi"
 };
 const tcName = (b, i) => `${b / 60}+${i}`;
 const tcKind = (b) => (b < 180 ? 'bullet' : b < 600 ? 'blitz' : 'rapid');
