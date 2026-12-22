@@ -19,6 +19,8 @@ const CAP = require('./caption');
 const MIN_PLIES = 10;
 const QUEUE_MAX = 40;
 const FREE_PER_DAY = Number(process.env.TAHLIL_FREE_PER_DAY ?? 1);
+// Pro va Max: kuniga 10 tagacha to'liq tahlil (LIVO + Lichess + Chess.com birga). Admin — cheksiz.
+const PAID_PER_DAY = Number(process.env.TAHLIL_PAID_PER_DAY ?? 10);
 const ENGINE = {
   movetime: Number(process.env.TAHLIL_MOVETIME) || 250,
   depth: Number(process.env.TAHLIL_DEPTH) || 14,
@@ -151,6 +153,16 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
   const { g } = job;
   const me = (await P.getPlayers([job.playerId])).get(job.playerId);
   if (!me) return null;
+  const ent = await entitled(me);
+  if (!ent.full) {
+    // Limit tugagan kuni bir marta ogohlantiramiz, keyingilari jim o'tkaziladi
+    if (notify && telegram && me.telegram_id && store.usedToday(me.id) === ent.cap) {
+      store.useOne(me.id);
+      await telegram.sendMessage(me.telegram_id, `⏳ Bugungi ${ent.cap} ta tahlil limiti tugadi. ${X.SITES[g.source].name}'dagi keyingi partiyalaringiz ertaga yana tahlil qilinadi.`).catch(() => {});
+    }
+    return null;
+  }
+  if (!ent.unlimited) store.useOne(me.id);
   const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, ENGINE);
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
@@ -175,13 +187,39 @@ const sendExternal = async (me, record, g) => {
   const viewer = g.me;
   const caption = CAP.fullCaption({ an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, tc: record.tc, viewer, head: extHead(g, viewer) });
   const kb = { inline_keyboard: [[{ text: '🔍 Tahlilni ochish', callback_data: `tz:${record.gameId}`, style: 'primary' }], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
-  let media = null;
-  try { media = await renderFor(record, viewer); } catch (e) { logger.warn(`Tahlil videosi: ${e.message}`); }
-  const extra = { caption, parse_mode: 'HTML', reply_markup: kb };
+  const sent = await telegram.sendMessage(me.telegram_id, caption, { parse_mode: 'HTML', reply_markup: kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
+  queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent?.message_id, kb });
+};
+
+// ---------------- Videolar: alohida navbat ----------------
+// Matnli tahlil o'yin tugashi bilan keladi. Video (sekin serverda bir necha daqiqa) tayyor bo'lgach
+// o'sha xabarga javob qilib yuboriladi va keyingi partiyalar tahlilini to'xtatib turmaydi.
+const videoQueue = [];
+let videoRunning = false;
+const VIDEO_MAX = 20;
+const queueVideo = (job) => {
+  if (process.env.TAHLIL_VIDEO === 'off') return;
+  if (videoQueue.length >= VIDEO_MAX) { logger.warn(`Video navbati to'la — ${job.record.gameId} videosiz qoldi`); return; }
+  videoQueue.push(job);
+  pumpVideo();
+};
+const pumpVideo = () => {
+  if (videoRunning || !videoQueue.length) return;
+  videoRunning = true;
+  const job = videoQueue.shift();
+  sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; setImmediate(pumpVideo); });
+};
+const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
+  const t0 = Date.now();
+  const media = await renderFor(record, viewer);
+  const extra = {
+    caption: "🎬 <b>Partiya videosi</b> — eng muhim lahzalar. Do'stlaringizga ham yuboring!", parse_mode: 'HTML', reply_markup: kb,
+    ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {})
+  };
   try {
-    if (media?.mp4) await telegram.sendVideo(me.telegram_id, { source: media.mp4 }, { ...extra, supports_streaming: true, width: 720, height: 1280, duration: Math.round(media.duration), thumbnail: media.poster ? { source: media.poster } : undefined });
-    else if (media?.gif) await telegram.sendAnimation(me.telegram_id, { source: media.gif }, extra);
-    else await telegram.sendMessage(me.telegram_id, caption, { parse_mode: 'HTML', reply_markup: kb });
+    if (media?.mp4) await telegram.sendVideo(chatId, { source: media.mp4 }, { ...extra, supports_streaming: true, width: 720, height: 1280, duration: Math.round(media.duration), thumbnail: media.poster ? { source: media.poster } : undefined });
+    else if (media?.gif) await telegram.sendAnimation(chatId, { source: media.gif }, extra);
+    logger.info(`🎬 Tahlil videosi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
   } finally {
     for (const f of [media?.mp4, media?.gif, media?.poster]) if (f) fs.unlink(f, () => {});
   }
@@ -259,9 +297,10 @@ const decide = async (playerId, status, by) => {
 
 // ---------------- Kunlik limit ----------------
 const entitled = async (player) => {
-  if (P.isPro(player) || (await isAdminTg(player.telegram_id))) return { full: true, pro: true };
-  if (store.usedToday(player.id) < FREE_PER_DAY) return { full: true, pro: false };
-  return { full: false, pro: false };
+  if (await isAdminTg(player.telegram_id)) return { full: true, pro: true, unlimited: true, cap: Infinity };
+  const pro = P.isPro(player) || P.hasPro(player);
+  const cap = pro ? PAID_PER_DAY : FREE_PER_DAY;
+  return { full: store.usedToday(player.id) < cap, pro, cap };
 };
 
 // ---------------- Xabarlar ----------------
@@ -302,26 +341,14 @@ const sendAll = async (job, record, ps, humans) => {
         { parse_mode: 'HTML', reply_markup: buttons(job.id) }).catch(() => {});
       continue;
     }
-    if (!ent.pro) store.useOne(id);
+    if (!ent.unlimited) store.useOne(id);
     record.full = [...new Set([...(record.full || []), id])];
     store.saveAnalysis(job.id, record);
     const caption = CAP.fullCaption({ an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, tc: record.tc, viewer });
-    let media = null;
-    try { media = await renderFor(record, viewer); } catch (e) { logger.warn(`Tahlil videosi: ${e.message}`); }
-    const extra = { caption, parse_mode: 'HTML', reply_markup: buttons(job.id) };
-    try {
-      if (media?.mp4) {
-        await telegram.sendVideo(p.telegram_id, { source: media.mp4 }, { ...extra, supports_streaming: true, width: 720, height: 1280, duration: Math.round(media.duration), thumbnail: media.poster ? { source: media.poster } : undefined });
-      } else if (media?.gif) {
-        await telegram.sendAnimation(p.telegram_id, { source: media.gif }, extra);
-      } else {
-        await telegram.sendMessage(p.telegram_id, caption, { parse_mode: 'HTML', reply_markup: buttons(job.id) });
-      }
-    } catch (e) {
-      logger.warn(`Tahlil yuborilmadi (${p.name}): ${e.message}`);
-    } finally {
-      for (const f of [media?.mp4, media?.gif, media?.poster]) if (f) fs.unlink(f, () => {});
-    }
+    const sent = await telegram.sendMessage(p.telegram_id, caption, { parse_mode: 'HTML', reply_markup: buttons(job.id) })
+      .catch((e) => { logger.warn(`Tahlil yuborilmadi (${p.name}): ${e.message}`); return null; });
+    if (sent) logger.info(`📨 Tahlil yuborildi: ${job.id} → ${p.name}`);
+    queueVideo({ record, chatId: p.telegram_id, viewer, replyTo: sent?.message_id, kb: buttons(job.id) });
   }
 };
 
@@ -417,5 +444,5 @@ const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
   init, registerBot, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
-  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, ENGINE
+  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

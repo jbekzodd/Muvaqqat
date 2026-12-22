@@ -60,6 +60,9 @@ const refreshStudents = () => {
       const ok = (data || []).filter((s) => (s.status || 'approved') === 'approved');
       students.ids = new Set(ok.map((s) => String(s.telegram_id)));
       students.tiers = new Map(ok.map((s) => [String(s.telegram_id), tiers.tierOf(s)]));
+      // Ega, admin va xodimlar — doim Max (o'quvchi bo'lmasa ham)
+      const { data: staff } = await supabase.from('staff').select('telegram_id').eq('active', true);
+      for (const s of staff || []) if (s.telegram_id) students.tiers.set(String(s.telegram_id), tiers.tierOf({ staff: true }));
       students.at = Date.now();
     } catch (_) { /* keyingi safar */ }
     students.loading = null;

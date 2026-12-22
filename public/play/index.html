@@ -833,6 +833,51 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 .gpin .player { padding: 6px 2px; }
 .gpin .player .av { border-radius: 8px; }
 
+/* ---- O'yin yakuni oynasi ---- */
+.gover { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(2, 8, 4, .62); animation: goIn .2s ease-out; }
+.gover[hidden] { display: none; }
+.go-card { position: relative; width: min(360px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 60px -20px rgba(0,0,0,.9); animation: goPop .28s cubic-bezier(.2, 1.3, .4, 1); }
+.go-head { padding: 22px 18px 16px; text-align: center; border-radius: 21px 21px 0 0; background: linear-gradient(160deg, #2a3a30, #18241c); }
+.gover[data-k="win"] .go-head { background: linear-gradient(160deg, #3fd12a, #16a828 45%, #0b5e1a); }
+.gover[data-k="loss"] .go-head { background: linear-gradient(160deg, #4a4f57, #2b2f36); }
+.gover[data-k="draw"] .go-head { background: linear-gradient(160deg, #3a5a7a, #22364a); }
+.go-ic { font-size: 38px; line-height: 1; }
+.go-head h2 { margin: 8px 0 2px; font-size: 24px; font-weight: 800; color: #fff; letter-spacing: -.2px; }
+.go-head p { margin: 0; font-size: 14px; font-weight: 700; color: rgba(255,255,255,.82); }
+.go-x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 11px; background: rgba(0,0,0,.25); color: #fff; font-size: 15px; z-index: 1; }
+.go-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 16px 14px 4px; }
+.go-p { display: grid; justify-items: center; gap: 3px; text-align: center; min-width: 0; }
+.go-p .av { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 21px; background: var(--surface-2); position: relative; overflow: hidden; }
+.go-p.won .av { box-shadow: 0 0 0 3px #5bea3a; }
+.go-p b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-p small { color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.go-sc { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 0 4px 18px; }
+.go-rt { margin: 8px 14px 0; padding: 11px 12px; border-radius: 14px; background: var(--surface-2); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.go-rt b { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; }
+.go-rt em { font-style: normal; font-weight: 800; padding: 3px 9px; border-radius: 9px; font-variant-numeric: tabular-nums; }
+.go-rt em.up { background: rgba(91,234,58,.16); color: #5bea3a; }
+.go-rt em.dn { background: rgba(239,68,68,.16); color: #ff7b7b; }
+.go-stats { margin: 8px 14px 0; }
+.go-stats:empty { display: none; }
+.go-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.go-acc div { padding: 10px; border-radius: 14px; background: var(--surface-2); text-align: center; }
+.go-acc b { display: block; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.go-acc div:first-child b { color: #5bea3a; }
+.go-acc small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.go-cnt { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 10px 2px 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.go-cnt i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.go-cnt b { color: var(--text); }
+.go-wait { padding: 12px; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: 13.5px; font-weight: 700; text-align: center; }
+.go-wait .spin { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border: 2px solid rgba(255,255,255,.2); border-top-color: #5bea3a; border-radius: 50%; animation: goSpin .8s linear infinite; }
+.go-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 14px 10px; }
+.go-btns .sun { grid-column: span 2; }
+.go-btns .btn { min-height: 46px; }
+.go-note { display: block; padding: 0 16px 16px; text-align: center; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+@keyframes goIn { from { opacity: 0; } }
+@keyframes goPop { from { transform: scale(.9); opacity: 0; } }
+@keyframes goSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gover, .go-card, .go-wait .spin { animation: none; } }
+
 /* Bot rasmlari: haqiqiy portret, pastida "BOT" belgisi (odam deb adashtirmaslik uchun) */
 .botav { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
 .botav img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1243,6 +1288,23 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
       <form class="chatform" id="chatForm"><button type="button" class="btn stkbtn" id="stkBtn" aria-label="Stikerlar">😊</button><input id="chatInput" maxlength="200" placeholder="Xabar yozing…" autocomplete="off" enterkeyhint="send"><button class="btn primary" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button></form>
     </div>
   </section>
+
+  <!-- O'yin yakuni oynasi: natija, reyting o'zgarishi, aniqlik -->
+  <div class="gover" id="gOver" hidden>
+    <div class="go-card" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+      <button class="go-x" id="goClose" aria-label="Yopish">✕</button>
+      <div class="go-head"><div class="go-ic" id="goIc"></div><h2 id="goTitle"></h2><p id="goWhy"></p></div>
+      <div class="go-vs"><div class="go-p" id="goMe"></div><div class="go-sc" id="goSc"></div><div class="go-p" id="goOpp"></div></div>
+      <div class="go-rt" id="goRt"></div>
+      <div class="go-stats" id="goStats"></div>
+      <div class="go-btns">
+        <button class="btn sun" id="goTahlil">📊 Tahlilni ko'rish</button>
+        <button class="btn" id="goRematch">Qayta o'ynash</button>
+        <button class="btn" id="goNew">Yangi raqib</button>
+      </div>
+      <small class="go-note" id="goNote"></small>
+    </div>
+  </div>
 
   <!-- ============ TURNIR ============ -->
   <section class="screen" id="s-tour">
@@ -2383,7 +2445,7 @@ const openGame = (id) => {
   store.set('lastGame', { id, at: Date.now() });
   game.id = id; game.state = null; game.hint = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
-  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; setChat(false); game.lay = null;
+  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('gOver').hidden = true; setChat(false); game.lay = null;
   show('game'); tg?.BackButton?.show(); requestAnimationFrame(gameLayout);
   if (!game.cg) {
     game.cg = Chessground($('board'), {
@@ -2621,6 +2683,7 @@ function applyState(st, keepView = false) {
   // Natija
   const over = st.status === 'finished' || st.status === 'aborted';
   $('result').hidden = !over;
+  if (gov.id && gov.id !== st.id) $('gOver').hidden = true;
   if (over) {
     let title, cls = '';
     if (st.status === 'aborted') title = st.noReady ? "Raqib tayyor bo'lmadi" : "O'yin bekor qilindi";
@@ -2654,6 +2717,7 @@ function applyState(st, keepView = false) {
     }
     if (!first && game.lastResult !== st.id) { const won = cls === 'win'; sound(won ? 'win' : 'end'); haptic(won ? 'success' : 'warning'); }
     game.lastResult = st.id;
+    renderOver(st, mineColor, cls, first);
     if (me) send({ t: 'mine' });
   }
 
@@ -2728,6 +2792,72 @@ $('aResign').onclick = () => {
 };
 $('gCancel').onclick = () => send({ t: 'resign', id: game.id });
 $('rRematch').onclick = () => { send({ t: 'rematch', id: game.id }); };
+
+// ---- O'yin yakuni oynasi: natija, reyting +/-, aniqlik (tahlil tayyor bo'lgach) ----
+const gov = { id: null, poll: null, tries: 0 };
+const GO_ICON = { win: '🏆', loss: '♟', draw: '🤝' };
+const goPlayer = (el, p, won, mine) => {
+  el.replaceChildren();
+  const av = document.createElement('div'); av.className = 'av';
+  if (p?.bot) { av.innerHTML = robotAv(p.name); av.style.background = 'none'; } else { av.textContent = (p?.name || '?').trim().charAt(0).toUpperCase(); setAva(av, p); }
+  const n = document.createElement('b'); n.textContent = mine ? 'Siz' : (p?.name || 'Raqib');
+  const r = document.createElement('small'); r.textContent = p?.rating ?? '';
+  el.append(av, n, r); el.classList.toggle('won', !!won);
+};
+const goStats = (T, mine) => {
+  const m = mine === 'white' ? T.white : T.black; const o = mine === 'white' ? T.black : T.white; const k = m?.counts || {};
+  const rows = [['best', 'Eng yaxshi', '#5bea3a', (k.best || 0) + (k.brilliant || 0) + (k.book || 0)], ['good', 'Yaxshi', '#9ad08a', k.good || 0],
+    ['inaccuracy', 'Noaniq', '#f5c542', k.inaccuracy || 0], ['mistake', 'Xato', '#f08a24', k.mistake || 0], ['blunder', "Qo'pol xato", '#ef4444', k.blunder || 0]];
+  return `<div class="go-acc"><div><b>${m?.acc ?? '—'}%</b><small>Sizning aniqligingiz</small></div><div><b>${o?.acc ?? '—'}%</b><small>Raqib aniqligi</small></div></div>`
+    + `<div class="go-cnt">${rows.map(([, l, c, n]) => `<span><i style="background:${c}"></i>${l} <b>${n}</b></span>`).join('')}</div>`;
+};
+const goPoll = async (id, mine) => {
+  clearTimeout(gov.poll);
+  if (gov.id !== id || $('gOver').hidden) return;
+  let r = null;
+  try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: evHead() })).json(); } catch (_) {}
+  if (gov.id !== id) return;
+  if (r?.success && r.tahlil) { $('goStats').innerHTML = goStats(r.tahlil, mine); return; }
+  if (++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), 6000);
+  else $('goStats').innerHTML = `<div class="go-wait">Tahlil hali tayyor emas — u Telegram'dagi botga yuboriladi.</div>`;
+};
+const renderOver = (st, mine, cls, first) => {
+  if (!mine || st.status !== 'finished') return;
+  const box = $('gOver');
+  const long = st.moves.length >= 10;
+  if (gov.id !== st.id) {
+    if (first) return; // eski tugagan o'yinni qayta ochganda chiqarmaymiz
+    gov.id = st.id; gov.tries = 0; box.hidden = false;
+    $('goStats').innerHTML = long ? `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>` : '';
+    if (long) gov.poll = setTimeout(() => goPoll(st.id, mine), 3000);
+  }
+  if (box.hidden) return;
+  const kind = st.result === '1/2-1/2' ? 'draw' : cls === 'win' ? 'win' : 'loss';
+  box.dataset.k = kind;
+  $('goIc').textContent = GO_ICON[kind];
+  $('goTitle').textContent = kind === 'win' ? "Siz g'alaba qozondingiz!" : kind === 'draw' ? 'Durang' : st.result === '0-0' ? "Ikkalasiga mag'lubiyat" : 'Siz yutqazdingiz';
+  const WHY = { mate: 'Mat bilan', resign: ["Raqib taslim bo'ldi", "Siz taslim bo'ldingiz"], timeout: ['Raqibning vaqti tugadi', 'Vaqtingiz tugadi'],
+    abandon: ["Raqib o'yindan chiqib ketdi", "Siz o'yindan chiqib ketdingiz"] };
+  const why = WHY[st.reason];
+  $('goWhy').textContent = Array.isArray(why) ? why[kind === 'win' ? 0 : 1] : why || REASONS[st.reason] || '';
+  const opp = mine === 'white' ? 'black' : 'white';
+  goPlayer($('goMe'), st[mine], kind === 'win', true);
+  goPlayer($('goOpp'), st[opp], kind === 'loss' && st.result !== '0-0', false);
+  $('goSc').textContent = kind === 'draw' ? '½–½' : st.result === '0-0' ? '0–0' : kind === 'win' ? '1–0' : '0–1';
+  const d = mine === 'white' ? st.whiteDelta : st.blackDelta; const myR = st[mine]?.rating;
+  $('goRt').innerHTML = !st.rated ? "<span>Reytingsiz o'yin — reyting o'zgarmaydi</span>"
+    : d == null ? '<span>Reyting hisoblanmoqda…</span>'
+    : `<span>Reyting</span><b>${myR - d} → ${myR}</b><em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d}</em>`;
+  $('goNote').textContent = long ? "📨 To'liq tahlil va video Telegram'dagi botga ham yuboriladi" : "Partiya juda qisqa bo'lgani uchun tahlil qilinmaydi";
+  $('goTahlil').hidden = !long;
+  $('goRematch').hidden = $('rRematch').hidden; $('goRematch').disabled = $('rRematch').disabled;
+  $('goRematch').textContent = $('rRematch').querySelector('span').textContent;
+};
+$('goClose').onclick = () => { $('gOver').hidden = true; };
+$('gOver').onclick = (e) => { if (e.target === $('gOver')) $('gOver').hidden = true; };
+$('goTahlil').onclick = () => { if (window.LivoTahlil) window.LivoTahlil.open(gov.id); };
+$('goRematch').onclick = () => $('rRematch').click();
+$('goNew').onclick = () => { $('gOver').hidden = true; $('rNew').click(); };
 $('rNew').onclick = () => { const st = game.state; goHome(); startSeek(st.timeBase, st.inc); };
 $('rAnalyse').onclick = () => {
   const st = game.state;

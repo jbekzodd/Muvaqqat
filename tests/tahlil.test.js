@@ -172,14 +172,16 @@ describe('fokus va kunlik limit', () => {
     expect(g.focus.white.count).toBe(1);
   });
 
-  test('bepul: kuniga 1 ta to\'liq tahlil; Pro va admin — cheksiz', async () => {
+  test('bepul: kuniga 1 ta to\'liq tahlil; Pro/Max — 10 ta; admin — cheksiz', async () => {
     const free = { id: 'f1', telegram_id: 1, pro_until: null };
     expect((await T.entitled(free)).full).toBe(true);
     store.useOne('f1');
     expect((await T.entitled(free)).full).toBe(false);
     const pro = { id: 'p1', telegram_id: 2, pro_until: new Date(Date.now() + 864e5).toISOString() };
-    for (let i = 0; i < 5; i++) store.useOne('p1');
-    expect((await T.entitled(pro))).toEqual({ full: true, pro: true });
+    for (let i = 0; i < 9; i++) store.useOne('p1');
+    expect((await T.entitled(pro))).toEqual({ full: true, pro: true, cap: 10 });
+    store.useOne('p1');
+    expect((await T.entitled(pro)).full).toBe(false);
     const admin = { id: 'a1', telegram_id: 777, pro_until: null };
     store.useOne('a1'); store.useOne('a1');
     expect((await T.entitled(admin)).full).toBe(true);
