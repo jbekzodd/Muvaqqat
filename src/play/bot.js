@@ -598,6 +598,9 @@ if (bot) {
     await ctx.deleteMessage().catch(() => {});
   }));
 
+  // O'yin tahlili ("Tahlilni ochish") va g'irrom qarori tugmalari
+  require('./tahlil').registerBot(bot, { safe, answer, sendCard });
+
   bot.on('text', safe(async (ctx) => {
     if (isGroup(ctx)) return;
     if (await reasonText(ctx)) return;
@@ -636,6 +639,7 @@ const startPlayBot = async () => {
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
   gamecard.init(bot.telegram);
+  require('./tahlil').init({ telegram: bot.telegram, username: bot.botInfo.username });
   require('./feed').init({ telegram: bot.telegram, username: bot.botInfo.username });
   refreshPodium().catch(() => {});
   bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));

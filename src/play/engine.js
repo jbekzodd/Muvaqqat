@@ -170,7 +170,7 @@ const bestMove = (fen, elo) => {
  * Qaytaradi: { move: UCI, score } — score navbatdagi tomon nuqtai nazaridan
  * (santipeshka; mat bo'lsa ±10000 atrofida), yoki null.
  */
-const analyse = (fen, { movetime = 1200 } = {}) => {
+const analyse = (fen, { movetime = 1200, depth = null } = {}) => {
   const run = queue.then(async () => {
     await start();
     if (!proc) return null;
@@ -193,7 +193,8 @@ const analyse = (fen, { movetime = 1200 } = {}) => {
       send('setoption name MultiPV value 1');
       send('ucinewgame');
       send('position fen ' + fen);
-      send(`go movetime ${movetime}`);
+      // depth berilsa — qaysi chegara oldin yetsa, o'sha to'xtatadi (o'yin tahlili uchun)
+      send(depth ? `go depth ${depth} movetime ${movetime}` : `go movetime ${movetime}`);
     });
   });
   queue = run.catch(() => null);

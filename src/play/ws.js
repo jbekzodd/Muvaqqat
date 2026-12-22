@@ -166,7 +166,7 @@ const handlers = {
     ws.isAdmin = await isAdmin(user);
     // Ega va adminlar doim Pro (muddati tugagan bo'lsa, 100 yilga yangilanadi)
     if (ws.isAdmin && !P.isPro(ws.player)) ws.player = await P.grantPro(ws.player, 36500).catch(() => ws.player);
-    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), livoId, games: ws.player.games, coins: ws.player.coins ?? 0, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
+    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), max: ws.isAdmin || P.isMax(ws.player), tier: ws.isAdmin ? 'max' : P.tierOfPlayer(ws.player).tier, livoId, games: ws.player.games, coins: ws.player.coins ?? 0, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
       ...(ws.isAdmin ? { admin: true, online: online.size } : {}) });
     if (ws.cardKey) {
       const st = await cardState(ws);
@@ -208,7 +208,9 @@ const handlers = {
     if (!g) return send(ws, { t: 'error', message: "O'yin topilmadi" });
     subscribe(ws, g.id);
     // Kirmagan odam (masalan, jadvaldan brauzerda) faqat tomosha qiladi
-    if (ws.player && (g.status === 'waiting' || games.colorOf(g, ws.player.id))) await games.join(g, ws.player.id);
+    const mine = ws.player && games.colorOf(g, ws.player.id);
+    if (mine) AB.back(g, mine); // o'yinga qaytdi
+    if (ws.player && (g.status === 'waiting' || mine)) await games.join(g, ws.player.id);
     else send(ws, { t: 'state', game: await games.view(g) });
   },
 
@@ -218,9 +220,18 @@ const handlers = {
   async close(ws, m) {
     rooms.get(m.id)?.delete(ws);
     ws.rooms.delete(m.id);
+    leftRoom(ws, m.id);
+  },
+  // Ilova yashirildi (hidden: true) yoki qaytdi — o'yindan chiqib ketish hisobi uchun
+  async presence(ws, m) {
+    const g = await games.get(m.id); const c = g && games.colorOf(g, ws.player.id);
+    if (!c) return;
+    if (m.hidden) AB.away(g, c, 'hidden'); else AB.back(g, c, 'hidden');
   },
 
   async move(ws, m) { await games.move(await need(m.id), ws.player.id, m.uci); },
+  // Ilova yashirildi/qaytdi (o'yin tahlili va g'irrom nazorati uchun)
+  async focus(ws, m) { const g = await games.get(m.id); if (g) require('./tahlil').focus(g, ws.player.id, !!m.away); },
   async resign(ws, m) { await games.resign(await need(m.id), ws.player.id); },
   async draw(ws, m) { await games.offerDraw(await need(m.id), ws.player.id); },
   async decline(ws, m) { await games.declineDraw(await need(m.id), ws.player.id); },
@@ -436,8 +447,23 @@ const need = async (id) => {
   return g;
 };
 
+// O'yinchi o'yin xonasidan butunlay chiqdi (oxirgi ulanishi) — 25 s qaytishi kutiladi
+const AB = require('./abandon');
+const leftRoom = (ws, id) => {
+  if (!ws.player) return;
+  const still = [...(rooms.get(id) || [])].some((s) => s !== ws && s.player?.id === ws.player.id);
+  if (still) return;
+  games.get(id).then((g) => { const c = g && games.colorOf(g, ws.player.id); if (c) AB.away(g, c, 'offline'); }).catch(() => {});
+};
+// Ketma-ket chiqib ketgani uchun pauzadagi o'yinchi odam bilan yangi o'yin boshlay olmaydi (bot bilan mumkin)
+const PAUSE_ACTIONS = new Set(['seek', 'create', 'joincode', 'card']);
+const pauseText = (until) => `⏸ Siz ketma-ket ${AB.STREAK} ta o'yindan chiqib ketdingiz. Odam bilan yangi o'yin ${new Date(until).toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })} dan keyin. Hozircha bot bilan o'ynashingiz mumkin.`;
+
+const PLAY_ACTIONS = new Set(['seek', 'create', 'botgame', 'joincode', 'card', 'rematch', 'move', 'ready']);
+
 const attach = (server) => {
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+  AB.init();
 
   wss.on('connection', (ws) => {
     ws.rooms = new Set();
@@ -450,6 +476,14 @@ const attach = (server) => {
       const fn = handlers[m?.t];
       if (!fn) return;
       if (!['auth', 'open', 'close', 'feed', 'live'].includes(m.t) && !ws.player) return send(ws, { t: 'error', code: 'auth', message: 'Avval kiring' });
+      // Admin bloklagan o'yinchi (g'irrom) yangi o'yin boshlay olmaydi va yura olmaydi; ko'rish mumkin
+      if (ws.player && PAUSE_ACTIONS.has(m.t)) {
+        const until = AB.pausedUntil(ws.player.id);
+        if (until) return send(ws, { t: 'error', code: 'paused', message: pauseText(until), until, ref: m.ref });
+      }
+      if (ws.player && PLAY_ACTIONS.has(m.t) && require('./tahlil').isBlocked(ws.player.id)) {
+        return send(ws, { t: 'error', code: 'blocked', message: "⛔ Hisobingiz tekshiruv uchun to'xtatilgan. Savol bo'lsa, ustozga yozing.", ref: m.ref });
+      }
       try {
         await fn(ws, m);
       } catch (e) {
@@ -459,7 +493,7 @@ const attach = (server) => {
     });
 
     ws.on('close', () => {
-      for (const id of ws.rooms) rooms.get(id)?.delete(ws);
+      for (const id of ws.rooms) { rooms.get(id)?.delete(ws); leftRoom(ws, id); }
       if (ws.player) {
         const set = online.get(ws.player.id); set?.delete(ws);
         if (set && !set.size) online.delete(ws.player.id);

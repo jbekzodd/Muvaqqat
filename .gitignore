@@ -47,3 +47,6 @@ coverage/
 # Temp
 tmp/
 temp/
+
+# Tahlil (JSON fallback)
+data/

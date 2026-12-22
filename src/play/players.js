@@ -1,4 +1,5 @@
 const { supabase } = require('../config/database');
+const tiers = require('../services/tiers');
 
 /**
  * O'yinchilar — Telegram foydalanuvchisi bilan bog'langan.
@@ -48,14 +49,17 @@ const medalOf = (id) => ['gold', 'silver', 'bronze'][podium.ids.indexOf(id)] || 
 const isPro = (p) => !!p?.pro_until && new Date(p.pro_until) > new Date();
 
 // LIVO o'quvchilari (ustoz tasdiqlagan) — Telegram raqami bo'yicha, 5 daqiqa keshlanadi.
-// Bu Pro emas: alohida belgi, faqat o'yinchi ismi yonida ko'rinadi.
-const students = { at: 0, ids: new Set(), loading: null };
+// "o'quvchi" belgisi alohida; Pro/Max darajasi ham shu yerdan olinadi (maktab bilan bir xil qoida).
+// select('*'): tiers-v1.sql qo'llanmagan bo'lsa ham (tier/max_until ustunlari yo'q) ishlayveradi.
+const students = { at: 0, ids: new Set(), tiers: new Map(), loading: null };
 const refreshStudents = () => {
   if (Date.now() - students.at < 5 * 60 * 1000 || students.loading) return students.loading;
   students.loading = (async () => {
     try {
-      const { data } = await supabase.from('students').select('telegram_id, status').not('telegram_id', 'is', null);
-      students.ids = new Set((data || []).filter((s) => (s.status || 'approved') === 'approved').map((s) => String(s.telegram_id)));
+      const { data } = await supabase.from('students').select('*').not('telegram_id', 'is', null);
+      const ok = (data || []).filter((s) => (s.status || 'approved') === 'approved');
+      students.ids = new Set(ok.map((s) => String(s.telegram_id)));
+      students.tiers = new Map(ok.map((s) => [String(s.telegram_id), tiers.tierOf(s)]));
       students.at = Date.now();
     } catch (_) { /* keyingi safar */ }
     students.loading = null;
@@ -63,6 +67,15 @@ const refreshStudents = () => {
   return students.loading;
 };
 const isStudent = (p) => !!p && !p.is_bot && students.ids.has(String(p.telegram_id));
+// Amaldagi daraja: o'quvchi bo'lsa maktab darajasi, Play'ning o'z Pro kunlari bo'lsa kamida Pro
+const tierOfPlayer = (p) => {
+  const t = (p && !p.is_bot && students.tiers.get(String(p.telegram_id))) || { tier: 'free', pro: false, max: false };
+  if (!t.pro && isPro(p)) return { ...t, tier: 'pro', pro: true };
+  return t;
+};
+const hasPro = (p) => tierOfPlayer(p).pro;
+// Max: faqat Max o'quvchi (ega/adminlar uchun ws.js alohida belgilaydi). Play Pro kunlari Max bermaydi.
+const isMax = (p) => tierOfPlayer(p).max;
 
 // Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
 const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
@@ -79,7 +92,7 @@ const weekRing = (id) => { try { return require('./league').ringOf(id); } catch 
 
 const publicPlayer = (p) => (p ? {
   id: p.id, name: p.name, username: p.username, rating: p.rating,
-  bot: !!p.is_bot, pro: isPro(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p),
+  bot: !!p.is_bot, pro: isPro(p), max: isMax(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p),
   ring: p.is_bot ? null : weekRing(p.id), ava: !p.is_bot && !!p.telegram_id
 } : null);
 
@@ -134,5 +147,5 @@ const applyRating = async (white, black, result) => {
 
 module.exports = { ANON_IDS,
   ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName,
-  isPro, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
+  isPro, hasPro, isMax, tierOfPlayer, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
 };

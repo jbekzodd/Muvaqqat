@@ -137,6 +137,7 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
   .btn.block { width: 100%; }
+  .btn[hidden] { display: none; }
   .btn svg.i { width: 18px; height: 18px; }
   .btn:disabled { opacity: .5; }
   /* Masala: fokus rejimi — faqat doska va pastdagi tugmalar */
@@ -292,6 +293,26 @@
   .premium { background: var(--surface); border: 1px solid rgba(245, 179, 1, .35); }
   .premium h4 { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 8px; }
   .premium ul { margin: 8px 0 14px; padding-left: 18px; color: var(--muted); }
+  /* Pro / Max belgisi va do'st taklif kartasi */
+  .tchip { display: inline-block; font: 800 11px/1 inherit; letter-spacing: .04em; padding: 3px 7px; border-radius: 7px; margin-left: 6px; vertical-align: 2px; text-transform: uppercase; }
+  .tchip.pro { background: rgba(245, 179, 1, .18); color: var(--gold); }
+  .tchip.max { background: linear-gradient(90deg, #f5b301, #ff8a3d); color: #1b1300; }
+  .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+  .tiers > div { border-radius: 12px; padding: 10px; background: var(--surface-2); border: 2px solid transparent; font-size: 13px; color: var(--muted); }
+  .tiers > div.on { border-color: var(--gold); }
+  .tiers b { display: block; margin-bottom: 4px; color: var(--text); font-size: 14px; }
+  .tiers ul { margin: 0; padding-left: 16px; }
+  .refcard { margin-top: 10px; border: 1px solid rgba(124, 77, 255, .4); }
+  .refcard h4 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+  .refcard p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .refcard .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; }
+  .refcard .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f5b301, #ff8a3d); border-radius: 99px; }
+  .refcard .reflink { display: flex; gap: 8px; margin-top: 12px; }
+  .refcard .reflink input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 12px; font: 600 13px/1 inherit; }
+  .refcard .frs { margin-top: 12px; }
+  .refcard .fr { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .refcard .fr span { color: var(--muted); font-size: 12px; font-weight: 700; text-align: right; }
+  .refcard .fr span.ok { color: var(--ok); }
   .donate { margin-top: 10px; }
   .donate h4 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
   .donate p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
@@ -520,7 +541,7 @@
       <div class="me" data-go="profile" title="Profilim">
         <div class="avatar" id="avatar">L</div>
         <div style="min-width:0">
-          <h3 id="uname">O'quvchi</h3>
+          <h3><span id="uname">O'quvchi</span><span class="tchip pro" id="homeTier" hidden></span></h3>
           <p>Masala reytingi: <b id="homePz">1500</b></p>
         </div>
       </div>
@@ -617,8 +638,8 @@
     <div class="card locked" id="pzLocked" hidden>
       <div class="lk"><svg class="i"><use href="#i-lock"/></svg></div>
       <h4 id="pzLockedTitle">Bugungi masalalar tugadi</h4>
-      <p id="pzLockedText">Ertaga yana yangi masalalar ochiladi. Premium bilan masalalar cheksiz.</p>
-      <button class="btn primary" data-go="profile">Premium haqida</button>
+      <p id="pzLockedText">Ertaga yana yangi masalalar ochiladi. Pro bilan masalalar cheksiz.</p>
+      <button class="btn primary" data-go="profile">Pro haqida</button>
     </div>
   </section>
 
@@ -722,22 +743,33 @@
       <button class="opt" data-b="brown"><i style="background-image:linear-gradient(90deg,#f0d9b5 50%,#b58863 50%)"></i>Jigarrang</button>
     </div>
 
-    <div class="label">Premium</div>
-    <div class="card premium">
-      <h4><svg class="i"><use href="#i-star"/></svg>LIVO Premium</h4>
+    <div class="label">Tarif</div>
+    <div class="card premium" id="tierCard">
+      <h4><svg class="i"><use href="#i-star"/></svg><span id="tierTitle">LIVO tarifi</span></h4>
       <div style="color:var(--muted)" id="premiumText">Bepul tarifda: kuniga 5 ta masala va bepul darslar.</div>
-      <ul>
-        <li>Cheksiz masalalar</li>
-        <li>Barcha video darslar</li>
-        <li>Partiyalarni Stockfish bilan to'liq tahlil</li>
-      </ul>
+      <div class="tiers">
+        <div id="tierProBox"><b>Pro</b><ul><li>Cheksiz masalalar</li><li>Barcha video darslar</li><li>Play: kuniga 5 ta jonli tahlil</li></ul></div>
+        <div id="tierMaxBox"><b>Max</b><ul><li>Pro'dagi hamma narsa</li><li>Play: «Musobaqa repertuari»</li></ul></div>
+      </div>
       <button class="btn primary block" id="premiumBtn">Ustozga yozish</button>
+    </div>
+    <div class="card refcard" id="refCard" hidden>
+      <h4>🤝 Do'st olib keling — Max oling</h4>
+      <p id="refRule"></p>
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span>Taklifdan Max</span><span id="refProgText">0 / 90 kun</span></div>
+      <div class="bar"><i id="refProgBar" style="width:0%"></i></div>
+      <div class="reflink" id="refLinkRow">
+        <input id="refLink" readonly value="">
+        <button class="btn" id="refCopy">Nusxa</button>
+        <button class="btn primary" id="refShare">Yuborish</button>
+      </div>
+      <div class="frs" id="refFriends"></div>
     </div>
     <div class="card donate" id="donateCard" hidden>
       <h4>Donat qiling</h4>
-      <p>LIVO'ni qo'llab-quvvatlang: Premium'ni o'zingiz xohlagan summaga oling. Har qanday summa qabul qilinadi.</p>
+      <p>LIVO'ni qo'llab-quvvatlang: Pro'ni o'zingiz xohlagan summaga oling. Har qanday summa qabul qilinadi.</p>
       <div class="don-row"><input id="donAmt" inputmode="numeric" autocomplete="off" placeholder="Summa, so'm"><button class="btn green" id="donGo">Click orqali</button></div>
-      <small>To'lov tushgach, ustoz Premium'ni yoqib beradi.</small>
+      <small>To'lov tushgach, ustoz Pro'ni yoqib beradi.</small>
     </div>
   </section>
 
@@ -821,7 +853,7 @@ const renderStats = () => {
   $('pzSolved').textContent = state.pzSolved;
   const unlimited = state.left === null;
   $('pzLeft').textContent = unlimited ? '∞' : state.left;
-  $('tileLimit').textContent = unlimited ? 'Cheksiz (Premium)' : state.left ? `Bugun ${state.left} ta qoldi` : 'Ertaga yangilanadi';
+  $('tileLimit').textContent = unlimited ? 'Cheksiz (Pro)' : state.left ? `Bugun ${state.left} ta qoldi` : 'Ertaga yangilanadi';
 };
 
 // ---------------- Telegram ----------------
@@ -1713,10 +1745,10 @@ const renderVideos = (videos) => {
     row.append(ico(open ? 'play' : 'lock', open ? 'play' : 'lock'));
     const t = el('div'); t.append(el('h4', '', `${i + 1}. ${v.title}`), el('p', '', [v.description, fmtDur(v.durationSec)].filter(Boolean).join(' · ') || 'Video dars'));
     row.append(t);
-    const tag = el('span', 'tag end ' + (open ? 'free' : 'pro'), open ? (v.isFree ? 'Bepul' : 'Ochiq') : 'Premium');
+    const tag = el('span', 'tag end ' + (open ? 'free' : 'pro'), open ? (v.isFree ? 'Bepul' : 'Ochiq') : 'Pro');
     row.append(tag);
     row.onclick = async () => {
-      if (!open) { toast("Bu dars Premium tarifda — ustozingizga yozing"); return; }
+      if (!open) { toast("Bu dars Pro tarifda — ustozingizga yozing"); return; }
       if (v.kind === 'yt') { const ti = TOPICS.findIndex((t) => t.id === v.topic); if (ti >= 0) course.open(ti); else openLink(`https://youtu.be/${v.yt}`); return; }
       tag.textContent = 'Yuborilmoqda…';
       try {
@@ -1804,10 +1836,9 @@ const loadMe = async () => {
   $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
   $('lichessName').textContent = s.lichess || 'ulanmagan';
   $('pLichess').textContent = s.lichess ? `${s.lichess} · ${s.rating}` : 'ulanmagan';
-  $('pPlan').textContent = s.premium ? `Premium · ${new Date(s.premiumUntil).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha` : 'Bepul';
-  $('premiumText').textContent = s.premium ? 'Sizda Premium bor: barcha video darslar va cheksiz masalalar ochiq.' : `${me.puzzle?.student ? "LIVO o'quvchisi" : 'Bepul tarif'}: kuniga ${me.puzzle?.limit ?? 5} ta masala va ochiq darslar.`;
+  renderTier(s.tier, s);
   $('donateCard').hidden = !me.donate;
-  $('premiumBtn').hidden = s.premium;
+  loadReferral();
   $('reviewCard').hidden = s.status && s.status !== 'approved' ? true : false;
   applyPuzzle(me.puzzle);
   if (s.status && s.status !== 'approved') {
@@ -1829,6 +1860,54 @@ const loadMe = async () => {
   renderSchedule(me.lessons);
   renderHomework(me.homework, me.homeworkDone);
   renderLeague(me.league);
+};
+
+// ---------------- Pro / Max va do'st taklif qilish ----------------
+const fmtDay = (d) => new Date(d).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' });
+const renderTier = (t, s) => {
+  if (!t) t = { tier: s.premium ? 'pro' : 'free', pro: !!s.premium, max: false };
+  const name = t.tier === 'max' ? 'Max' : t.tier === 'pro' ? 'Pro' : 'Bepul';
+  const until = t.max ? t.maxUntil : t.proUntil;
+  const when = t.forever ? '' : until ? ` · ${fmtDay(until)} gacha` : '';
+  $('pPlan').textContent = name + when;
+  const chip = $('homeTier'); chip.hidden = t.tier === 'free'; chip.textContent = name; chip.className = 'tchip ' + (t.tier === 'max' ? 'max' : 'pro');
+  $('tierTitle').textContent = t.tier === 'free' ? 'LIVO tarifi' : `LIVO ${name}`;
+  $('tierProBox').classList.toggle('on', t.tier === 'pro'); $('tierMaxBox').classList.toggle('on', t.tier === 'max');
+  $('premiumText').textContent = t.tier === 'max'
+    ? `Sizda Max${when}: Pro'dagi hamma narsa va Play'dagi «Musobaqa repertuari» ochiq.`
+    : t.tier === 'pro'
+      ? `Sizda Pro${when}: barcha video darslar va cheksiz masalalar ochiq. Max uchun do'st taklif qiling.`
+      : `Bepul tarif: kuniga ${me.puzzle?.limit ?? 5} ta masala va ochiq darslar.`;
+  $('premiumBtn').hidden = t.pro; // Pro bo'lmaganlar ustozga yozadi
+};
+const FRIEND_STATUS = { registered: ["Ro'yxatdan o'tdi · ustoz tekshiradi", ''], confirmed: ['Tasdiqlandi', 'ok'], rejected: ['Hisoblanmadi', ''] };
+const loadReferral = async () => {
+  const card = $('refCard');
+  let r;
+  try { r = await api('GET', '/referral'); } catch (_) { card.hidden = true; return; }
+  if (!r.available) { card.hidden = true; return; }
+  card.hidden = false;
+  $('refRule').textContent = `Do'stingiz LIVO'ga kelib, diagnostika darsida qatnashsa va birinchi oyni to'lasa, sizga +${r.perFriend} kun Max beriladi. Faqat ro'yxatdan o'tishi yetmaydi. Jami ko'pi bilan ${r.cap} kun.`;
+  $('refProgText').textContent = `${r.earned} / ${r.cap} kun`;
+  $('refProgBar').style.width = Math.min(100, Math.round(r.earned / r.cap * 100)) + '%';
+  $('refLink').value = r.link;
+  const box = $('refFriends'); box.replaceChildren();
+  for (const f of r.friends) {
+    const [text, cls] = FRIEND_STATUS[f.status] || ['', ''];
+    const row = el('div', 'fr'); row.append(el('b', '', f.name), el('span', cls, f.status === 'confirmed' ? (f.rewardDays ? `+${f.rewardDays} kun Max` : `Tasdiqlandi · chegara to'lgan`) : text));
+    box.append(row);
+  }
+  if (!r.friends.length) box.append(el('div', 'hint-text', "Hali hech kim ro'yxatdan o'tmagan. Havolani do'stingizga yuboring."));
+};
+$('refCopy').onclick = async () => {
+  const v = $('refLink').value;
+  try { await navigator.clipboard.writeText(v); } catch (_) { $('refLink').select(); document.execCommand?.('copy'); }
+  toast('Havola nusxalandi');
+};
+$('refShare').onclick = () => {
+  const v = $('refLink').value;
+  const url = 'https://t.me/share/url?url=' + encodeURIComponent(v) + '&text=' + encodeURIComponent("LIVO Chess maktabiga qo'shiling — shaxmatni o'rganamiz!");
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
 
 $('staffAdmin').onclick = (e) => { e.preventDefault(); openLink(location.origin + '/admin/'); };
@@ -2164,7 +2243,7 @@ course = {
       slot.append(el('span', 'big', '🎬'), el('b', '', 'Video dars tez orada'), el('span', '', this.isTeacher() ? "Ustoz sahifasi → Video darslar: videoni shu mavzuga biriktiring." : 'Ustoz bu mavzu bo\'yicha video dars tayyorlayapti. Hozircha tushuntirishni o\'qib, testga o\'tishingiz mumkin.'));
       return slot;
     }
-    if (v.access !== 'open') { slot.append(el('span', 'big', '🔒'), el('b', '', v.title), el('span', '', 'Bu video Premium tarifda. Ustozingizga yozing.')); return slot; }
+    if (v.access !== 'open') { slot.append(el('span', 'big', '🔒'), el('b', '', v.title), el('span', '', 'Bu video Pro tarifda. Ustozingizga yozing.')); return slot; }
     const b = btnEl('▶ Videoni ko\'rish', 'primary', async () => {
       b.disabled = true; b.textContent = 'Yuborilmoqda…';
       try {

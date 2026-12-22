@@ -4,6 +4,8 @@ const Student = require('../models/Student');
 const Homework = require('../models/Homework');
 const Lesson = require('../models/Lesson');
 const school = require('../services/school');
+const tiers = require('../services/tiers');
+const referrals = require('../services/referrals');
 
 /**
  * O'quvchi ilovasi (LIVO Chess Mini App) uchun API: /api/app/...
@@ -92,6 +94,12 @@ const approvedOnly = (req, res, next) => (school.isApproved(req.student)
   ? next()
   : fail(res, 403, "Bu bo'lim ustoz tasdiqlagandan keyin ochiladi. Hozircha o'yin botida o'ynab, bepul darslarni ko'rishingiz mumkin.", 'pending'));
 
+// Daraja (Pro/Max) ilova uchun: nima ochiq va qachongacha
+const tierView = (s) => {
+  const t = tiers.tierOf(s);
+  return { tier: t.tier, label: tiers.LABELS[t.tier], pro: t.pro, max: t.max, forever: t.forever, via: t.via, proUntil: t.proUntil, maxUntil: t.maxUntil };
+};
+
 router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
@@ -105,6 +113,7 @@ router.get('/me', async (req, res) => {
     student: {
       id: s.id, name: s.name, lichess: s.lichess_id, rating: s.current_rating || 0,
       premium: school.isPremium(s), premiumUntil: s.premium_until,
+      tier: tierView(s),
       status: s.status || 'approved',
       staff: req.staffView ? { role: s.staffRole, roleName: staffSvc.ROLES[s.staffRole] || 'Ustoz' } : null,
       chesscom: s.chess_com_id || null,
@@ -123,6 +132,31 @@ router.get('/me', async (req, res) => {
     homeworkDone: hws.filter((h) => h.status === 'completed').length,
     videos,
     league: league.map((p) => ({ id: p.id, name: p.name, coins: p.coins, puzzleRating: p.puzzle_rating, me: p.id === s.id }))
+  });
+});
+
+// ---------------- Do'st taklif qilish ----------------
+// Havola: maktab botiga /start r<kod>. Max kunlari ustoz do'stni tasdiqlagandan keyin beriladi.
+let botName = process.env.BOT_USERNAME || null;
+const botUsername = async () => {
+  if (botName) return botName;
+  try { botName = (await require('../bot').bot.telegram.getMe()).username; } catch (_) { /* bot hali tayyor emas */ }
+  return botName;
+};
+
+router.get('/referral', async (req, res) => {
+  const s = req.student;
+  const rules = { perFriend: tiers.MAX_PER_FRIEND_DAYS, cap: tiers.MAX_CAP_DAYS };
+  // Ega/xodim sinov profili va tasdiqlanmagan o'quvchi taklif qila olmaydi
+  if (req.staffView || !s.id) return res.json({ success: true, available: false, reason: 'staff', ...rules });
+  if (!school.isApproved(s)) return res.json({ success: true, available: false, reason: 'pending', ...rules });
+  const [info, name] = await Promise.all([referrals.mine(s.id), botUsername()]);
+  const code = tiers.refCode(s.id);
+  res.json({
+    success: true, available: !!name && info.ready, ready: info.ready,
+    link: name ? `https://t.me/${name}?start=${code}` : null,
+    perFriend: info.perFriend, cap: info.cap, earned: info.earned, friends: info.friends,
+    tier: tierView(s)
   });
 });
 
