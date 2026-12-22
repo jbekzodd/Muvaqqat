@@ -28,7 +28,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
     --text: #eef3ef; --muted: #8fa596; --accent: #12a52a; --green: #12a52a; --lime: #5bea3a; --blue: #2f6fe4;
     --violet: #6c4ce0; --pink: #e0467c; --orange: #f08a24; --teal: #0ea5a4; --gold: #f5b301; --ok: #5bea3a; --bad: #ef4444;
-    --sq-light: #dce8d1; --sq-dark: #3f7d4e; --radius: 20px;
+    --sq-light: #ecedd1; --sq-dark: #75975a; --radius: 20px;
     --g-green: linear-gradient(140deg, #3fd12a, #16a828 40%, #0a5c19);
     /* Premium palitra: bitta yashil urg'u, qolgani to'q grafit-yashil qatlamlar */
     --g-blue: linear-gradient(150deg, #1d3a26, #122619 60%, #0d1c12);
@@ -39,7 +39,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
     --g-gold: linear-gradient(135deg, #f3d98b, #d4a640 55%, #a87b1c);
     --glass: rgba(255,255,255,.035); --glass-line: rgba(255,255,255,.08);
   }
-  body[data-board="blue"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
+  body[data-board="blue"]  { --sq-light: #e4ebf0; --sq-dark: #7c9bb3; }
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
   body[data-board="violet"] { --sq-light: #ece6fb; --sq-dark: #9a86d6; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -398,10 +398,10 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
   .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
-  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
-  .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
-  .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
-  .orientation-black coords.ranks coord:nth-child(even), .orientation-black coords.files coord:nth-child(odd) { color: var(--sq-light); }
+  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-light); }
+  .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(odd) { color: var(--sq-dark); }
+  .orientation-black coords.ranks coord:nth-child(even), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-light); }
   cg-board square.last-move { background-color: rgba(155, 199, 0, .41); }
   cg-board square.selected { background-color: rgba(20, 85, 30, .5); }
   cg-board square.move-dest { background: radial-gradient(rgba(20, 85, 30, .5) 22%, transparent 0); }
@@ -810,6 +810,33 @@ cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255
 @keyframes otQara { 0%,100% { transform: none; } 25%,45% { transform: scaleX(-1) rotate(-4deg); } 70% { transform: rotate(3deg); } }
 @keyframes otTik { 0%,100% { transform: none; } 30% { transform: translateY(-7px) rotate(-22deg); } 55% { transform: translateY(-3px) rotate(-14deg); } 80% { transform: translateY(0) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .ghorse.look, .ghorse.rear, .av::before, cg-board square.check, .gpin .clock.low.run { animation: none !important; } }
+
+/* ---- Doska: ekran eniga to'liq, ramkasiz, tekis ranglar (professional ko'rinish) ---- */
+.gpin .boardwrap { padding: 0; border-radius: 3px; background: none; box-shadow: 0 10px 30px -14px rgba(0,0,0,.8); margin: 2px calc((100% - var(--bsz, 100%)) / 2); }
+.gpin .cg-wrap.board { border-radius: 3px; }
+.gpin cg-board::before { display: none; }
+.gpin cg-board piece { filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.22)); }
+cg-board square.last-move { background-color: rgba(247, 247, 105, .5); }
+cg-board square.selected { background-color: rgba(247, 247, 105, .62); }
+cg-board square.move-dest { background: radial-gradient(rgba(0,0,0,.16) 21%, transparent 23%); }
+cg-board square.move-dest:hover { background: rgba(255,255,255,.22); }
+cg-board square.oc.move-dest { background: radial-gradient(transparent 0 79%, rgba(0,0,0,.16) 80%); }
+cg-board square.current-premove { background-color: rgba(64, 132, 214, .5); }
+cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .55) 21%, transparent 23%); }
+/* Koordinatalar katak ichida: raqamlar chap-tepada, harflar o'ng-pastda */
+.cg-wrap coords { opacity: 1; font-family: "Manrope", system-ui, sans-serif; font-weight: 800; font-size: 10px; line-height: 1; }
+.gpin .cg-wrap coords { opacity: 1; font-size: max(9px, calc(var(--bsz, 320px) * .031)); }
+.cg-wrap coords.ranks { left: 0; top: 0; width: 12.5%; height: 100%; }
+.cg-wrap coords.ranks coord { transform: none; padding: 3px 0 0 3px; text-align: left; }
+.cg-wrap coords.files, .gpin .cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: 12.5%; padding: 0; text-transform: lowercase; text-align: right; align-items: flex-end; }
+.cg-wrap coords.files coord { padding: 0 3px 2px 0; }
+.gpin .player { padding: 6px 2px; }
+.gpin .player .av { border-radius: 8px; }
+
+/* Bot rasmlari: haqiqiy portret, pastida "BOT" belgisi (odam deb adashtirmaslik uchun) */
+.botav { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.botav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.botav i { position: absolute; left: 0; right: 0; bottom: 0; font: 800 7px/11px "Manrope", sans-serif; font-style: normal; letter-spacing: .6px; text-align: center; color: #fff; background: rgba(8, 20, 12, .72); }
 </style>
 </head>
 <body>
@@ -1120,7 +1147,7 @@ cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255
       <div class="card">
         <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
           <div class="boards" id="boards">
-            <button data-b="green" style="background:#3f7d4e"></button><button data-b="blue" style="background:#8ca2ad"></button>
+            <button data-b="green" style="background:#75975a"></button><button data-b="blue" style="background:#7c9bb3"></button>
             <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
           </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
@@ -1416,7 +1443,9 @@ const personaOf = (name) => {
   const h = [...String(name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const keys = Object.keys(PERSONA); return PERSONA[keys[h % keys.length]];
 };
+const BOT_PH = new Set(Object.keys(PERSONA));
 const robotAv = (name) => {
+  if (BOT_PH.has(name)) return `<span class="botav"><img src="/play/bots/${String(name).toLowerCase().replace(/[^a-z]/g, '')}.webp" alt="${esc(name)}" decoding="async"><i>BOT</i></span>`;
   const p = personaOf(name);
   const H = p.hair; let back = '', front = '', extra = '';
   if (p.style === 'long') {
@@ -1825,7 +1854,7 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
       <div class="sv-veil"><div>${window.livoOt3D ? '<div class="sv-ot" id="svOt"></div>' : '<div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>'}<b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
     <p class="sv-info" id="seekInfo">Darajangizga yaqin o'yinchi qidirilyapti</p>
     <div class="sv-row"><button class="btn" id="seekCancel">Bekor qilish</button>
-      ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO o'yinchisi · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
+      ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO boti · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
   document.body.appendChild(seekView);
   try { const ot = seekView.querySelector('#svOt'); if (ot) window.livoOt3D(ot, { size: 110, medal: true, src: '/brand/ot-asl-512.png' }); } catch (_) {}
   try { Chessground(seekView.querySelector('#svBoard'), { viewOnly: true, coordinates: false, orientation: Math.random() < .5 ? 'white' : 'black' }); } catch (_) {}
@@ -2452,7 +2481,7 @@ const fillPlayer = (el, p, side, st, caps) => {
   }
   el.querySelector('b').innerHTML = p ? nameHtml(p) : 'Raqib kutilmoqda';
   const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
-  el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}${p.bot ? " · LIVO o'yinchisi" : ''}` : '';
+  el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}${p.bot ? ' · LIVO boti' : ''}` : '';
   const mine = caps[side]; const theirs = caps[side === 'white' ? 'black' : 'white'];
   const diff = mine.reduce((a, t) => a + VAL[t], 0) - theirs.reduce((a, t) => a + VAL[t], 0);
   const oppColor = side === 'white' ? 'black' : 'white';
@@ -2813,8 +2842,8 @@ function gameLayout() {
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight + $('pTop').offsetHeight + $('pBottom').offsetHeight;
   // Chat ochiq bo'lsa doska ostida xabarlar uchun kamida ~110 px joy qolsin (kichik ekranlar)
-  const below = game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 150;
-  const bsz = Math.floor(Math.max(game.chatOpen ? 200 : 220, Math.min(w - padX, H - used - below)));
+  const below = game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 92;
+  const bsz = Math.floor(Math.max(game.chatOpen ? 200 : 220, Math.min(w, H - used - below)));
   if (s.style.getPropertyValue('--bsz') !== bsz + 'px') { s.style.setProperty('--bsz', bsz + 'px'); document.body.dispatchEvent(new Event('chessground.resize')); }
   const vh = vv ? vv.height : window.innerHeight;
   const kb = typing ? Math.max(0, Math.round(H - vh)) : 0;
