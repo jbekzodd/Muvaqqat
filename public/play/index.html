@@ -144,10 +144,19 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .playcard::after { content: ""; position: absolute; right: -30px; top: -30px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.1); }
   .playcard h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.4px; }
   .playcard p { margin: 2px 0 12px; opacity: .9; font-size: 13px; }
-  .tcs { display: grid; gap: 6px; position: relative; z-index: 1; }
-  .tcrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-  .tcrow.inc { grid-template-columns: repeat(3, 1fr); }
-  .tcrow.inc .tc { padding: 6px 2px; } .tcrow.inc .tc b { font-size: 15px; display: inline; } .tcrow.inc .tc span { margin-left: 4px; }
+  .tcs { display: grid; gap: 10px; position: relative; z-index: 1; }
+  /* Vaqt surgichlari: katta tutqich, barmoq bilan oson suriladi */
+  .tcsl { display: block; padding: 10px 12px 6px; border-radius: 14px; background: rgba(0,0,0,.16); color: #fff; }
+  .tcsl-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 800; opacity: .95; }
+  .tcsl-h b { font-size: 19px; }
+  .tcsl-e { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; opacity: .65; margin-top: -2px; }
+  .tcsl input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; margin: 2px 0 0; touch-action: pan-y; }
+  .tcsl input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,.28) var(--p, 0%)); }
+  .tcsl input[type=range]::-moz-range-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,.28); }
+  .tcsl input[type=range]::-moz-range-progress { height: 8px; border-radius: 99px; background: #fff; }
+  .tcsl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; border: 4px solid #16a34a; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .tcsl input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 4px solid #16a34a; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .tcpick .tcsl { background: var(--surface-2); color: var(--text); }
   .gobtn small { display: block; font-size: 12.5px; font-weight: 800; opacity: .75; }
   .sheet .tc, .tcpick .tc { background: var(--surface-2); color: var(--text); border-color: var(--line); } .sheet .tc.on, .tcpick .tc.on { border-color: #22c55e; background: rgba(34,197,94,.16); }
   .tc { border-radius: 12px; padding: 9px 2px; background: rgba(0,0,0,.18); text-align: center; color: #fff; border: 2px solid transparent; }
@@ -714,6 +723,72 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
 .brand img{animation:otNafas 3.6s ease-in-out infinite;transform-origin:50% 85%;will-change:transform}
 @keyframes otNafas{0%,100%{transform:translateY(0) rotate(0deg)}30%{transform:translateY(-2px) rotate(-3deg)}60%{transform:translateY(0) rotate(2deg)}80%{transform:translateY(-1px) rotate(0deg)}}
 @media (prefers-reduced-motion: reduce){.ot-jonli{animation:none!important}}
+
+/* ---- O'yin ekrani dizayni: doska ramkada, donalar soyali, navbat kimda ekani yorqin ---- */
+@property --ra { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.gpin .boardwrap { padding: 5px; border-radius: 16px; box-sizing: border-box;
+  background: linear-gradient(160deg, #2a4d33, #13281b 50%, #0a170e);
+  box-shadow: 0 20px 44px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.1), inset 0 0 0 1px rgba(91,234,58,.14); }
+.gpin .cg-wrap.board { border-radius: 11px; }
+.gpin cg-board::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(130% 90% at 15% 0%, rgba(255,255,255,.16), transparent 50%), radial-gradient(120% 80% at 100% 100%, rgba(0,0,0,.14), transparent 55%); }
+.gpin cg-board piece { filter: drop-shadow(0 2.5px 1.5px rgba(0,0,0,.4)); }
+.gpin cg-board piece.dragging { filter: drop-shadow(0 10px 8px rgba(0,0,0,.45)); transform-origin: 50% 80%; }
+cg-board square.last-move { background-color: rgba(255, 206, 68, .44); }
+cg-board square.selected { background-color: rgba(255, 206, 68, .62); }
+cg-board square.move-dest { background: radial-gradient(rgba(8, 40, 16, .42) 19%, transparent 0); }
+cg-board square.move-dest:hover { background: rgba(255, 206, 68, .35); }
+cg-board square.oc.move-dest { background: radial-gradient(transparent 0 76%, rgba(8, 40, 16, .38) 0); }
+cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255,40,40,.85) 30%, rgba(255,0,0,0) 72%); animation: shaxPuls 1s ease-in-out 2; }
+@keyframes shaxPuls { 50% { filter: brightness(1.35); } }
+.gpin .cg-wrap coords { font-size: 9.5px; font-weight: 800; opacity: .85; }
+
+.gpin .player { position: relative; padding: 5px 8px 5px 6px; border-radius: 14px; transition: background .25s, box-shadow .25s; }
+.gpin .player:has(.clock.run) { background: linear-gradient(90deg, rgba(91,234,58,.1), rgba(91,234,58,.02)); box-shadow: inset 0 0 0 1px rgba(91,234,58,.2); }
+.gpin .player .av { position: relative; width: 38px; height: 38px; border-radius: 12px; font-size: 16px; }
+.gpin .player .nm b { font-size: 15px; letter-spacing: -.1px; }
+.gpin .clock { font-size: 21px; min-width: 98px; padding: 6px 12px; border-radius: 12px; color: #a9bcae;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); transition: background .2s, color .2s, box-shadow .2s; }
+.gpin .clock.run { background: #f1f8ec; color: #06120a; border-color: #f1f8ec; box-shadow: 0 0 0 3px rgba(91,234,58,.3), 0 8px 20px -8px rgba(91,234,58,.7); }
+.gpin .clock.low { background: rgba(239,68,68,.16); color: #ff8a8a; border-color: rgba(239,68,68,.5); }
+.gpin .clock.low.run { background: #ef4444; color: #fff; border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.35); animation: soatPuls 1s ease-in-out infinite; }
+@keyframes soatPuls { 50% { box-shadow: 0 0 0 7px rgba(239,68,68,.12); } }
+
+/* Avatar rasmi va haftalik top halqasi (aylanadi) */
+.av img.ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; transition: opacity .25s; }
+.av img.ph.in { opacity: 1; }
+.av.ring-oltin, .av.ring-kumush, .av.ring-bronza { position: relative; isolation: isolate; overflow: visible !important; }
+.av.ring-oltin::before, .av.ring-kumush::before, .av.ring-bronza::before { content: ""; position: absolute; inset: -3.5px; border-radius: 15px; z-index: -1;
+  background: conic-gradient(from var(--ra), var(--r1), var(--r2), var(--r1), var(--r3), var(--r1)); animation: halqa 2.6s linear infinite; box-shadow: 0 0 12px -2px var(--r1); }
+.av.ring-oltin::after, .av.ring-kumush::after, .av.ring-bronza::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; z-index: -1; }
+.av.ring-oltin { --r1: #ffd54a; --r2: #fff6c2; --r3: #c98a00; }
+.av.ring-kumush { --r1: #cfd8e3; --r2: #ffffff; --r3: #7d8a99; }
+.av.ring-bronza { --r1: #e08b4a; --r2: #ffd2a8; --r3: #8a4a1c; }
+@keyframes halqa { to { --ra: 360deg; } }
+
+/* Ism yonidagi xabar pufakchasi */
+.player .say { position: absolute; top: 50%; z-index: 6; pointer-events: none; padding: 6px 11px; border-radius: 14px 14px 14px 4px;
+  background: #fff; color: #10180f; font-size: 13px; font-weight: 700; line-height: 1.25; box-shadow: 0 8px 22px -6px rgba(0,0,0,.55);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+  opacity: 0; transform: translateY(-50%) scale(.4); transform-origin: 0 60%; transition: opacity .18s, transform .28s cubic-bezier(.2,1.4,.4,1); }
+.player .say.show { opacity: 1; transform: translateY(-50%) scale(1); }
+.player .say.stk { background: none; box-shadow: none; padding: 0; overflow: visible; display: block; }
+.player .say.stk .stk-i { width: 46px; height: 46px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+
+/* Stiker rasmlari */
+.stk-i { width: 46px; height: 46px; display: block; }
+.stickers button { background: rgba(255,255,255,.04); }
+.stickers button { width: 66px; padding: 6px 2px; }
+.stickers button .stk-i { width: 54px; height: 54px; }
+.m.stk .stk-i { width: 76px; height: 76px; }
+.gpin .cg-wrap coords.files { padding-right: 3px; }
+
+/* Ot: jonliroq */
+.ghorse.look { animation: otQara 1.6s ease-in-out 1; }
+.ghorse.rear { animation: otTik 1s ease-out 1; }
+@keyframes otQara { 0%,100% { transform: none; } 25%,45% { transform: scaleX(-1) rotate(-4deg); } 70% { transform: rotate(3deg); } }
+@keyframes otTik { 0%,100% { transform: none; } 30% { transform: translateY(-7px) rotate(-22deg); } 55% { transform: translateY(-3px) rotate(-14deg); } 80% { transform: translateY(0) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .ghorse.look, .ghorse.rear, .av::before, cg-board square.check, .gpin .clock.low.run { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1235,12 +1310,33 @@ const knock = (vol = 0.9, f = 1600, dur = 0.045, at = 0) => {
     tone(f / 9, 0.06, 'sine', vol * 0.35, at);
   } catch (_) {}
 };
+const SFX = { move: 'move', capture: 'capture', castle: 'castle', check: 'check', pop: 'pop' };
+const sfxBuf = {};
+const loadSfx = () => {
+  if (!actx || loadSfx.on) return; loadSfx.on = true;
+  for (const k of Object.keys(SFX)) {
+    fetch(`/play/sfx/${SFX[k]}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((a) => new Promise((ok, no) => actx.decodeAudioData(a, ok, no)))
+      .then((b) => {
+        // Boshidagi jimlikni tashlab, balandlikni tenglaymiz: ovoz bosish bilan bir vaqtda chiqadi
+        const d = b.getChannelData(0); let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+        const at = Math.max(0, d.findIndex((v) => Math.abs(v) > peak * 0.05) - Math.round(b.sampleRate * 0.004));
+        sfxBuf[k] = { b, at: at / b.sampleRate, gain: peak > 0 ? Math.min(6, 0.7 / peak) : 1 };
+      }).catch(() => {});
+  }
+};
+const playSfx = (k, vol = 1) => {
+  const b = sfxBuf[k]; if (!b) { loadSfx(); return false; }
+  try { const src = actx.createBufferSource(); src.buffer = b.b; const g = actx.createGain(); g.gain.value = vol * b.gain; src.connect(g).connect(actx.destination); src.start(0, b.at); return true; } catch (_) { return false; }
+};
 const sound = (kind) => {
   if (!settings.sound || !actx) return;
   // Yog'och dona taqillashi: qisqa shovqin + past "tuk" (o'zimizning ovozimiz)
-  if (kind === 'move') { knock(0.9, 1600, 0.045); }
-  else if (kind === 'capture') { knock(1.1, 1050, 0.065); knock(0.75, 1900, 0.04, 0.04); }
-  else if (kind === 'check') { knock(0.9, 1600, 0.045); tone(1320, 0.16, 'sine', 0.12, 0.07); }
+  loadSfx();
+  if (kind === 'move') { playSfx('move') || knock(0.9, 1600, 0.045); }
+  else if (kind === 'castle') { playSfx('castle') || (knock(0.9, 1600, 0.045), knock(0.8, 1500, 0.045, 0.09)); }
+  else if (kind === 'capture') { playSfx('capture') || (knock(1.1, 1050, 0.065), knock(0.75, 1900, 0.04, 0.04)); }
+  else if (kind === 'check') { playSfx('check') || (knock(0.9, 1600, 0.045), tone(1320, 0.16, 'sine', 0.12, 0.07)); }
+  else if (kind === 'pop') { playSfx('pop', 0.8) || (tone(880, 0.06, 'sine', 0.07), tone(1175, 0.09, 'sine', 0.06, 0.07)); }
   else if (kind === 'low') { tone(1200, 0.05, 'square', 0.08); }
   else if (kind === 'start') { tone(523, 0.1); tone(659, 0.1, 'sine', 0.18, 0.1); tone(784, 0.16, 'sine', 0.18, 0.2); }
   else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.11)); }
@@ -1250,12 +1346,20 @@ const sound = (kind) => {
 };
 
 // O'yin paytida ot vaqti-vaqti bilan yugurib chiqib ketadi va qaytib keladi
+const otQil = (cls, ms) => {
+  const h = document.getElementById('gHorse'); if (!h || h.classList.contains('run')) return;
+  h.classList.remove('hop', 'look', 'rear'); void h.offsetWidth; h.classList.add(cls);
+  clearTimeout(otQil.t); otQil.t = setTimeout(() => h.classList.remove(cls), ms);
+};
 (function otYugur() {
   setTimeout(() => {
-    const h = document.getElementById('gHorse'); const scr = document.getElementById('s-game');
-    if (h && scr?.classList.contains('on') && !document.hidden) { h.classList.remove('hop'); h.classList.add('run'); setTimeout(() => h.classList.remove('run'), 2700); }
+    const scr = document.getElementById('s-game');
+    if (scr?.classList.contains('on') && !document.hidden) {
+      const r = Math.random();
+      if (r < 0.2) otQil('run', 2700); else if (r < 0.5) otQil('rear', 1100); else if (r < 0.75) otQil('look', 1700); else otQil('hop', 600);
+    }
     otYugur();
-  }, 25000 + Math.random() * 20000);
+  }, 6000 + Math.random() * 7000);
 })();
 
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
@@ -1652,13 +1756,31 @@ fetch('/api/play/news').then((r) => r.json()).then((r) => {
 }).catch(() => {});
 
 // ================= O'ynash: vaqt va raqib topish =================
-// Vaqt tanlash: daqiqa (1, 3, 5, 10, 15, 30) va har yurishga qo'shimcha soniya (+0, +2, +5)
-const tcPickerHTML = (tc) => `<div class="tcrow">${window.LivoKit.MINUTES.map((m) => `<button type="button" class="tc${tc[0] === m * 60 ? ' on' : ''}" data-m="${m}"><b>${m}</b><span>daqiqa</span></button>`).join('')}</div>
-  <div class="tcrow inc">${window.LivoKit.INCS.map((i) => `<button type="button" class="tc${tc[1] === i ? ' on' : ''}" data-i="${i}"><b>+${i}</b><span>soniya</span></button>`).join('')}</div>`;
+// Vaqt tanlash: ikkita surgich (slayder) — daqiqa va har yurishga qo'shimcha soniya (qiymatlar play-kit.js da)
+const tcPickerHTML = (tc) => {
+  const K = window.LivoKit;
+  return `<label class="tcsl"><span class="tcsl-h"><span>Daqiqa</span><b data-v="m"></b></span>
+      <input type="range" data-r="m" min="0" max="${K.MINUTES.length - 1}" step="1" value="${Math.max(0, K.MINUTES.indexOf(tc[0] / 60))}" aria-label="Daqiqa">
+      <span class="tcsl-e"><span>${K.MINUTES[0]}</span><span>${K.MINUTES[K.MINUTES.length - 1]}</span></span></label>
+    <label class="tcsl"><span class="tcsl-h"><span>Har yurishga qo'shimcha</span><b data-v="i"></b></span>
+      <input type="range" data-r="i" min="0" max="${K.INCS.length - 1}" step="1" value="${Math.max(0, K.INCS.indexOf(tc[1]))}" aria-label="Qo'shimcha soniya">
+      <span class="tcsl-e"><span>0</span><span>+${K.INCS[K.INCS.length - 1]}</span></span></label>`;
+};
 const bindTcPicker = (root, tc, onChange) => {
-  const draw = () => { root.innerHTML = tcPickerHTML(tc); root.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { tc = [Number(b.dataset.m) * 60, tc[1]]; haptic('move'); draw(); onChange(tc); }; });
-    root.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { tc = [tc[0], Number(b.dataset.i)]; haptic('move'); draw(); onChange(tc); }; }); };
-  draw(); onChange(tc);
+  const K = window.LivoKit;
+  root.innerHTML = tcPickerHTML(tc);
+  const rm = root.querySelector('[data-r="m"]'); const ri = root.querySelector('[data-r="i"]');
+  const paint = () => {
+    const m = K.MINUTES[+rm.value]; const i = K.INCS[+ri.value];
+    root.querySelector('[data-v="m"]').textContent = `${m} daqiqa`;
+    root.querySelector('[data-v="i"]').textContent = i ? `+${i} soniya` : "yo'q";
+    for (const r of [rm, ri]) r.style.setProperty('--p', (r.value / r.max * 100) + '%');
+    const next = [m * 60, i];
+    if (next[0] !== tc[0] || next[1] !== tc[1]) haptic('move');
+    tc = next; onChange(tc);
+  };
+  rm.oninput = paint; ri.oninput = paint;
+  paint();
 };
 const renderControls = () => bindTcPicker($('tcs'), pickedTc, (tc) => {
   pickedTc = tc; store.set('tc', pickedTc);
@@ -2274,19 +2396,37 @@ const capturedBy = (hist) => {
   return out;
 };
 
+// Avatar: Telegram profil rasmi (bo'lmasa bosh harf) va haftalik top halqasi
+const avaFail = new Set();
+const RING_T = { oltin: "Haftaning 1-o'yinchisi", kumush: "Haftaning 2-o'yinchisi", bronza: "Haftaning 3-o'yinchisi" };
+const setAva = (av, p) => {
+  av.classList.remove('ring-oltin', 'ring-kumush', 'ring-bronza');
+  if (p?.ring && RING_T[p.ring]) { av.classList.add('ring-' + p.ring); av.title = RING_T[p.ring]; } else av.removeAttribute('title');
+  const own = me && p?.id === me.id ? tg?.initDataUnsafe?.user?.photo_url : null;
+  const src = own && /^https:\/\//.test(own) ? own : p?.ava && !p.bot && !avaFail.has(p.id) ? `/api/play/ava/${encodeURIComponent(p.id)}` : null;
+  let img = av.querySelector('img.ph');
+  if (!src) { img?.remove(); return; }
+  if (img && img.dataset.src === src) return;
+  img?.remove();
+  img = new Image(); img.className = 'ph'; img.alt = ''; img.dataset.src = src; img.decoding = 'async';
+  img.onerror = () => { avaFail.add(p.id); img.remove(); };
+  img.onload = () => img.classList.add('in');
+  img.src = src; av.appendChild(img);
+};
 const fillPlayer = (el, p, side, st, caps) => {
   const av = el.querySelector('.av');
   // Ikkalasi "Boshlash"ni bosmaguncha raqib noma'lum
   if (p && st.ready && game.color && side !== game.color) {
-    av.textContent = '?'; av.style.background = 'var(--surface-2)'; av.style.color = 'var(--muted)';
+    av.textContent = '?'; av.dataset.pid = ''; av.className = 'av'; av.style.background = 'var(--surface-2)'; av.style.color = 'var(--muted)';
     el.querySelector('b').textContent = "Noma'lum raqib"; el.querySelector('small').textContent = '';
     el.querySelector('.caps').innerHTML = ''; el.dataset.side = side; return;
   }
-  if (p?.bot) { av.innerHTML = robotAv(p.name); av.style.background = 'none'; av.style.overflow = 'hidden'; }
+  if (p?.bot) { av.innerHTML = robotAv(p.name); av.dataset.pid = ''; av.className = 'av'; av.style.background = 'none'; av.style.overflow = 'hidden'; }
   else {
-    av.textContent = (p?.name || '?')[0].toUpperCase();
+    if (av.dataset.pid !== String(p?.id)) { av.textContent = (p?.name || '?')[0].toUpperCase(); av.dataset.pid = String(p?.id); }
     av.style.background = side === 'white' ? '#e8eaed' : '#2b2f37';
     av.style.color = side === 'white' ? '#111' : '#fff';
+    setAva(av, p);
   }
   el.querySelector('b').innerHTML = p ? nameHtml(p) : 'Raqib kutilmoqda';
   const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
@@ -2366,13 +2506,13 @@ function applyState(st, keepView = false) {
   // Ovoz
   if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) {
     const lastM = game.hist[game.hist.length - 1];
-    sound(st.check ? 'check' : lastM?.captured ? 'capture' : 'move');
+    sound(st.check ? 'check' : lastM?.captured ? 'capture' : /^O-O/.test(lastM?.san || '') ? 'castle' : 'move');
     // Titrash: oddiy yurish yengil, olish o'rtacha, shax kuchliroq
     if (settings.vibe) {
       const lvl = st.check ? 'heavy' : lastM?.captured ? 'medium' : 'light';
       try { if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(lvl); else navigator.vibrate?.(lvl === 'heavy' ? 35 : lvl === 'medium' ? 22 : 12); } catch (_) {}
     }
-    if (lastM?.captured) { const h = $('gHorse'); if (h && !h.classList.contains('run')) { h.classList.remove('hop'); void h.offsetWidth; h.classList.add('hop'); } }
+    if (lastM?.captured || st.check) otQil(st.check ? 'rear' : 'hop', st.check ? 1100 : 600);
   }
   if (first && playing && st.moves.length === 0) sound('start');
   // O'yin boshlanganda bitta qisqa o'zbekcha gap (navbat bilan almashadi). Ovozlar o'chiq bo'lsa jim.
@@ -2548,7 +2688,7 @@ $('gCopy').onclick = async () => { const c = game.state?.code; if (!c) return; t
 // O'yin ichidagi chat: tez iboralar, stikerlar, spam cheklovi (play-kit.js)
 const KIT = window.LivoKit;
 const chatLim = KIT.createChatLimiter();
-const stickerEl = (st) => { const d = document.createElement('div'); d.className = 'stk-e'; d.style.background = st.bg; d.textContent = st.e; return d; };
+const stickerEl = (st) => { const i = new Image(); i.className = 'stk-i'; i.src = `/play/stickers/${st.id}.svg`; i.alt = st.t; i.decoding = 'async'; i.draggable = false; return i; };
 const chatBusy = (ms = KIT.CHAT_LIMIT.minGapMs) => {
   const btns = [...$('quick').children, ...$('stickers').children];
   btns.forEach((b) => { b.disabled = true; });
@@ -2564,7 +2704,7 @@ const sendChat = (text, sticker = null) => {
 };
 $('quick').replaceChildren(...KIT.QUICK.map((q) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => sendChat(q); return b; }));
 $('stickers').replaceChildren(...KIT.STICKERS.map((st) => {
-  const b = document.createElement('button'); b.type = 'button'; b.append(stickerEl(st), st.t);
+  const b = document.createElement('button'); b.type = 'button'; b.title = st.t; b.setAttribute('aria-label', st.t); b.append(stickerEl(st));
   b.onclick = () => { if (sendChat('', st.id)) { $('stickers').hidden = true; $('quick').hidden = false; gameLayout(); } };
   return b;
 }));
@@ -2585,6 +2725,27 @@ const chatPop = (c) => {
   el.onclick = () => { el.classList.remove('show'); if (!game.chatOpen) setChat(true); };
   el.classList.add('show'); clearTimeout(chatPop.h); chatPop.h = setTimeout(() => el.classList.remove('show'), 4000);
 };
+// Xabar yoki stiker yozgan o'yinchining ismi yonida pufakchada chiqadi (ism va soat orasida)
+const sayAt = (c) => {
+  const st = game.state; if (!st || c.watcher) return false;
+  const side = st.white?.id === c.from ? 'white' : st.black?.id === c.from ? 'black' : null;
+  const row = side && [$('pTop'), $('pBottom')].find((e) => e.dataset.side === side);
+  if (!row) return false;
+  let b = row.querySelector('.say');
+  if (!b) { b = document.createElement('div'); b.className = 'say'; row.appendChild(b); }
+  const sticker = c.sticker && KIT.stickerById(c.sticker);
+  b.classList.toggle('stk', !!sticker);
+  if (sticker) b.replaceChildren(stickerEl(sticker)); else b.textContent = String(c.text || '').slice(0, 70);
+  // Pufakcha ism tugagan joydan boshlanadi; joy yetmasa ism ustiga chiqadi
+  const nm = row.querySelector('.nm'); const nb = nm.querySelector('b'); const clock = row.querySelector('.clock');
+  const nameEnd = nm.offsetLeft + Math.min(nb.scrollWidth, nm.clientWidth) + 10;
+  const room = clock.offsetLeft - 8;
+  const left = room - nameEnd >= (sticker ? 64 : 96) ? nameEnd : nm.offsetLeft;
+  b.style.left = left + 'px'; b.style.maxWidth = Math.max(80, room - left) + 'px';
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove('show'), sticker ? 3800 : 5000);
+  return true;
+};
 const addMsg = (c, notify = true) => {
   game.chatKeys = game.chatKeys || new Set();
   const key = `${c.from}:${c.at}:${c.text}`;
@@ -2594,12 +2755,13 @@ const addMsg = (c, notify = true) => {
   const st = c.sticker && KIT.stickerById(c.sticker);
   el.className = 'm' + (st ? ' stk' : '') + (me && c.from === me.id ? ' mine' : '');
   el.innerHTML = `<small>${c.watcher ? '👀 ' : ''}${esc(c.name)}</small>`;
-  if (st) { const t = document.createElement('span'); t.textContent = st.t; el.append(stickerEl(st), t); } else el.append(c.text);
+  if (st) el.append(stickerEl(st)); else el.append(c.text);
   $('msgs').appendChild(el); $('msgs').scrollTop = 1e6;
   if (notify && !(me && c.from === me.id)) {
-    sound('chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {}
-    if (!game.chatOpen) { game.unread++; $('unread').textContent = game.unread; $('unread').hidden = false; chatPop(c); }
-  }
+    sound(c.sticker ? 'pop' : 'chat'); try { if (settings.vibe) tg?.HapticFeedback?.impactOccurred('soft'); } catch (_) {}
+    const shown = sayAt(c);
+    if (!game.chatOpen) { game.unread++; $('unread').textContent = game.unread; $('unread').hidden = false; if (!shown) chatPop(c); }
+  } else if (notify) sayAt(c);
 };
 handlers.chat = (m) => { if (m.id === game.id) addMsg(m.msg); };
 

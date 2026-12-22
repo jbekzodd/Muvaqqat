@@ -70,4 +70,17 @@ const table = async () => {
   return cache.data;
 };
 
-module.exports = { table, tally, pts, weekStart, MIN_PLIES, DAY_MAX };
+// Haftaning eng zo'r o'yinchilari avatar atrofida aylanma halqa oladi: 1-o'rin oltin, 2 kumush, 3 bronza.
+// Sinxron: oxirgi jadvaldan o'qiydi, eskirgan bo'lsa orqada yangilaydi (o'yin ochilishini kutdirmaydi).
+const RINGS = ['oltin', 'kumush', 'bronza'];
+let ringAt = 0;
+const ringFromRows = (rows, id) => {
+  const i = (rows || []).filter((r) => r.points > 0).slice(0, 3).findIndex((r) => r.id === id);
+  return i >= 0 ? RINGS[i] : null;
+};
+const ringOf = (id) => {
+  if (Date.now() - ringAt > 120e3) { ringAt = Date.now(); table().catch(() => {}); }
+  return ringFromRows(cache.data?.rows, id);
+};
+
+module.exports = { table, tally, pts, weekStart, ringOf, ringFromRows, MIN_PLIES, DAY_MAX };

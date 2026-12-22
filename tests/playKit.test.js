@@ -5,21 +5,25 @@ const profile = require('../src/play/botProfile');
 
 describe('Vaqt tanlash', () => {
   test('daqiqa va qoʻshimcha soniya hamma kombinatsiyasi bor', () => {
-    expect(K.MINUTES).toEqual([1, 3, 5, 10, 15, 30]);
-    expect(K.INCS).toEqual([0, 2, 5]);
-    expect(K.PICKER).toHaveLength(18);
+    expect(K.MINUTES.slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(K.MINUTES.slice(-3)).toEqual([30, 45, 60]);
+    expect(K.INCS.slice(0, 3)).toEqual([0, 1, 2]);
+    expect(K.INCS.slice(-3)).toEqual([15, 20, 30]);
+    expect(K.PICKER).toHaveLength(K.MINUTES.length * K.INCS.length);
     for (const m of K.MINUTES) for (const i of K.INCS) expect(K.isValidTc(m * 60, i)).toBe(true);
   });
   test('eski tanlovlar ham haqiqiy, notoʻgʻrisi yoʻq', () => {
     expect(K.isValidTc(300, 3)).toBe(true);
     expect(K.isValidTc(900, 10)).toBe(true);
-    expect(K.isValidTc(420, 0)).toBe(false);
-    expect(K.isValidTc(300, 1)).toBe(false);
+    expect(K.isValidTc(420, 0)).toBe(true);
+    expect(K.isValidTc(31 * 60, 0)).toBe(false);
+    expect(K.isValidTc(300, 11)).toBe(false);
+    expect(K.isValidTc(90, 0)).toBe(false);
     expect(new Set(K.TIME_CONTROLS.map((c) => c.join('+'))).size).toBe(K.TIME_CONTROLS.length);
   });
-  test('saqlangan tanlov tanlagichga moslanadi', () => {
-    expect(K.normalizeTc([300, 3])).toEqual([300, 2]);
-    expect(K.normalizeTc([900, 10])).toEqual([900, 5]);
+  test('saqlangan tanlov surgichga moslanadi', () => {
+    expect(K.normalizeTc([300, 3])).toEqual([300, 3]);
+    expect(K.normalizeTc([2400, 12])).toEqual([2700, 10]);
     expect(K.normalizeTc([1800, 0])).toEqual([1800, 0]);
     expect(K.normalizeTc(null)).toEqual([300, 0]);
     expect(K.normalizeTc(['x', 1])).toEqual([300, 0]);
@@ -150,5 +154,35 @@ describe('Bot profili', () => {
     expect(n).toBe(3);
     expect(calls.filter(([m]) => m === 'setMyDescription')).toHaveLength(3);
     expect(calls.filter(([m]) => m === 'setMyShortDescription')).toHaveLength(0);
+  });
+});
+
+describe('Avatar va haftalik halqa', () => {
+  const A = require('../src/play/avatars');
+  const L = require('../src/play/league');
+  test('kerakli oʻlchamdagi rasm tanlanadi', () => {
+    expect(A.pickSize([{ width: 160, file_id: 'a' }, { width: 320, file_id: 'b' }]).file_id).toBe('a');
+    expect(A.pickSize([{ width: 80, file_id: 'x' }]).file_id).toBe('x');
+    expect(A.pickSize([])).toBeNull();
+  });
+  test('rasm yoʻq boʻlsa ham xotirada saqlanadi, qayta soʻralmaydi', async () => {
+    let n = 0;
+    const telegram = { getUserProfilePhotos: async () => { n++; return { photos: [] }; }, getFileLink: async () => '' };
+    expect(await A.photo(telegram, 777, 1000)).toBeNull();
+    expect(await A.photo(telegram, 777, 2000)).toBeNull();
+    expect(n).toBe(1);
+  });
+  test('haftaning 1-3 oʻrinlari oltin, kumush, bronza', () => {
+    const rows = [{ id: 'a', points: 9 }, { id: 'b', points: 6 }, { id: 'c', points: 3 }, { id: 'd', points: 1 }];
+    expect(L.ringFromRows(rows, 'a')).toBe('oltin');
+    expect(L.ringFromRows(rows, 'b')).toBe('kumush');
+    expect(L.ringFromRows(rows, 'c')).toBe('bronza');
+    expect(L.ringFromRows(rows, 'd')).toBeNull();
+    expect(L.ringFromRows([{ id: 'z', points: 0 }], 'z')).toBeNull();
+    expect(L.ringFromRows(null, 'a')).toBeNull();
+  });
+  test('stiker rasmlari bor', () => {
+    const fs = require('fs'); const path = require('path');
+    for (const s of K.STICKERS) expect(fs.existsSync(path.join(__dirname, '../public/play/stickers', s.id + '.svg'))).toBe(true);
   });
 });

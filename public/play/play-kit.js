@@ -8,8 +8,14 @@
   else root.LivoKit = kit;
 })(typeof self !== 'undefined' ? self : this, function () {
   // ---------------- Vaqt nazorati ----------------
-  const MINUTES = [1, 3, 5, 10, 15, 30];
-  const INCS = [0, 2, 5];
+  // Surgich (slayder) qiymatlari: 1 dan 30 gacha har daqiqa, keyin 45 va 60;
+  // har yurishga qo'shimcha: 0 dan 10 gacha har soniya, keyin 15, 20, 30
+  const MINUTES = [];
+  for (let m = 1; m <= 30; m++) MINUTES.push(m);
+  MINUTES.push(45, 60);
+  const INCS = [];
+  for (let i = 0; i <= 10; i++) INCS.push(i);
+  INCS.push(15, 20, 30);
   const PICKER = [];
   for (const m of MINUTES) for (const i of INCS) PICKER.push([m * 60, i]);
   // Eski tanlovlar (turnirlar va saqlangan o'yinlar uchun) ham to'g'ri hisoblanadi

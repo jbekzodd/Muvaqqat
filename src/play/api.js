@@ -45,6 +45,9 @@ router.get('/live', async (req, res) => {
   try { res.json({ success: true, list: await require('./feed').live() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
 });
 
+// O'yinchining Telegram profil rasmi (bot orqali, token brauzerga chiqmaydi)
+router.get('/ava/:id', (req, res) => require('./avatars').handler(req, res).catch(() => res.status(404).end()));
+
 // ---------------- Ovozlar ----------------
 const voice = require('./voice');
 voice.warmup();

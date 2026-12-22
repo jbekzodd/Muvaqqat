@@ -5,8 +5,8 @@
  */
 
 const UZ = {
-  short: "♞ Telegram ichida shaxmat: bir bosishda raqib, do'stlar bilan o'yin va reyting.",
-  description: "♞ LIVO Chess Play — Telegram ichida shaxmat.\n\n" +
+  short: "♞ Tez va qulay shaxmat: raqib bir zumda topiladi. Do'stingizni chaqiring — kim kuchli, doskada ko'rinadi!",
+  description: "♞ LIVO Chess Play — tez va qulay shaxmat.\nRaqib bir zumda topiladi, o'yin Telegram'ning o'zida.\n\n" +
     "⚡ Raqib topish: vaqtni tanlang, o'yin bir zumda boshlanadi\n" +
     "🤝 Do'st bilan: kodni yuboring va o'ynang\n" +
     "🤖 Botlar: 800 dan 2400 gacha, maslahat bilan\n" +
@@ -16,8 +16,8 @@ const UZ = {
 };
 
 const RU = {
-  short: '♞ Шахматы прямо в Telegram: соперник за секунду, игра с друзьями и рейтинг.',
-  description: '♞ LIVO Chess Play — шахматы в Telegram.\n\n' +
+  short: '♞ Быстрые и удобные шахматы: соперник находится мгновенно. Позовите друга — доска покажет, кто сильнее!',
+  description: '♞ LIVO Chess Play — быстрые и удобные шахматы.\nСоперник находится мгновенно, игра прямо в Telegram.\n\n' +
     '⚡ Быстрая игра: выберите время, соперник найдётся сразу\n' +
     '🤝 С другом: отправьте код и играйте\n' +
     '🤖 Боты от 800 до 2400, с подсказками\n' +

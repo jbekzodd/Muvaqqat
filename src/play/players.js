@@ -74,9 +74,13 @@ const skinOf = (p) => {
   return Object.keys(out).length ? out : null;
 };
 
+// Haftalik liga halqasi (league.js); xato bo'lsa halqasiz
+const weekRing = (id) => { try { return require('./league').ringOf(id); } catch (_) { return null; } };
+
 const publicPlayer = (p) => (p ? {
   id: p.id, name: p.name, username: p.username, rating: p.rating,
-  bot: !!p.is_bot, pro: isPro(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p)
+  bot: !!p.is_bot, pro: isPro(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p),
+  ring: p.is_bot ? null : weekRing(p.id), ava: !p.is_bot && !!p.telegram_id
 } : null);
 
 const topPlayers = async (limit = 20) => {
