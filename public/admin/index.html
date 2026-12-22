@@ -260,8 +260,19 @@
         <h2>O'quvchilar</h2>
         <p id="empty" class="muted hidden">Hali o'quvchi yo'q. Yuqoridan qo'shing.</p>
         <table id="table" class="hidden">
-          <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Tarif</th><th>Masalalar</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
+          <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Daraja</th><th>Masalalar</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card" data-perm="premium" id="refPane">
+        <h2>🤝 Do'st takliflari</h2>
+        <p class="muted" style="margin-top:0">O'quvchi do'stini olib keldi. Do'st <b>diagnostika darsiga kelib</b> va <b>birinchi oyni to'laganini</b> o'zingiz tekshirib, “Tasdiqlash”ni bosing: taklif qilganga <span id="refPer">30</span> kun Max beriladi (jami <span id="refCap">90</span> kundan oshmaydi). Faqat ro'yxatdan o'tish yetmaydi.</p>
+        <p id="refEmpty" class="muted hidden">Hali taklif yo'q.</p>
+        <p id="refNoTable" class="muted hidden">Takliflar jadvali hali yaratilmagan (tiers-v1.sql qo'llanishi kerak).</p>
+        <table id="refTable" class="hidden">
+          <thead><tr><th>Kim taklif qildi</th><th>Do'sti</th><th>Holat</th><th>Sana</th><th></th></tr></thead>
+          <tbody id="refRows"></tbody>
         </table>
       </div>
     </div>
@@ -300,7 +311,7 @@
         <ol class="steps">
           <li>Telegram'da <b>maktab botiga videoni yuboring</b>. Izohning 1-qatoriga dars nomini yozing.</li>
           <li>Video shu ro'yxatda <b>qoralama</b> bo'lib paydo bo'ladi (sahifani yangilang).</li>
-          <li><b>Sozlash</b>ni bosing: kimlar ko'rishini (hamma yoki tanlanganlar), bepul yoki Premium ekanini belgilang va <b>E'lon qilish</b>ni yoqing.</li>
+          <li><b>Sozlash</b>ni bosing: kimlar ko'rishini (hamma yoki tanlanganlar), bepul yoki Pro ekanini belgilang va <b>E'lon qilish</b>ni yoqing.</li>
         </ol>
         <p class="muted" style="font-size:14px;margin-bottom:0">O'quvchi ilovada darsni bosganda video unga botda <b>himoyalangan</b> holda keladi: boshqaga yuborish, saqlash va telefonda ekranni yozib olish taqiqlangan. 24 soatdan keyin chatdan o'chadi.</p>
       </div>
@@ -451,12 +462,12 @@
       <p class="muted" style="font-size:13px;margin:6px 0 0">Tanlansa, video shu mavzu sahifasida chiqadi, tagida “Testga o'tish” tugmasi bo'ladi.</p></div>
     <div class="grid2 field">
       <div><label for="vPos">Tartib raqami</label><input id="vPos" type="number" min="0"></div>
-      <div><label>Narxi</label><div class="seg" id="vFreeSeg"><button type="button" data-v="free">Bepul</button><button type="button" data-v="pro" class="on">Premium</button></div></div>
+      <div><label>Narxi</label><div class="seg" id="vFreeSeg"><button type="button" data-v="free">Bepul</button><button type="button" data-v="pro" class="on">Pro</button></div></div>
     </div>
     <div class="field">
       <label>Kimlar ko'radi</label>
       <div class="seg" id="vWhoSeg"><button type="button" data-v="all" class="on">Hamma o'quvchilar</button><button type="button" data-v="some">Faqat tanlanganlar</button></div>
-      <p class="muted" style="font-size:13px;margin:6px 0 0">Tanlangan o'quvchiga dars <b>Premium'siz ham</b> ochiladi — alohida berilgan dars.</p>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">Tanlangan o'quvchiga dars <b>Pro'siz ham</b> ochiladi — alohida berilgan dars.</p>
     </div>
     <div class="field"><label>Alohida ruxsat berilgan o'quvchilar</label><div class="pick" id="vPick"></div></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin:14px 0"><input type="checkbox" id="vPub"> E'lon qilish (o'quvchilar ilovasida ko'rinadi)</label>
@@ -582,7 +593,7 @@
       td(s.phone || '—');
       const [stText, stCls] = STATUS[s.status] || STATUS.approved;
       td(stText + (s.linked ? '' : ' · botga ulanmagan'), 'badge ' + stCls);
-      td(s.premium ? `Premium · ${fmtDate(s.premiumUntil)} gacha` : 'Bepul', 'badge ' + (s.premium ? 'gold' : 'muted'));
+      td(tierText(s), 'badge ' + (s.max ? 'gold' : s.pro ? 'on' : 'muted'));
       td(`${s.puzzleRating ?? 1500} reyting · ${s.puzzlesSolved || 0} ta · seriya ${s.streak || 0}${s.lichess ? ' · ' + s.lichess : ''}`);
       td(s.hwTotal ? `${s.hwDone}/${s.hwTotal}` : '—');
       td(s.attTotal ? `${pct(s.attPresent, s.attTotal)} (${s.attPresent}/${s.attTotal})` : '—');
@@ -591,13 +602,13 @@
       const btn = (text, cls, fn) => { const b = el('button', cls, text); b.onclick = fn; act.append(b); };
       if (can('students') && s.status !== 'approved') btn('Tasdiqlash', 'link', () => setStatus(s, 'approved'));
       if (can('students') && s.status === 'pending') btn('Rad etish', 'link danger', () => setStatus(s, 'rejected'));
-      if (can('premium')) btn('Premium', 'link', () => premium(s));
+      if (can('premium')) { btn('Pro kun', 'link', () => premium(s)); btn('Daraja', 'link', () => setTier(s)); }
       btn('👪 Ota-ona', 'link', () => openParents(s));
       if (can('students')) { btn('Tahrirlash', 'link', () => startEdit(s)); btn("O'chirish", 'link danger', () => remove(s)); }
       tbody.append(tr);
     }
   };
-  const loadStudents = async () => { students = (await api('GET', '/students')).students; render(); };
+  const loadStudents = async () => { students = (await api('GET', '/students')).students; render(); loadReferrals(); };
 
   const setStatus = async (s, status) => {
     if (status === 'rejected' && !confirm(`${s.name}ni rad etamizmi? U faqat o'yin botidan foydalanadi.`)) return;
@@ -605,14 +616,76 @@
     catch (e) { alert(e.message); }
   };
 
+  // Daraja matni: Max (qachongacha) / Pro (sababi) / Bepul
+  const VIA = { staff: 'xodim', manual: 'doimiy', referral: 'taklif', paid: 'pullik', student: "o'quvchi" };
+  const tierText = (s) => {
+    if (s.max) return `Max${s.tierVia === 'manual' ? ' · doimiy' : ` · ${fmtDate(s.maxUntil)} gacha`}`;
+    if (s.pro) return `Pro · ${s.tierVia === 'paid' ? `${fmtDate(s.premiumUntil)} gacha (pullik)` : (VIA[s.tierVia] || '')}`;
+    return 'Bepul';
+  };
   const premium = async (s) => {
     const ask = s.premium
-      ? `${s.name}: Premium ${fmtDate(s.premiumUntil)} gacha.\nNecha kun qo'shamiz? (0 — Premium'ni o'chirish)`
-      : `${s.name}ga necha kunlik Premium beramiz? (masalan 30)`;
+      ? `${s.name}: pullik Pro ${fmtDate(s.premiumUntil)} gacha.
+Necha kun qo'shamiz? (0 — pullik Pro'ni o'chirish)`
+      : `${s.name}ga necha kunlik pullik Pro beramiz? (masalan 30)
+Eslatma: tasdiqlangan o'quvchida Pro baribir doim bor.`;
     const v = prompt(ask, '30');
     if (v === null) return;
     try { await api('POST', `/students/${s.id}/premium`, { days: Number(v) }); await loadStudents(); }
     catch (e) { alert(e.message); }
+  };
+  const setTier = async (s) => {
+    const v = prompt(`${s.name}: hozir ${tierText(s)}.
+Doimiy darajani yozing: free (o'zi hisoblanadi), pro yoki max`, s.manualTier || 'free');
+    if (v === null) return;
+    try { await api('POST', `/students/${s.id}/tier`, { tier: v.trim().toLowerCase() }); await loadStudents(); }
+    catch (e) { alert(e.message); }
+  };
+
+  // ---------- Do'st takliflari ----------
+  const REF_STATUS = { registered: ["Ustoz tekshiradi", 'gold'], confirmed: ['Tasdiqlangan', 'on'], rejected: ['Hisoblanmadi', 'muted'] };
+  const loadReferrals = async () => {
+    if (!can('premium')) return;
+    let r;
+    try { r = await api('GET', '/referrals'); } catch (_) { return; }
+    $('refPer').textContent = r.perFriend; $('refCap').textContent = r.cap;
+    $('refNoTable').classList.toggle('hidden', r.ready);
+    $('refEmpty').classList.toggle('hidden', !r.ready || r.referrals.length > 0);
+    $('refTable').classList.toggle('hidden', !r.referrals.length);
+    const tb = $('refRows'); tb.replaceChildren();
+    for (const x of r.referrals) {
+      const tr = el('tr');
+      const td = (c, cls) => { const t = el('td', cls); t.textContent = c; tr.append(t); return t; };
+      td(x.inviter); td(x.friend);
+      const [st, cls] = REF_STATUS[x.status] || [x.status, 'muted'];
+      td(x.status === 'confirmed' ? `${st} · +${x.rewardDays} kun` : st, 'badge ' + cls);
+      td(fmtDate(x.createdAt));
+      const act = el('td', 'actions');
+      if (x.status !== 'confirmed') {
+        const ok = el('button', 'link', 'Tasdiqlash'); ok.onclick = () => confirmReferral(x);
+        act.append(ok);
+      }
+      if (x.status === 'registered') {
+        const no = el('button', 'link danger', 'Hisoblamaslik'); no.onclick = () => rejectReferral(x);
+        act.append(no);
+      }
+      tr.append(act); tb.append(tr);
+    }
+  };
+  const confirmReferral = async (x) => {
+    if (!confirm(`${x.friend} diagnostika darsiga KELDIMI?`)) return;
+    if (!confirm(`${x.friend} birinchi oyni TO'LADIMI?
+
+Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
+    try {
+      const r = await api('POST', `/referrals/${x.id}/confirm`, { diagnostic: true, paid: true });
+      alert(r.rewardDays ? `${x.inviter}ga +${r.rewardDays} kun Max berildi.` : `${x.inviter} Max chegarasiga yetgan: yangi kun qo'shilmadi.`);
+      await Promise.all([loadReferrals(), loadStudents()]);
+    } catch (e) { alert(e.message); }
+  };
+  const rejectReferral = async (x) => {
+    if (!confirm(`${x.friend}ning taklifi hisoblanmasinmi? Kun berilmaydi.`)) return;
+    try { await api('POST', `/referrals/${x.id}/reject`, {}); await loadReferrals(); } catch (e) { alert(e.message); }
   };
 
   const resetForm = () => {
@@ -730,7 +803,7 @@
         if (v.description) info.append(el('div', 'meta', v.description));
         const chips = el('div', 'chips');
         chips.append(el('span', 'chip ' + (v.published ? 'green' : ''), v.published ? "E'lon qilingan" : 'Qoralama'));
-        chips.append(el('span', 'chip ' + (v.is_free ? 'green' : 'gold'), v.is_free ? 'Bepul' : 'Premium'));
+        chips.append(el('span', 'chip ' + (v.is_free ? 'green' : 'gold'), v.is_free ? 'Bepul' : 'Pro'));
         chips.append(el('span', 'chip blue', v.access_all ? "Hamma ko'radi" : 'Faqat tanlanganlar'));
         if (v.duration_sec) chips.append(el('span', 'chip', fmtDur(v.duration_sec)));
         if (v.kind === 'yt') chips.append(el('span', 'chip', 'YouTube'));
@@ -808,7 +881,7 @@
         el('h3', '', "Maktab o'quvchilari"),
         grid(statBox("O'quvchilar", s.total, `${s.linked} tasi botga ulangan`, 'students.total'), statBox('Bugun faol', s.activeToday, '', 'students.activeToday'),
           statBox('7 kunda faol', s.activeWeek, '', 'students.activeWeek'), statBox('3 kundan beri faol emas', s.inactive3, '', 'students.inactive3'),
-          statBox('Tasdiq kutmoqda', s.pending, '', 'students.pending'), statBox('Yangi (7 kun)', s.newWeek, '', 'students.newWeek'), statBox('Premium', s.premium, '', 'students.premium'), statBox('Botga ulangan', s.linked, '', 'students.linked')),
+          statBox('Tasdiq kutmoqda', s.pending, '', 'students.pending'), statBox('Yangi (7 kun)', s.newWeek, '', 'students.newWeek'), statBox('Pullik Pro', s.premium, '', 'students.premium'), statBox('Botga ulangan', s.linked, '', 'students.linked')),
         el('h3', '', 'LIVO Play'),
         grid(statBox("O'yinchilar", p.total, '', 'players.total'), statBox('Yangi o\'yinchilar (7 kun)', p.newWeek, '', 'players.newWeek'), statBox('Pro', p.pro, '', 'players.pro'),
           statBox("Bugungi o'yinlar", g.today, '', 'games.today'), statBox("7 kunlik o'yinlar", g.week, `${g.tournamentWeek} tasi turnirda`, 'games.week')),
@@ -1111,10 +1184,13 @@
       if (!r.rooms.length) { box.append(el('p', 'muted', "Hozir ochiq dars yo'q.")); return; }
       for (const room of r.rooms) {
         const it = el('div', 'item');
-        it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.mine ? '' : ' · ustoz: ' + room.host}`));
+        it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.wall ? ' · 🧩 devor ochiq' : ''}${room.mine ? '' : ' · ustoz: ' + room.host}`));
         const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
         const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
         if (room.mine) b('Ochish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/open`)).url, '_blank'); } catch (e) { alert(e.message); } });
+        else b('👁 Kuzatish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/watch`)).url, '_blank'); } catch (e) { alert(e.message); } });
+        const boss = room.mine || me?.role === 'owner';
+        if (!boss) { it.append(acts); box.append(it); continue; }
         if (room.groupId) b("O'quvchilarga botda taklif", '', async () => { try { const x = await api('POST', `/class/${room.code}/invite`); alert(`${x.sent} / ${x.total} o'quvchiga yuborildi.`); } catch (e) { alert(e.message); } });
         b('Yopish', 'danger', async () => { if (!confirm('Dars yopilsinmi? Hamma chiqariladi.')) return; try { await api('DELETE', '/class/' + room.code); loadClass(); } catch (e) { alert(e.message); } });
         it.append(acts); box.append(it);

@@ -219,6 +219,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; }
   .tag.bot { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
   .tag.pro { background: var(--gold); color: #111; }
+  .tag.max { background: linear-gradient(90deg, #f5b301, #ff8a3d); color: #1b1300; }
   .tag.stu { background: #1f7a3d; color: #fff; display: inline-flex; align-items: center; gap: 3px; }
   .tag.stu img { width: 12px; height: 12px; border-radius: 3px; }
   .medal { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-left: 6px; font-size: 10px; font-weight: 800; color: #111; vertical-align: 1px; }
@@ -251,7 +252,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .goal { padding: 14px 16px; } .goal .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 10px 0 6px; }
   .goal .bar i { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #5bea3a); border-radius: 99px; }
   .goal .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
-  /* Qulf (Pro) */
+  /* Qulf (Max) */
   .tile .lock { position: absolute; right: 12px; top: 12px; font-size: 10px; font-weight: 800; letter-spacing: .4px; padding: 3px 7px; border-radius: 99px; background: var(--gold, #f5c84c); color: #111; }
   .lockbox { text-align: center; padding: 6px 4px 2px; }
   .lockbox .lk { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; background: rgba(245,200,76,.12); color: #f5c84c; }
@@ -774,7 +775,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
         <button class="tile" id="tLearn"><span class="ic"><svg><use href="#i-target"/></svg></span><h4>O'rganish yo'li</h4></button>
       </div>
       <div class="tiles" style="grid-template-columns:1fr">
-        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">PRO</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
+        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">MAX</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
       </div>
     </div>
 
@@ -929,7 +930,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
       <div id="rkTop" hidden><div class="card list" id="rkTopList"><div class="muted">Yuklanmoqda…</div></div></div>
     </div>
 
-    <!-- MUSOBAQA REPERTUARI (Pro): raqibga tayyorgarlik -->
+    <!-- MUSOBAQA REPERTUARI (Max): raqibga tayyorgarlik -->
     <div class="pane" id="p-prep">
       <button class="backbtn" data-back>‹ Orqaga</button>
       <h1 class="big">Musobaqa <em>repertuari</em></h1>
@@ -1114,7 +1115,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   <div class="mg">
     <button class="mt" data-m="learn"><span class="ic">🎓</span>O'rganish yo'li</button>
     <button class="mt" data-m="coords"><span class="ic">🎯</span>Katakni top</button>
-    <button class="mt" data-m="prep"><span class="ic">📋</span>Raqibga tayyorgarlik<span class="mt-pro">PRO</span></button>
+    <button class="mt" data-m="prep"><span class="ic">📋</span>Raqibga tayyorgarlik<span class="mt-pro">MAX</span></button>
   </div>
   <div class="mg-h">Men</div>
   <div class="mg">
@@ -1786,7 +1787,7 @@ handlers.bots = (m) => {
 
 // ================= O'yinlarim va reyting jadvali =================
 const MEDAL = { gold: '1', silver: '2', bronze: '3' };
-const badges = (p) => (p?.pro ? '<span class="tag pro">pro</span>' : '') + (p?.student ? '<span class="tag stu" title="LIVO o\'quvchisi"><img src="/brand/favicon-64.png" alt="">o\'quvchi</span>' : '') +
+const badges = (p) => (p?.max ? '<span class="tag max">max</span>' : p?.pro ? '<span class="tag pro">pro</span>' : '') + (p?.student ? '<span class="tag stu" title="LIVO o\'quvchisi"><img src="/brand/favicon-64.png" alt="">o\'quvchi</span>' : '') +
   (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
 const nameHtml = (p) => esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
 
@@ -3283,15 +3284,15 @@ const renderGoal = () => {
 for (const id of ['studyFrom', 'studyTo']) { $(id).value = store.get(id, $(id).value); $(id).onchange = () => store.set(id, $(id).value); }
 renderPlan();
 
-// ================= Musobaqa repertuari (Pro): raqibga tayyorgarlik =================
+// ================= Musobaqa repertuari (faqat Max): raqibga tayyorgarlik =================
 // Ochiq ma'lumot: Lichess va Chess.com'ning ochiq API'lari, hammasi brauzerda hisoblanadi.
 const lockSheet = () => {
-  openSheet(`<div class="lockbox"><div class="lk"><svg><use href="#i-lock"/></svg></div><h3 style="margin:0">Musobaqa repertuari — Pro</h3>
+  openSheet(`<div class="lockbox"><div class="lk"><svg><use href="#i-lock"/></svg></div><h3 style="margin:0">Musobaqa repertuari — Max</h3>
     <p class="sub">Musobaqadan oldin raqibingizni o'rganing.</p>
     <ul><li>Raqib oq va qora bilan qaysi debyutlarni o'ynaydi, foizlari bilan</li><li>Uslubi: ochiq yoki yopiq pozitsiyalar</li><li>Qaysi yurishlarda ko'proq xato qiladi</li><li>Uni qanday yengish mumkin: sizning debyutlaringizdan kelib chiqib</li></ul>
-    <button class="btn sun block" id="lkOk">Pro olish uchun ustozga yozing</button></div>`).querySelector('#lkOk').onclick = closeSheet;
+    <p class="sub">Max — LIVO maktab o'quvchilari uchun: do'stingizni maktabga olib kelsangiz ustoz Max beradi (maktab ilovasi → Profil → «Do'st taklif qilish»).</p><button class="btn sun block" id="lkOk">Tushunarli</button></div>`).querySelector('#lkOk').onclick = closeSheet;
 };
-$('tPrep').onclick = () => { haptic('move'); if (me?.pro) setPane('prep'); else lockSheet(); };
+$('tPrep').onclick = () => { haptic('move'); if (me?.max) setPane('prep'); else lockSheet(); };
 let prepSite = 'lichess';
 segPick(document, '#prepSite', (v) => { prepSite = v; });
 const ecoStyle = (eco) => { const c = (eco || '')[0]; const n = Number((eco || '').slice(1)); return c === 'C' ? 'open' : c === 'B' ? 'semi' : c === 'A' || c === 'D' || c === 'E' ? 'closed' : (n ? 'closed' : null); };

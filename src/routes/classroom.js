@@ -29,8 +29,9 @@ const hostUrl = (room) => `/class/?r=${room.code}#h=${R.hostKey(room)}`;
 
 router.use((req, res, next) => (teaches(req.staff) ? next() : fail(res, 403, "Jonli dars faqat ustozlar uchun.")));
 
+// Ochiq darslarni hamma ustoz/ega/admin ko'radi: o'zinikini ochadi, boshqasini kuzatadi
 router.get('/', (req, res) => {
-  const list = req.staff.role === 'owner' ? [...R._rooms.values()] : R.byHost(req.staff.id);
+  const list = [...R._rooms.values()].filter((r) => !r.closed);
   res.json({ success: true, rooms: list.map((r) => ({ ...R.summary(r), host: r.hostName, mine: r.hostId === req.staff.id })) });
 });
 
@@ -50,6 +51,14 @@ router.get('/:code/open', (req, res) => {
   const room = mine(req);
   if (!room || room.hostId !== req.staff.id) return fail(res, 404, 'Dars topilmadi.');
   res.json({ success: true, url: hostUrl(room) });
+});
+
+// Kuzatish: doska devorini faqat ko'rish (o'zgartira olmaydi). O'z darsi bo'lsa — ustoz sifatida ochiladi
+router.get('/:code/watch', (req, res) => {
+  const room = R.get(req.params.code);
+  if (!room) return fail(res, 404, 'Dars topilmadi.');
+  if (room.hostId === req.staff.id) return res.json({ success: true, url: hostUrl(room) });
+  res.json({ success: true, url: `/class/?r=${room.code}&wall=1#w=${R.watchKey(room, req.staff)}` });
 });
 
 // Guruh o'quvchilariga botda "Darsga kirish" tugmasini yuborish

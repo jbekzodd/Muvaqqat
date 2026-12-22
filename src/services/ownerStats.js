@@ -103,7 +103,7 @@ const LIST_TITLES = {
   'students.total': "Tasdiqlangan o'quvchilar",
   'students.pending': "Tasdiq kutayotgan o'quvchilar",
   'students.linked': "Botga ulangan o'quvchilar",
-  'students.premium': "Premium o'quvchilar",
+  'students.premium': "Pullik Pro o'quvchilar",
   'students.activeToday': "Bugun faol bo'lgan o'quvchilar",
   'students.activeWeek': "7 kunda faol bo'lgan o'quvchilar",
   'students.newWeek': "7 kunda qo'shilgan o'quvchilar",

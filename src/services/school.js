@@ -2,6 +2,7 @@ const { supabase } = require('../config/database');
 const logger = require('../utils/logger');
 const Lesson = require('../models/Lesson');
 const Student = require('../models/Student');
+const tiers = require('./tiers');
 
 /**
  * Maktab: darslar jadvali, himoyalangan video darslar, Premium va
@@ -26,7 +27,11 @@ const fmt = (date) => new Date(date).toLocaleString('uz-UZ', {
 const todayTashkent = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 const fail = (message, status = 400) => { const e = new Error(message); e.status = status; e.expose = true; throw e; };
 
+// Pullik Pro muddati (tashqaridagilar uchun, ustoz kun beradi). Amaldagi daraja uchun isPro/isMax.
 const isPremium = (s) => !!s?.premium_until && new Date(s.premium_until) > new Date();
+// Pro: tasdiqlangan o'quvchi, pullik Pro yoki Max. Max: taklif orqali, qo'lda yoki xodim.
+const isPro = (s) => tiers.isPro(s);
+const isMax = (s) => tiers.isMax(s);
 // Ustoz tasdiqlaganmi (eski yozuvlarda ustun bo'lmasa — tasdiqlangan deb olinadi)
 const isApproved = (s) => (s?.status || 'approved') === 'approved';
 
@@ -192,7 +197,7 @@ const videoAccess = (lesson, student) => {
   if (!isApproved(student)) return lesson.access_all && lesson.is_free ? 'open' : (lesson.access_all ? 'locked' : 'hidden');
   if (!lesson.access_all && !assigned) return 'hidden';
   // Keyingi darslar: ustoz tasdiqlagan yoki to'lov qilgan (Premium) o'quvchiga ochiq
-  if (lesson.is_free || assigned || isApproved(student) || isPremium(student)) return 'open';
+  if (lesson.is_free || assigned || isApproved(student) || isPro(student)) return 'open';
   return 'locked';
 };
 
@@ -211,7 +216,7 @@ const deliverVideo = async (student, lessonId) => {
   const access = videoAccess(lesson, student);
   if (access === 'hidden') fail('Dars topilmadi.', 404);
   if (access === 'locked') fail(isApproved(student)
-    ? 'Bu dars Premium tarifda. Ustozingizga murojaat qiling.'
+    ? 'Bu dars Pro tarifda. Ustozingizga murojaat qiling.'
     : "Bu dars ustoz tasdiqlagandan yoki to'lovdan keyin ochiladi.", 403);
   if (ytIdOf(lesson)) fail("Bu video ilovaning o'zida, O'rganish bo'limida ochiladi.");
   if (!student.telegram_id) fail('Avval botda telefon raqamingizni ulang.');
@@ -245,7 +250,7 @@ const cleanupDeliveries = async () => {
 const puzzleState = (s) => {
   const today = todayTashkent();
   const used = s.puzzle_day === today ? s.puzzles_today : 0;
-  const premium = isPremium(s);
+  const premium = isPro(s);
   return {
     rating: s.puzzle_rating, solved: s.puzzles_solved, coins: s.coins,
     streak: s.last_active_day && (s.last_active_day === today || s.last_active_day === yesterday()) ? s.streak : 0,
@@ -366,7 +371,7 @@ const league = async (limit = 10) => {
 };
 
 module.exports = {
-  isPremium, isApproved, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
+  isPremium, isPro, isMax, isApproved, teacher, createLesson, cancelLesson, lessonsForStudent, lessonText,
   listVideos, getVideo, saveVideoDraft, saveVideoLink, updateVideo, deleteVideo, topicOf, cleanDesc, parseYouTube, videosForStudent, deliverVideo, cleanupDeliveries,
   puzzleState, startPuzzle, finishPuzzle, league, FREE_PUZZLES_PER_DAY, STUDENT_PUZZLES_PER_DAY,
   logCoins, coinHistory, LEVELS, setLevel, todayGames

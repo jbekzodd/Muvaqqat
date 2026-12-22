@@ -8,6 +8,8 @@ const Student = require('../models/Student');
 const Lesson = require('../models/Lesson');
 const Homework = require('../models/Homework');
 const school = require('../services/school');
+const tiers = require('../services/tiers');
+const referrals = require('../services/referrals');
 const staffSvc = require('../services/staff');
 const G = require('../services/groups');
 const Msg = require('../services/messages');
@@ -148,6 +150,12 @@ router.get('/summary', async (req, res) => {
 // O'QUVCHILAR
 // =====================================================
 
+// Daraja ustozga: amaldagi (tier) va qo'lda qo'yilgani (manualTier)
+const tierFields = (s) => {
+  const t = tiers.tierOf(s);
+  return { tier: t.tier, tierLabel: tiers.LABELS[t.tier], tierVia: t.via, pro: t.pro, max: t.max, maxUntil: t.maxUntil, manualTier: s.tier || 'free' };
+};
+
 const publicStudent = (s, extra = {}) => ({
   id: s.id,
   name: s.name,
@@ -157,7 +165,8 @@ const publicStudent = (s, extra = {}) => ({
   rating: s.current_rating || 0,
   lichess: s.lichess_id,
   premiumUntil: s.premium_until,
-  premium: school.isPremium(s),
+  premium: school.isPremium(s), // pullik Pro kunlari bor
+  ...tierFields(s),
   puzzleRating: s.puzzle_rating,
   coins: s.coins,
   puzzlesSolved: s.puzzles_solved || 0,
@@ -256,7 +265,7 @@ router.patch('/students/:id', need('students'), async (req, res) => {
   }
 });
 
-// Premium: kun soni bilan beriladi (0 — o'chirish)
+// Pro: tashqaridagilarga pullik kun bilan beriladi (0 — o'chirish). Haqiqiy o'quvchi uchun Pro o'zi bor.
 router.post('/students/:id/premium', need('premium'), async (req, res) => {
   const existing = await Student.findById(req.params.id);
   if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
@@ -269,9 +278,45 @@ router.post('/students/:id/premium', need('premium'), async (req, res) => {
   if (error) throw error;
   if (until && data.telegram_id) {
     require('../bot').bot.telegram.sendMessage(data.telegram_id,
-      `⭐ Sizga LIVO Premium berildi — ${new Date(until).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha.\nBarcha video darslar va cheksiz masalalar ochiq.`).catch(() => {});
+      `⭐ Sizga LIVO Pro berildi — ${new Date(until).toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent' })} gacha.\nBarcha video darslar va cheksiz masalalar ochiq.`).catch(() => {});
   }
   res.json({ success: true, student: publicStudent(data) });
+});
+
+// Doimiy daraja qo'lda: 'free' (hisoblanadi) | 'pro' | 'max'
+router.post('/students/:id/tier', need('premium'), async (req, res) => {
+  const existing = await Student.findById(req.params.id);
+  if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
+  const tier = String(req.body?.tier || '');
+  if (!tiers.TIERS.includes(tier)) return fail(res, 400, "Daraja: free, pro yoki max.");
+  const { data, error } = await supabase.from('students').update({ tier }).eq('id', existing.id).select('*').single();
+  if (error) {
+    if (referrals.missingSchema(error)) return fail(res, 409, 'Daraja ustuni hali yaratilmagan (tiers-v1.sql).');
+    throw error;
+  }
+  logger.info(`Daraja: ${data.name} -> ${tier} (${req.staff?.name || '?'})`);
+  res.json({ success: true, student: publicStudent(data) });
+});
+
+// =====================================================
+// DO'ST TAKLIFLARI: ustoz tekshirib, Max kunlarini beradi
+// =====================================================
+
+router.get('/referrals', need('premium'), async (req, res) => {
+  const list = await referrals.listAll();
+  res.json({ success: true, ready: list !== null, referrals: list || [], perFriend: tiers.MAX_PER_FRIEND_DAYS, cap: tiers.MAX_CAP_DAYS });
+});
+
+// Faqat diagnostika darsiga kelgan va birinchi oyni to'lagan do'st hisoblanadi (ikkalasi ham true bo'lishi shart)
+router.post('/referrals/:id/confirm', need('premium'), async (req, res) => {
+  const r = await referrals.confirm(String(req.params.id).slice(0, 40),
+    { diagnostic: req.body?.diagnostic === true, paid: req.body?.paid === true }, req.staff?.id || null);
+  res.json({ success: true, ...r });
+});
+
+router.post('/referrals/:id/reject', need('premium'), async (req, res) => {
+  await referrals.reject(String(req.params.id).slice(0, 40));
+  res.json({ success: true });
 });
 
 router.delete('/students/:id', need('students'), async (req, res) => {

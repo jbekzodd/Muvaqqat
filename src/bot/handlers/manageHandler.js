@@ -10,6 +10,7 @@ const { normalizePhone } = require('../../utils/validators');
 const staffSvc = require('../../services/staff');
 const G = require('../../services/groups');
 const school = require('../../services/school');
+const referrals = require('../../services/referrals');
 
 /**
  * LIVO Chess — menyular: ro'yxatdan o'tish, darslar, uy vazifalari,
@@ -313,6 +314,7 @@ const contactHandler = async (ctx) => {
     }
     const student = await Student.update(byPhone.id, { telegramId: ctx.from.id });
     logger.info(`O'quvchi botga ulandi: ${student.name} (${ctx.from.id})`);
+    await referrals.claim(ctx.from.id, student);
     notifyTeacher(`🔗 <b>${who(student.name)}</b>${uname} botga ulandi.\nTelefon: ${esc(phone)}`);
     await ctx.reply(`✅ <b>Xush kelibsiz, ${esc(student.name)}!</b>\n\nEndi darslar va uy vazifalari shu yerda ko'rinadi.`, done);
     return mainMenu(ctx);
@@ -330,6 +332,7 @@ const contactHandler = async (ctx) => {
     status: 'pending'
   });
   logger.info(`Yangi o'quvchi (tasdiq kutmoqda): ${student.name} (${ctx.from.id})`);
+  await referrals.claim(ctx.from.id, student);
   notifyTeacher(
     `🆕 <b>Yangi o'quvchi</b>\n\n${who(student.name)}${uname}\nTelefon: ${esc(phone)}\n\n` +
     `Tasdiqlasangiz: darslar, masalalar va uy vazifalari ochiladi. Ungacha faqat o'yin boti va bepul sinov darslari.`,
