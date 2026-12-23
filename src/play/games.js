@@ -156,7 +156,7 @@ const schedule = (g) => {
   clearTimeout(g.timer);
   if (!clockRunning(g)) return;
   const side = sideToMove(g);
-  const ms = Math.max(0, remaining(g, side)) + 30;
+  const ms = Math.max(0, remaining(g, side)) + 300; // yo'ldagi (kechikkan) yurishga ozgina imkon
   g.timer = setTimeout(() => {
     if (g.status !== 'active' || sideToMove(g) !== side || remaining(g, side) > 0) return schedule(g);
     if (side === 'white') g.whiteMs = 0; else g.blackMs = 0;
@@ -220,7 +220,19 @@ const join = async (g, playerId) => {
   events.emit('update', g);
 };
 
-const move = async (g, playerId, uci) => {
+// Internet kechikishi uchun kompensatsiya: o'yinchi o'z telefonida o'ylagan vaqti (think) bilan
+// server o'lchagan vaqt orasidagi farq — tarmoqda ketgan vaqt. Uni bir yurishga 1 soniyagacha qaytaramiz
+// (lichess'dagi kabi), shunda oldindan qo'yilgan yurish deyarli vaqt olmaydi.
+const LAG_MAX = Number(process.env.PLAY_LAG_MAX_MS) || 1000;
+const lagCredit = (g, think, now) => {
+  if (think == null || think === '') return 0;
+  const t = Number(think);
+  if (!g.turnStartedAt || !Number.isFinite(t) || t < 0) return 0;
+  const elapsed = now - g.turnStartedAt;
+  return Math.max(0, Math.min(LAG_MAX, elapsed - t));
+};
+
+const move = async (g, playerId, uci, think = null) => {
   const color = colorOf(g, playerId);
   if (g.status !== 'active') fail("O'yin faol emas");
   if (!color) fail('Siz bu o\'yinda emassiz');
@@ -229,10 +241,11 @@ const move = async (g, playerId, uci) => {
   if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(uci))) fail("Noto'g'ri yurish");
 
   const now = Date.now();
+  let newMs = null;
   if (clockRunning(g)) {
-    const left = remaining(g, color, now);
+    const left = remaining(g, color, now) + lagCredit(g, think, now);
     if (left <= 0) { schedule(g); fail('Vaqtingiz tugadi'); }
-    if (color === 'white') g.whiteMs = left + g.inc * 1000; else g.blackMs = left + g.inc * 1000;
+    newMs = left + g.inc * 1000;
   }
   // Piyoda oxirgi qatorga yetmasa, promotion berilmaydi (aks holda xato)
   const piece = g.chess.get(uci.slice(0, 2));
@@ -244,6 +257,7 @@ const move = async (g, playerId, uci) => {
     m = null;
   }
   if (!m) fail("Bu yurish qoidaga zid");
+  if (newMs != null) { if (color === 'white') g.whiteMs = newMs; else g.blackMs = newMs; }
   // Tahlil uchun: har yurishga sarflangan vaqt va qolgan soat (faqat xotirada)
   g.times = g.times || []; g.lefts = g.lefts || [];
   g.times[g.moves.length] = g.lastAt ? now - g.lastAt : null;
@@ -337,6 +351,11 @@ const offerRematch = (g, playerId) => {
   events.emit('update', g);
   return g.rematch.length === 2;
 };
+
+// Ochiq o'yinlar (lobbi): kod kerak emas — ro'yxatdan bosib kiriladi
+const openLobbies = () => [...live.values()]
+  .filter((g) => g.status === 'waiting' && g.code && !g.cardRoom && !g.tournamentId && (g.whiteId || g.blackId))
+  .slice(-30);
 
 const findByCode = async (code) => {
   const c = String(code || '').replace(/\D/g, '');
@@ -480,6 +499,6 @@ const listForPlayer = async (playerId, limit = 15) => {
 const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
 
 module.exports = {
-  events, get, create, join, startWatch, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
+  events, get, create, join, startWatch, openLobbies, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
   view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
 };

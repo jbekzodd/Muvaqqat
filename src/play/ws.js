@@ -229,7 +229,13 @@ const handlers = {
     if (m.hidden) AB.away(g, c, 'hidden'); else AB.back(g, c, 'hidden');
   },
 
-  async move(ws, m) { await games.move(await need(m.id), ws.player.id, m.uci); },
+  async move(ws, m) { await games.move(await need(m.id), ws.player.id, m.uci, m.think); },
+  // Ochiq o'yinlar ro'yxati (do'st bilan: kodsiz, bosib kiriladi)
+  async lobbies(ws) {
+    const list = games.openLobbies().filter((g) => !games.colorOf(g, ws.player.id));
+    const ps = await require('./players').getPlayers(list.map((g) => g.whiteId || g.blackId));
+    send(ws, { t: 'lobbies', list: list.reverse().map((g) => { const p = ps.get(g.whiteId || g.blackId); return { id: g.id, base: g.timeBase, inc: g.inc, rated: g.rated, host: p ? { id: p.id, name: p.name, rating: p.rating } : null }; }) });
+  },
   // Ilova yashirildi/qaytdi (o'yin tahlili va g'irrom nazorati uchun)
   async focus(ws, m) { const g = await games.get(m.id); if (g) require('./tahlil').focus(g, ws.player.id, !!m.away); },
   async resign(ws, m) { await games.resign(await need(m.id), ws.player.id); },

@@ -435,6 +435,13 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .gpin { flex: none; position: relative; z-index: 3; background: var(--bg); }
   .gpin .player { padding: 5px 2px; }
   .gpin .boardwrap { width: var(--bsz, 100%); margin: 0 auto; }
+  .gpin { margin-top: var(--gofs, 0px); }
+  #s-game.on.wide { max-width: 1100px; }
+  #s-game.wide #gPlay { flex-direction: row; gap: 16px; align-items: flex-start; }
+  #s-game.wide .gpin { margin-top: 0; width: var(--bsz); }
+  #s-game.wide .glow { width: var(--side-w); height: 100%; flex: none; }
+  #s-game.wide .gchat { left: auto; right: max(12px, calc((100vw - 1100px) / 2 + 12px)); width: var(--side-w); top: 64px; border-radius: 18px; border-bottom: 1px solid var(--line); }
+  #s-game.wide .gcompose { left: auto; right: max(12px, calc((100vw - 1100px) / 2 + 12px)); width: var(--side-w); box-sizing: border-box; border-radius: 18px 18px 0 0; border: 1px solid var(--line); }
   .glow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .gchat { position: fixed; z-index: 2; left: 0; right: 0; top: var(--pin-b, 55%); bottom: calc(var(--kb, 0px) + var(--cmp-h, 110px)); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--line); border-bottom: none; border-radius: 18px 18px 0 0; padding: 0 12px; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
@@ -773,6 +780,15 @@ cg-board square.check { background: radial-gradient(circle, #ff3b3b 0%, rgba(255
 
 /* Avatar rasmi va haftalik top halqasi (aylanadi) */
 .av { position: relative; }
+.prechip { flex: none; margin-left: auto; padding: 7px 11px; min-height: 34px; border-radius: 999px; background: rgba(40, 90, 170, .92); color: #fff; font-weight: 800; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.prechip[hidden] { display: none; }
+.lobbies { display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.lobby { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); text-align: left; min-height: 52px; }
+.lobby .av { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--surface); flex: none; }
+.lobby .lb-n { flex: 1; min-width: 0; display: grid; }
+.lobby .lb-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby .lb-n small { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+.lobby .go { padding: 7px 12px; border-radius: 10px; background: #5bea3a; color: #06120a; font-weight: 800; font-size: 13px; }
 .av img.ph { pointer-events: none; }
 .av img.ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; transition: opacity .25s; }
 .av img.ph.in { opacity: 1; }
@@ -1199,6 +1215,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
           </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
         <button class="switch" id="setVoice" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🎙</span><div><b>Ovozli yordamchi</b><small>Bo'limlarda va tahlilda o'zbekcha ovoz</small></div><span class="tg"></span></button>
+        <button class="switch" id="setPre" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">⏩</span><div><b>Bir nechta oldindan yurish</b><small>Raqib o'ylayotganda ketma-ket bir necha yurishni qo'yib qo'yasiz</small></div><span class="tg"></span></button>
         <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)">📳</span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
       </div>
 
@@ -1222,12 +1239,11 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
     <div id="gWait" class="card wait" hidden>
       <div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>
-      <h3>Lobbi ochildi</h3>
-      <div class="muted">Bu kodni do'stingizga ayting. U "Do'st bilan → Kod kiritish" bo'limiga yozadi.</div>
-      <div class="codebox" id="gCode" style="margin-top:14px">—</div>
+      <h3>O'yin ochildi</h3>
+      <div class="muted">O'yiningiz «Ochiq o'yinlar» ro'yxatida turibdi. Kimdir kirishi bilan doska ochiladi. Do'stingizni o'zingiz ham chaqirishingiz mumkin.</div>
+      <div class="codebox" id="gCode" hidden>—</div>
       <div class="btns">
         <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-send"/></svg>Telegram'da do'stga yuborish</button>
-        <button class="btn block" id="gCopy"><svg class="i"><use href="#i-copy"/></svg>Kodni nusxalash</button>
         <button class="btn danger block" id="gCancel">Bekor qilish</button>
       </div>
     </div>
@@ -1241,7 +1257,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
         <div class="viewing" id="viewing" hidden>Oldingi yurish ko'rilmoqda</div>
         <div class="promo" id="promo" hidden><div class="box" id="promoBox"></div></div>
       </div>
-      <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><div class="clock">0:00</div></div>
+      <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><button class="prechip" id="preChip" hidden></button><div class="clock">0:00</div></div>
       </div>
       <div class="glow" id="gLow">
       <div class="moves" id="moves"></div>
@@ -1393,7 +1409,7 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem('livo_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
   set: (k, v) => { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) {} }
 };
-const settings = { board: store.get('board', 'green'), sound: store.get('sound', true), vibe: store.get('vibe', true) };
+const settings = { board: store.get('board', 'green'), sound: store.get('sound', true), vibe: store.get('vibe', true), multiPre: store.get('multiPre', true) };
 document.body.dataset.board = settings.board;
 const haptic = (k) => { if (!settings.vibe) return; try { k === 'move' ? tg?.HapticFeedback?.impactOccurred('light') : tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
 
@@ -1742,6 +1758,7 @@ handlers.me = (m) => {
 handlers.toast = (m) => toast(m.text);
 
 handlers.error = (m) => {
+  shareOnCreate = 0;
   if (m.code === 'auth') {
     spectator = true; queue = [];
     send({ t: 'feed' });
@@ -1982,23 +1999,31 @@ document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
 const friendSheet = () => {
   voice.once('05-oynash-dost');
   const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
+    <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Ochiq o'yin yaratish</b><small>Ro'yxatda ko'rinadi, birinchi kirgan odam bilan boshlanadi</small></div></button>
     <button class="opt" id="fShare"><span class="oi ln"><svg class="i"><use href="#i-send"/></svg></span><div><b>Telegram'da do'stga yuborish</b><small>Do'stingizni tanlaysiz, u bitta bosishda o'yinga kiradi</small></div></button>
-    <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Lobbi yaratish</b><small>8 xonali kod chiqadi, uni do'stingizga aytasiz</small></div></button>
-    <button class="opt" id="fJoin"><span class="oi ln"><svg class="i"><use href="#i-hash"/></svg></span><div><b>Kod kiritish</b><small>Do'stingiz ochgan lobbiga kirish</small></div></button>
-    <button class="opt" id="fInvite"><span class="oi ln"><svg class="i"><use href="#i-userplus"/></svg></span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>`);
+    <button class="opt" id="fInvite"><span class="oi ln"><svg class="i"><use href="#i-userplus"/></svg></span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>
+    <div class="label" style="margin:14px 0 6px">Ochiq o'yinlar</div><div class="lobbies" id="lobbyList"><div class="muted" style="padding:10px 2px">Yuklanmoqda…</div></div>`);
   sh.querySelector('#fCreate').onclick = () => { closeSheet(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
-  sh.querySelector('#fShare').onclick = () => { closeSheet(); shareOnCreate = true; send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
-  sh.querySelector('#fJoin').onclick = codeSheet;
+  sh.querySelector('#fShare').onclick = () => { closeSheet(); shareOnCreate = Date.now(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
   sh.querySelector('#fInvite').onclick = inviteSheet;
+  send({ t: 'lobbies' });
+  clearInterval(lobbyTimer);
+  lobbyTimer = setInterval(() => { if (!document.getElementById('lobbyList')) { clearInterval(lobbyTimer); return; } send({ t: 'lobbies' }); }, 4000);
+};
+let lobbyTimer = null;
+handlers.lobbies = (m) => {
+  const box = document.getElementById('lobbyList'); if (!box) return;
+  if (!m.list?.length) { box.innerHTML = `<div class="muted" style="padding:10px 2px">Hozircha ochiq o'yin yo'q. «Ochiq o'yin yaratish»ni bosing — boshqalar ko'radi.</div>`; return; }
+  box.innerHTML = m.list.map((l) => `<button class="lobby" data-id="${esc(l.id)}"><span class="av">${esc((l.host?.name || '?').trim().charAt(0).toUpperCase())}</span><span class="lb-n"><b>${esc(l.host?.name || "O'yinchi")}</b><small>${l.host?.rating ?? ''} · ${tcName(l.base, l.inc)}${l.rated ? ' · reytingli' : ''}</small></span><span class="go">Kirish</span></button>`).join('');
+  box.querySelectorAll('.lobby').forEach((b) => { b.onclick = () => { haptic('move'); closeSheet(); clearInterval(lobbyTimer); location.hash = 'g=' + b.dataset.id; }; });
 };
 // Lobbi havolasini Telegram'dagi do'stga yuborish (Telegram o'z ro'yxatini ochadi)
-let shareOnCreate = false;
+let shareOnCreate = 0; // "do'stga yuborish" bosilgan vaqt: faqat 10 soniya ichida ochilgan o'yin uchun
 const shareLobby = (st) => {
   if (!st?.id) return;
   if (!window.LIVO_BOT) { toast('Bir soniyadan keyin qayta bosing'); return; }
   const link = `https://t.me/${window.LIVO_BOT}?start=g_${st.id}`;
-  const code = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '';
-  const text = `${me?.name || "Do'stingiz"} sizni LIVO Chess'da ${tcName(st.timeBase, st.inc)} o'yinga chaqiryapti${code ? ` (kod: ${code})` : ''}`;
+  const text = `${me?.name || "Do'stingiz"} sizni LIVO Chess'da ${tcName(st.timeBase, st.inc)} o'yinga chaqiryapti — bosing, o'yin darrov ochiladi`;
   const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
   if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
@@ -2419,7 +2444,9 @@ const renderSettings = () => {
   document.querySelectorAll('#boards button').forEach((b) => b.classList.toggle('on', b.dataset.b === settings.board));
   $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
   $('setVoice').classList.toggle('on', voice.on);
+  $('setPre').classList.toggle('on', settings.multiPre);
 };
+$('setPre').onclick = () => { settings.multiPre = !settings.multiPre; store.set('multiPre', settings.multiPre); clearPreq(); renderSettings(); haptic('move'); };
 $('setVoice').onclick = () => { voice.on = !voice.on; if (voice.on) { voice.unlock(); voice.resetSeen(); voice.now('01-kirish-salom'); } renderSettings(); };
 // Ovoz faqat birinchi bosishdan keyin ruxsat etiladi: shunda kuniga bir marta salom beramiz
 if (voice.on) voice.preload([...new Set(Object.values(PANE_VOICE))]);
@@ -2454,7 +2481,11 @@ const openGame = (id) => {
       animation: { duration: 200 },
       highlight: { lastMove: true, check: true },
       movable: { free: false, showDests: true, events: { after: onUserMove } },
-      premovable: { enabled: true },
+      premovable: { enabled: true, events: { set: (o, d) => {
+        if (!settings.multiPre) return;
+        game.preq.push({ orig: o, dest: d });
+        setTimeout(() => { game.cg.cancelPremove(); showPreq(); }, 0);
+      } } },
       draggable: { showGhost: true }
     });
   }
@@ -2466,6 +2497,7 @@ const destsOf = (chess) => { const d = new Map(); for (const m of chess.moves({ 
 // Piyoda oxirgi qatorga yetganda: qaysi dona bo'lishini tanlash
 function onUserMove(orig, dest) {
   const st = game.state; if (!st) return;
+  if (st.status !== 'active' && game.free) { freeMove(orig, dest); return; }
   const chess = new Chess(st.fen);
   const p = chess.get(orig);
   if (p?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
@@ -2474,15 +2506,75 @@ function onUserMove(orig, dest) {
       const b = document.createElement('button');
       b.className = 'cg-wrap';
       b.innerHTML = `<piece class="${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[t]} ${color}"></piece>`;
-      b.onclick = () => { $('promo').hidden = true; send({ t: 'move', id: game.id, uci: orig + dest + t }); haptic('move'); };
+      b.onclick = () => { $('promo').hidden = true; sendMove(orig + dest + t); haptic('move'); };
       return b;
     }));
     $('promo').hidden = false;
     $('promo').onclick = (e) => { if (e.target.id === 'promo') { $('promo').hidden = true; applyState(game.state); } };
     return;
   }
-  send({ t: 'move', id: game.id, uci: orig + dest });
+  sendMove(orig + dest);
   haptic('move');
+}
+// think: navbat kelgandan beri telefonda o'tgan vaqt — server internet kechikishini shundan ajratadi
+function sendMove(uci) {
+  const think = game.turnAt ? Math.max(0, Math.round(performance.now() - game.turnAt)) : null;
+  send({ t: 'move', id: game.id, uci, think });
+}
+
+// ---- Bir nechta oldindan yurish (premove navbati) ----
+game.preq = [];
+const clearPreq = () => { if (!game.preq?.length) return; game.preq = []; $('preChip').hidden = true; if (game.state) applyState(game.state, true); };
+const sqIdx = (s) => [s.charCodeAt(0) - 97, 8 - Number(s[1])];
+// Navbatdagi yurishlarni doskada ko'rsatish uchun: donalarni joyidan surib qo'yamiz (qoida tekshirilmaydi)
+const virtualFen = (fen, list) => {
+  const rows = fen.split(' ')[0].split('/').map((r) => r.replace(/\d/g, (n) => '.'.repeat(+n)).split(''));
+  for (const { orig, dest } of list) {
+    const [fx, fy] = sqIdx(orig); const [tx, ty] = sqIdx(dest);
+    const p = rows[fy][fx]; if (p === '.') continue;
+    const own = rows[ty][tx];
+    if ((p === 'K' || p === 'k') && fy === ty && (Math.abs(tx - fx) === 2 || (own !== '.' && (own === own.toUpperCase()) === (p === 'K') && own.toLowerCase() === 'r'))) {
+      const right = tx > fx; const rx = right ? 7 : 0; const kx = right ? 6 : 2;
+      const r = rows[fy][rx]; rows[fy][fx] = '.'; rows[fy][rx] = '.'; rows[fy][kx] = p; rows[fy][right ? 5 : 3] = r;
+      continue;
+    }
+    rows[fy][fx] = '.'; rows[ty][tx] = (p === 'P' && ty === 0) ? 'Q' : (p === 'p' && ty === 7) ? 'q' : p;
+  }
+  return rows.map((r) => r.join('').replace(/\.+/g, (m) => m.length)).join('/');
+};
+const showPreq = () => {
+  const st = game.state; if (!st || !game.preq.length) { $('preChip').hidden = true; return; }
+  game.cg.set({ fen: virtualFen(st.fen, game.preq), lastMove: undefined, check: false, turnColor: game.color === 'white' ? 'black' : 'white',
+    movable: { color: game.color, dests: new Map() } });
+  game.cg.setAutoShapes(game.preq.map((m) => ({ orig: m.orig, dest: m.dest, brush: 'paleBlue' })));
+  $('preChip').hidden = false; $('preChip').textContent = `✕ ${game.preq.length} ta oldindan`;
+};
+// Navbat kelganda: birinchi yurish qoidaga to'g'ri kelsa darrov yuboriladi, kelmasa navbat tozalanadi
+const playPreq = (st) => {
+  const m = game.preq.shift();
+  const c = new Chess(st.fen);
+  let ok = null;
+  try { ok = c.move({ from: m.orig, to: m.dest, promotion: 'q' }); } catch (_) { ok = null; }
+  if (!ok) { game.preq = []; $('preChip').hidden = true; toast("Oldindan yurish bekor bo'ldi"); return false; }
+  sendMove(m.orig + m.dest + (ok.promotion ? 'q' : ''));
+  game.cg.set({ fen: c.fen(), lastMove: [m.orig, m.dest], turnColor: game.color === 'white' ? 'black' : 'white', movable: { color: game.color, dests: new Map() } });
+  if (game.preq.length) setTimeout(showPreq, 0); else $('preChip').hidden = true;
+  return true;
+};
+
+// ---- O'yin tugagach: doskada erkin yurib ko'rish (faqat o'zingizda, serverga ketmaydi) ----
+const freeAt = (fen) => {
+  game.free = new Chess(fen);
+  game.cg.set({ turnColor: game.free.turn() === 'w' ? 'white' : 'black', movable: { color: game.free.turn() === 'w' ? 'white' : 'black', dests: destsOf(game.free) }, premovable: { enabled: false } });
+};
+const freeMove = (orig, dest) => {
+  let m = null;
+  try { m = game.free.move({ from: orig, to: dest, promotion: 'q' }); } catch (_) { m = null; }
+  if (!m) { freeAt(game.free.fen()); return; }
+  game.cg.set({ fen: game.free.fen(), lastMove: [orig, dest], check: game.free.inCheck() });
+  freeAt(game.free.fen());
+  sound(m.captured ? 'capture' : 'move');
+  $('viewing').hidden = false; $('viewing').textContent = "Erkin yurish — qaytish uchun ▶| bosing";
 }
 
 handlers.state = (m) => { if (m.game.id === game.id) applyState(m.game); };
@@ -2564,6 +2656,7 @@ const viewPly = (ply) => {
   const fen = ply === 0 ? (game.hist[0]?.before || st.fen) : game.hist[ply - 1].after;
   const last = ply > 0 ? [game.hist[ply - 1].from, game.hist[ply - 1].to] : undefined;
   game.cg.set({ fen, lastMove: last, check: false, movable: { color: undefined, dests: new Map() } });
+  if (st.status !== 'active') freeAt(fen);
   $('viewing').hidden = false; $('viewing').textContent = ply === 0 ? "Boshlang'ich holat" : `${Math.ceil(ply / 2)}-yurish ko'rilmoqda`;
   markMove(ply - 1);
   sound(ply > 0 && game.hist[ply - 1].captured ? 'capture' : 'move');
@@ -2573,6 +2666,7 @@ $('nFirst').onclick = () => viewPly(0);
 $('nPrev').onclick = () => viewPly((game.view ?? game.hist.length) - 1);
 $('nNext').onclick = () => viewPly((game.view ?? game.hist.length) + 1);
 $('nLast').onclick = () => viewPly(null);
+$('preChip').onclick = () => clearPreq();
 
 function applyState(st, keepView = false) {
   const first = !game.state || game.state.id !== st.id;
@@ -2588,7 +2682,8 @@ function applyState(st, keepView = false) {
   requestAnimationFrame(gameLayout);
   if (waiting) {
     $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—';
-    if (shareOnCreate && me && (st.white?.id === me.id || st.black?.id === me.id)) { shareOnCreate = false; shareLobby(st); }
+    if (shareOnCreate && Date.now() - shareOnCreate < 10000 && me && (st.white?.id === me.id || st.black?.id === me.id)) { shareOnCreate = 0; shareLobby(st); }
+    shareOnCreate = 0;
     return;
   }
 
@@ -2607,9 +2702,14 @@ function applyState(st, keepView = false) {
   const playing = st.status === 'active';
   // Yangi yurish kelsa, ko'rish rejimidan jonli holatga qaytamiz
   if (!keepView && game.view != null && st.moves.length !== prevPly) { game.view = null; $('viewing').hidden = true; }
+  if (!playing && game.preq.length) { game.preq = []; $('preChip').hidden = true; }
+  if (playing && mineColor && st.turn === mineColor && st.moves.length !== game.turnPly) { game.turnPly = st.moves.length; game.turnAt = performance.now(); }
   if (game.view == null) {
     const chess = new Chess(st.fen);
     const myTurn = playing && mineColor && st.turn === mineColor;
+    if (myTurn && game.preq.length && playPreq(st)) { /* navbatdagi yurish yuborildi */ }
+    else if (!myTurn && playing && game.preq.length) showPreq();
+    else {
     game.cg.set({
       fen: st.fen, orientation: orient, turnColor: st.turn, lastMove: st.lastMove || undefined, check: st.check,
       movable: { color: playing && mineColor ? mineColor : undefined, dests: myTurn ? destsOf(chess) : new Map() },
@@ -2620,6 +2720,8 @@ function applyState(st, keepView = false) {
     game.cg.setAutoShapes(h ? [{ orig: h.uci.slice(0, 2), dest: h.uci.slice(2, 4), brush: 'green' }] : []);
     if (!h) game.hint = null;
     if (myTurn) game.cg.playPremove();
+    if (!playing && mineColor !== undefined) freeAt(st.fen); else game.free = null;
+    }
   }
   // Ovoz
   if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) {
@@ -2871,7 +2973,7 @@ $('rAnalyse').onclick = () => {
   location.href = '/review/';
 };
 $('gShare').onclick = () => shareLobby(game.state);
-$('gCopy').onclick = async () => { const c = game.state?.code; if (!c) return; try { await navigator.clipboard.writeText(c); toast('Kod nusxalandi'); } catch (_) { toast(c); } };
+
 
 // O'yin ichidagi chat: tez iboralar, stikerlar, spam cheklovi (play-kit.js)
 const KIT = window.LivoKit;
@@ -2965,6 +3067,9 @@ function gameLayout() {
   const vv = window.visualViewport;
   const typing = document.activeElement === $('chatInput');
   const stable = Math.round(Math.min(window.innerHeight, tg?.viewportStableHeight || Infinity));
+  // Keng ekran (kompyuter, planshet yonboshlab): doska chapda, yurishlar/chat o'ngda
+  const wideOn = window.innerWidth >= 700 && window.innerWidth > window.innerHeight * 1.15;
+  if (s.classList.contains('wide') !== wideOn) { s.classList.toggle('wide', wideOn); game.lay = null; }
   const w = s.clientWidth;
   if (!game.lay || !typing || w !== game.lay.w || stable > game.lay.h) game.lay = { w, h: stable };
   const H = game.lay.h;
@@ -2974,8 +3079,16 @@ function gameLayout() {
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight + $('pTop').offsetHeight + $('pBottom').offsetHeight;
   // Chat ochiq bo'lsa doska ostida xabarlar uchun kamida ~110 px joy qolsin (kichik ekranlar)
-  const below = game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 92;
-  const bsz = Math.floor(Math.max(game.chatOpen ? 200 : 220, Math.min(w, H - used - below)));
+  const below = wideOn ? 16 : game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 92;
+  const bsz = Math.floor(Math.max(game.chatOpen && !wideOn ? 200 : 220, Math.min(wideOn ? (w - padX) * 0.6 : w, H - used - below)));
+  if (wideOn) s.style.setProperty('--side-w', Math.max(260, Math.floor(w - padX - bsz - 16)) + 'px');
+  // Telefonda doska ekran o'rtasiga yaqin turadi: pastda bo'sh joy qolsa, yarmini tepaga beramiz
+  let ofs = 0;
+  if (!wideOn && !game.chatOpen && !$('gPlay').hidden) {
+    const lowH = [...$('gLow').children].reduce((a, c) => a + (c.offsetHeight ? c.offsetHeight + 8 : 0), 0) + 20;
+    ofs = Math.max(0, Math.min(90, Math.floor((H - used - bsz - lowH) / 2)));
+  }
+  s.style.setProperty('--gofs', ofs + 'px');
   if (s.style.getPropertyValue('--bsz') !== bsz + 'px') { s.style.setProperty('--bsz', bsz + 'px'); document.body.dispatchEvent(new Event('chessground.resize')); }
   const vh = vv ? vv.height : window.innerHeight;
   const kb = typing ? Math.max(0, Math.round(H - vh)) : 0;

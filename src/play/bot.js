@@ -38,7 +38,7 @@ const playButton = (ctx, text = "♟ O'ynash") => paint(Markup.button.callback(t
 // Kartani ochgan odam qaysi bo'limga (#g=..., #v=feed) o'tishi kerakligini eslab turamiz
 const pendingGo = new Map();
 const sendCard = async (ctx, hash = '') => {
-  if (hash) pendingGo.set(ctx.from.id, { hash, exp: Date.now() + 10 * 60 * 1000 }); else pendingGo.delete(ctx.from.id);
+  if (hash) pendingGo.set(ctx.from.id, { hash, exp: Date.now() + 2 * 60 * 1000 }); else pendingGo.delete(ctx.from.id);
   try {
     await ctx.replyWithGame(gamecard.SHORT_NAME);
   } catch (e) {
@@ -92,7 +92,9 @@ const welcomeText = (name) =>
   `🤝 Do'stingizni o'yinga chaqirasiz\n` +
   `🤖 Botlar bilan mashq qilasiz\n` +
   `📊 Haftalik ligada o'rningizni ko'rasiz\n\n` +
-  `👇 Pastdagi kartada <b>Play</b> tugmasini bosing.`;
+  `👇 Pastdagi <b>O'ynash</b> tugmasi — ilova.
+` +
+  `🎮 Kartadagi <b>Play</b> — do'st bilan o'ynash: kartani do'stingizga yoki guruhga yuboring, kim bossa o'sha raqib bo'ladi.`;
 
 const welcome = async (ctx) => {
   const caption = welcomeText(esc(ctx.from?.first_name || ''));
@@ -631,8 +633,8 @@ const startPlayBot = async () => {
   require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'play');
   // Profil matnlari (uz + ru): faqat Telegram'dagidan farq qilsa yangilanadi
   await require('./botProfile').sync(bot.telegram, logger).catch((e) => logger.warn(`Bot profili: ${e.message}`));
-  // Mini App menyu tugmasi o'chirildi: o'yin Telegram Game (o'yin kartasi) sifatida ochiladi
-  await bot.telegram.setChatMenuButton({ menuButton: { type: 'commands' } })
+  // Pastdagi tugma — ilova (Mini App). O'yin kartasi esa do'stni chaqirish uchun (chatga tashlanadi).
+  await bot.telegram.setChatMenuButton({ menuButton: isHttps() ? { type: 'web_app', text: "O'ynash", web_app: { url: appUrl() } } : { type: 'commands' } })
     .catch((e) => logger.warn(`O'yin boti menyu tugmasi: ${e.message}`));
   T.init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
   T.startScheduler();
