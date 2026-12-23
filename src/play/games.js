@@ -178,7 +178,6 @@ const fail = (message) => { const e = new Error(message); e.expose = true; throw
 // bosilmasa — o'yin reytingsiz bekor qilinadi (turnir va kelishilgan o'yinda bekor qilinmaydi,
 // u yerda o'z kelmaganlik qoidalari bor).
 const READY_MS = 25000;
-const READY_LOBBY_MS = 45000;
 const askReady = (g, ms) => {
   g.ready = new Set();
   g.readyBy = ms ? Date.now() + ms : null;
@@ -198,6 +197,13 @@ const markReady = (g, playerId) => {
   return true;
 };
 const pendingReady = (g) => !!g.ready && g.status === 'active';
+// Do'stlik o'yinida birinchi yurishlar qilinmasa, o'yin ilinib qolmasin
+const START_MS = Number(process.env.PLAY_START_MS) || 3 * 60 * 1000;
+const startWatch = (g) => {
+  clearTimeout(g.startTimer);
+  g.startTimer = setTimeout(() => { if (g.status === 'active' && g.moves.length < 2) abort(g).catch(() => {}); }, START_MS);
+  g.startTimer.unref?.();
+};
 
 // Ochiq taklifga ikkinchi o'yinchi qo'shiladi
 const join = async (g, playerId) => {
@@ -205,7 +211,9 @@ const join = async (g, playerId) => {
   if (g.status === 'waiting' && !colorOf(g, playerId)) {
     if (!g.whiteId) g.whiteId = playerId; else g.blackId = playerId;
     g.status = 'active';
-    askReady(g, READY_LOBBY_MS);
+    // Do'st bilan o'yin: ikkinchi odam kirishi bilan o'yin ochiladi ("Boshlash" kutilmaydi).
+    // Soat ikkala tomon birinchi yurishini qilgach yuradi; hech kim yurmasa — bekor qilinadi.
+    startWatch(g);
     await save(g);
     events.emit('joined', g, playerId);
   }
@@ -340,7 +348,7 @@ const findByCode = async (code) => {
 
 const abort = async (g, reason = 'abort') => {
   if (g.status === 'finished' || g.status === 'aborted') return;
-  clearTimeout(g.timer); clearTimeout(g.readyTimer);
+  clearTimeout(g.timer); clearTimeout(g.readyTimer); clearTimeout(g.startTimer);
   g.status = 'aborted';
   g.reason = reason;
   g.finishedAt = Date.now();
@@ -472,6 +480,6 @@ const listForPlayer = async (playerId, limit = 15) => {
 const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
 
 module.exports = {
-  events, get, create, join, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
+  events, get, create, join, startWatch, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
   view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
 };

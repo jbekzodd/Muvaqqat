@@ -366,7 +366,9 @@ const handlers = {
     if (!games.offerRematch(g, ws.player.id)) return;
     if (g.rematchGame) return;
     g.rematchGame = true;
-    const n = await games.create({ creatorId: ws.player.id, timeBase: g.timeBase, inc: g.inc, whiteId: g.blackId, blackId: g.whiteId, rated: g.rated });
+    // Revansh: ikkalasi ham rozi — o'yin darrov ochiladi, "Boshlash" kutilmaydi
+    const n = await games.create({ creatorId: ws.player.id, timeBase: g.timeBase, inc: g.inc, whiteId: g.blackId, blackId: g.whiteId, rated: g.rated, ready: false });
+    games.startWatch(n);
     await seat(n, [g.whiteId, g.blackId]);
   },
   async hint(ws, m) {
