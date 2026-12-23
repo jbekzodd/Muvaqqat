@@ -981,7 +981,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
       </div>
       <button class="hotb" id="hotBanner" hidden></button>
       <div class="tiles">
-        <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>8 xonali kod bilan lobbi</p></button>
+        <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>Ochiq o'yinlar va do'stni chaqirish</p></button>
         <button class="tile" id="tBot"><span class="ic"><svg><use href="#i-bot"/></svg></span><span class="arr">›</span><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
       </div>
       <!-- Bu ikki qator menyuda va pastki panelda bor, bosh ekranda takrorlanmasin (tugmalar JS uchun qoladi) -->
@@ -1981,7 +1981,7 @@ const introSheet = () => {
     <p class="sub" style="text-align:center">Telegram ichida shaxmat: do'stlar, botlar va reyting</p>
     <div class="intro-cards">
       <div data-go="seek" role="button"><i class="ln"><svg class="i"><use href="#i-play"/></svg></i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
-      <div data-go="friend" role="button"><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Lobbi oching va 8 xonali kodni do'stingizga bering</small></span></div>
+      <div data-go="friend" role="button"><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Ochiq o'yin yarating yoki ro'yxatdagi o'yinga kiring</small></span></div>
       <div data-go="bot" role="button"><i class="ln"><svg class="i"><use href="#i-knight"/></svg></i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
       <div data-go="profile" role="button"><i class="ln"><svg class="i"><use href="#i-trophy"/></svg></i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
     </div>
@@ -3182,7 +3182,7 @@ drawerBg.onclick = closeMenu;
 $('dProfile').onclick = () => { closeMenu(); setPane('profile'); };
 const helpSheet = () => openSheet(`<h3 style="margin:0 0 8px">Yordam</h3>
   <div class="muted" style="font-size:14px;line-height:1.55">
-  <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan o'ynash uchun 8 xonali kod bilan lobbi oching.<br><br>
+  <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan o'ynash uchun ochiq o'yin yarating yoki do'stingizga Telegram'da yuboring.<br><br>
   <b style="color:var(--text)">Kundalik.</b> Qolgan o'yiningizga qaytish va bugungi vazifalar. Har belgilangan vazifa +1 tanga (kuniga 3 tagacha).<br><br>
   <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi, bir raqib bilan kuniga faqat 1 ta o'yin hisoblanadi.<br><br>
   <b style="color:var(--text)">Musobaqalar.</b> O'zbekistondagi jonli turnirlar chess-results.com'dan, onlayn turnirlar Lichess'dan avtomatik olinadi. Ustozlar ham e'lon qo'sha oladi.<br><br>
