@@ -261,6 +261,26 @@ const Lesson = {
 
 
   // =====================================================
+  // HOZIR KETAYOTGAN VA KELAJAKDAGI DARSLAR (o'quvchi ilovasi uchun)
+  // Dars boshlangach ham "Kirish" tugmasi oxirigacha turadi
+  // =====================================================
+
+  async findCurrent(now = Date.now()) {
+    const { data, error } = await supabase
+      .from('lessons')
+      .select('*')
+      .eq('status', 'scheduled')
+      .gte('scheduled_time', new Date(now - 6 * 3600e3).toISOString())
+      .order('scheduled_time', { ascending: true });
+
+    if (error) throw error;
+
+    return (data || []).map(mapLesson)
+      .filter((l) => new Date(l.scheduledTime).getTime() + (l.durationMinutes || 60) * 60000 > now);
+  },
+
+
+  // =====================================================
   // MA'LUM VAQT ORALIG'IDAGI DARSLAR
   // =====================================================
 

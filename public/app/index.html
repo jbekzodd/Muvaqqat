@@ -379,6 +379,12 @@
   /* ---------- Guruhdagi o'rnim ---------- */
   .grp-card { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: var(--radius); background: linear-gradient(135deg, #1d3a26, #0e1a12); border: 1px solid #2c4a33; color: var(--text); font: inherit; text-align: left; }
   .grp-card[hidden] { display: none; }
+  .live-card { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 14px; border-radius: var(--radius); background: linear-gradient(135deg, #12742a, #0d3d1a); border: 1px solid #1fa544; color: #fff; font: inherit; text-align: left; }
+  .live-card .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ff4d4d; animation: livePulse 1.4s ease-in-out infinite; }
+  .live-card div { min-width: 0; flex: 1; } .live-card b { display: block; font-size: 16px; } .live-card small { font-size: 13px; opacity: .85; }
+  .live-card em { flex: none; font-style: normal; font-weight: 800; background: #fff; color: #0d3d1a; border-radius: 10px; padding: 8px 14px; }
+  @keyframes livePulse { 50% { box-shadow: 0 0 0 7px rgba(255, 77, 77, .25); } }
+  @media (prefers-reduced-motion: reduce) { .live-card .dot { animation: none; } }
   .grp-card .medal { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: rgba(245,179,1,.14); }
   .grp-card b { display: block; font-size: 16px; } .grp-card span { color: var(--muted); font-size: 13px; } .grp-card i { margin-left: auto; font-style: normal; color: var(--muted); font-size: 22px; }
   .gtabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; } .gtabs button { flex: none; padding: 8px 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
@@ -527,6 +533,12 @@
 
   <!-- ================= ASOSIY ================= -->
   <section class="screen on" id="s-home">
+    <div id="liveBox"></div>
+    <div class="card notice" id="netErr" hidden>
+      <h4>Ma'lumot yuklanmadi</h4>
+      <p id="netErrText">Internet yoki server javob bermayapti. O'zimiz qayta urinyapmiz.</p>
+      <button class="btn primary" id="netErrBtn">Qayta urinish</button>
+    </div>
     <div class="card notice" id="notReg" hidden>
       <h4>Ro'yxatdan o'tmagansiz</h4>
       <p>Botda <b>/start</b> bosib, telefon raqamingizni yuboring — shunda darslar, vazifalar va reytingingiz shu yerda saqlanadi.</p>
@@ -673,6 +685,7 @@
 
     <div class="label">Dars jadvali</div>
     <div class="card" id="scheduleList"><div class="muted">Yuklanmoqda…</div></div>
+    <button class="btn block" id="codeBtn" style="margin-top:10px">Jonli darsga kod bilan kirish</button>
 
     <div class="label">Uy vazifalari</div>
     <div class="card" id="homeworkList"><div class="muted">Yuklanmoqda…</div></div>
@@ -1185,6 +1198,7 @@ const puzzles = {
 
   async next() {
     if (this.loading || this.limitReached()) return;
+    if (!me && loadFails) { this.setStatus('Server bilan aloqa yo\'q. Qayta ulanishi bilan masala ochiladi.', 'bad'); return; }
     this.loading = true;
     this.setStatus('Masala yuklanmoqda…');
     const q = new URLSearchParams({ difficulty: difficultyFor(state.pzRating) });
@@ -1446,7 +1460,9 @@ const puzzles = {
       }
       this.setStatus('To\'g\'ri, davom eting…');
       // Raqib javobi
+      const cur = this.p;
       setTimeout(() => {
+        if (this.p !== cur) return; // o'quvchi keyingi masalaga o'tib ketgan
         const reply = this.p.puzzle.solution[this.step];
         const m = uciMove(this.chess, reply);
         this.step += 1;
@@ -1484,8 +1500,9 @@ const puzzles = {
     if (this.done || !this.p) return;
     if (!this.failed) { this.failed = true; this.report(false); }
     const rest = this.p.puzzle.solution.slice(this.step);
-    let i = 0;
+    let i = 0; const cur = this.p;
     const play = () => {
+      if (this.p !== cur) return; // o'quvchi keyingi masalaga o'tib ketgan
       if (i >= rest.length) { this.playing = false; this.finish(false); return this.setStatus('Yechim ko\'rsatildi. Endi doskada o\'zingiz yurib ko\'ring.', 'bad'); }
       const m = uciMove(this.chess, rest[i++]);
       this.cg.move(m.from, m.to); this.sync();
@@ -1763,13 +1780,44 @@ const renderVideos = (videos) => {
   });
 };
 
+const lessonNow = (l) => new Date(l.scheduledTime) <= new Date();
+// ---------------- Ochiq jonli dars: bosh sahifada katta tugma ----------------
+const openClass = (code) => { puzzles.stopBot?.(); location.href = '/class/?r=' + encodeURIComponent(code); };
+let liveKey = null;
+const renderLive = (list) => {
+  const key = JSON.stringify(list || []);
+  if (key === liveKey) return;
+  if (liveKey !== null && list?.length) haptic('success');
+  liveKey = key;
+  $('liveBox').replaceChildren(...(list || []).map((r) => {
+    const b = el('button', 'live-card'); const t = el('div');
+    t.append(el('b', '', 'Jonli dars boshlandi'), el('small', '', [r.title, r.hostName].filter(Boolean).join(' · ')));
+    b.append(el('span', 'dot'), t, el('em', '', 'Kirish'));
+    b.onclick = () => openClass(r.code);
+    return b;
+  }));
+};
+const pollLive = async () => {
+  if (!me || me.student.staff || document.visibilityState === 'hidden') return;
+  try { renderLive((await api('GET', '/live')).live); } catch (_) { /* keyingi safar */ }
+};
+setInterval(pollLive, 30000);
+document.addEventListener('visibilitychange', pollLive);
+$('codeBtn').onclick = () => {
+  const inp = el('input', 'field'); inp.placeholder = 'Masalan: 482913'; inp.inputMode = 'numeric'; inp.maxLength = 8;
+  const go1 = () => { const c = inp.value.replace(/\s/g, ''); if (!/^[0-9a-f]{6,8}$/i.test(c)) return toast('Kodni to\'liq yozing'); openClass(c); };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') go1(); };
+  openSheet(el('h3', '', 'Dars kodi'), el('p', 'sub', 'Kodni ustoz aytadi, u dars oynasining tepasida turadi.'), inp, btnEl('Darsga kirish', 'primary block', go1));
+  inp.focus();
+};
+
 const renderSchedule = (lessons) => {
   const box = $('scheduleList'); box.replaceChildren();
   if (!lessons.length) { box.append(el('div', 'muted', "Rejalashtirilgan dars yo'q.")); $('nextWrap').hidden = true; return; }
   for (const l of lessons) {
     const row = el('div', 'row-item');
     row.append(ico('book'));
-    const t = el('div'); t.append(el('h4', '', l.title), el('p', '', `${fmtWhen(l.scheduledTime)} · ${l.durationMinutes || 60} daqiqa · ${l.meetingLink ? 'onlayn' : 'oflayn'}`));
+    const t = el('div'); t.append(el('h4', '', l.title), el('p', '', `${fmtWhen(l.scheduledTime)} · ${l.durationMinutes || 60} daqiqa · ${lessonNow(l) ? 'hozir ketyapti' : l.online ? 'onlayn' : 'oflayn'}`));
     row.append(t);
     if (l.meetingLink) { const b = el('button', 'btn green end', 'Kirish'); b.onclick = () => openLink(l.meetingLink); row.append(b); }
     box.append(row);
@@ -1780,7 +1828,7 @@ const renderSchedule = (lessons) => {
   const mon = Number(d.toLocaleString('en-US', { timeZone: 'Asia/Tashkent', month: 'numeric' })) - 1;
   const card = $('nextLesson'); card.replaceChildren();
   const date = el('div', 'date'); date.append(el('b', '', day), el('span', '', MONTHS[mon]));
-  const info = el('div'); info.append(el('h4', '', n.title), el('p', '', `${d.toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })} · ${n.durationMinutes || 60} daqiqa · ${n.meetingLink ? 'onlayn' : 'oflayn'}`));
+  const info = el('div'); info.append(el('h4', '', n.title), el('p', '', `${d.toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })} · ${n.durationMinutes || 60} daqiqa · ${lessonNow(n) ? 'hozir ketyapti' : n.online ? 'onlayn' : 'oflayn'}`));
   card.append(date, info);
   if (n.meetingLink) { const b = el('button', 'btn green', 'Kirish'); b.onclick = () => openLink(n.meetingLink); card.append(b); }
   $('nextWrap').hidden = false;
@@ -1819,17 +1867,29 @@ const renderLeague = (list) => {
   $('tileLeague').textContent = mine >= 0 ? `Siz ${mine + 1}-o'rinda` : 'Tangalar reytingi';
 };
 
+let loadFails = 0; let loadT = null;
 const loadMe = async () => {
   try {
     me = await api('GET', '/me');
   } catch (e) {
     me = null;
+    // Internet uzilgan yoki server uyg'onayotgan bo'lsa, o'quvchini "mehmon" qilib qo'ymaymiz: o'zi qayta urinadi
+    if (!e.status || e.status >= 500) {
+      loadFails += 1;
+      $('netErr').hidden = false;
+      clearTimeout(loadT); loadT = setTimeout(start, Math.min(30000, 2000 * 2 ** (loadFails - 1)));
+      for (const id of ['videoList', 'scheduleList', 'homeworkList', 'leagueList']) $(id).replaceChildren(el('div', 'muted', "Ma'lumot yuklanmadi, qayta urinyapmiz…"));
+      return;
+    }
+    $('netErr').hidden = true;
     if (e.code === 'not_registered') $('notReg').hidden = false;
     for (const id of ['videoList', 'scheduleList', 'homeworkList', 'leagueList']) $(id).replaceChildren(el('div', 'muted', e.code === 'not_registered' ? "Avval botda ro'yxatdan o'ting." : 'Ilovani Telegram ichidan oching.'));
     return;
   }
   const s = me.student;
+  loadFails = 0; clearTimeout(loadT); $('netErr').hidden = true;
   $('notReg').hidden = true;
+  renderLive(me.live);
   if (s.staff) { $('staffNote').hidden = false; $('staffTitle').textContent = `${s.staff.roleName} ko'rinishi`; }
   $('uname').textContent = s.name; $('pName').textContent = s.name;
   if (!$('avatar').style.backgroundImage) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
@@ -1850,6 +1910,7 @@ const loadMe = async () => {
       : "Hozircha o'yin botida o'ynab, bepul sinov darslarini ko'rishingiz mumkin. Ustoz tasdiqlagach bot xabar beradi.";
     $('tileLimit').textContent = 'Tasdiqdan keyin';
     $('pzTopics').hidden = true; $('s-puzzles').classList.remove('topics-on');
+    document.querySelector('.pending-note')?.remove();
     const note = el('div', 'pending-note', s.status === 'rejected'
       ? "Ustoz so'rovingizni hozircha qabul qilmadi."
       : "⏳ Ustoz sizni hali tasdiqlamadi. Hozircha bepul sinov darslari va o'yin boti ochiq.");
@@ -2129,12 +2190,15 @@ $('pLevelBtn').onclick = () => {
 };
 
 renderStats();
-loadMe().then(() => {
+const start = () => loadMe().then(() => {
+  if (!me) return;
   fillProfile(); paintLichess(); loadProfile();
   // Botdagi "Oxirgi o'yinni tahlil qilish" tugmasi ilovani #review bilan ochadi
   if (location.hash === '#review' && me?.student?.lichess) { history.replaceState(null, '', location.pathname); reviewLast(); }
   else if (location.hash === '#pick' || location.hash === '#review') { history.replaceState(null, '', location.pathname); pickGame(); }
 });
+start();
+$('netErrBtn').onclick = () => { clearTimeout(loadT); start(); };
 renderStats();
 
 // ================= O'rganish: mavzu → video dars → test =================
