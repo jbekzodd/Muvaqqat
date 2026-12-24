@@ -56,19 +56,57 @@ const hostOnly = (ws) => { if (!W.isHost(ws.pid)) fail('Bu faqat ustoz uchun.');
 const boardMsg = (room) => ({ t: 'board', ...R.board(room) });
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
-// Har ulanishga sekundiga ko'pi bilan ~40 xabar (video ulanishda ko'p xabar bo'ladi)
-const limited = (ws) => {
+// Xabarlar chegarasi. Video tanishtiruv (sig) alohida hisoblanadi: to'la guruh birdan ulanganda
+// ustozdan sekundiga yuzlab "sig" chiqadi, ular tashlab yuborilsa ba'zi o'quvchilarning videosi ulanmay qolardi.
+const LIMITS = { sig: { burst: 3000, rate: 600 }, other: { burst: 120, rate: 40 } };
+const limited = (ws, kind) => {
+  const { burst, rate } = LIMITS[kind];
   const t = Date.now();
-  if (t - ws.win > 1000) { ws.win = t; ws.count = 0; }
-  ws.count += 1;
-  return ws.count > 40;
+  const b = ws.budget[kind] || (ws.budget[kind] = { left: burst, at: t });
+  b.left = Math.min(burst, b.left + ((t - b.at) / 1000) * rate);
+  b.at = t;
+  if (b.left < 1) return true;
+  b.left -= 1;
+  return false;
+};
+
+// Bitta odam bitta joydan kiradi: yangi ulanish eskisining o'rnini oladi. Aks holda video ikki
+// qurilma orasida chalkashadi, telefonda jim uzilgan eski ulanish esa yangisining videosiga xalaqit beradi.
+const takeOver = (room, pid, ws) => {
+  const p = room.people.get(pid);
+  let took = false;
+  for (const old of [...(p?.sockets || [])]) {
+    if (old === ws) continue;
+    p.sockets.delete(old);
+    send(old, { t: 'replaced' });
+    old.close(4001, 'replaced');
+    took = true;
+  }
+  if (took) { p.cam = false; p.mic = false; } // yangi qurilmada kamera hali yoqilmagan
+  return took;
+};
+
+// Guruh a'zolari ro'yxatini bazadan yangilash (baza javob bermasa eski ro'yxat qoladi)
+const freshMembers = async (room) => {
+  if (!room.groupId) return;
+  try {
+    const g = await require('../services/groups').get(room.groupId);
+    if (g) room.memberIds = new Set(g.memberIds.map(String));
+  } catch (e) { logger.warn(`Guruh ro'yxati yangilanmadi: ${e.message}`); }
 };
 
 const handlers = {
   async auth(ws, m) {
     if (ws.room) return;
-    const room = R.get(m.code);
-    if (!room) fail("Bu dars topilmadi yoki yopilgan.");
+    let room = R.get(m.code);
+    if (!room && m.host && (room = R.revive(m.host, m.state))) {
+      logger.info(`Jonli dars tiklandi: ${room.title}`);
+      await freshMembers(room);
+    }
+    if (!room) {
+      if (m.key && R.awaitsHost(m.code, m.key)) return send(ws, { t: 'wait', message: 'Server yangilandi. Ustoz darsga qaytishi bilan davom etadi…' });
+      fail('Bu dars topilmadi yoki tugagan.');
+    }
     let who = null;
     let key = null;
     if (m.host) {
@@ -87,19 +125,31 @@ const handlers = {
       const user = verifyInitData(m.initData) || devUser(m.dev);
       if (!user) fail("Darsni maktab botidagi tugma orqali oching.");
       const st = await findStudent(user.id);
-      const why = R.mayJoin(room, st);
+      let why = R.mayJoin(room, st);
+      if (why && st && room.groupId && !room.memberIds.has(String(st.id))) {
+        // Dars ochilgandan keyin guruhga qo'shilgan bo'lishi mumkin: ro'yxat yangilanadi
+        await freshMembers(room);
+        why = R.mayJoin(room, st);
+      }
       if (why) fail(why);
       who = { pid: `s:${st.id}`, name: st.name, role: 'student', telegramId: st.telegram_id };
       key = R.studentKey(room, st);
     }
+    // Tekshiruv paytida aloqa uzilgan yoki dars yopilgan bo'lsa, ro'yxatda "soya" qolmasin
+    if (ws.readyState !== 1) return;
+    if (room.closed) fail('Bu dars topilmadi yoki tugagan.');
     ws.room = room;
     ws.pid = who.pid;
     ws.tg = who.telegramId || null; // o'quvchining darsdagi faol daqiqalari
     const fresh = !room.people.has(who.pid);
+    const took = !who.pid.startsWith('w:') && takeOver(room, who.pid, ws);
+    const turn = room.turn;
     R.enter(room, who, ws);
     const wall = W.isStaff(who.pid) ? W.staffView(room) : W.studentView(room, who.pid);
     send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room), wall });
-    if (fresh) toRoom(room, peopleMsg(room), ws);
+    if (room.turn !== turn) toRoom(room, boardMsg(room), ws); // uzilib qaytgan o'quvchining navbati tiklandi
+    if (fresh || took) toRoom(room, peopleMsg(room), ws);
+    if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
     if (room.wall && W.isStudent(who.pid)) toStaff(room, { t: 'wcell', cell: W.cell(room.wall.boards.get(who.pid), room.wall) });
     if (who.pid === 'host') toRoom(room, { t: 'host', on: true }, ws);
   },
@@ -170,14 +220,13 @@ const handlers = {
     toPid(ws.room, to, { t: 'sig', from: ws.pid, data });
   },
 
-  // Darsda o'tirgan o'quvchi har daqiqada bir "tirikman" yuboradi (faol vaqt hisobi uchun)
-  ping() {},
+  // Sahifa vaqti-vaqti bilan "tirikman" yuboradi: faol vaqt hisobi, xona yopilib qolmasligi va
+  // telefon jim uzilishni o'zi sezishi uchun (javob kelmasa qayta ulanadi)
+  ping(ws) { ws.room.touched = Date.now(); send(ws, { t: 'pong' }); },
 
   end(ws) {
     if (ws.pid !== 'host') return;
-    const room = ws.room;
-    toRoom(room, { t: 'closed' });
-    R.close(room);
+    R.close(ws.room);
   }
 };
 
@@ -194,10 +243,8 @@ const onClose = (ws) => {
 };
 
 // Xona yopilganda (ustoz saytidan) ulanganlarga xabar berish
-const closeRoom = (room) => {
-  toRoom(room, { t: 'closed' });
-  R.close(room);
-};
+R.hooks.onClose = (room, why) => toRoom(room, { t: 'closed', why });
+const closeRoom = (room) => R.close(room);
 const announceFile = (room, file) => toRoom(room, { t: 'file', file: R.publicFile(file) });
 
 const attach = (server) => {
@@ -205,22 +252,31 @@ const attach = (server) => {
 
   wss.on('connection', (ws) => {
     ws.alive = true;
-    ws.win = Date.now();
-    ws.count = 0;
+    ws.budget = {};
+    ws.warned = 0;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('message', async (raw) => {
-      if (limited(ws)) return;
       let m;
       try { m = JSON.parse(raw); } catch (_) { return; }
-      const fn = handlers[m?.t];
+      const fn = Object.hasOwn(handlers, String(m?.t)) ? handlers[m.t] : null;
       if (!fn) return;
+      if (limited(ws, m.t === 'sig' ? 'sig' : 'other')) {
+        // Jim tashlab yuborilmaydi: aytiladi va doska serverdagi holatga qaytadi
+        if (Date.now() - ws.warned > 1000 && ws.room) {
+          ws.warned = Date.now();
+          send(ws, { t: 'error', code: 'limit', message: "Juda tez bosyapsiz, bir soniya kuting." });
+          send(ws, boardMsg(ws.room));
+        }
+        return;
+      }
       if (ws.tg) activity.touch(ws.tg, 'class');
-      if (m.t !== 'auth' && (!ws.room || ws.room.closed)) return send(ws, { t: 'error', code: 'auth', message: 'Avval darsga kiring' });
+      if (m.t !== 'auth' && (!ws.room || ws.room.closed)) return m.t === 'ping' ? undefined : send(ws, { t: 'error', code: 'auth', message: 'Avval darsga kiring' });
       try {
         await fn(ws, m);
       } catch (e) {
         if (!e.expose) logger.error(`Dars WS ${m.t}: ${e.message}`);
-        send(ws, { t: 'error', code: m.t, message: e.expose ? e.message : 'Xatolik yuz berdi' });
+        // retry: bu vaqtinchalik xato (masalan, baza javob bermadi), sahifa o'zi qayta urinadi
+        send(ws, { t: 'error', code: m.t, message: e.expose ? e.message : 'Xatolik yuz berdi', ...(e.expose ? {} : { retry: true }) });
       }
     });
     ws.on('close', () => onClose(ws));

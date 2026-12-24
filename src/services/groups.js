@@ -138,6 +138,19 @@ const todaysGroups = async (teacherId = null) => {
     .sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time));
 };
 
+// Guruhning hozir ketayotgan yoki eng yaqin darsi (bir hafta ichida)
+const nextLesson = (g, now = new Date()) => {
+  if (toMinutes(g.start_time) === null) return null;
+  const mins = Number(g.duration_minutes) || 90;
+  for (let i = -1; i <= 7; i++) {
+    const { day, weekday } = nowTashkent(new Date(now.getTime() + i * 864e5));
+    if (!(g.days || []).map(Number).includes(weekday)) continue;
+    const start = atTashkent(day, g.start_time);
+    if (start.getTime() + mins * 60000 > now.getTime()) return { start, minutes: mins, live: start <= now };
+  }
+  return null;
+};
+
 // Shu kundan oldingi oxirgi dars kuni (Lichess partiyalarini sanash uchun)
 const previousLessonDay = (g, fromDay) => {
   const d = new Date(`${fromDay}T12:00:00+05:00`);
@@ -214,6 +227,6 @@ const rapidPlayedSinceLesson = async (s) => {
 
 module.exports = {
   DAY_NAMES, DAY_SHORT, nowTashkent, toMinutes, atTashkent, scheduleText,
-  list, get, create, update, remove, setMembers, members, groupsOfStudent, todaysGroups, previousLessonDay,
+  list, get, create, update, remove, setMembers, members, groupsOfStudent, todaysGroups, nextLesson, previousLessonDay,
   attendanceOf, markAttendance, attendanceReport, rapidGamesTotal, snapshotRapid, rapidPlayedSinceLesson
 };
