@@ -621,7 +621,7 @@ const makePc = (pid) => {
   pc.ontrack = (e) => {
     entry.stream.addTrack(e.track);
     const refresh = () => { const camLive = entry.stream.getVideoTracks().some((t) => !t.muted); showStream(pid, nameOf(pid), entry.stream, camLive); };
-    e.track.onmute = refresh; e.track.onunmute = refresh; refresh();
+    entry.refresh = refresh; e.track.onmute = refresh; e.track.onunmute = refresh; refresh();
   };
   pc.onnegotiationneeded = async () => {
     try { entry.making = true; await pc.setLocalDescription(); send({ t: 'sig', to: pid, data: { desc: pc.localDescription } }); }
@@ -630,7 +630,7 @@ const makePc = (pid) => {
   pc.onconnectionstatechange = () => {
     const st = pc.connectionState;
     clearTimeout(entry.slow);
-    if (st === 'connected') { entry.fails = 0; tileNote(pid, "Kamera o'chiq"); }
+    if (st === 'connected') { entry.fails = 0; tileNote(pid, "Kamera o'chiq"); entry.refresh?.(); }
     // Internet almashsa (Wi-Fi ↔ mobil) ulanish "disconnected" bo'lib qoladi: ustoz tomoni qayta ulaydi
     else if (st === 'disconnected' && isHost()) entry.slow = setTimeout(() => { if (pc.connectionState === 'disconnected') pc.restartIce?.(); }, 4000);
     else if (st === 'failed') {
