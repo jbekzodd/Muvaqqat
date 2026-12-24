@@ -91,7 +91,8 @@ const welcomeText = (name) =>
   `⚡ Raqib bir zumda topiladi\n` +
   `🤝 Do'stingizni o'yinga chaqirasiz\n` +
   `🤖 Botlar bilan mashq qilasiz\n` +
-  `📊 Haftalik ligada o'rningizni ko'rasiz\n\n` +
+  `📊 Haftalik ligada o'rningizni ko'rasiz\n` +
+  `🌐 Chess.com / Lichess partiyalaringiz tahlili: /ulash\n\n` +
   `👇 Pastdagi <b>O'ynash</b> tugmasi — ilova.
 ` +
   `🎮 Kartadagi <b>Play</b> — do'st bilan o'ynash: kartani do'stingizga yoki guruhga yuboring, kim bossa o'sha raqib bo'ladi.`;
@@ -621,7 +622,8 @@ const startPlayBot = async () => {
   await bot.telegram.setMyCommands([
     { command: 'start', description: "♟ O'ynash va yo'riqnoma" },
     { command: 'top', description: "🏆 Eng kuchli o'yinchilar" },
-    { command: 'game', description: "🎮 O'yin kartasi: do'stlarga ulashish" }
+    { command: 'game', description: "🎮 O'yin kartasi: do'stlarga ulashish" },
+    { command: 'ulash', description: '🌐 Chess.com / Lichess hisobini ulash' }
   ]).catch(() => {});
   await bot.telegram.setMyCommands([
     { command: 'oyin', description: "⚡ Tezkor o'yin: /oyin 3+2" },

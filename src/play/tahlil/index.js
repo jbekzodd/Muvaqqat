@@ -388,7 +388,50 @@ const deepRecheck = async (playerId) => {
 
 // ---------------- Bot tugmalari ----------------
 // /lichess <nik>, /chesscom <nik>, "... off" — Max uchun hisob ulash
+const EXT_BUTTON = '🌐 Chess.com / Lichess';
 const EXT_LOCKED = "🔒 Lichess va Chess.com partiyalaringizni avtomatik tahlil qilish — <b>LIVO Max</b> imkoniyati.\nBatafsil bilish uchun ustozga yozing.";
+// Nik kutilayotgan o'yinchilar: tgId -> { site, at } (10 daqiqa amal qiladi)
+const waitingNick = new Map();
+const NICK_TTL = 10 * 60 * 1000;
+
+// "/ulash" va "🌐 Chess.com / Lichess" tugmasi: ikkala sayt holati + tugmalar
+const extMenu = async (ctx) => {
+  const me = await P.ensurePlayer(ctx.from);
+  const L = X.linksOf(me.id);
+  const allowed = P.isMax(me) || (await isAdminTg(ctx.from.id));
+  const line = (site) => `${X.SITES[site].name}: ${L[site] ? `<b>${CAP.esc(L[site].user)}</b> ✅` : 'ulanmagan'}`;
+  const text = `🌐 <b>Chess.com va Lichess</b>\n\nU yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu chatga keladi.\n\n` +
+    `${line('chesscom')}\n${line('lichess')}` + (allowed ? '' : `\n\n${EXT_LOCKED}`);
+  const row = (site) => L[site]
+    ? [{ text: `✖️ ${X.SITES[site].name}ni uzish`, callback_data: `xu:${site}` }]
+    : [{ text: `🔗 ${X.SITES[site].name}ni ulash`, callback_data: `xl:${site}` }];
+  return ctx.reply(text, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('chesscom'), row('lichess')] } });
+};
+
+// Nik qabul qilib ulaydi (buyruqdan ham, tugmadan keyingi xabardan ham)
+const linkNick = async (ctx, me, site, nick) => {
+  const S = X.SITES[site];
+  await ctx.sendChatAction('typing').catch(() => {});
+  let r;
+  try { r = await X.link(me.id, site, nick); } catch (e) {
+    logger.warn(`${S.name} ulash: ${e.message}`);
+    return ctx.reply(`⚠️ ${S.name} bilan hozir bog'lanib bo'lmadi. Birozdan keyin qayta urinib ko'ring.`);
+  }
+  if (!r.ok) {
+    waitingNick.set(ctx.from.id, { site, at: Date.now() });
+    return ctx.reply(r.code === 'none' ? `❗ ${S.name}'da "${CAP.esc(nick)}" degan o'yinchi topilmadi. Nikni tekshirib, qayta yuboring.` : `❗ Nik noto'g'ri yozilgan. Faqat nikni yuboring, masalan: <code>Magnus</code>`, { parse_mode: 'HTML' });
+  }
+  waitingNick.delete(ctx.from.id);
+  return ctx.reply(`✅ ${S.name} hisobingiz ulandi: <b>${CAP.esc(r.user)}</b>
+Endi u yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu yerga keladi.`, { parse_mode: 'HTML' });
+};
+
+const askNick = (ctx, site) => {
+  waitingNick.set(ctx.from.id, { site, at: Date.now() });
+  const ex = site === 'chesscom' ? 'chess.com/member/Magnus' : 'lichess.org/@/Magnus';
+  return ctx.reply(`✍️ ${X.SITES[site].name}dagi nikingizni yuboring.\nProfil havolasi ham bo'ladi, masalan: <code>${ex}</code>`, { parse_mode: 'HTML' });
+};
+
 const extCommand = async (ctx, site) => {
   const S = X.SITES[site];
   const me = await P.ensurePlayer(ctx.from);
@@ -400,19 +443,10 @@ const extCommand = async (ctx, site) => {
   }
   if (!(P.isMax(me) || (await isAdminTg(ctx.from.id)))) return ctx.reply(EXT_LOCKED, { parse_mode: 'HTML' });
   if (!arg) {
-    return ctx.reply(cur
-      ? `🌐 ${S.name}: <b>${CAP.esc(cur.user)}</b> ulangan.
-Har partiyangizdan 2-3 daqiqa o'tib tahlil shu yerga keladi.
-
-Uzish: <code>/${site} off</code>`
-      : `🌐 ${S.name} hisobingizni ulang — har partiyangizdan keyin tahlil va video shu yerga keladi.
-
-Yozing: <code>/${site} nikingiz</code>`, { parse_mode: 'HTML' });
+    if (cur) return extMenu(ctx);
+    return askNick(ctx, site);
   }
-  const r = await X.link(me.id, site, arg);
-  if (!r.ok) return ctx.reply(r.code === 'none' ? `❗ ${S.name}'da bunday o'yinchi topilmadi. Nikni tekshirib, qayta yozing.` : `❗ Nik noto'g'ri yozilgan. Masalan: <code>/${site} Magnus</code>`, { parse_mode: 'HTML' });
-  return ctx.reply(`✅ ${S.name} hisobingiz ulandi: <b>${CAP.esc(r.user)}</b>
-Endi u yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu yerga keladi.`, { parse_mode: 'HTML' });
+  return linkNick(ctx, me, site, arg);
 };
 
 const registerBot = (bot, { safe, answer, sendCard }) => {
@@ -422,6 +456,26 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
       await extCommand(ctx, site);
     }));
   }
+  bot.command(['ulash', 'hisob'], safe(async (ctx) => { if (ctx.chat?.type === 'private') await extMenu(ctx); }));
+  bot.hears(EXT_BUTTON, safe(async (ctx) => { if (ctx.chat?.type === 'private') await extMenu(ctx); }));
+  bot.action(/^x(l|u):(lichess|chesscom)$/, safe(async (ctx) => {
+    await answer(ctx);
+    const site = ctx.match[2];
+    const me = await P.ensurePlayer(ctx.from);
+    if (ctx.match[1] === 'u') {
+      X.unlink(me.id, site);
+      return ctx.reply(`✅ ${X.SITES[site].name} hisobi uzildi.`);
+    }
+    if (!(P.isMax(me) || (await isAdminTg(ctx.from.id)))) return ctx.reply(EXT_LOCKED, { parse_mode: 'HTML' });
+    return askNick(ctx, site);
+  }));
+  // Tugmadan keyin yuborilgan nik (buyruq bo'lmasa)
+  bot.on('text', async (ctx, next) => {
+    const w = ctx.chat?.type === 'private' && waitingNick.get(ctx.from.id);
+    const t = String(ctx.message.text || '').trim();
+    if (!w || t.startsWith('/') || Date.now() - w.at > NICK_TTL) return next();
+    return safe(async () => linkNick(ctx, await P.ensurePlayer(ctx.from), w.site, t))(ctx);
+  });
   bot.action(/^tz:([\w-]{4,40})$/, safe(async (ctx) => {
     await answer(ctx);
     await sendCard(ctx, '#tahlil=' + ctx.match[1]);
@@ -446,6 +500,6 @@ const init = ({ telegram: tg, username }) => {
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
-  init, registerBot, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
+  init, registerBot, extMenu, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
   isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };
