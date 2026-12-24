@@ -395,6 +395,7 @@
   .tp-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 10px; border-radius: 20px; border: 1px solid #2f5a3a;
     background: conic-gradient(from 90deg at 1px 1px, rgba(255,255,255,.04) 25%, transparent 0 50%, rgba(255,255,255,.04) 0 75%, transparent 0) 0 0 / 26px 26px, linear-gradient(150deg, #1f4a2c, #0d1d12 75%); }
   .tp-hero .big { flex: none; width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+  .tp-hero .big .cg-wrap { width: 70px !important; height: 70px !important; } .cles .tic .cg-wrap { width: 40px !important; height: 40px !important; }
   .tp-hero .big piece { position: static; display: block; width: 70px; height: 70px; background-size: cover; }
   .tp-hero .big svg { width: 46px; height: 46px; color: #f5b301; }
   .tp-hero small { color: #a8c7b0; font-weight: 700; font-size: 12.5px; } .tp-hero h3 { margin: 2px 0 6px; font: 700 20px/1.2 "Unbounded", "Manrope", sans-serif; letter-spacing: -.3px; }
@@ -825,7 +826,7 @@
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-import { TOPICS, CHAPTERS } from '/app/organish.js?v=2';
+import { TOPICS, CHAPTERS } from '/app/organish.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
