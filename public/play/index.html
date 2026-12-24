@@ -1655,8 +1655,18 @@ const renderShop = () => {
 const openShop = () => {
   if (!me) { toast('Avval Telegram orqali oching'); return; }
   shopConfirm = null; shopGift = null; giftTo = null;
-  shopSheet = openSheet(`<h3>🛍 LIVO do'koni</h3><div class="shop-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { shopSheet = null; });
+  shopSheet = openSheet(`<h3>🛍 LIVO do'koni</h3>
+    <form class="promo-form" id="promoForm" style="display:flex;gap:8px;margin:4px 0 12px"><input id="promoCode" maxlength="32" placeholder="Promo kod" autocomplete="off" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;text-transform:uppercase"><button class="btn primary" style="padding:0 16px">Kiritish</button></form>
+    <div class="shop-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { shopSheet = null; });
+  shopSheet.querySelector('#promoForm').onsubmit = (e) => { e.preventDefault(); const v = shopSheet.querySelector('#promoCode').value.trim(); if (v) send({ t: 'promo', code: v }); };
   send({ t: 'shop' });
+};
+handlers.promo = (m) => {
+  toast(m.text);
+  if (m.coins != null) $('coinN').textContent = m.coins;
+  if (m.pro && me) me.pro = true;
+  const inp = shopSheet?.querySelector('#promoCode'); if (inp) inp.value = '';
+  if (shopSheet) send({ t: 'shop' });
 };
 $('coinPill').onclick = () => { haptic('move'); openCoins(); };
 $('helpBtn').onclick = () => { haptic('move'); helpSheet(); };

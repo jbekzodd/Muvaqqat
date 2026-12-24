@@ -50,3 +50,15 @@ temp/
 
 # Tahlil (JSON fallback)
 data/
+
+# Maxfiy fayllar (kalit, token, parol) — hech qachon GitHub'ga yuklanmaydi
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+service-account*.json
+*credentials*.json
+secrets/

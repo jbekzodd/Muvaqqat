@@ -1,3 +1,4 @@
+const promo = require('./promo');
 const { Telegraf, Markup } = require('telegraf');
 const logger = require('../utils/logger');
 const { ensurePlayer, topPlayers, findByUsername, grantPro, refreshPodium } = require('./players');
@@ -479,6 +480,27 @@ const proCommand = async (ctx) => {
   return ctx.reply(date ? `✅ ${p.name}ga Pro berildi — ${date} gacha.` : `✅ ${p.name}dan Pro olib tashlandi.`);
 };
 
+// Promo kod: ma'muriyat yaratadi, o'yinchi kiritadi
+const PROMO_HELP = "Yozing: <code>/promo KOD pro 30 100</code> yoki <code>/promo KOD tanga 50 100</code>\n" +
+  "pro — kun soni, tanga — tanga soni, oxirgi raqam — necha kishi ishlata oladi.\n" +
+  "Kanalga a'zolik kerak bo'lsa, oxiriga kanalni qo'shing: <code>/promo KOD pro 30 100 @kanal</code>";
+const promoCommand = async (ctx) => {
+  if (!T.isApprover(ctx.from)) return ctx.reply("Bu buyruq faqat LIVO Chess ma'muriyati uchun.");
+  const [, code, kindArg, amount, uses, channel] = ctx.message.text.split(/\s+/);
+  const kind = { pro: 'pro', tanga: 'coins', coins: 'coins' }[String(kindArg || '').toLowerCase()];
+  if (!code || !kind || !amount || !uses) return ctx.reply(PROMO_HELP, { parse_mode: 'HTML' });
+  const row = await promo.create({ code, kind, amount, maxUses: uses, channel, createdBy: ctx.from.id });
+  const what = row.kind === 'pro' ? `${row.amount} kunlik Pro` : `${row.amount} tanga`;
+  return ctx.reply(`✅ Promo kod tayyor: <code>${esc(row.code)}</code>\n🎁 ${what} · ${row.max_uses} kishi${row.channel ? ` · faqat ${esc(row.channel)} a'zolari` : ''}\n\nO'yinchilar botga <code>/kod ${esc(row.code)}</code> deb yozadi yoki do'konda kiritadi.`, { parse_mode: 'HTML' });
+};
+const kodCommand = async (ctx) => {
+  const [, code] = ctx.message.text.split(/\s+/);
+  if (!code) return ctx.reply("Yozing: <code>/kod PROMOKOD</code>", { parse_mode: 'HTML' });
+  const player = await ensurePlayer(ctx.from);
+  const r = await promo.redeem({ player, code, telegram: ctx.telegram });
+  return ctx.reply(promo.text(r));
+};
+
 // =====================================================
 // RO'YXATDAN YO'LLAR
 // =====================================================
@@ -541,6 +563,8 @@ if (bot) {
   bot.command(['reyting', 'top'], safe(ratingHandler));
   bot.command(['vaqt', 'match'], safe(vaqtCommand));
   bot.command('pro', safe(proCommand));
+  bot.command('promo', safe(promoCommand));
+  bot.command('kod', safe(kodCommand));
 
   // Platforma tasdig'i (turnir)
   bot.action(/^pa:(.+)$/, safe(async (ctx) => {
