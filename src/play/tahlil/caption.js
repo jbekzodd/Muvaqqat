@@ -84,6 +84,28 @@ const fullCaption = ({ an, km, names, result, reason, tc, viewer, head }) => {
 };
 
 /**
+ * Rasmli karta ostidagi matn: sonlar rasmda, bu yerda — natija, qayerda nima yaxshiroq edi va maslahat.
+ */
+const cardCaption = ({ an, km, names, result, reason, viewer, head }) => {
+  const P = an.plies;
+  const opp = names[viewer === 'w' ? 'b' : 'w'] || {};
+  const s = viewer === 'w' ? an.white : an.black;
+  const sc = result === '1/2-1/2' ? '🤝 Durang' : (result === '1-0') === (viewer === 'w') ? "🏆 G'alaba" : "📉 Mag'lubiyat";
+  const lines = [head || `${sc} · <b>${esc(opp.name || 'raqib')}</b>${opp.rating ? ` (${opp.rating})` : ''} · ${reasonText(reason).toLowerCase()}`];
+  lines.push(`🎯 Aniqligingiz <b>${fmtAcc(s.acc)}</b>`);
+  const bad = P.filter((m) => m.color === viewer && ['mistake', 'blunder'].includes(m.cls) && m.bestSan)
+    .sort((a, b) => (b.wpBefore - b.wpAfter) - (a.wpBefore - a.wpAfter)).slice(0, 3).sort((a, b) => a.ply - b.ply);
+  if (bad.length) {
+    lines.push('', '<b>Qayta ko\'rib chiqing:</b>');
+    for (const m of bad) lines.push(`${m.cls === 'blunder' ? '🔴' : '🟠'} ${esc(moveNo(m.ply, m.san))}${m.cls === 'blunder' ? '??' : '?'} → <b>${esc(m.bestSan)}</b>`);
+  }
+  if (km.finest != null && P[km.finest].color === viewer) lines.push('', `✨ Eng chiroyli yurishingiz: <b>${esc(moveNo(km.finest, P[km.finest].san))}</b>`);
+  const tip = advice(an, viewer);
+  if (tip) lines.push('', `💡 ${esc(tip)}`);
+  return lines.join('\n').slice(0, 1024);
+};
+
+/**
  * Qisqa xabar (bugungi bepul tahlil ishlatilgan bo'lsa).
  */
 const shortCaption = ({ an, names, result, reason, viewer }) => {
@@ -118,4 +140,4 @@ const alertText = ({ player, sus, games }) => {
   return lines.join('\n').slice(0, 4000);
 };
 
-module.exports = { fullCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc };
+module.exports = { fullCaption, cardCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc };

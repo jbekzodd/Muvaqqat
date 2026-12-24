@@ -5,59 +5,82 @@ const { spawn } = require('child_process');
 const logger = require('../utils/logger');
 
 /**
- * Botlar uchun serverdagi Stockfish 18 (lite, bitta oqim).
+ * Botlar va partiya tahlili uchun serverdagi Stockfish 19 (lite, bitta oqim).
  * Fayllar birinchi kerak bo'lganda unpkg'dan vaqtinchalik papkaga yuklanadi va
  * alohida jarayonda ishga tushadi; UCI buyruqlari stdin/stdout orqali.
+ * 19 yuklanmasa yoki ishga tushmasa — avvalgi 18 bilan ishlayveradi (botlar to'xtab qolmasin).
  * So'rovlar navbat bilan bajariladi — bitta jarayon hamma botlarga yetadi.
  */
 
-const VERSION = '18.0.8';
-const SRC = `https://unpkg.com/stockfish@${VERSION}/bin/stockfish-18-lite-single`;
-const DIR = path.join(os.tmpdir(), `livo-sf-${VERSION}`);
+const ENGINES = [{ major: 19, version: '19.0.2' }, { major: 18, version: '18.0.8' }];
+const srcOf = (e) => `https://unpkg.com/stockfish@${e.version}/bin/stockfish-${e.major}-lite-single`;
+const dirOf = (e) => path.join(os.tmpdir(), `livo-sf-${e.version}`);
+let current = null; // hozir ishlayotgan dvigatel ({ major, version })
 
 let proc = null;
 let ready = null;     // Promise — dvigatel tayyor
 let listener = null;  // joriy so'rovning qatorlarni qabul qiluvchisi
 let queue = Promise.resolve();
 
-const download = async (ext) => {
-  const file = path.join(DIR, `sf18${ext}`);
+const download = async (e, ext) => {
+  const file = path.join(dirOf(e), `sf${e.major}${ext}`);
   if (fs.existsSync(file) && fs.statSync(file).size > 0) return file;
-  const r = await fetch(SRC + ext);
-  if (!r.ok) throw new Error(`Stockfish yuklanmadi: HTTP ${r.status}`);
-  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+  const r = await fetch(srcOf(e) + ext, { signal: AbortSignal.timeout(60000) });
+  if (!r.ok) throw new Error(`Stockfish ${e.major} yuklanmadi: HTTP ${r.status}`);
+  // Yarim yozilgan fayl qolib ketmasin: avval vaqtinchalik nom, keyin almashtirish
+  fs.writeFileSync(file + '.tmp', Buffer.from(await r.arrayBuffer()));
+  fs.renameSync(file + '.tmp', file);
   return file;
 };
 
 const send = (cmd) => proc.stdin.write(cmd + '\n');
 
+const launch = async (e) => {
+  fs.mkdirSync(dirOf(e), { recursive: true });
+  await download(e, '.wasm');
+  const js = await download(e, '.js');
+  const me = spawn(process.execPath, [js], { stdio: ['pipe', 'pipe', 'ignore'] });
+  proc = me;
+  me.stdin.on('error', () => {}); // jarayon o'chgan paytda yozilsa server yiqilmasin
+  let buf = '';
+  me.stdout.on('data', (d) => {
+    buf += d.toString();
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (line && listener && proc === me) listener(line);
+    }
+  });
+  const gone = (why) => {
+    if (proc !== me) return;
+    proc = null;
+    if (current) { logger.warn(`Bot dvigateli to'xtadi (${why}) — keyingi so'rovda qayta ishga tushadi`); current = null; ready = null; }
+    if (listener) listener('bestmove (none)');
+  };
+  me.on('error', (err) => gone(err.message));
+  me.on('exit', (code) => gone(code));
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error(`Stockfish ${e.major} javob bermadi`)), 60000);
+      listener = (line) => {
+        if (line === 'readyok') { clearTimeout(t); listener = null; resolve(); }
+        else if (line.startsWith('bestmove')) { clearTimeout(t); listener = null; reject(new Error(`Stockfish ${e.major} ishga tushmadi`)); }
+      };
+      send('uci'); send('setoption name Hash value 16'); send('isready');
+    });
+  } catch (err) { proc = null; listener = null; me.kill(); throw err; }
+  current = e;
+  logger.success(`♟ Bot dvigateli (Stockfish ${e.major}) tayyor`);
+};
+
 const start = () => {
   if (ready) return ready;
   ready = (async () => {
-    fs.mkdirSync(DIR, { recursive: true });
-    await download('.wasm');
-    const js = await download('.js');
-    proc = spawn(process.execPath, [js], { stdio: ['pipe', 'pipe', 'ignore'] });
-    let buf = '';
-    proc.stdout.on('data', (d) => {
-      buf += d.toString();
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (line && listener) listener(line);
-      }
-    });
-    proc.on('exit', (code) => {
-      logger.warn(`Bot dvigateli to'xtadi (${code}) — keyingi so'rovda qayta ishga tushadi`);
-      proc = null; ready = null;
-      if (listener) listener('bestmove (none)');
-    });
-    await new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('Stockfish javob bermadi')), 60000);
-      listener = (line) => { if (line === 'readyok') { clearTimeout(t); listener = null; resolve(); } };
-      send('uci'); send('setoption name Hash value 16'); send('isready');
-    });
-    logger.success('♟ Bot dvigateli (Stockfish 18) tayyor');
+    let err;
+    for (const e of ENGINES) {
+      try { await launch(e); return; } catch (x) { err = x; logger.warn(`Bot dvigateli: ${x.message}`); }
+    }
+    throw err;
   })();
   ready.catch((e) => { logger.error(`Bot dvigateli: ${e.message}`); ready = null; });
   return ready;
@@ -169,8 +192,9 @@ const bestMove = (fen, elo) => {
  * Pozitsiyani to'liq kuchda baholaydi (AI tekshiruvi uchun).
  * Qaytaradi: { move: UCI, score } — score navbatdagi tomon nuqtai nazaridan
  * (santipeshka; mat bo'lsa ±10000 atrofida), yoki null.
+ * fresh: false — bitta partiyaning ketma-ket pozitsiyalari: oldingi hisob xotirada qoladi (tezroq va aniqroq).
  */
-const analyse = (fen, { movetime = 1200, depth = null } = {}) => {
+const analyse = (fen, { movetime = 1200, depth = null, fresh = true } = {}) => {
   const run = queue.then(async () => {
     await start();
     if (!proc) return null;
@@ -191,7 +215,7 @@ const analyse = (fen, { movetime = 1200, depth = null } = {}) => {
       send('setoption name UCI_LimitStrength value false');
       send('setoption name Skill Level value 20');
       send('setoption name MultiPV value 1');
-      send('ucinewgame');
+      if (fresh) send('ucinewgame');
       send('position fen ' + fen);
       // depth berilsa — qaysi chegara oldin yetsa, o'sha to'xtatadi (o'yin tahlili uchun)
       send(depth ? `go depth ${depth} movetime ${movetime}` : `go movetime ${movetime}`);
@@ -201,4 +225,4 @@ const analyse = (fen, { movetime = 1200, depth = null } = {}) => {
   return run;
 };
 
-module.exports = { bestMove, analyse, start, choose, curve, EASE };
+module.exports = { bestMove, analyse, start, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };

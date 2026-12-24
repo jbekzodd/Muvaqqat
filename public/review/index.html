@@ -176,7 +176,7 @@
 
 <div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
   <div class="word"><span style="animation-delay:1.85s">L</span><span style="animation-delay:1.95s">I</span><span style="animation-delay:2.05s">V</span><span style="animation-delay:2.15s">O</span>&nbsp;<span class="g" style="animation-delay:2.3s">C</span><span class="g" style="animation-delay:2.37s">H</span><span class="g" style="animation-delay:2.44s">E</span><span class="g" style="animation-delay:2.51s">S</span><span class="g" style="animation-delay:2.58s">S</span></div>
-  <div class="sub">Stockfish 18 tayyorlanmoqda…</div></div></div>
+  <div class="sub">Stockfish 19 tayyorlanmoqda…</div></div></div>
 
 <div class="app">
   <div class="top">
@@ -191,7 +191,7 @@
       <div class="card pl" id="plB"></div>
     </div>
     <div class="progress" id="progBox"><div id="prog"></div><span class="dust" id="progDust"><i></i><i></i><i></i></span><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
-    <div class="status" id="status">Stockfish 18 yuklanmoqda…</div>
+    <div class="status" id="status">Stockfish 19 yuklanmoqda…</div>
 
     <div class="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
     <div class="cg-wrap board" id="board"></div>
@@ -271,7 +271,7 @@ const names = {
 const orientation = input.orientation || (new URLSearchParams(location.hash.slice(1)).get('o') === 'black' ? 'black' : 'white');
 const startMoveNo = Number(fens[0].split(' ')[5]) || 1;
 const blackFirst = fens[0].split(' ')[1] === 'b';
-$('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 18';
+$('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 19';
 
 // ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
@@ -312,11 +312,11 @@ const classify = (i) => {
   verdict[i] = { kind, loss };
 };
 
-// ---------------- Stockfish 18 ----------------
+// ---------------- Stockfish 19 ----------------
 const DEPTH = 16;
 const MOVETIME = 2500; // telefon sekin bo'lsa ham bitta pozitsiyaga 2.5 soniyadan ko'p ketmaydi
 let engine;
-try { engine = new Worker('/engine/sf18.js'); } catch (_) { engine = null; }
+try { engine = new Worker('/engine/sf19.js'); } catch (_) { engine = null; }
 
 const analysePosition = (fen) => new Promise((resolve) => {
   let last = null;
@@ -355,7 +355,7 @@ const run = async () => {
     if (i > 0) classify(i - 1);
     $('prog').style.width = Math.round(((i + 1) / fens.length) * 100) + '%'; $('progRun').style.left = $('progDust').style.left = Math.round(((i + 1) / fens.length) * 100) + '%';
     if (i === 0) hideSplash();
-    $('status').textContent = `Stockfish 18 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
+    $('status').textContent = `Stockfish 19 tahlil qilmoqda… ${i + 1}/${fens.length} pozitsiya`;
     renderMoves(); renderGraph();
     if (i === ply) showPly(ply, false);
   }

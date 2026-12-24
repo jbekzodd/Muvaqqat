@@ -430,6 +430,7 @@ class Painter {
 }
 
 // ---------------- Kodlash ----------------
+const HOLD_MAX = 3 * 60 * 1000;
 const FPS = Number(process.env.TAHLIL_FPS) || 15; // sekin serverda tezroq tayyor bo'lsin
 
 const frames = (segs) => {
@@ -473,7 +474,8 @@ const write = (stream, buf) => new Promise((resolve) => { if (stream.write(buf))
 /**
  * spec: { startFen, plies, white, black, flip, timeControl, opening, decisive, finest, moments,
  *         resultText, reasonText, botUsername, moveNo }
- * opts: { outDir, gif (boolean — GIF ham yasash), mp4 (default true) }
+ * opts: { busy — funksiya: true qaytarsa video chizish kutib turadi (tahlil navbati bor),
+ *         outDir, gif (boolean — GIF ham yasash), mp4 (default true) }
  * Qaytaradi: { mp4?, gif?, duration }
  */
 const render = async (spec, opts = {}) => {
@@ -504,10 +506,13 @@ const render = async (spec, opts = {}) => {
       if (wav && music && fs.existsSync(music)) args.push('-filter_complex', '[2:a]volume=0.25[m];[1:a][m]amix=inputs=2:duration=first[a]', '-map', '0:v', '-map', '[a]');
       if (wav) args.push('-c:a', 'aac', '-b:a', '96k', '-shortest');
       args.push(base + '.mp4');
+      let held = 0; // tahlilni kutgan vaqt; navbat uzun bo'lsa ham video oxir-oqibat tugasin
       await runFfmpeg(args, async (stdin) => {
         for (let i = 0; i < list.length; i++) {
           await write(stdin, drawn(i));
-          if (i % 12 === 11) await new Promise((r) => setImmediate(r)); // server boshqa ishlarni ham qilsin
+          if (i % 4 !== 3) continue;
+          await new Promise((r) => setImmediate(r)); // server boshqa ishlarni ham qilsin
+          while (opts.busy?.() && held < HOLD_MAX) { await new Promise((r) => setTimeout(r, 250)); held += 250; }
         }
       });
       if (wav) fs.unlink(wav, () => {});
@@ -537,4 +542,4 @@ const render = async (spec, opts = {}) => {
   return res;
 };
 
-module.exports = { render, cleanName, soundEvents, frames, ffmpegPath, W, H, FPS };
+module.exports = { render, cleanName, soundEvents, frames, ffmpegPath, W, H, FPS, canvasLib, assets, fit, roundRect, wpOf, COL, CLS_COL };

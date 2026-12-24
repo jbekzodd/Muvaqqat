@@ -396,8 +396,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tg = window.Telegram?.WebApp;
 const sfBlob = (u) => { try { return URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(u)});`], { type: 'text/javascript' })); } catch (_) { return null; } };
-// Birinchisi ishlamasa keyingisi: Stockfish 18 (o'z serverimiz) -> Stockfish 10 (zaxira, CDN)
+// Birinchisi ishlamasa keyingisi: Stockfish 19 (o'z serverimiz) -> 18 -> Stockfish 10 (zaxira, CDN)
 const ENGINES = (window.LIVO_ENGINES || [
+  { url: '/engine/sf19.js', name: 'Stockfish 19', wait: 60000 },
   { url: '/engine/sf18.js', name: 'Stockfish 18', wait: 60000 },
   { cdn: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', name: 'Stockfish 10', wait: 40000 },
   { cdn: 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js', name: 'Stockfish 10', wait: 40000 }
@@ -550,7 +551,7 @@ const onUserMove = (orig, dest) => {
   $('bbox').append(el);
 };
 
-// ---------------- Stockfish 18 (jonli, 3 ta variant) ----------------
+// ---------------- Stockfish 19 (jonli, 3 ta variant) ----------------
 const eng = { w: null, ready: false, busy: false, on: localStorage.getItem('livo_engine') !== '0', node: null, want: null, lines: [], depth: 0, failed: false, nps: 0 };
 const MAX_DEPTH = 22;
 $('engSw').classList.toggle('on', eng.on);

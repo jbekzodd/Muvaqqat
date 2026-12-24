@@ -13,7 +13,7 @@ const CAP = require('./caption');
  *
  * O'yin tugagach (kamida 10 yarim yurish, kamida bitta odam) partiya navbatga qo'yiladi.
  * Navbat bittalab ishlaydi (Render bepul tarifi uchun): dvigatel tahlili → saqlash →
- * g'irrom bahosi → o'yinchilarga xabar (video bilan, kunlik limit bo'yicha) → kerak bo'lsa adminga ogohlantirish.
+ * g'irrom bahosi → o'yinchilarga rasmli xabar (kunlik limit bo'yicha; video keyinroq) → kerak bo'lsa adminga ogohlantirish.
  */
 
 const MIN_PLIES = 10;
@@ -22,7 +22,7 @@ const FREE_PER_DAY = Number(process.env.TAHLIL_FREE_PER_DAY ?? 1);
 // Pro va Max: kuniga 10 tagacha to'liq tahlil (LIVO + Lichess + Chess.com birga). Admin — cheksiz.
 const PAID_PER_DAY = Number(process.env.TAHLIL_PAID_PER_DAY ?? 10);
 const ENGINE = {
-  movetime: Number(process.env.TAHLIL_MOVETIME) || 250,
+  movetime: Number(process.env.TAHLIL_MOVETIME) || 120, // Stockfish 19 shu vaqtda avvalgi 250 ms dan aniqroq
   depth: Number(process.env.TAHLIL_DEPTH) || 14,
   maxPlies: 160
 };
@@ -81,7 +81,7 @@ const pump = () => {
   if (running || !queue.length) return;
   running = true;
   const job = queue.shift();
-  (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { running = false; setImmediate(pump); });
+  (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { running = false; setImmediate(pump); setImmediate(pumpVideo); });
 };
 
 const engineFn = () => {
@@ -136,10 +136,13 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
 const X = require('./external');
 const extGameId = (g) => `${g.source === 'lichess' ? 'lc' : 'cc'}-${String(g.extId).replace(/[^\w-]/g, '').slice(-24)}`;
 
-const enqueueExternal = (playerId, g) => {
+// opts.free — kunlik limitga kirmaydi (hisob ulanganda ko'rsatiladigan birinchi tahlil)
+const enqueueExternal = (playerId, g, opts = {}) => {
   if (!enabled) return false;
+  const id = extGameId(g);
+  if (queue.some((j) => j.ext && j.id === id && j.playerId === playerId)) return true;
   if (queue.length >= QUEUE_MAX) { logger.warn(`Tahlil navbati to'la — ${g.source} partiyasi o'tkazib yuborildi`); return false; }
-  queue.push({ ext: true, id: extGameId(g), playerId, g, at: g.at || Date.now() });
+  queue.push({ ext: true, id, playerId, g, free: !!opts.free, at: g.at || Date.now(), queuedAt: Date.now() });
   pump();
   return true;
 };
@@ -153,8 +156,14 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
   const { g } = job;
   const me = (await P.getPlayers([job.playerId])).get(job.playerId);
   if (!me) return null;
+  // Shu partiya avval tahlil qilingan bo'lsa (masalan, tugma ikkinchi marta bosildi) — tayyorini yuboramiz
+  const old = await store.getAnalysis(job.id).catch(() => null);
+  if (old && (old.full || []).includes(job.playerId)) {
+    if (notify) await sendExternal(me, old, g, { video: false });
+    return old;
+  }
   const ent = await entitled(me);
-  if (!ent.full) {
+  if (!ent.full && !job.free) {
     // Limit tugagan kuni bir marta ogohlantiramiz, keyingilari jim o'tkaziladi
     if (notify && telegram && me.telegram_id && store.usedToday(me.id) === ent.cap) {
       store.useOne(me.id);
@@ -162,7 +171,8 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
     }
     return null;
   }
-  if (!ent.unlimited) store.useOne(me.id);
+  if (!ent.unlimited && !job.free) store.useOne(me.id);
+  const t0 = Date.now();
   const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, ENGINE);
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
@@ -171,7 +181,7 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
     startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
   };
   store.saveAnalysis(job.id, record);
-  logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name})`);
+  logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name}): ${an.plies.length} yarim yurish, tahlil ${Math.round((Date.now() - t0) / 1000)} s, partiya tugaganidan beri ${Math.round((Date.now() - job.at) / 1000)} s`);
   if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
   return record;
 };
@@ -179,20 +189,31 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
 const extHead = (g, viewer) => {
   const opp = viewer === 'w' ? g.black : g.white;
   const sc = g.result === '1/2-1/2' ? 'durang' : (g.result === '1-0') === (viewer === 'w') ? "yutdingiz" : "yutqazdingiz";
-  return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}. Mana partiyangiz tahlili:`;
+  return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}.`;
 };
 
-const sendExternal = async (me, record, g) => {
+// Asosiy xabar: rasmli karta + qisqa matn. Rasm chizilmasa yoki ketmasa — to'liq matnli xabar (tahlil baribir yetib boradi).
+const sendReport = async (chatId, record, { viewer, head, kb }) => {
+  const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
+  if (telegram.sendPhoto && process.env.TAHLIL_CARD !== 'off') {
+    try {
+      const img = await require('./card').render(record, { viewer });
+      return await telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
+    } catch (e) { logger.warn(`Tahlil kartasi (${record.gameId}): ${e.message}`); }
+  }
+  return telegram.sendMessage(chatId, CAP.fullCaption({ ...base, tc: record.tc }), { parse_mode: 'HTML', reply_markup: kb });
+};
+
+const sendExternal = async (me, record, g, { video = true } = {}) => {
   if (!telegram || !me.telegram_id) return;
   const viewer = g.me;
-  const caption = CAP.fullCaption({ an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, tc: record.tc, viewer, head: extHead(g, viewer) });
   const kb = { inline_keyboard: [[{ text: '🔍 Tahlilni ochish', callback_data: `tz:${record.gameId}`, style: 'primary' }], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
-  const sent = await telegram.sendMessage(me.telegram_id, caption, { parse_mode: 'HTML', reply_markup: kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
-  queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent?.message_id, kb });
+  const sent = await sendReport(me.telegram_id, record, { viewer, head: extHead(g, viewer), kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
+  if (video && sent) queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent.message_id, kb });
 };
 
 // ---------------- Videolar: alohida navbat ----------------
-// Matnli tahlil o'yin tugashi bilan keladi. Video (sekin serverda bir necha daqiqa) tayyor bo'lgach
+// Rasmli tahlil o'yin tugashi bilan keladi. Video (sekin serverda bir necha daqiqa) tayyor bo'lgach
 // o'sha xabarga javob qilib yuboriladi va keyingi partiyalar tahlilini to'xtatib turmaydi.
 const videoQueue = [];
 let videoRunning = false;
@@ -204,7 +225,8 @@ const queueVideo = (job) => {
   pumpVideo();
 };
 const pumpVideo = () => {
-  if (videoRunning || !videoQueue.length) return;
+  // Tahlil navbati bo'sh bo'lmasa video kutadi: sekin serverda ular bir-birini to'xtatib qo'ymasin
+  if (videoRunning || !videoQueue.length || running || queue.length) return;
   videoRunning = true;
   const job = videoQueue.shift();
   sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; setImmediate(pumpVideo); });
@@ -228,15 +250,7 @@ const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
   }
 };
 
-// Bosqichlar bo'yicha aniqlik (keyinchalik o'yinchi kartasi uchun)
-const phaseAcc = (an, c) => {
-  const out = {};
-  for (const ph of ['opening', 'middlegame', 'endgame']) {
-    const xs = an.plies.filter((m) => m.color === c && m.phase === ph).map((m) => m.acc);
-    if (xs.length >= 3) out[ph] = Math.round(xs.reduce((a, x) => a + x, 0) / xs.length);
-  }
-  return out;
-};
+const phaseAcc = (an, c) => require('./card').phaseAcc(an.plies, c);
 
 // ---------------- G'irrom bahosi ----------------
 const review = async (player) => {
@@ -318,7 +332,7 @@ const renderFor = async (record, viewer) => {
     resultText: CAP.resultText(record.result), reasonText: CAP.reasonText(record.reason),
     botUsername, moveNo: A.moveNo
   };
-  return V.render(spec, { outDir, name: `${record.gameId}-${viewer}` });
+  return V.render(spec, { outDir, name: `${record.gameId}-${viewer}`, busy: () => running || queue.length > 0 });
 };
 
 const shareUrl = () => {
@@ -347,8 +361,7 @@ const sendAll = async (job, record, ps, humans) => {
     if (!ent.unlimited) store.useOne(id);
     record.full = [...new Set([...(record.full || []), id])];
     store.saveAnalysis(job.id, record);
-    const caption = CAP.fullCaption({ an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, tc: record.tc, viewer });
-    const sent = await telegram.sendMessage(p.telegram_id, caption, { parse_mode: 'HTML', reply_markup: buttons(job.id) })
+    const sent = await sendReport(p.telegram_id, record, { viewer, kb: buttons(job.id) })
       .catch((e) => { logger.warn(`Tahlil yuborilmadi (${p.name}): ${e.message}`); return null; });
     if (sent) logger.info(`📨 Tahlil yuborildi: ${job.id} → ${p.name}`);
     queueVideo({ record, chatId: p.telegram_id, viewer, replyTo: sent?.message_id, kb: buttons(job.id) });
@@ -390,6 +403,7 @@ const deepRecheck = async (playerId) => {
 // /lichess <nik>, /chesscom <nik>, "... off" — Max uchun hisob ulash
 const EXT_BUTTON = '🌐 Chess.com / Lichess';
 const EXT_LOCKED = "🔒 Lichess va Chess.com partiyalaringizni avtomatik tahlil qilish — <b>LIVO Max</b> imkoniyati.\nBatafsil bilish uchun ustozga yozing.";
+const EXT_SPEED = "Lichess'dan odatda yarim daqiqa atrofida, Chess.com'dan 1-2 daqiqada; video keyinroq keladi.";
 // Nik kutilayotgan o'yinchilar: tgId -> { site, at } (10 daqiqa amal qiladi)
 const waitingNick = new Map();
 const NICK_TTL = 10 * 60 * 1000;
@@ -400,12 +414,13 @@ const extMenu = async (ctx) => {
   const L = X.linksOf(me.id);
   const allowed = P.isMax(me) || (await isAdminTg(ctx.from.id));
   const line = (site) => `${X.SITES[site].name}: ${L[site] ? `<b>${CAP.esc(L[site].user)}</b> ✅` : 'ulanmagan'}`;
-  const text = `🌐 <b>Chess.com va Lichess</b>\n\nU yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu chatga keladi.\n\n` +
+  const text = `🌐 <b>Chess.com va Lichess</b>\n\nU yerda o'ynagan har partiyangizning tahlili shu chatga o'zi keladi. ${EXT_SPEED}\n\n` +
     `${line('chesscom')}\n${line('lichess')}` + (allowed ? '' : `\n\n${EXT_LOCKED}`);
   const row = (site) => L[site]
     ? [{ text: `✖️ ${X.SITES[site].name}ni uzish`, callback_data: `xu:${site}` }]
     : [{ text: `🔗 ${X.SITES[site].name}ni ulash`, callback_data: `xl:${site}` }];
-  return ctx.reply(text, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [row('chesscom'), row('lichess')] } });
+  const last = allowed ? Object.keys(X.SITES).filter((s) => L[s]).map((s) => [{ text: `📊 Oxirgi ${X.SITES[s].name} partiyam`, callback_data: `xg:${s}`, style: 'primary' }]) : [];
+  return ctx.reply(text, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [...last, row('chesscom'), row('lichess')] } });
 };
 
 // Nik qabul qilib ulaydi (buyruqdan ham, tugmadan keyingi xabardan ham)
@@ -422,8 +437,29 @@ const linkNick = async (ctx, me, site, nick) => {
     return ctx.reply(r.code === 'none' ? `❗ ${S.name}'da "${CAP.esc(nick)}" degan o'yinchi topilmadi. Nikni tekshirib, qayta yuboring.` : `❗ Nik noto'g'ri yozilgan. Faqat nikni yuboring, masalan: <code>Magnus</code>`, { parse_mode: 'HTML' });
   }
   waitingNick.delete(ctx.from.id);
-  return ctx.reply(`✅ ${S.name} hisobingiz ulandi: <b>${CAP.esc(r.user)}</b>
-Endi u yerda o'ynagan har partiyangizdan 2-3 daqiqa o'tib tahlil va video shu yerga keladi.`, { parse_mode: 'HTML' });
+  await ctx.reply(`✅ ${S.name} hisobingiz ulandi: <b>${CAP.esc(r.user)}</b>
+Endi u yerda o'ynagan har partiyangizning tahlili shu yerga o'zi keladi. ${EXT_SPEED}
+
+Hozir oxirgi partiyangizni ko'rsataman.`, { parse_mode: 'HTML' });
+  return sendLast(ctx, me, site, { free: true, user: r.user });
+};
+
+// Oxirgi tugagan partiyani topib tahlilga qo'yadi (ulanganda — limitga kirmaydi)
+const sendLast = async (ctx, me, site, { free = false, user = X.linksOf(me.id)[site]?.user } = {}) => {
+  const S = X.SITES[site];
+  if (!user) return askNick(ctx, site);
+  let g;
+  try { g = await X.lastGame(site, user); } catch (e) {
+    logger.warn(`${S.name} oxirgi partiya: ${e.message}`);
+    return ctx.reply(`⚠️ ${S.name} hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.`);
+  }
+  if (!g) return ctx.reply(`${S.name}'da tahlil qilsa bo'ladigan partiya topilmadi. Bitta partiya o'ynang, tahlili o'zi keladi.`);
+  if (!free) {
+    const ent = await entitled(me); const old = await store.getAnalysis(extGameId(g)).catch(() => null);
+    if (!ent.full && !(old?.full || []).includes(me.id)) return ctx.reply(`⏳ Bugungi ${ent.cap} ta tahlil limiti tugadi. Ertaga yana tahlil qilinadi.`);
+    await ctx.reply(`🔎 ${S.name}'dagi oxirgi partiyangizni tahlil qilyapman.`);
+  }
+  if (!enqueueExternal(me.id, g, { free })) return ctx.reply("⚠️ Hozir navbat to'la. Birozdan keyin qayta urinib ko'ring.");
 };
 
 const askNick = (ctx, site) => {
@@ -458,7 +494,7 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   }
   bot.command(['ulash', 'hisob'], safe(async (ctx) => { if (ctx.chat?.type === 'private') await extMenu(ctx); }));
   bot.hears(EXT_BUTTON, safe(async (ctx) => { if (ctx.chat?.type === 'private') await extMenu(ctx); }));
-  bot.action(/^x(l|u):(lichess|chesscom)$/, safe(async (ctx) => {
+  bot.action(/^x(l|u|g):(lichess|chesscom)$/, safe(async (ctx) => {
     await answer(ctx);
     const site = ctx.match[2];
     const me = await P.ensurePlayer(ctx.from);
@@ -467,6 +503,7 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
       return ctx.reply(`✅ ${X.SITES[site].name} hisobi uzildi.`);
     }
     if (!(P.isMax(me) || (await isAdminTg(ctx.from.id)))) return ctx.reply(EXT_LOCKED, { parse_mode: 'HTML' });
+    if (ctx.match[1] === 'g') return sendLast(ctx, me, site);
     return askNick(ctx, site);
   }));
   // Tugmadan keyin yuborilgan nik (buyruq bo'lmasa)
@@ -494,6 +531,8 @@ const init = ({ telegram: tg, username }) => {
   telegram = tg; botUsername = username || null;
   store.init().catch(() => {});
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Tahlil navbati: ${e.message}`)); });
+  // Dvigatel oldindan tayyor tursin: birinchi tahlil yuklanishni kutib qolmaydi
+  if (process.env.NODE_ENV !== 'test') require('../engine').start().catch(() => {});
   X.start({ isAllowed: isMaxId, onGame: async (pid, g) => { enqueueExternal(pid, g); } });
 };
 

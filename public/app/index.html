@@ -795,7 +795,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const tg = window.Telegram?.WebApp;
 const FREE_PUZZLES = 5;
-const STOCKFISH_URL = '/engine/sf18.js'; // Stockfish 18 (serverimiz orqali)
+const STOCKFISH_URL = '/engine/sf19.js'; // Stockfish 19 (serverimiz orqali)
 
 // ---------------- Holat: serverdan keladi (Telegram'siz ochilsa — mehmon rejimi) ----------------
 const store = {
@@ -1514,7 +1514,7 @@ $('pzAnalyse').onclick = () => {
 // ---------------- Tahlil (Stockfish) ----------------
 
 // LIVO kirish animatsiyasi: ot sakrab keladi va "LIVO CHESS" yozuvini chiqaradi (kamida 3 soniya, bossa yopiladi)
-const livoSplash = (sub = 'Stockfish 18 tayyorlanmoqda…') => {
+const livoSplash = (sub = 'Stockfish 19 tayyorlanmoqda…') => {
   const el = document.createElement('div'); el.id = 'splash';
   const L = (t, d, g) => `<span${g ? ' class="g"' : ''} style="animation-delay:${d}s">${t}</span>`;
   el.innerHTML = `<div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
@@ -1617,7 +1617,7 @@ const analysis = {
       });
       this.engine.onmessage = (e) => this.onEngine(String(e.data));
       this.splashDone?.();
-      $('engineMeta').textContent = 'Stockfish 18 tayyor';
+      $('engineMeta').textContent = 'Stockfish 19 tayyor';
       this.analyse();
     } catch (_) {
       this.splashDone?.(true);

@@ -52,20 +52,89 @@ describe('Lichess / Chess.com partiyalari', () => {
     expect(g.at).toBe(5000);
   });
 
-  test('pollOnce: faqat Max, oxirgi partiya, vaqt belgisi suriladi', async () => {
-    store.setMeta('ext', 'P1', { lichess: { user: 'Ali', since: 100 } });
-    store.setMeta('ext', 'P2', { chesscom: { user: 'Vali', since: 100 } });
-    const got = [];
-    const fetch = {
-      lichess: async (u, since) => (since < 300 ? [{ at: 200, id: 'a' }, { at: 300, id: 'b' }] : []),
-      chesscom: async () => [{ at: 500, id: 'c' }]
+  describe('tez kuzatuvchi', () => {
+    let t; let got; let st; let games; let calls;
+    const make = (over = {}) => X.watcher({
+      isAllowed: async (pid) => pid !== 'FREE', onGame: async (pid, g) => { got.push([pid, g.id]); },
+      now: () => t, wait: async (ms) => { t += ms; },
+      api: {
+        status: async (users) => { calls.push(['status', ...users]); return new Map(Object.entries(st)); },
+        lichess: async (u, since) => { calls.push(['lichess', u]); return games.filter((g) => g.at > since); },
+        chesscom: async (u, since) => { calls.push(['chesscom', u]); return games.filter((g) => g.at > since); }, ...over
+      }
+    });
+    beforeEach(() => {
+      t = 1e6; got = []; games = []; calls = []; st = { ali: { playing: false } };
+      store.setMeta('ext', 'P1', { lichess: { user: 'Ali', since: 100 } });
+      store.setMeta('ext', 'FREE', { lichess: { user: 'Vali', since: 100 }, chesscom: { user: 'Vali', since: 100 } });
+    });
+
+    test('Lichess: partiya tugashi bilan olinadi, ro\'yxatga kechikib tushsa qayta so\'raladi', async () => {
+      const w = make({ lichess: async (u, since) => { calls.push(['lichess', u]); return t >= 1e6 + 8000 + 3000 ? [{ id: 'g1', at: 500 }].filter((g) => g.at > since) : []; } });
+      st = { ali: { playing: true, gameId: 'g1' } };
+      await w.tickLichess(); // birinchi ko'rish: to'liq tekshiruv, hali yangi partiya yo'q
+      expect(got).toEqual([]);
+      t = 1e6 + 8000; st = { ali: { playing: false } };
+      await w.tickLichess();
+      expect(got).toEqual([['P1', 'g1']]);
+      expect(X.linksOf('P1').lichess.since).toBe(500);
+      const n = calls.filter((c) => c[0] === 'lichess').length;
+      t += 8000; await w.tickLichess(); // o'ynamayapti — partiyalar qayta so'ralmaydi, xabar takrorlanmaydi
+      expect(calls.filter((c) => c[0] === 'lichess')).toHaveLength(n);
+      expect(got).toHaveLength(1);
+      expect(calls.flat()).not.toContain('Vali'); // Max emas — tekshirilmaydi
+    });
+
+    test('Lichess: partiya ketidan partiya (o\'yin raqami almashdi) ham ushlanadi', async () => {
+      const w = make();
+      st = { ali: { playing: true, gameId: 'g1' } }; await w.tickLichess();
+      games = [{ id: 'g1', at: 700 }]; st = { ali: { playing: true, gameId: 'g2' } }; t += 8000;
+      await w.tickLichess();
+      expect(got).toEqual([['P1', 'g1']]);
+    });
+
+    test('birdaniga bir nechta partiya: oxirgi 3 tasi, eskidan yangiga; ikkinchi marta kelmaydi', async () => {
+      store.setMeta('ext', 'P2', { chesscom: { user: 'Sami', since: 100 } });
+      games = [5, 3, 2, 4].map((k) => ({ id: `c${k}`, at: k * 100 }));
+      const w = make();
+      await w.tickChesscom(); await w.tickChesscom();
+      expect(got).toEqual([['P2', 'c3'], ['P2', 'c4'], ['P2', 'c5']]);
+      expect(calls.filter((c) => c[1] === 'Vali')).toHaveLength(0);
+    });
+
+    test('sayt 429 qaytarsa bir daqiqa to\'xtaydi', async () => {
+      let n = 0;
+      const w = make({ status: async () => { n++; throw Object.assign(new Error('429'), { status: 429 }); } });
+      await w.tickLichess(); t += 8000; await w.tickLichess();
+      expect(n).toBe(1);
+      t += 65000; await w.tickLichess();
+      expect(n).toBe(2);
+    });
+
+    test('kutish paytida hisob uzilsa partiya yuborilmaydi', async () => {
+      const w = make({ lichess: async () => { X.unlink('P1', 'lichess'); return [{ id: 'x', at: 900 }]; } });
+      await w.tickLichess();
+      expect(got).toEqual([]);
+    });
+  });
+
+  test('Chess.com ro\'yxati: ETag bilan so\'raladi, 304 da oldingi partiyalar qoladi', async () => {
+    const san = MOVES.split(' ');
+    const pgn = `[White "Ali"]\n[Black "Vali"]\n[Result "1-0"]\n\n${san.map((m, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${m}`).join(' ')} 1-0`;
+    const end = Math.floor(Date.now() / 1000);
+    const real = global.fetch; const heads = [];
+    global.fetch = async (url, o) => {
+      heads.push(o.headers['If-None-Match'] || null);
+      if (o.headers['If-None-Match'] === 'e1') return { ok: false, status: 304 };
+      return { ok: true, status: 200, headers: new Map([['etag', 'e1']]), json: async () => ({ games: [{ pgn, uuid: 'u', rules: 'chess', time_control: '60', end_time: end, white: { username: 'Ali', result: 'win' }, black: { username: 'Vali', result: 'resigned' } }] }) };
     };
-    const n = await X.pollOnce({ isAllowed: async (pid) => pid === 'P1', onGame: async (pid, g) => got.push([pid, g.id]), fetch });
-    expect(n).toBe(1);
-    expect(got).toEqual([['P1', 'b']]);
-    expect(X.linksOf('P1').lichess.since).toBe(300);
-    // Ikkinchi aylanishda yangi partiya yo'q
-    expect(await X.pollOnce({ isAllowed: async () => true, onGame: async (pid, g) => got.push([pid, g.id]), fetch: { ...fetch, chesscom: async () => [] } })).toBe(0);
+    try {
+      for (const id of ['A', 'B']) store.setMeta('ext', id, { chesscom: { user: 'Ali', since: end * 1000 - 5000 } });
+      const got = [];
+      await X.watcher({ onGame: async (pid, g) => got.push([pid, g.extId]) }).tickChesscom();
+      expect(heads).toEqual([null, 'e1']);
+      expect(got).toEqual([['A', 'u'], ['B', 'u']]);
+    } finally { global.fetch = real; }
   });
 
   test('ulash/uzish', () => {

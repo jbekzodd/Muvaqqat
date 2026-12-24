@@ -64,7 +64,7 @@ const analyse = async (game, engine, opts = {}) => {
     const key = bookKey(fens[i]);
     let r = cache.get(key);
     if (!r) {
-      r = await engine(fens[i], { movetime, depth }).catch(() => null);
+      r = await engine(fens[i], { movetime, depth, fresh: i === 0 }).catch(() => null);
       if (r && r.score != null) cache.set(key, r);
     }
     evals.push(r && r.score != null ? r : { move: null, score: null });

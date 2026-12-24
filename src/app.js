@@ -39,7 +39,7 @@ app.use('/api/app', activity.middleware('app'));
 app.use('/api/play', activity.middleware('play'));
 app.use('/api/app', require('./routes/app'));
 app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app'), fresh));
-// Stockfish 18 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
+// Stockfish 19 va partiya tahlili sahifasi (ikkala ilova ham ishlatadi)
 app.use('/engine', require('./routes/engine'));
 app.use('/api/engine', require('./routes/engineCheck'));
 app.use('/review', express.static(path.join(__dirname, '..', 'public', 'review'), fresh));

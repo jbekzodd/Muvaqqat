@@ -630,7 +630,7 @@ const saveLichess = async (ctx, text) => {
 
   return ctx.reply(
     `✅ Lichess ulandi: <b>${esc(user.username)}</b>\n⭐ Reyting: <b>${rating || '—'}</b>\n\nReytingingiz har kuni avtomatik yangilanadi.\n\n` +
-    `🔍 Eng oxirgi partiyangizni Stockfish 18 bilan chuqur tahlil qilishingiz mumkin (kuniga 2 ta).`,
+    `🔍 Eng oxirgi partiyangizni Stockfish 19 bilan chuqur tahlil qilishingiz mumkin (kuniga 2 ta).`,
     { parse_mode: 'HTML', ...Markup.inlineKeyboard([...reviewRow(), [Markup.button.callback('🏠 Bosh menyu', 'btn_back')]]) });
 };
 
