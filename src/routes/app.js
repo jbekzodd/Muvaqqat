@@ -6,6 +6,7 @@ const Lesson = require('../models/Lesson');
 const school = require('../services/school');
 const tiers = require('../services/tiers');
 const referrals = require('../services/referrals');
+const logger = require('../utils/logger');
 
 /**
  * O'quvchi ilovasi (LIVO Chess Mini App) uchun API: /api/app/...
@@ -231,10 +232,16 @@ router.get('/ext/:site', async (req, res) => {
     const p = await external.profile(site, user);
     if (!p) return fail(res, 404, 'Profil topilmadi', 'not_found');
     res.json({ success: true, profile: p });
-  } catch (_) {
-    fail(res, 502, "Saytga ulanib bo'lmadi, birozdan so'ng qayta urinib ko'ring", 'upstream');
+  } catch (e) {
+    fail(res, 502, `${site === 'lichess' ? 'Lichess' : 'Chess.com'} hozir javob bermadi${e.status ? ` (kod ${e.status})` : ''}. Birozdan keyin qayta oching.`, 'upstream');
   }
 });
+
+const syncPlay = (req, site, username) => {
+  const tgId = req.student.telegram_id;
+  const old = req.student[site === 'lichess' ? 'lichess_id' : 'chess_com_id'];
+  if (tgId) require('../play/tahlil').adoptLink(tgId, site, username, old).catch((e) => logger.warn(`Play'ga ulash: ${e.message}`));
+};
 
 // Lichess yoki Chess.com akkauntini ulash (bo'sh nom — uzish)
 router.post('/link', async (req, res) => {
@@ -244,6 +251,7 @@ router.post('/link', async (req, res) => {
   const field = site === 'lichess' ? 'lichessId' : 'chessComId';
   const col = site === 'lichess' ? 'lichess_id' : 'chess_com_id';
   if (!name) {
+    syncPlay(req, site, null);
     if (req.staffView) {
       req.student[col] = null;
       await staffSvc.saveProfile(req.student.staffId, { [col]: null });
@@ -253,21 +261,32 @@ router.post('/link', async (req, res) => {
     return res.json({ success: true, linked: null });
   }
   if (!external.validName(name)) return fail(res, 400, "Foydalanuvchi nomi noto'g'ri");
-  let p;
-  try { p = await external.profile(site, name); } catch (_) { return fail(res, 502, "Saytga ulanib bo'lmadi, qayta urinib ko'ring"); }
-  if (!p) return fail(res, 404, `${site === 'lichess' ? 'Lichess' : 'Chess.com'}'da "${name}" topilmadi`);
+  const siteName = site === 'lichess' ? 'Lichess' : 'Chess.com';
+  let v;
+  try { v = await external.verify(site, name); } catch (e) {
+    // Sayt serverimizga javob bermadi. Ilova nikni telefonning o'zidan tekshirib, "checked" bilan qayta yuboradi.
+    if (!req.body?.checked) {
+      logger.warn(`${siteName} ulash (${name}): ${e.message}`);
+      return fail(res, 502, `${siteName} hozir javob bermadi${e.status ? ` (kod ${e.status})` : ''}. Bir daqiqadan keyin qayta urinib ko'ring.`, 'upstream');
+    }
+    v = { username: name, profile: null };
+  }
+  if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi`);
+  const p = { ...(v.profile || {}), username: v.username, perfs: v.profile?.perfs || [] };
+  // Shu nik LIVO Chess Play'ga ham ulanadi: Max'da u yerdagi partiyalar tahlili botga o'zi keladi
+  syncPlay(req, site, p.username);
   if (req.staffView) {
     req.student[col] = p.username;
-    if (site === 'lichess') req.student.current_rating = external.mainRating(p) || 0;
+    if (site === 'lichess' && v.profile) req.student.current_rating = external.mainRating(p) || 0;
     await staffSvc.saveProfile(req.student.staffId, { [col]: p.username, current_rating: req.student.current_rating });
-    return res.json({ success: true, linked: p.username, profile: p });
+    return res.json({ success: true, linked: p.username, profile: v.profile });
   }
   await Student.update(req.student.id, { [field]: p.username });
-  if (site === 'lichess') {
+  if (site === 'lichess' && v.profile) {
     const r = external.mainRating(p);
     if (r && r !== Number(req.student.current_rating || 0)) await Student.updateRating(req.student.id, r).catch(() => {});
   }
-  res.json({ success: true, linked: p.username, profile: p });
+  res.json({ success: true, linked: p.username, profile: v.profile });
 });
 
 router.post('/level', async (req, res) => {
@@ -320,7 +339,7 @@ const useReview = async (key, gameId) => {
 const limitMsg = `Bugungi limit tugadi: kuniga ${REVIEWS_PER_DAY} ta partiya chuqur tahlil qilinadi. Ertaga yana urinib ko'ring.`;
 
 const lichessJson = async (url, ndjson) => {
-  const r = await fetch(url, { headers: { Accept: ndjson ? 'application/x-ndjson' : 'application/json' }, signal: AbortSignal.timeout(10000) });
+  const r = await fetch(url, { headers: { Accept: ndjson ? 'application/x-ndjson' : 'application/json', ...external.authHeaders(url) }, signal: AbortSignal.timeout(10000) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`lichess ${r.status}`);
   const text = await r.text();

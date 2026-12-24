@@ -41,6 +41,13 @@ const getPlayers = async (ids) => {
   return new Map(data.map((p) => [p.id, p]));
 };
 
+const byTelegram = async (tgId) => {
+  refreshStudents();
+  const { data, error } = await supabase.from('players').select('*').eq('telegram_id', tgId).maybeSingle();
+  if (error) throw error;
+  return data || null;
+};
+
 const getPlayer = async (id) => (await getPlayers([id])).get(id) || null;
 
 // Reytingdagi TOP-3 (faqat odamlar) — profilda 🥇🥈🥉 belgisi uchun, 1 daqiqa keshlanadi
@@ -149,6 +156,6 @@ const applyRating = async (white, black, result) => {
 };
 
 module.exports = { ANON_IDS,
-  ensurePlayer, getPlayer, getPlayers, publicPlayer, topPlayers, applyRating, fullName,
+  ensurePlayer, getPlayer, getPlayers, byTelegram, publicPlayer, topPlayers, applyRating, fullName,
   isPro, hasPro, isMax, tierOfPlayer, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
 };

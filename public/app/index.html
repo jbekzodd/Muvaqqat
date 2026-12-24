@@ -2098,13 +2098,35 @@ $('qGames').onclick = () => openTg(PLAY_BOT);
 const SITE = { lichess: 'Lichess', chesscom: 'Chess.com' };
 const mainOf = (p) => { const x = p && (p.perfs.find((q) => /rapid/.test(q.key)) || p.perfs.find((q) => /blitz/.test(q.key)) || p.perfs[0]); return x ? x.rating : null; };
 
+// Sayt LIVO serveriga javob bermasa (Lichess umumiy serverlarni cheklaydi), profilni telefonning o'zidan olamiz
+const PERF_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Klassik', puzzle: 'Masalalar' };
+const directProfile = async (site, name) => {
+  const n = String(name || '').trim().replace(/^https?:\/\/(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, '').replace(/[/?#].*$/, '');
+  if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Foydalanuvchi nomi noto'g'ri");
+  const r = await fetch(site === 'lichess' ? `https://lichess.org/api/user/${n}` : `https://api.chess.com/pub/player/${n.toLowerCase()}`, { signal: AbortSignal.timeout?.(10000) });
+  if (r.status === 404) throw new Error(`${SITE[site]}'da "${n}" topilmadi`);
+  if (!r.ok) throw new Error(`${SITE[site]} hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.`);
+  const u = await r.json(); const c = u.count || {};
+  return { username: u.username || n, title: u.title || null, url: site === 'lichess' ? `https://lichess.org/@/${n}` : u.url, seenAt: site === 'lichess' ? u.seenAt : (u.last_online || 0) * 1000,
+    games: { all: c.all || 0, win: c.win || 0, loss: c.loss || 0, draw: c.draw || 0 },
+    perfs: Object.entries(PERF_NAME).filter(([k]) => u.perfs?.[k]?.games).map(([k, nm]) => ({ key: k, name: nm, rating: u.perfs[k].rating, games: u.perfs[k].games })) };
+};
+const linkAccount = async (site, username) => {
+  try { return await api('POST', '/link', { site, username }); } catch (e) {
+    if (e.code !== 'upstream') throw e;
+    const p = await directProfile(site, username);
+    const r = await api('POST', '/link', { site, username: p.username, checked: true });
+    return { ...r, profile: r.profile || p };
+  }
+};
+
 const linkForm = (site, current) => {
   const inp = el('input', 'field'); inp.placeholder = site === 'lichess' ? 'Masalan: Ali_2012' : 'Masalan: ali2012';
   inp.autocapitalize = 'off'; inp.value = current || '';
   const go1 = btnEl(current ? 'Saqlash' : 'Ulash', 'primary block', async () => {
     go1.disabled = true;
     try {
-      const r = await api('POST', '/link', { site, username: inp.value });
+      const r = await linkAccount(site, inp.value);
       me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = r.linked;
       if (site === 'lichess' && r.profile) me.student.rating = mainOf(r.profile) || me.student.rating;
       toast(r.linked ? `${SITE[site]} ulandi ✅` : 'Uzildi'); closeSheet(); fillProfile(); paintLichess();
@@ -2119,7 +2141,7 @@ const openAcct = async (site) => {
   if (!linked) return openSheet(el('h3', '', `${SITE[site]}ni ulash`), ...linkForm(site));
   openSheet(el('h3', '', SITE[site]), el('p', 'sub', 'Yuklanmoqda…'));
   try {
-    const { profile: p } = await api('GET', '/ext/' + site);
+    const p = await api('GET', '/ext/' + site).then((r) => r.profile, (e) => { if (e.code !== 'upstream') throw e; return directProfile(site, linked); });
     const perfs = el('div', 'perfs');
     for (const x of p.perfs) {
       const d = el('div'); d.append(el('small', '', x.name), el('b', '', x.rating ?? '—'), el('span', '', x.games != null ? `${x.games} o'yin${x.best ? ' · eng yuqori ' + x.best : ''}` : 'eng yuqori'));

@@ -1,6 +1,7 @@
 const { Chess } = require('chess.js');
 const logger = require('../../utils/logger');
 const store = require('./store');
+const { verify, authHeaders, cleanName } = require('../../services/external');
 
 /**
  * Max: Lichess va Chess.com partiyalarini avtomatik tahlil qilish.
@@ -28,7 +29,7 @@ const SITES = {
 };
 
 const http = async (url, accept = 'application/json', headers = {}) => {
-  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept, ...headers }, signal: AbortSignal.timeout(12000) });
+  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept, ...authHeaders(url), ...headers }, signal: AbortSignal.timeout(12000) });
   if (r.status === 404) return null;
   if (r.status === 304) return r;
   if (!r.ok) throw Object.assign(new Error(`${new URL(url).host}: ${r.status}`), { status: r.status });
@@ -169,18 +170,17 @@ function clockTimes(clk, left, n) {
 // ---------------- Ulanishlar ----------------
 const linksOf = (playerId) => store.meta('ext', playerId) || {};
 
+const setLink = (playerId, site, name) => store.setMeta('ext', playerId, { ...linksOf(playerId), [site]: { user: name, since: Date.now() } });
+
 // Hisob mavjudligini tekshiradi va ulaydi. Eski partiyalar emas, faqat bundan keyingilari tahlil qilinadi.
 const link = async (playerId, site, user) => {
   if (!SITES[site]) throw new Error('site');
-  user = String(user || '').trim().replace(/^@/, '').replace(/^https?:\/\/\S+\/(@\/)?/i, '');
+  user = cleanName(String(user || '').trim().replace(/^@/, '').replace(/^(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, ''));
   if (!SITES[site].re.test(user)) return { ok: false, code: 'bad' };
-  const url = site === 'lichess' ? `https://lichess.org/api/user/${encodeURIComponent(user)}` : `https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}`;
-  const r = await http(url);
-  if (!r) return { ok: false, code: 'none' };
-  const j = await r.json().catch(() => ({}));
-  const name = j.username || j.name || user;
-  const L = { ...linksOf(playerId), [site]: { user: name, since: Date.now() } };
-  store.setMeta('ext', playerId, L);
+  const v = await verify(site, user);
+  if (!v) return { ok: false, code: 'none' };
+  const name = v.username;
+  setLink(playerId, site, name);
   return { ok: true, user: name };
 };
 
@@ -203,6 +203,9 @@ const deliver = async (playerId, site, list, onGame, max = PER_CHECK) => {
   return take.length;
 };
 
+// Saytlar serverimizga javob beryaptimi — /ulash menyusida ko'rinadi
+const health = { lichess: { okAt: Date.now(), err: null }, chesscom: { okAt: Date.now(), err: null } };
+
 /**
  * Tez kuzatuvchi: ikkita mustaqil aylanish (Lichess holati va Chess.com ro'yxati).
  * Tarmoq va vaqt tashqaridan berilishi mumkin — testlarda haqiqiy saytlarga chiqilmaydi.
@@ -213,7 +216,9 @@ const watcher = ({ isAllowed, onGame, api = {}, now = Date.now, wait = (ms) => n
   const allow = new Map();   // playerId -> { ok, at }
   const busy = new Set();    // hozir partiyasi kutilayotganlar
   const pause = { lichess: 0, chesscom: 0 };
+  const okNow = (site) => { health[site] = { okAt: now(), err: null }; };
   const fail = (site, user, e) => {
+    health[site] = { ...health[site], err: e.message };
     if (e.status === 429) pause[site] = now() + PAUSE_MS;
     logger.warn(`${SITES[site].name} (${user}): ${e.message}`);
   };
@@ -249,7 +254,7 @@ const watcher = ({ isAllowed, onGame, api = {}, now = Date.now, wait = (ms) => n
     const acc = await accounts('lichess');
     if (!acc.length) return;
     let st;
-    try { st = await F.status(acc.map((a) => a.user)); } catch (e) { fail('lichess', 'holat', e); return; }
+    try { st = await F.status(acc.map((a) => a.user)); okNow('lichess'); } catch (e) { fail('lichess', 'holat', e); return; }
     const jobs = [];
     for (const a of acc) {
       const s = st.get(a.user.toLowerCase()) || { playing: false, gameId: null };
@@ -265,7 +270,7 @@ const watcher = ({ isAllowed, onGame, api = {}, now = Date.now, wait = (ms) => n
   const tickChesscom = async () => {
     for (const a of await accounts('chesscom')) { // Chess.com qoidasi: so'rovlar bittalab
       if (now() < pause.chesscom) return;
-      try { await deliver(a.id, 'chesscom', await F.chesscom(a.user, a.since), onGame); } catch (e) { fail('chesscom', a.user, e); }
+      try { await deliver(a.id, 'chesscom', await F.chesscom(a.user, a.since), onGame); okNow('chesscom'); } catch (e) { fail('chesscom', a.user, e); }
     }
   };
   return { tickLichess, tickChesscom };
@@ -289,4 +294,4 @@ const start = (opts) => {
   timers = [every(w.tickLichess, LICHESS_MS, false), every(w.tickChesscom, CHESSCOM_MS, true)];
 };
 
-module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, unlink, linksOf, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };
+module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };

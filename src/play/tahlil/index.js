@@ -413,7 +413,12 @@ const extMenu = async (ctx) => {
   const me = await P.ensurePlayer(ctx.from);
   const L = X.linksOf(me.id);
   const allowed = P.isMax(me) || (await isAdminTg(ctx.from.id));
-  const line = (site) => `${X.SITES[site].name}: ${L[site] ? `<b>${CAP.esc(L[site].user)}</b> ✅` : 'ulanmagan'}`;
+  const line = (site) => {
+    if (!L[site]) return `${X.SITES[site].name}: ulanmagan`;
+    const h = X.health[site];
+    const down = h.err && Date.now() - h.okAt > 5 * 60 * 1000;
+    return `${X.SITES[site].name}: <b>${CAP.esc(L[site].user)}</b> ${down ? "⚠️ sayt hozir javob bermayapti, o'zi qayta urinadi" : '✅'}`;
+  };
   const text = `🌐 <b>Chess.com va Lichess</b>\n\nU yerda o'ynagan har partiyangizning tahlili shu chatga o'zi keladi. ${EXT_SPEED}\n\n` +
     `${line('chesscom')}\n${line('lichess')}` + (allowed ? '' : `\n\n${EXT_LOCKED}`);
   const row = (site) => L[site]
@@ -460,6 +465,23 @@ const sendLast = async (ctx, me, site, { free = false, user = X.linksOf(me.id)[s
     await ctx.reply(`🔎 ${S.name}'dagi oxirgi partiyangizni tahlil qilyapman.`);
   }
   if (!enqueueExternal(me.id, g, { free })) return ctx.reply("⚠️ Hozir navbat to'la. Birozdan keyin qayta urinib ko'ring.");
+};
+
+// Maktab ilovasida ulangan (yoki uzilgan) nikni Play'dagi avtomatik tahlilga ham ulaydi.
+// Max bo'lsa, oxirgi partiyasi darhol tahlil qilinadi — ulanish ishlaganini o'zi ko'radi.
+const adoptLink = async (tgId, site, username, old = null) => {
+  const p = await P.byTelegram(tgId);
+  if (!p) return false; // Play'da hali o'ynamagan
+  const cur = X.linksOf(p.id)[site]?.user;
+  const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+  if (!username) { if (cur && same(cur, old)) X.unlink(p.id, site); return true; } // Play'da boshqa nik ulangan bo'lsa tegilmaydi
+  if (same(cur, username)) return true;
+  X.setLink(p.id, site, username);
+  if (await isMaxId(p.id)) {
+    const g = await X.lastGame(site, username);
+    if (g) enqueueExternal(p.id, g, { free: true });
+  }
+  return true;
 };
 
 const askNick = (ctx, site) => {
@@ -539,6 +561,6 @@ const init = ({ telegram: tg, username }) => {
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
-  init, registerBot, extMenu, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
+  init, registerBot, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
   isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

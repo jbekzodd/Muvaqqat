@@ -3,16 +3,31 @@
  * Ikkalasi ham ochiq (kalitsiz) API. Natija 10 daqiqa keshlanadi.
  */
 
+const logger = require('../utils/logger');
+
 const TTL = 10 * 60 * 1000;
 const cache = new Map(); // `${site}:${user}` -> { at, data }
 
 const UA = { 'User-Agent': 'LIVO-Chess/1.0', Accept: 'application/json' };
 
-const getJson = async (url) => {
-  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
-  return r.json();
+// Lichess umumiy (bulutli) manzillarga /api/user so'rovini juda kam beradi: "Use an oauth token…" (429).
+// Render'da LICHESS_TOKEN bo'lsa so'rovlar shu kalit bilan ketadi va chegara ancha kengayadi; kalit shart emas.
+const authHeaders = (url) => (process.env.LICHESS_TOKEN && new URL(url).host === 'lichess.org' ? { Authorization: `Bearer ${process.env.LICHESS_TOKEN}` } : {});
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+const getJson = async (url, { retry = true } = {}) => {
+  let err;
+  for (let i = 0; i < (retry ? 2 : 1); i++) {
+    if (i) await wait(700);
+    try {
+      const r = await fetch(url, { headers: { ...UA, ...authHeaders(url) }, signal: AbortSignal.timeout(8000) });
+      if (r.status === 404) return null;
+      if (r.ok) return await r.json();
+      err = Object.assign(new Error(`${new URL(url).host} ${r.status}`), { status: r.status });
+      if (r.status < 500) break; // 429 va 403 darrov qayta so'ralsa foydasi yo'q
+    } catch (e) { err = Object.assign(new Error(`${new URL(url).host}: ${e.name === 'TimeoutError' ? 'javob kechikdi' : e.message}`), { status: 0 }); }
+  }
+  throw err;
 };
 
 const cleanName = (s) => String(s || '').trim()
@@ -80,6 +95,25 @@ const profile = async (site, user) => {
   return data;
 };
 
+/**
+ * Nik bormi? Qaytaradi: { username, profile } yoki null (bunday o'yinchi yo'q). Sayt umuman javob bermasa — xato.
+ * To'liq profil berilmasa (429), Lichess'ning yengil holat so'rovi bilan tekshiriladi: ulash profilga bog'lanib qolmasin.
+ */
+const verify = async (site, user) => {
+  const name = cleanName(user);
+  if (!SITES[site] || !validName(name)) return null;
+  try {
+    const p = await profile(site, name);
+    return p && { username: p.username, profile: p };
+  } catch (e) {
+    logger.warn(`${site} profili (${name}): ${e.message}`);
+    if (site !== 'lichess') throw e;
+    const list = await getJson(`https://lichess.org/api/users/status?ids=${encodeURIComponent(name.toLowerCase())}`);
+    const u = (list || []).find((x) => String(x.id).toLowerCase() === name.toLowerCase());
+    return u ? { username: u.name, profile: null } : null;
+  }
+};
+
 // Profildagi asosiy reyting (Lichess: rapid > blitz > classical > bullet)
 const mainRating = (p) => {
   if (!p) return null;
@@ -90,4 +124,4 @@ const mainRating = (p) => {
   return null;
 };
 
-module.exports = { profile, cleanName, validName, mainRating };
+module.exports = { profile, verify, authHeaders, cleanName, validName, mainRating };
