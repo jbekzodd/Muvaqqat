@@ -1137,9 +1137,98 @@ export const TOPICS = [
   "id": "t_takror1",
   "sec": "Takrorlash",
   "t": "Takrorlash va aralash test (1)",
-  "goal": "O'tilgan mavzularni bitta testda mustahkamlaysiz.",
-  "text": "<p>Donalar yurishi, hujum va himoya bo'yicha aralash savollar.</p>",
-  "test": null,
+  "goal": "Donalar yurishi, hujum va himoyani bitta testda mustahkamlaysiz.",
+  "text": "<p>Bu testda o'tilgan mavzulardan aralash savollar bor: donalar yurishi, hujum, himoya va himoyasiz donani urish.</p><p>Har savolda shoshilmang: avval qaysi donalar hujum qilayotganini, qaysilari himoyalanganini tekshiring.</p>",
+  "test": [
+   {
+    "k": "tapall",
+    "q": "Ot yura oladigan barcha kataklarni belgilang (urib olish ham hisob).",
+    "fen": "8/5r2/8/4N3/8/3P4/8/8 w - - 0 1",
+    "from": "e5",
+    "ans": [
+     "c4",
+     "c6",
+     "d7",
+     "f3",
+     "f7",
+     "g4",
+     "g6"
+    ]
+   },
+   {
+    "k": "tapall",
+    "q": "Qora Rux hujum qilayotgan kataklarga Shoh yura olmaydi. Oq Shoh yura oladigan kataklarni belgilang.",
+    "fen": "2r4k/8/8/3K4/8/8/8/8 w - - 0 1",
+    "from": "d5",
+    "ans": [
+     "d4",
+     "d6",
+     "e4",
+     "e5",
+     "e6"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Himoyasiz donani urib oling.",
+    "fen": "6k1/7n/r7/8/8/3B4/8/6K1 w - - 0 1",
+    "ans": [
+     "Bxa6"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Rux bilan qora Otga hujum qiling. Rux xavfsiz katakda tursin.",
+    "fen": "6k1/8/1n6/8/8/8/8/3R2K1 w - - 0 1",
+    "ans": [
+     "Rd6",
+     "Rb1"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qora Piyoda oq Filga hujum qilyapti. Filni xavfsiz katakka olib qoching.",
+    "fen": "6k1/8/8/3p4/2B5/8/8/6K1 w - - 0 1",
+    "ans": [
+     "Bb5",
+     "Ba6",
+     "Bxd5+",
+     "Bd3",
+     "Be2",
+     "Bf1",
+     "Bb3",
+     "Ba2"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Otni joyidan qimirlatmay, uni himoya qiling.",
+    "fen": "3r2k1/8/8/8/3N4/8/2P1P3/6K1 w - - 0 1",
+    "ans": [
+     "c3",
+     "e3"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Piyoda bilan himoyasiz donani urib oling.",
+    "fen": "6k1/8/8/1b1n4/2P5/8/8/6K1 w - - 0 1",
+    "ans": [
+     "cxb5",
+     "cxd5"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Qaysi dona orqaga yura olmaydi?",
+    "opts": [
+     "Piyoda",
+     "Rux",
+     "Ot"
+    ],
+    "a": 0
+   }
+  ],
   "ic": "star"
  },
  {
@@ -1316,99 +1405,918 @@ export const TOPICS = [
   "id": "t_matga",
   "sec": "Shax va mat",
   "t": "Matga tayyorgarlik",
-  "goal": "Matga olib boradigan yurishni topishni o'rganasiz.",
-  "text": "<p>Ba'zan mat darhol chiqmaydi: avval tayyorlovchi yurish kerak.</p>",
-  "test": null,
+  "goal": "Ikki yurishda mat qo'yishni: avval tayyorlovchi yurishni topishni o'rganasiz.",
+  "text": "<p>Ba'zan mat darhol chiqmaydi. Avval <b>tayyorlovchi yurish</b> qilinadi: Shohning qochadigan kataklarini yopib qo'yasiz, keyingi yurishda esa mat qo'yasiz.</p><p>Ikki Rux bilan narvon usuli: bir Rux qatorni yopadi, ikkinchisi keyingi qatorga mat beradi.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Matga tayyorgarlik nima?",
+    "opts": [
+     "Keyingi yurishda mat qo'yish uchun avval tayyorlovchi yurish qilish",
+     "Darhol shax berish",
+     "Donani almashtirish"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Ikki yurishda mat: birinchi yurishni toping.",
+    "fen": "4k3/8/8/8/8/8/1R6/R6K w - - 0 1",
+    "ans": [
+     "Rb7",
+     "Ra7"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ikki yurishda mat: birinchi yurishni toping.",
+    "fen": "7k/8/8/8/8/8/8/RR4K1 w - - 0 1",
+    "ans": [
+     "Ra7",
+     "Rb7"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ikki yurishda mat: birinchi yurishni toping.",
+    "fen": "k7/7R/8/8/8/8/8/1RK5 w - - 0 1",
+    "ans": [
+     "Rh5",
+     "Rh4",
+     "Rh3",
+     "Rh2"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ikki yurishda mat: birinchi yurishni toping.",
+    "fen": "7k/8/5K2/8/8/8/Q7/8 w - - 0 1",
+    "ans": [
+     "Kf7",
+     "Qa7",
+     "Qg2"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ikki yurishda mat: birinchi yurishni toping.",
+    "fen": "7k/8/5K2/8/8/8/8/1R6 w - - 0 1",
+    "ans": [
+     "Kf7",
+     "Kg6"
+    ]
+   }
+  ],
   "ic": "queen black"
  },
  {
   "id": "t_rokirovka",
   "sec": "O'yin qoidalari",
   "t": "Rokirovka",
-  "goal": "Rokirovka qoidalarini o'rganasiz.",
-  "text": "<p>Rokirovka — Shoh va Ruxning bir vaqtdagi yurishi. Shoh yon tomonga 2 katak suriladi, Rux uning ustidan o'tib yoniga turadi.</p>",
-  "test": null,
+  "goal": "Rokirovka qanday qilinishini va qachon mumkin emasligini o'rganasiz.",
+  "text": "<p><b>Rokirovka</b> — Shoh va Ruxning bir vaqtdagi yurishi. Shoh Rux tomonga <b>2 katak</b> suriladi, Rux esa Shohning ustidan o'tib, uning yoniga turadi. Kichik rokirovka Shoh qanotiga, katta rokirovka Ferz qanotiga qilinadi.</p><p>Rokirovka qilib bo'lmaydi: Shoh yoki shu Rux oldin yurgan bo'lsa; ular orasida dona tursa; Shohga shax berilgan bo'lsa; Shoh hujum ostidagi katakdan o'tsa yoki hujum ostidagi katakka tushsa. Faqat Ruxning o'zi hujum ostida bo'lsa, rokirovka mumkin.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Rokirovkada Shoh necha katak suriladi?",
+    "opts": [
+     "2",
+     "1",
+     "3"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 0,
+    "fen": "4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "4k3/8/8/8/8/8/8/4KB1R w K - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "4k3/8/8/8/2b5/8/8/4K2R w K - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar katta rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "3rk3/8/8/8/8/8/8/R3K3 w Q - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar katta rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 0,
+    "fen": "1r2k3/8/8/8/8/8/8/R3K3 w Q - 0 1"
+   },
+   {
+    "k": "move",
+    "q": "Kichik rokirovka qiling: Shohni g1 ga suring.",
+    "fen": "4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1",
+    "ans": [
+     "O-O"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Qoralar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "4k2r/8/8/8/8/8/4R3/4K3 b k - 0 1"
+   }
+  ],
   "ic": "rook white"
  },
  {
   "id": "t_almash",
   "sec": "Moddiy ustunlik",
   "t": "Almashtirish va foydali almashtirish",
-  "goal": "Qaysi almashtirish foydali ekanini hisoblashni o'rganasiz.",
-  "text": "<p>Donalarning qiymati: Piyoda 1, Ot 3, Fil 3, Rux 5, Ferz 9 ochko. Arzon dona bilan qimmat donani urish foydali.</p>",
-  "test": null,
+  "goal": "Donalarning qiymatini bilib, foydali almashtirishni tanlashni o'rganasiz.",
+  "text": "<p>Donalarning qiymati: <b>Piyoda 1, Ot 3, Fil 3, Rux 5, Ferz 9</b> ochko. Shoh bebaho.</p><p>Siz raqib donasini urasiz, u sizning donangizni qayta uradi: bu <b>almashtirish</b>. Teng donalar almashsa, teng almashtirish. Arzon dona bilan qimmat donani ursangiz, bu <b>foydali almashtirish</b>: masalan, Piyoda Ruxni urib, o'zi urilsa, 4 ochko yutasiz.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Ot necha ochko turadi?",
+    "opts": [
+     "3",
+     "5",
+     "9",
+     "1"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Rux necha ochko turadi?",
+    "opts": [
+     "5",
+     "3",
+     "9"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Ferz necha ochko turadi?",
+    "opts": [
+     "9",
+     "5",
+     "10"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Foydali almashtirishni qiling.",
+    "fen": "6k1/8/5p2/4r3/3P4/8/8/6K1 w - - 0 1",
+    "ans": [
+     "dxe5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Foydali almashtirishni qiling.",
+    "fen": "6k1/8/p7/1r6/8/2N5/8/6K1 w - - 0 1",
+    "ans": [
+     "Nxb5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Foydali almashtirishni qiling.",
+    "fen": "6k1/5p2/4q3/8/2B5/8/8/6K1 w - - 0 1",
+    "ans": [
+     "Bxe6"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. Foydali almashtirishni qiling.",
+    "fen": "6k1/8/6p1/7R/6P1/8/8/6K1 b - - 0 1",
+    "ans": [
+     "gxh5"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Oq Ot qora Ruxni urdi, qora Piyoda Otni qayta urdi. Oqlar necha ochko yutdi?",
+    "opts": [
+     "2",
+     "3",
+     "5"
+    ],
+    "a": 0
+   }
+  ],
   "ic": "knight white"
  },
  {
   "id": "t_takror2",
   "sec": "Takrorlash",
   "t": "Takrorlash va aralash test (2)",
-  "goal": "Mat, shax va almashtirishni mustahkamlaysiz.",
-  "text": "<p>Aralash savollar.</p>",
-  "test": null,
+  "goal": "Shax, mat, rokirovka va almashtirishni mustahkamlaysiz.",
+  "text": "<p>Aralash savollar: shax berish va undan qutulish, bir yurishda mat, rokirovka qoidalari va foydali almashtirish.</p>",
+  "test": [
+   {
+    "k": "move",
+    "q": "Bir yurishda mat qo'ying.",
+    "fen": "7k/1R6/8/8/8/8/8/R5K1 w - - 0 1",
+    "ans": [
+     "Ra8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qora Shohga shax bering.",
+    "fen": "4k3/8/8/8/8/2N5/8/5BK1 w - - 0 1",
+    "ans": [
+     "Bb5+"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "4k3/8/8/8/8/6n1/8/4K2R w K - 0 1"
+   },
+   {
+    "k": "move",
+    "q": "Foydali almashtirishni qiling.",
+    "fen": "6k1/8/2p5/3n4/4P3/8/8/6K1 w - - 0 1",
+    "ans": [
+     "exd5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Oq Shohga shax! Uni qutqaring.",
+    "fen": "6k1/8/8/8/3q4/8/8/6K1 w - - 0 1",
+    "ans": [
+     "Kg2",
+     "Kh2",
+     "Kh1",
+     "Kf1"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Bir yurishda mat qo'ying.",
+    "fen": "6k1/Q7/6K1/8/8/8/8/8 w - - 0 1",
+    "ans": [
+     "Qa8#",
+     "Qb8#",
+     "Qg7#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferzga Rux hujum qilyapti. Ferzni xavfsiz katakka olib qoching.",
+    "fen": "3r2k1/8/8/8/3Q4/8/8/6K1 w - - 0 1",
+    "ans": [
+     "Qc5",
+     "Qb6",
+     "Qa7",
+     "Qxd8+",
+     "Qe5",
+     "Qf6",
+     "Qe4",
+     "Qf4",
+     "Qg4+",
+     "Qh4",
+     "Qe3",
+     "Qf2",
+     "Qc3",
+     "Qb2",
+     "Qa1",
+     "Qc4+",
+     "Qb4",
+     "Qa4"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Shax berilgan Shoh rokirovka qila oladimi?",
+    "opts": [
+     "Yo'q",
+     "Ha"
+    ],
+    "a": 0
+   }
+  ],
   "ic": "star"
  },
  {
   "id": "t_ikki",
   "sec": "Taktika",
-  "t": "Ikki tomonlama hujum",
-  "goal": "Bir yurishda ikki donaga hujum qilishni o'rganasiz.",
-  "text": "<p>Bitta dona bir vaqtda ikkita raqib donasiga hujum qilsa, raqib ikkalasini qutqara olmaydi.</p>",
-  "test": null,
+  "t": "Ikki marta hujum",
+  "goal": "Donaga ikki marta hujum qilib, uni yutib olishni o'rganasiz.",
+  "text": "<p>Raqib donasi bir marta himoyalangan bo'lsa-yu, siz unga <b>ikki marta hujum</b> qilsangiz, oxirida dona sizda qoladi: siz urasiz, u qayta uradi, siz yana urasiz.</p><p>Muhimi — <b>arzonroq dona bilan birinchi urish</b>. Rux bir chiziqda boshqa Rux yoki Ferz orqasida tursa, u ham hujumga yordam beradi.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Dona bir marta himoyalangan, siz unga ikki marta hujum qilyapsiz. Nima bo'ladi?",
+    "opts": [
+     "Almashuvlardan keyin dona sizda qoladi",
+     "Hech narsa yutmaysiz"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "d5 dagi Otga ikki marta hujum qilyapsiz. To'g'ri dona bilan urib oling.",
+    "fen": "6k1/8/4p3/3n4/8/5B2/8/3R2K1 w - - 0 1",
+    "ans": [
+     "Bxd5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "d5 dagi Filga ikki marta hujum qilyapsiz. To'g'ri dona bilan urib oling.",
+    "fen": "6k1/8/4p3/3b4/8/2N5/8/3Q2K1 w - - 0 1",
+    "ans": [
+     "Nxd5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "a7 dagi Ruxni yutib oling.",
+    "fen": "7k/rr6/8/8/8/8/R7/R6K w - - 0 1",
+    "ans": [
+     "Rxa7"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. d5 dagi Otni yutib oling.",
+    "fen": "3r2k1/1b6/8/3N4/4P3/8/8/6K1 b - - 0 1",
+    "ans": [
+     "Bxd5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "f7 dagi Piyodani yutib oling.",
+    "fen": "6k1/5p2/8/8/2B5/5Q2/8/6K1 w - - 0 1",
+    "ans": [
+     "Bxf7+",
+     "Qxf7+"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Bir chiziqda ikkinchi Rux orqasida turgan Rux hujumga yordam beradimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "e5 dagi Otni yutib oling.",
+    "fen": "6k1/8/3p4/4n3/8/8/1B6/4R1K1 w - - 0 1",
+    "ans": [
+     "Bxe5"
+    ]
+   }
+  ],
   "ic": "rook black"
  },
  {
   "id": "t_pat",
   "sec": "O'yin qoidalari",
   "t": "Durang va pat",
-  "goal": "Durang qanday holatlarda bo'lishini o'rganasiz.",
-  "text": "<p>Pat — navbat kelgan tomonning Shohi shaxda emas, lekin qonuniy yurish yo'q. Bu durang.</p>",
-  "test": null,
+  "goal": "Durang qachon bo'lishini va patni matdan ajratishni o'rganasiz.",
+  "text": "<p><b>Durang</b> — o'yin teng tugaydi, ikkala o'yinchi yarim ochko oladi. Masalan, doskada faqat ikkita Shoh qolsa, mat qo'yib bo'lmaydi.</p><p><b>Pat</b> — navbat kelgan tomonning Shohi shaxda emas, lekin u hech qanday qonuniy yurish qila olmaydi (boshqa donalar ham). Pat — durang. Ko'p dona ustunligi bo'lsa ham, ehtiyot bo'ling: raqibni patga tushirib qo'ymang!</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Pat nima?",
+    "opts": [
+     "Navbatdagi tomonning Shohi shaxda emas, lekin yurish yo'q",
+     "Shohga shax berilgan",
+     "Mat"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Pat bo'lsa o'yin qanday tugaydi?",
+    "opts": [
+     "Durang",
+     "Pat qilgan tomon yutadi",
+     "O'yin davom etadi"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Navbat: Qoralar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 1,
+    "fen": "7k/5K2/6Q1/8/8/8/8/8 b - - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Navbat: Qoralar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 0,
+    "fen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Navbat: Qoralar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 1,
+    "fen": "k7/2Q5/1K6/8/8/8/8/8 b - - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Navbat: Qoralar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 2,
+    "fen": "7k/5K1p/6Q1/8/8/8/8/8 b - - 0 1"
+   },
+   {
+    "k": "choice",
+    "q": "Navbat: Oqlar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 2,
+    "fen": "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1"
+   },
+   {
+    "k": "move",
+    "q": "Pat qilmasdan mat qo'ying.",
+    "fen": "7k/5K2/8/8/8/8/8/6Q1 w - - 0 1",
+    "ans": [
+     "Qg7#",
+     "Qg8#",
+     "Qh2#",
+     "Qh1#"
+    ]
+   }
+  ],
   "ic": "king white"
  },
  {
   "id": "t_ferzmat",
   "sec": "Shax va mat",
   "t": "Ferz bilan mat",
-  "goal": "Ferz bilan mat qo'yish usullarini o'rganasiz.",
-  "text": "<p>Ferz Shoh yordamida tez mat qo'ya oladi.</p>",
-  "test": null,
+  "goal": "Shoh yordamida Ferz bilan mat qo'yishni o'rganasiz.",
+  "text": "<p>Ferz yolg'iz mat qo'ya olmaydi: unga o'z <b>Shohi yordam beradi</b>. Ko'pincha raqib Shohi chetga siqilgan bo'ladi.</p><p>Ikki usul: Ferz Shohning yonidagi katakka turadi va uni o'z Shohi himoya qiladi; yoki Ferz chetki qatorni butunlay yopadi.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Ferz yolg'iz (Shohsiz) chetdagi Shohga mat qo'ya oladimi?",
+    "opts": [
+     "Odatda yo'q, Shoh yordami kerak",
+     "Ha, har doim"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "7k/8/6K1/8/8/8/8/4Q3 w - - 0 1",
+    "ans": [
+     "Qe8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "1k6/8/1K6/8/8/8/8/4Q3 w - - 0 1",
+    "ans": [
+     "Qe8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "k7/8/1K6/8/8/8/8/3Q4 w - - 0 1",
+    "ans": [
+     "Qd8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "5k2/Q7/5K2/8/8/8/8/8 w - - 0 1",
+    "ans": [
+     "Qa8#",
+     "Qb8#",
+     "Qf7#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "8/8/3q4/8/8/8/5k2/7K b - - 0 1",
+    "ans": [
+     "Qh6#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "3k4/8/3K4/8/8/8/8/7Q w - - 0 1",
+    "ans": [
+     "Qa8#",
+     "Qh8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "7k/8/7K/8/8/8/8/1Q6 w - - 0 1",
+    "ans": [
+     "Qb8#",
+     "Qh7#"
+    ]
+   }
+  ],
   "ic": "queen white"
  },
  {
   "id": "t_takror3",
   "sec": "Takrorlash",
   "t": "Takrorlash va aralash test (3)",
-  "goal": "Butun bosqichni yakuniy testda tekshirasiz.",
-  "text": "<p>Yakuniy aralash test.</p>",
-  "test": null,
+  "goal": "Bosqichning barcha mavzularini yakuniy testda tekshirasiz.",
+  "text": "<p>Yakuniy aralash test: ikki marta hujum, pat, Ferz bilan mat, almashtirish va rokirovka.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Navbat: Qoralar. Bu qanday holat?",
+    "opts": [
+     "Mat",
+     "Pat (durang)",
+     "Yurish bor, o'yin davom etadi"
+    ],
+    "a": 1,
+    "fen": "k7/2K5/1Q6/8/8/8/8/8 b - - 0 1"
+   },
+   {
+    "k": "move",
+    "q": "Ferz bilan bir yurishda mat qo'ying.",
+    "fen": "4k3/8/4K3/8/8/8/8/Q7 w - - 0 1",
+    "ans": [
+     "Qa8#",
+     "Qh8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "c7 dagi Filga ikki marta hujum qilyapsiz. Uni yutib oling.",
+    "fen": "3r2k1/2b5/8/1N6/8/8/8/2R3K1 w - - 0 1",
+    "ans": [
+     "Nxc7",
+     "Rxc7"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Fil necha ochko turadi?",
+    "opts": [
+     "3",
+     "5",
+     "1"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "Oqlar kichik rokirovka qila oladimi?",
+    "opts": [
+     "Ha",
+     "Yo'q"
+    ],
+    "a": 1,
+    "fen": "4k3/8/8/8/1b6/8/8/R3K2R w KQ - 0 1"
+   },
+   {
+    "k": "move",
+    "q": "Bir yurishda mat qo'ying.",
+    "fen": "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+    "ans": [
+     "Re8#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Foydali almashtirishni qiling.",
+    "fen": "6k1/8/3p4/4q3/8/5N2/8/6K1 w - - 0 1",
+    "ans": [
+     "Nxe5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. Himoyasiz donani urib oling.",
+    "fen": "6k1/8/8/q6B/8/8/8/4R1K1 b - - 0 1",
+    "ans": [
+     "Qxh5",
+     "Qxe1+"
+    ]
+   }
+  ],
   "ic": "star"
  },
  {
   "id": "t_piyoda2",
   "sec": "O'yin qoidalari",
   "t": "O'tib olish va Piyodaning aylanishi",
-  "goal": "Piyodaning maxsus yurishlarini o'rganasiz.",
-  "text": "<p>Oxirgi qatorga yetgan Piyoda Ferz, Rux, Fil yoki Otga aylanadi. Yonidan 2 katak o'tib ketgan Piyodani o'tib olish mumkin.</p>",
-  "test": null,
+  "goal": "Piyodaning ikki maxsus yurishini o'rganasiz.",
+  "text": "<p><b>Piyodaning aylanishi:</b> oxirgi qatorga yetgan Piyoda o'sha zahoti Ferz, Rux, Fil yoki Otga aylanadi. Ko'pincha Ferz tanlanadi.</p><p><b>O'tib olish:</b> raqib Piyodasi boshlang'ich joyidan 2 katak yurib, sizning Piyodangiz yoniga kelsa, uni xuddi 1 katak yurgandek urib olishingiz mumkin. Buni faqat <b>darhol, keyingi yurishda</b> qilish mumkin.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Oxirgi qatorga yetgan Piyoda nimaga aylanadi?",
+    "opts": [
+     "Ferz, Rux, Fil yoki Otga",
+     "Faqat Ferzga",
+     "Shohga ham aylana oladi"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Piyodani Ferzga aylantiring.",
+    "fen": "8/4P3/1k6/8/8/8/8/6K1 w - - 0 1",
+    "ans": [
+     "e8=Q"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Piyodani aylantirib, bir yurishda mat qo'ying.",
+    "fen": "7k/1P6/6K1/8/8/8/8/8 w - - 0 1",
+    "ans": [
+     "b8=R#",
+     "b8=Q#"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qora Piyoda hozirgina d7 dan d5 ga yurdi. Uni o'tib oling.",
+    "fen": "6k1/8/8/3pP3/8/8/8/6K1 w - d6 0 1",
+    "ans": [
+     "exd6"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. Oq Piyoda hozirgina c2 dan c4 ga yurdi. Uni o'tib oling.",
+    "fen": "6k1/8/8/8/2Pp4/8/8/6K1 b - c3 0 1",
+    "ans": [
+     "dxc3"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "O'tib olishni qachon qilish mumkin?",
+    "opts": [
+     "Faqat raqib Piyodasi 2 katak yurgan zahoti",
+     "Istalgan vaqtda"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Piyodani Ferzga aylantiring. Urib olib aylantirish ham mumkin.",
+    "fen": "1r1r4/2P5/7k/8/8/8/8/6K1 w - - 0 1",
+    "ans": [
+     "c8=Q",
+     "cxb8=Q",
+     "cxd8=Q"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Piyoda Shohga aylana oladimi?",
+    "opts": [
+     "Yo'q",
+     "Ha"
+    ],
+    "a": 0
+   }
+  ],
   "ic": "pawn black"
  },
  {
   "id": "t_notatsiya",
   "sec": "O'yin qoidalari",
   "t": "Notatsiya: yurishlarni yozish",
-  "goal": "O'yiningizni yozib borishni o'rganasiz.",
-  "text": "<p>Har bir yurish dona harfi va katak nomi bilan yoziladi: masalan, Of3 yoki e4.</p>",
-  "test": null,
+  "goal": "Yurishlarni yozish va o'qishni o'rganasiz.",
+  "text": "<p>Har bir yurish shunday yoziladi: <b>dona, qayerdan, qayerga</b>. Masalan, <b>e2-e4</b> — Piyoda e2 dan e4 ga yurdi.</p><p>Belgilar: <b>x</b> — urib olish, <b>+</b> — shax, <b>#</b> — mat, <b>0-0</b> — kichik rokirovka, <b>0-0-0</b> — katta rokirovka. O'yinlaringizni yozib borsangiz, keyin ustoz bilan tahlil qilasiz.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "e2-e4 yozuvi nimani bildiradi?",
+    "opts": [
+     "Piyoda e2 dan e4 ga yurdi",
+     "Ot e2 ga yurdi",
+     "e2 dagi dona urildi"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "\"x\" belgisi nimani bildiradi?",
+    "opts": [
+     "Urib olish",
+     "Shax",
+     "Mat"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "\"+\" belgisi nimani bildiradi?",
+    "opts": [
+     "Shax",
+     "Urib olish",
+     "Rokirovka"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "\"#\" belgisi nimani bildiradi?",
+    "opts": [
+     "Mat",
+     "Shax",
+     "Durang"
+    ],
+    "a": 0
+   },
+   {
+    "k": "choice",
+    "q": "\"0-0\" nimani bildiradi?",
+    "opts": [
+     "Kichik rokirovka",
+     "Katta rokirovka",
+     "Durang"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Ot g1-f3 yurishini qiling.",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "ans": [
+     "Nf3"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Piyoda e2-e4 yurishini qiling.",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "ans": [
+     "e4"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Rux d1xd6 yurishini qiling.",
+    "fen": "6k1/8/3n4/8/8/8/8/3R2K1 w - - 0 1",
+    "ans": [
+     "Rxd6"
+    ]
+   }
+  ],
   "ic": "pen"
  },
  {
   "id": "t_moddiy",
   "sec": "Moddiy ustunlik",
   "t": "Moddiy ustunlikka erishish",
-  "goal": "Raqibdan ko'proq dona yutishni o'rganasiz.",
-  "text": "<p>Moddiy ustunlik — raqibingizdan ko'proq ochkoli donaga ega bo'lish.</p>",
-  "test": null,
+  "goal": "Raqibdan ko'proq dona yutib, moddiy ustunlikka erishishni o'rganasiz.",
+  "text": "<p><b>Moddiy ustunlik</b> — raqibingizdan ko'proq ochkoli donalarga ega bo'lish. Masalan, Ferz (9) Rux va Fildan (5 + 3 = 8) kuchliroq.</p><p>Moddiy ustunlikka himoyasiz donani urish, foydali almashtirish va ikki marta hujum orqali erishasiz.</p>",
+  "test": [
+   {
+    "k": "choice",
+    "q": "Moddiy ustunlik nima?",
+    "opts": [
+     "Raqibdan ko'proq ochkoli donaga ega bo'lish",
+     "Ko'proq yurish qilish",
+     "Birinchi yurish qilish"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Foydali urishni toping.",
+    "fen": "6k1/8/3p4/4q3/8/5N2/8/6K1 w - - 0 1",
+    "ans": [
+     "Nxe5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Foydali urishni toping.",
+    "fen": "6k1/2p5/3q4/8/8/8/8/3R2K1 w - - 0 1",
+    "ans": [
+     "Rxd6"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Himoyasiz donani urib oling.",
+    "fen": "6k1/1r6/p7/8/8/8/6B1/6K1 w - - 0 1",
+    "ans": [
+     "Bxb7"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Qoralar yuradi. Foydali urishni toping.",
+    "fen": "6k1/8/8/4p3/3N4/8/8/6K1 b - - 0 1",
+    "ans": [
+     "exd4"
+    ]
+   },
+   {
+    "k": "choice",
+    "q": "Oqlarda Ferz, qoralarda Rux va Fil bor. Kimda ochko ko'proq?",
+    "opts": [
+     "Oqlarda: 9 ga 8",
+     "Qoralarda: 8 ga 9",
+     "Teng"
+    ],
+    "a": 0
+   },
+   {
+    "k": "move",
+    "q": "Foydali urishni toping.",
+    "fen": "6k1/8/5p2/4r3/8/8/1B1Q4/6K1 w - - 0 1",
+    "ans": [
+     "Bxe5"
+    ]
+   },
+   {
+    "k": "move",
+    "q": "Piyoda bilan foydali urishni toping.",
+    "fen": "6k1/8/8/1q1n4/2P5/8/8/6K1 w - - 0 1",
+    "ans": [
+     "cxb5",
+     "cxd5"
+    ]
+   }
+  ],
   "ic": "queen black"
  }
 ];

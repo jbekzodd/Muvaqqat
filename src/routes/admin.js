@@ -172,6 +172,7 @@ const publicStudent = (s, extra = {}) => ({
   puzzlesSolved: s.puzzles_solved || 0,
   streak: s.streak || 0,
   lastActive: s.last_active_day || null,
+  openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1'],
   createdAt: s.created_at,
   ...extra
 });
@@ -263,6 +264,22 @@ router.patch('/students/:id', need('students'), async (req, res) => {
     if (isDuplicate(e)) return fail(res, 409, "Bu raqam boshqa o'quvchida bor.");
     throw e;
   }
+});
+
+// O'rganish: o'quvchiga ochiq bosqichlar (["b1","b2"])
+router.post('/students/:id/chapters', need('students'), async (req, res) => {
+  const existing = await Student.findById(req.params.id);
+  if (!existing) return fail(res, 404, "O'quvchi topilmadi.");
+  const list = Array.isArray(req.body?.chapters) ? req.body.chapters.map(String) : null;
+  if (!list || list.some((c) => !/^b\d{1,2}$/.test(c))) return fail(res, 400, "Bosqich raqamlarini to'g'ri kiriting.");
+  const chapters = [...new Set(list)].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  const { data, error } = await supabase.from('students').update({ open_chapters: chapters }).eq('id', existing.id).select('*').single();
+  if (error) throw error;
+  if (data.telegram_id && chapters.some((c) => !(existing.open_chapters || ['b1']).includes(c))) {
+    require('../bot').bot.telegram.sendMessage(data.telegram_id,
+      `📚 Ustoz sizga yangi bosqich ochdi. Ilovadagi O'rganish bo'limida ko'ring.`).catch(() => {});
+  }
+  res.json({ success: true, student: publicStudent(data) });
 });
 
 // Pro: tashqaridagilarga pullik kun bilan beriladi (0 — o'chirish). Haqiqiy o'quvchi uchun Pro o'zi bor.

@@ -12,7 +12,7 @@
 <script src="/intro/intro.js"></script>
 <script src="/intro/maktab.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
@@ -373,6 +373,42 @@
   .cles.cur .tic { border-color: #f5b301; box-shadow: 0 0 0 3px rgba(245,179,1,.18); } .cles.cur .tic .bd { background: #f5b301; color: #1b1300; }
   .cles.lock .tic piece, .cles.lock .tic svg { filter: grayscale(1); opacity: .6; }
   .cles .stars { color: #f5b301; font-size: 12px; letter-spacing: 1px; margin-left: 4px; }
+  /* ---------- O'rganish dizayni: doska katakchalari, yo'l va oltin belgi ---------- */
+  .chap { position: relative; overflow: hidden; padding: 16px; border-radius: 20px; border: 1px solid #2f5a3a;
+    background: conic-gradient(from 90deg at 1px 1px, rgba(255,255,255,.035) 25%, transparent 0 50%, rgba(255,255,255,.035) 0 75%, transparent 0) 0 0 / 22px 22px, linear-gradient(150deg, #1f4a2c, #0d1d12 70%); }
+  .chap .cn { width: 56px; height: 56px; border-radius: 16px; font: 800 26px/1 "Unbounded", "Manrope", sans-serif; }
+  .chap h4 { font: 700 17px/1.2 "Unbounded", "Manrope", sans-serif; letter-spacing: -.2px; }
+  .chap .cbar2 { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.06); }
+  .chap .cbar2 i { display: block; height: 100%; background: linear-gradient(90deg, #f5b301, #ffd34d); }
+  .chap-body { padding: 6px 12px 10px; }
+  .path .cles { position: relative; }
+  .path .cles::before { content: ""; position: absolute; left: 32px; top: -10px; height: 20px; width: 3px; border-radius: 3px; background: #24402c; }
+  .path .csec + .cles::before, .path > .cles:first-child::before { display: none; }
+  .path .cles.done::before, .path .cles.done + .cles::before { background: #2fae45; }
+  .cles .tic { width: 50px; height: 50px; border-radius: 15px; z-index: 1; }
+  .cles .tic piece { width: 40px; height: 40px; }
+  .cles.cur { background: linear-gradient(90deg, rgba(245,179,1,.12), transparent); }
+  .cles .meta { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .cles .meta span { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+  .cles .meta span.vid { background: rgba(58,168,255,.14); color: #8fd0ff; }
+  .cles .meta span.ok { background: rgba(18,165,42,.18); color: #7ef08f; }
+  .tp-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 10px; border-radius: 20px; border: 1px solid #2f5a3a;
+    background: conic-gradient(from 90deg at 1px 1px, rgba(255,255,255,.04) 25%, transparent 0 50%, rgba(255,255,255,.04) 0 75%, transparent 0) 0 0 / 26px 26px, linear-gradient(150deg, #1f4a2c, #0d1d12 75%); }
+  .tp-hero .big { flex: none; width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+  .tp-hero .big piece { position: static; display: block; width: 70px; height: 70px; background-size: cover; }
+  .tp-hero .big svg { width: 46px; height: 46px; color: #f5b301; }
+  .tp-hero small { color: #a8c7b0; font-weight: 700; font-size: 12.5px; } .tp-hero h3 { margin: 2px 0 6px; font: 700 20px/1.2 "Unbounded", "Manrope", sans-serif; letter-spacing: -.3px; }
+  .tp-hero .meta { display: flex; gap: 6px; flex-wrap: wrap; } .tp-hero .meta span { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.28); color: #d7e8db; }
+  .tp-goal { border-radius: 14px; }
+  .tq-segs { flex: 1; display: flex; gap: 3px; } .tq-segs i { flex: 1; height: 7px; border-radius: 99px; background: var(--surface-2); }
+  .tq-segs i.on { background: #f5b301; } .tq-segs i.ok { background: #2fae45; } .tq-segs i.bad { background: #ef4444; }
+  .tq-q { padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .tq-opts button { display: flex; align-items: center; gap: 12px; }
+  .tq-opts button b { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; }
+  .tq-opts button.ok b { background: #12a52a; color: #fff; } .tq-opts button.bad b { background: #ef4444; color: #fff; }
+  .tq-end .stars { font-size: 44px; color: #f5b301; text-shadow: 0 4px 18px rgba(245,179,1,.35); }
+  .tq-end h3 { font: 800 34px/1 "Unbounded", "Manrope", sans-serif; }
+  @media (prefers-reduced-motion: no-preference) { .tq-end .stars { animation: tqPop .5s ease-out; } @keyframes tqPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } } }
   /* Doskadagi belgilar va strelkalar aniq ko'rinsin */
   .cg-wrap svg.cg-shapes, .cg-wrap svg.cg-custom-svgs { opacity: 1 !important; }
   .cg-wrap svg.cg-shapes circle { stroke-width: 0.09 !important; }
@@ -684,7 +720,7 @@
     <div class="lx-top"><button class="back" data-go="lessons" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button><h2 id="lxTitle">Mavzu</h2></div>
     <div id="lxTopic"></div>
     <div id="lxTest" hidden>
-      <div class="tq-head"><span id="tqNum">1/8</span><div class="cbar"><i id="tqBar"></i></div><span id="tqScore">0 ✓</span></div>
+      <div class="tq-head"><span id="tqNum">1/8</span><div class="tq-segs" id="tqSegs"></div><span id="tqScore">0 ✓</span></div>
       <div class="tq-q" id="tqQ"></div>
       <div class="lx-stats" id="lxStats" hidden></div>
       <div id="lxBoardWrap"></div>
@@ -2157,7 +2193,7 @@ const pieceMoves = (t, sq) => {
 const soloFen = (ch, sq) => { const rows = []; for (let r = 7; r >= 0; r--) { let row = '', e = 0; for (let f = 0; f < 8; f++) { if (FILES8[f] + (r + 1) === sq) { if (e) row += e; e = 0; row += ch; } else e++; } if (e) row += e; rows.push(row); } return rows.join('/') + ' w - - 0 1'; };
 
 course = {
-  cur: null, ci: 0, cg: null, qi: 0, right: 0, locked: false,
+  cur: null, ci: 0, cg: null, qi: 0, right: 0, marks: [], locked: false,
   res() { return store.get('organish', {}); },
   isTeacher() { return !!me?.student?.staff; },
   unlocked(i) {
@@ -2184,17 +2220,19 @@ course = {
     const bar = el('div', 'cbar'); const bi = el('i'); bi.style.width = Math.round(n / Math.max(1, withTest.length) * 100) + '%'; bar.append(bi);
     const parts = [head, bar, el('p', 'muted', this.isTeacher() ? "Ustoz sifatida hamma mavzu ochiq." : "Bosqichni bosing. Har mavzu: video dars, keyin test. Testni topshirsangiz keyingi mavzu ochiladi.")];
     CHAPTERS.forEach((c, ci) => {
-      const ready = c.topics.length > 0;
+      const allowed = this.isTeacher() || (me?.student?.openChapters || ['b1']).includes(c.id);
+      const ready = c.topics.length > 0 && allowed;
       const ts = c.topics.map((id) => TOPICS.findIndex((t) => t.id === id)).filter((x) => x >= 0);
       const dn = ts.filter((x) => TOPICS[x].test && r[TOPICS[x].id]?.done).length; const tt = ts.filter((x) => TOPICS[x].test).length;
       const isOpen = this.open1 === null ? ci === 0 && dn > 0 : this.open1 === c.id;
       const card = el('button', 'chap' + (ready ? '' : ' lock'));
-      const tx = el('div'); tx.append(el('h4', '', c.t), el('p', '', c.sub));
+      const tx = el('div'); tx.append(el('h4', '', c.t), el('p', '', c.topics.length && !allowed ? 'Bu bosqichni ustoz ochadi' : c.sub));
       card.append(el('span', 'cn', ready ? String(ci + 1) : '🔒'), tx, el('span', 'cv', ready ? `${dn}/${tt} ${isOpen ? '▴' : '▾'}` : ''));
-      card.onclick = () => { if (!ready) { toast('Bu bosqichni ustoz ochadi'); return; } this.open1 = isOpen ? '' : c.id; this.render(); };
+      if (ready) { const cb = el('div', 'cbar2'); const ci2 = el('i'); ci2.style.width = Math.round(dn / Math.max(1, tt) * 100) + '%'; cb.append(ci2); card.append(cb); }
+      card.onclick = () => { if (!ready) { toast(c.topics.length ? 'Bu bosqichni ustoz ochadi' : 'Bu bosqich tez orada qo\'shiladi'); return; } this.open1 = isOpen ? '' : c.id; this.render(); };
       parts.push(card);
       if (!ready || !isOpen) return;
-      const body = el('div', 'chap-body card'); let sec = null;
+      const body = el('div', 'chap-body card path'); let sec = null;
       for (const i of ts) {
         const t = TOPICS[i];
         if (t.sec !== sec) { sec = t.sec; body.append(el('div', 'csec', sec)); }
@@ -2202,9 +2240,13 @@ course = {
         const b = el('button', 'cles' + (done ? ' done' : i === curIdx ? ' cur' : '') + (open ? '' : ' lock'));
         const sub = done ? `Test: ${r[t.id].best}/${r[t.id].n}` : !open ? 'Oldingi mavzu testini topshiring' : !t.test ? 'Tez orada' : [hasVid ? 'Video' : null, `${t.test.length} ta savol`].filter(Boolean).join(' · ');
         const ic = this.icon(t); ic.append(el('span', 'bd', done ? '✓' : open ? String(i + 1) : '🔒'));
-        const h = el('h4', '', t.t); const p = el('p', '', sub);
-        if (done) { const st = r[t.id].best / r[t.id].n; p.append(el('span', 'stars', st >= 0.95 ? '★★★' : st >= 0.8 ? '★★☆' : '★☆☆')); }
-        const tx2 = el('div'); tx2.append(h, p);
+        const h = el('h4', '', t.t); const meta = el('div', 'meta');
+        if (done) { const st = r[t.id].best / r[t.id].n; meta.append(el('span', 'ok', `${r[t.id].best}/${r[t.id].n} ` + (st >= 0.95 ? '★★★' : st >= 0.8 ? '★★☆' : '★☆☆'))); }
+        else if (!open) meta.append(el('span', '', 'Oldingi testni topshiring'));
+        else if (!t.test) meta.append(el('span', '', 'Tez orada'));
+        else { if (hasVid) meta.append(el('span', 'vid', '▶ Video')); meta.append(el('span', '', `${t.test.length} savol`)); }
+        void sub;
+        const tx2 = el('div'); tx2.append(h, meta);
         b.append(ic, tx2, el('span', 'go', open ? '›' : ''));
         b.onclick = () => { if (!open) { toast('Avval oldingi mavzu testini topshiring'); haptic('error'); return; } this.open(i); };
         body.append(b);
@@ -2220,9 +2262,15 @@ course = {
     go('learn');
     $('lxTitle').textContent = `${i + 1}. ${t.t}`;
     $('lxTest').hidden = true; $('lxTopic').hidden = false;
+    const hero = el('div', 'tp-hero'); const big = el('div', 'big'); const ic = this.icon(t); big.append(...ic.childNodes); hero.append(big);
+    const ht = el('div'); const meta = el('div', 'meta');
+    if (t.test) meta.append(el('span', '', `${t.test.length} ta savol`));
+    meta.append(el('span', '', topicVideos.some((v) => v.topic === t.id) ? '▶ Video dars' : 'Video tez orada'));
+    const rr = this.res()[t.id]; if (rr?.done) meta.append(el('span', '', `Eng yaxshi: ${rr.best}/${rr.n}`));
+    ht.append(el('small', '', `${i + 1}-mavzu · ${t.sec}`), el('h3', '', t.t), meta); hero.append(ht);
     const goal = el('div', 'tp-goal'); goal.append(el('span', '', '🎯')); const gt = el('div'); gt.append(el('b', '', 'Maqsad: '), document.createTextNode(t.goal)); goal.append(gt);
     const card = el('div', 'card'); const tx = el('div', 'lx-text'); tx.innerHTML = t.text; card.append(tx);
-    const parts = [goal, this.videoSlot(t), card];
+    const parts = [hero, goal, this.videoSlot(t), card];
     const r = this.res()[t.id];
     if (t.test) {
       parts.push(btnEl(r?.done ? `Testga o'tish (eng yaxshi: ${r.best}/${r.n}) ›` : "Testga o'tish ›", 'primary tp-go', () => this.startTest()));
@@ -2256,14 +2304,15 @@ course = {
   },
   // ---------- Test ----------
   startTest() {
-    this.stop(); this.qi = 0; this.right = 0;
+    this.stop(); this.qi = 0; this.right = 0; this.marks = [];
     $('lxTopic').hidden = true; $('lxTest').hidden = false;
     this.showQ();
   },
   status(t, k) { const s = $('lxStatus'); s.className = 'lx-status' + (k ? ' ' + k : ''); s.textContent = t; },
   head() {
-    const q = this.cur.test; $('tqNum').textContent = `${this.qi + 1}/${q.length}`;
-    $('tqBar').style.width = Math.round(this.qi / q.length * 100) + '%'; $('tqScore').textContent = `${this.right} ✓`;
+    const q = this.cur.test; $('tqNum').textContent = `${Math.min(this.qi + 1, q.length)}/${q.length}`;
+    $('tqSegs').replaceChildren(...q.map((_, i) => el('i', this.marks[i] === true ? 'ok' : this.marks[i] === false ? 'bad' : i === this.qi ? 'on' : '')));
+    $('tqScore').textContent = `${this.right} ✓`;
   },
   board(fen, orientation, opts = {}) {
     const wrap = $('lxBoardWrap'); wrap.replaceChildren();
@@ -2282,7 +2331,7 @@ course = {
   answer(ok, msg) {
     if (this.locked) return; this.locked = true;
     if (ok) { this.right++; haptic('success'); } else haptic('error');
-    $('tqScore').textContent = `${this.right} ✓`;
+    this.marks[this.qi] = !!ok; this.head();
     this.status(msg || (ok ? "To'g'ri! 👏" : "Noto'g'ri."), ok ? 'ok' : 'bad');
     const last = this.qi + 1 >= this.cur.test.length;
     $('lxBtns').replaceChildren(btnEl(last ? 'Natijani ko\'rish ›' : 'Keyingi savol ›', 'primary', () => { if (last) this.finishTest(); else { this.qi++; this.showQ(); } }));
@@ -2293,7 +2342,7 @@ course = {
     const r = this.res(); const prev = r[t.id] || {};
     r[t.id] = { n, best: Math.max(prev.best || 0, this.right), done: !!prev.done || pass }; store.set('organish', r);
     const stars = p >= 0.95 ? 3 : p >= 0.8 ? 2 : pass ? 1 : 0;
-    $('tqBar').style.width = '100%'; $('tqQ').textContent = ''; $('tqOpts').replaceChildren(); this.status('');
+    this.qi = n; this.head(); $('tqQ').textContent = ''; $('tqOpts').replaceChildren(); this.status('');
     const end = el('div', 'tq-end');
     end.append(el('div', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('h3', '', `${this.right} / ${n}`),
       el('p', '', pass ? `Barakalla! Test topshirildi (${Math.round(p * 100)}%).` : `${Math.round(p * 100)}%. O'tish uchun kamida ${Math.ceil(n * PASS)} ta to'g'ri javob kerak. Videoni yana ko'rib, qayta urinib ko'ring.`));
@@ -2309,7 +2358,7 @@ course = {
   q_choice(q) {
     if (q.fen) { const cg = this.board(q.fen, q.orient || 'white', { viewOnly: true }); if (q.mark) cg.setAutoShapes([{ orig: q.mark, brush: 'yellow' }]); }
     const btns = q.opts.map((o, i) => {
-      const b = el('button', '', o);
+      const b = el('button'); b.append(el('b', '', 'ABCDEF'[i]), el('span', '', o));
       b.onclick = () => {
         if (this.locked) return;
         btns[q.a].classList.add('ok'); if (i !== q.a) b.classList.add('bad');
