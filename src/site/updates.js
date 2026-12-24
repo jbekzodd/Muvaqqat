@@ -4,6 +4,14 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-24', title: "Tez tahlil, Stockfish 19 va yangi testlar", items: [
+    "Chess.com va Lichess'dagi partiyalaringiz tahlili botga o'zi keladi: aniqlik, yurishlar jadvali va eng muhim xato bitta rasmda. Hisobni /ulash orqali ulaysiz (LIVO Max).",
+    "\"Oxirgi partiyam\" tugmasi: oxirgi partiyangizni xohlagan paytda tahlil qildirasiz.",
+    "Dvigatel yangilandi: tahlil va botlar endi Stockfish 19 bilan ishlaydi.",
+    "Maktab ilovasida O'rganish bo'limi yangilandi: har mavzuda test bor.",
+    "LIVO Chess Play'da promo kod kiritish mumkin.",
+    "Ochiq o'yinlar ro'yxati, bir nechta oldindan yurish va o'yindan keyin erkin doska.",
+  ] },
   { date: '2026-12-13', title: 'Musobaqalar, ariza formasi, Maktab animatsiyasi', items: [
     "LIVO Chess Play'da \"Jonli va onlayn\" musobaqalar: viloyat, oy va yosh bo'yicha saralash.",
     "Ustozlar musobaqa e'lon qila oladi, e'lon tasdiqlangach chiqadi. Tur jadvallari rasm sifatida qo'shiladi.",
