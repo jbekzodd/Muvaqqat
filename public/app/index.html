@@ -2182,7 +2182,7 @@ const directProfile = async (site, name) => {
   const n = String(name || '').trim().replace(/^https?:\/\//i, '').replace(/^(www\.|m\.)?(lichess\.org\/@|chess\.com\/(?:[a-z]{2}\/)?(?:member|profile))\//i, '').replace(/^@/, '').replace(/[/?#\s].*$/, '');
   if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Nik lotin harfida bo'ladi, masalan Ali_2012. Ism yoki telefon emas, saytdagi nikni yozing");
   const r = await fetch(site === 'lichess' ? `https://lichess.org/api/user/${n}` : `https://api.chess.com/pub/player/${n.toLowerCase()}`, { signal: AbortSignal.timeout?.(10000) });
-  if (r.status === 404) throw new Error(`${SITE[site]}'da "${n}" topilmadi`);
+  if (r.status === 404) throw Object.assign(new Error(`${SITE[site]}'da "${n}" topilmadi`), { code: 'none' });
   if (!r.ok) throw new Error(`${SITE[site]} hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.`);
   const u = await r.json(); const c = u.count || {};
   return { username: u.username || n, title: u.title || null, url: site === 'lichess' ? `https://lichess.org/@/${n}` : u.url, seenAt: site === 'lichess' ? u.seenAt : (u.last_online || 0) * 1000,
@@ -2193,9 +2193,13 @@ const linkAccount = async (site, username) => {
   try { return await api('POST', '/link', { site, username }); } catch (e) {
     // Server topolmasa ham, telefonning o'zi yana bir tekshiradi: haqiqiy hisob rad etilib qolmasin
     if (!['upstream', 'none', 'bad'].includes(e.code)) throw e;
-    const p = await directProfile(site, username);
-    const r = await api('POST', '/link', { site, username: p.username, checked: true });
-    return { ...r, profile: r.profile || p };
+    let p = null;
+    try { p = await directProfile(site, username); } catch (e2) {
+      // Sayt "bunday nik yo'q" desa — xato. Serverga ham, telefonga ham javob bermasa — nikni rad etmay, tekshirmasdan saqlaymiz
+      if (e2.code === 'none' || e.code !== 'upstream') throw e2;
+    }
+    const r = await api('POST', '/link', { site, username: p ? p.username : username, checked: true });
+    return { ...r, profile: r.profile || p, unchecked: !p && !r.profile };
   }
 };
 
@@ -2208,7 +2212,7 @@ const linkForm = (site, current) => {
       const r = await linkAccount(site, inp.value);
       me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = r.linked;
       if (site === 'lichess' && r.profile) me.student.rating = mainOf(r.profile) || me.student.rating;
-      toast(r.linked ? `${SITE[site]} ulandi ✅` : 'Uzildi'); closeSheet(); fillProfile(); paintLichess();
+      toast(!r.linked ? 'Uzildi' : r.unchecked ? `Nikingiz saqlandi. ${SITE[site]} hozir tekshirishga javob bermadi` : `${SITE[site]} ulandi ✅`); closeSheet(); fillProfile(); paintLichess();
     } catch (e) { toast(e.message); go1.disabled = false; }
   });
   return [el('p', 'sub', `${SITE[site]}dagi foydalanuvchi nomingizni yozing`), inp, go1];

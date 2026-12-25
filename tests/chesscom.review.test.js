@@ -6,7 +6,7 @@ afterEach(() => { global.fetch = old; jest.resetModules(); });
 
 test("Chess.com partiyalari Maktab ro'yxatiga chiqadi, so'rovlar ketma-ket", async () => {
   let busy = 0; let max = 0; const urls = [];
-  global.fetch = async (u) => { urls.push(u); busy++; max = Math.max(max, busy); await new Promise((r) => setTimeout(r, 5)); busy--; return { ok: true, status: 200, json: async () => (/archives$/.test(u) ? { archives: ['http://api.chess.com/pub/player/ali7/games/2026/12'] } : { games: [{ ...g, rules: 'chess960', url: 'https://www.chess.com/game/live/9' }, g] }) }; };
+  global.fetch = async (u) => { urls.push(u); busy++; max = Math.max(max, busy); await new Promise((r) => setTimeout(r, 5)); busy--; return { ok: true, status: 200, text: async () => '', json: async () => (/archives$/.test(u) ? { archives: ['http://api.chess.com/pub/player/ali7/games/2026/12'] } : { games: [{ ...g, rules: 'chess960', url: 'https://www.chess.com/game/live/9' }, g] }) }; };
   const E = require('../src/services/external');
   const l = await E.chesscomGames('ali7');
   expect(l).toHaveLength(1); expect(max).toBe(1); expect(urls.every((u) => u.startsWith('https://'))).toBe(true);

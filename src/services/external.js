@@ -30,6 +30,12 @@ const getJson = async (url, { retry = true } = {}) => {
   throw err;
 };
 
+const getText = async (url) => {
+  const r = await fetch(url, { headers: { ...UA, ...authHeaders(url), Accept: 'application/x-chess-pgn, text/plain' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw Object.assign(new Error(`${new URL(url).host} ${r.status}`), { status: r.status });
+  return r.text();
+};
+
 // Havola (https bilan yoki usiz), @ yoki bo'sh joy bilan yozilsa ham nikning o'zi olinadi
 const cleanName = (s) => String(s || '').trim()
   .replace(/^https?:\/\//i, '')
@@ -116,17 +122,37 @@ const verify = async (site, user) => {
 };
 
 // ---------------- Chess.com partiyalari (Maktabdagi tahlil ro'yxati) ----------------
-const ccGameId = (g) => { const m = /\/game\/(live|daily)\/(\d+)/.exec(g?.url || ''); return m ? `${m[1]}-${m[2]}` : null; };
+// Chess.com oylik JSON ro'yxatini bir necha daqiqa (ba'zan undan ham ko'p) kechiktiradi, oylik PGN fayli esa partiya tugashi bilan yangilanadi.
+// PGN matnidan JSON'dagi bilan bir xil shakldagi yozuvlar yasaymiz. PGN'da havola raqam emas, uuid bilan keladi.
+const CC_END = [[/checkmate/i, 'checkmated'], [/on time/i, 'timeout'], [/resignation/i, 'resigned'], [/abandon/i, 'abandoned']];
+const CC_DRAWN = [[/stalemate/i, 'stalemate'], [/repetition/i, 'repetition'], [/timeout vs/i, 'timevsinsufficient'], [/insufficient/i, 'insufficient'], [/50/, '50move']];
+const ccFromPgn = (text) => String(text || '').split(/\r?\n\r?\n(?=\[Event )/).map((block) => {
+  const pgn = block.trim(); const h = (k) => (pgn.match(new RegExp(`^\\[${k} "([^"]*)"\\]`, 'm')) || [])[1] || null;
+  const end = Date.parse(`${String(h('EndDate')).replace(/\./g, '-')}T${h('EndTime')}Z`); const url = h('Link'); const res = h('Result');
+  if (!url || !Number.isFinite(end) || !['1-0', '0-1', '1/2-1/2'].includes(res)) return null;
+  const t = h('Termination') || ''; const find = (l, d) => (l.find(([re]) => re.test(t)) || [0, d])[1];
+  const lost = find(CC_END, 'resigned'); const drawn = find(CC_DRAWN, 'agreed'); const tc = h('TimeControl') || '';
+  const side = (win, k) => ({ username: h(k), rating: Number(h(`${k}Elo`)) || null, result: res === '1/2-1/2' ? drawn : res === win ? 'win' : lost });
+  const base = parseInt(tc, 10); const inc = Number(tc.split('+')[1]) || 0; const est = base + 40 * inc;
+  return { url, uuid: url.split('/').pop(), pgn, rules: h('Variant') && !/^standard$/i.test(h('Variant')) ? 'variant' : 'chess', rated: null, end_time: end / 1000, time_control: tc,
+    time_class: /\//.test(tc) ? 'daily' : est < 180 ? 'bullet' : est < 600 ? 'blitz' : 'rapid', white: side('1-0', 'White'), black: side('0-1', 'Black') };
+}).filter(Boolean);
+// JSON va PGN'dagi yozuvlarni birlashtirish: bir partiya bir marta, JSON'dagisi ustun
+const ccMerge = (json, fromPgn) => { const have = new Set(json.flatMap((g) => [g.uuid, `${g.end_time}|${String(g.white?.username).toLowerCase()}`])); return [...json, ...fromPgn.filter((g) => !have.has(g.uuid) && !have.has(`${g.end_time}|${String(g.white?.username).toLowerCase()}`))].sort((a, b) => (a.end_time || 0) - (b.end_time || 0)); };
+
+const ccGameId = (g) => { const m = /\/game\/(live|daily)\/([\w-]+)/.exec(g?.url || ''); return m ? `${m[1]}-${m[2]}` : null; };
 const ccCache = new Map(); // nik -> { at, list }
 // Oxirgi partiyalar, yangisidan eskisiga: oy fayllari ketma-ket olinadi, ko'pi bilan oxirgi 3 ta faol oy
 const chesscomGames = async (user, limit = 20) => {
   const name = cleanName(user).toLowerCase(); if (!validName(name)) return [];
   const hit = ccCache.get(name); if (hit && Date.now() - hit.at < 60 * 1000) return hit.list;
   const ar = await getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`);
-  const list = [];
+  const list = []; let first = true;
   for (const u of (ar?.archives || []).slice(-3).reverse()) {
     if (!/^https?:\/\/api\.chess\.com\/pub\/player\//.test(u)) continue;
-    const { games = [] } = (await getJson(u.replace(/^http:/, 'https:'))) || {};
+    const url = u.replace(/^http:/, 'https:');
+    let { games = [] } = (await getJson(url)) || {};
+    if (first) { first = false; games = ccMerge(games, ccFromPgn(await getText(`${url}/pgn`).catch(() => ''))); }
     list.push(...games.filter((g) => g.pgn && g.rules === 'chess' && ccGameId(g)).reverse());
     if (list.length >= limit) break;
   }
@@ -155,4 +181,4 @@ const mainRating = (p) => {
   return null;
 };
 
-module.exports = { chesscomGames, ccGameId, ccRow, ccReview, profile, verify, authHeaders, cleanName, validName, mainRating };
+module.exports = { ccFromPgn, ccMerge, chesscomGames, ccGameId, ccRow, ccReview, profile, verify, authHeaders, cleanName, validName, mainRating };

@@ -108,7 +108,7 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
     b: { id: b.id, name: b.name, rating: b.rating, bot: !!b.is_bot, delta: job.blackDelta }
   };
   const record = {
-    v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), rated: !!job.rated,
+    v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), clock: job.timeBase ? { base: job.timeBase, inc: job.inc || 0 } : null, rated: !!job.rated,
     startFen: job.startFen || null, names, km, focus: job.focus, full: [], ...an
   };
   store.saveAnalysis(job.id, record);
@@ -180,7 +180,7 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
   const record = {
-    v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, rated: g.rated,
+    v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, clock: g.clock || null, rated: g.rated,
     startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
   };
   store.saveAnalysis(job.id, record);
@@ -196,12 +196,17 @@ const extHead = (g, viewer) => {
 };
 
 // Asosiy xabar: rasmli karta + qisqa matn. Rasm chizilmasa yoki ketmasa — to'liq matnli xabar (tahlil baribir yetib boradi).
+const PHOTO_TIMEOUT = Number(process.env.TAHLIL_PHOTO_TIMEOUT_MS) || 20000;
 const sendReport = async (chatId, record, { viewer, head, kb }) => {
   const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
   if (telegram.sendPhoto && process.env.TAHLIL_CARD !== 'off') {
     try {
       const img = await require('./card').render(record, { viewer });
-      return await telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
+      // Rasm yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan: 1 daqiqa kutib, rasmsiz kelardi), uzoq kutmay matnni yuboramiz
+      const sent = telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
+      sent.catch?.(() => {});
+      let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('rasm yuborish osilib qoldi')), PHOTO_TIMEOUT); });
+      return await Promise.race([sent, late]).finally(() => clearTimeout(t));
     } catch (e) { logger.warn(`Tahlil kartasi (${record.gameId}): ${e.message}`); }
   }
   return telegram.sendMessage(chatId, CAP.fullCaption({ ...base, tc: record.tc }), { parse_mode: 'HTML', reply_markup: kb });
@@ -379,11 +384,11 @@ const viewFor = async (gameId, player) => {
   let full = !!player && ((r.full || []).includes(player.id) || P.isPro(player));
   if (player && !full) full = await isAdminTg(player.telegram_id);
   const base = {
-    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, opening: r.opening, names: r.names,
+    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
-  return { ...base, locked: false, plies: r.plies.map((m) => ({ san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms })), evals: r.evals };
+  return { ...base, locked: false, plies: r.plies.map((m) => ({ san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 
 // Admin: chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel bilan) — navbat bo'sh paytda

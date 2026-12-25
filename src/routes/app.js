@@ -429,7 +429,7 @@ router.get('/games/list', approvedOnly, async (req, res) => {
 
 router.post('/games/review', approvedOnly, async (req, res) => {
   const source = String(req.body?.source || '');
-  const id = String(req.body?.id || '').slice(0, 32);
+  const id = String(req.body?.id || '').slice(0, 64);
   if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) return fail(res, 400, "O'yin topilmadi");
   if (source === 'lichess') {
     const account = req.student.lichess_id;
@@ -447,7 +447,7 @@ router.post('/games/review', approvedOnly, async (req, res) => {
   if (source === 'chesscom') {
     const cc = req.student.chess_com_id;
     if (!cc) return fail(res, 400, "Avval Chess.com akkauntingizni ulang", 'no_chesscom');
-    let game = await external.chesscomGames(cc).then((l) => l.find((g) => external.ccGameId(g) === id)).catch(() => null);
+    let game = await external.chesscomGames(cc).then((l) => l.find((g) => external.ccGameId(g) === id || (g.uuid && id.endsWith(`-${g.uuid}`)))).catch(() => null);
     // Server Chess.com'ga yetolmasa, ilova partiyani telefonning o'zidan olib yuboradi. O'yinchi ismi ulangan nikka mos bo'lishi shart
     const p = req.body?.game;
     if (!game && p && typeof p.pgn === 'string' && p.pgn.length < 60000 && external.ccGameId(p) === id) {

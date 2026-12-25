@@ -4,6 +4,13 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-25', title: "Vaqt tahlili va chuqurroq dvigatel", items: [
+    "Har yurishga ketgan vaqt yurish yonida ko'rinadi, vaqt sarfi alohida chizmada.",
+    "Telegram xabarida o'yin sur'ati: tez o'ynadingiz, o'rta me'yorda yoki ko'p o'ylayapsiz. Partiyaning vaqtiga qarab baholanadi.",
+    "Chess.com partiyalari Maktabdagi tahlilda ham ochiladi, yangi partiya tezroq topiladi.",
+    "Eng muhim xatolar ikkinchi marta, chuqurroq tekshiriladi.",
+    "O'yin tugagach yangi natija ekrani: natija, vaqt sarfi va \"O'yinni tahlil qilish\" tugmasi.",
+  ] },
   { date: '2026-12-25', title: "Raqib kartasi", items: [
     "Raqibni ism-familiyasi bilan izlash: FIDE ro'yxati, Lichess va Chess.com'dagi o'xshash niklar, kerak bo'lsa Google (LIVO Max).",
     "Raqib kartasi: uslubi, debyutlari, xavfli va zaif tomonlari, eng yomon partiyalari. Hammasi o'z partiyalaridan.",

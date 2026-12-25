@@ -35,7 +35,7 @@ export const paceOf = (c, side, kinds = []) => {
   if (list.length < 5) return null;
   const b = budgetOf(c); const later = list.slice(4); const avg = (later.length >= 5 ? later : list).reduce((a, x, _, l) => a + x.s / l.length, 0); // birinchi 4 yurish odatda yoddan
   const long = list.reduce((a, x) => (x.s > a.s ? x : a)); const last = list[list.length - 1];
-  const bad = list.filter((x) => ['mistake', 'blunder'].includes(x.kind)); const rushed = bad.filter((x) => x.s < Math.max(3, b * FAST));
+  const bad = list.filter((x) => ['mistake', 'blunder'].includes(x.kind)); const rushed = bad.filter((x) => x.s < Math.max(Math.min(3, b), b * FAST));
   const low = list.some((x) => x.left != null && x.left < Math.min(30, c.base * 0.05));
   const spent = Math.max(0, Math.min(100, Math.round((1 - last.left / (c.base + c.inc * list.length)) * 100)));
   return { avg: Math.round(avg * 10) / 10, budget: Math.round(b), pace: avg < b * 0.4 ? 'fast' : low || avg > b * 1.6 ? 'slow' : 'ok', long, left: last.left, spent, bad: bad.length, rushed: rushed.length, low };

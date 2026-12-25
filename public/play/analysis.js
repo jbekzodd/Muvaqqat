@@ -82,6 +82,7 @@
   };
   const ROLE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const secs = (ms) => { if (ms == null) return ''; const s = ms / 1000; const t = Math.round(s); return s < 9.95 ? `${String(Math.round(s * 10) / 10).replace('.', ',')} s` : t < 60 ? `${t} s` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const moveNo = (ply, san) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}${san}`;
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
 
@@ -108,7 +109,7 @@
   #lvT .nav button,#lvT .jp button{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;padding:11px 0;font:800 15px/1 inherit}
   #lvT .jp{display:flex;gap:6px;margin-bottom:8px}#lvT .jp button{flex:1;font-size:13px}
   #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border:0;border-radius:8px;padding:6px 7px;font:700 13px/1 inherit;background:#15241a;color:#eef3ef}
-  #lvT .ml button.on{outline:2px solid #5bea3a}#lvT .ml b{font-weight:800;margin-left:2px}
+  #lvT .ml button.on{outline:2px solid #5bea3a}#lvT .ml b{font-weight:800;margin-left:2px}#lvT .ml i{font:600 11px/1 inherit;font-style:normal;color:#9fb5a6;margin-left:5px}#lvT .tm{margin-top:4px;font-size:13px;color:#9fb5a6}
   #lvT .lock{background:#15241a;border:1px dashed #f5b301;border-radius:14px;padding:12px;margin:10px 0;font-weight:700;line-height:1.4}
   #lvT .msg{color:#8fa596;font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}`;
 
@@ -203,7 +204,7 @@
       `<div class="info" id="lvI"></div>
        <div class="nav"><button data-n="first">⏮</button><button data-n="prev">◀</button><button data-n="next">▶</button><button data-n="last">⏭</button></div>
        <div class="jp"><button data-j="bad">⚠️ Keyingi xato</button><button data-j="key">✨ Asosiy lahzalar</button></div>
-       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mark = c && !['good', 'book', 'best'].includes(m.cls) ? `<b style="color:${c[2]}">${c[0]}</b>` : ''; return `<button data-i="${i}">${esc(moveNo(i, m.san))}${mark}</button>`; }).join('')}</div>`;
+       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mark = c && !['good', 'book', 'best'].includes(m.cls) ? `<b style="color:${c[2]}">${c[0]}</b>` : ''; return `<button data-i="${i}">${esc(moveNo(i, m.san))}${mark}${m.ms != null ? `<i>${secs(m.ms)}</i>` : ''}</button>`; }).join('')}</div>`;
     root.innerHTML = `<div class="w">${body}</div>`;
     root.querySelector('.x').onclick = close;
     root.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => go({ first: -1, prev: S.i - 1, next: S.i + 1, last: T.plies.length - 1 }[b.dataset.n]); });
@@ -262,7 +263,8 @@
       const label = S.i === T.km?.decisive ? 'Hal qiluvchi xato' : S.i === T.km?.finest ? 'Eng chiroyli yurish' : c ? c[1] : '';
       const pawns = Math.abs(cp) >= 9000 ? 'mat' : (cp / 100 > 0 ? '+' : '') + (cp / 100).toFixed(1);
       info.innerHTML = `<div class="t">${esc(moveNo(S.i, m.san))} <small style="color:#8fa596;font-weight:700">· ${pawns}</small></div>` +
-        `<div class="l" style="color:${c ? c[2] : '#8fa596'}">${c ? c[0] + ' ' : ''}${esc(label)}${bad && m.bestSan ? `<span class="b">Yaxshisi: ${esc(m.bestSan)}</span>` : ''}</div>`;
+        `<div class="l" style="color:${c ? c[2] : '#8fa596'}">${c ? c[0] + ' ' : ''}${esc(label)}${bad && m.bestSan ? `<span class="b">Yaxshisi: ${esc(m.bestSan)}</span>` : ''}</div>` +
+        (m.ms != null ? `<div class="tm">⏱ O'ylagan vaqti: ${secs(m.ms)}</div>` : '');
     }
     root.querySelectorAll('#lvM button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === S.i));
     root.querySelector('#lvM button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
