@@ -49,6 +49,7 @@ const wallAll = (room) => {
 };
 const cellOut = (room, b) => {
   if (!room.wall || !b) return;
+  if (room.wall.quiz?.phase === 'review') return wallAll(room); // hamma bitta javobga qarab turibdi
   toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
   myWall(room, b.pid);
 };
@@ -215,10 +216,18 @@ const handlers = {
     // chapter: ochiq bobning topshirig'i hamma o'quvchiga beriladi (javobi serverdan olinadi)
     const ch = m.chapter ? ws.room.study.cur : null;
     W.start(ws.room, ws.pid, ch
-      ? { fen: ch.root.fen, solution: (ch.answer?.moves || []).join(' '), title: ch.title, solo: ch.solo, orientation: ch.orientation }
-      : { fen: m.fen, solution: m.solution, title: m.title });
+      ? { fen: ch.root.fen, solution: (ch.answer?.moves || []).join(' '), title: ch.title, task: ch.task, solo: ch.solo, orientation: ch.orientation, also: ch.answer?.also,
+        quiz: m.quiz ? { ask: S.askOf(ch), choices: ch.choices, squares: ch.answer?.squares, keys: ch.answer?.keys, say: ch.answer?.text } : null }
+      : { fen: m.fen, solution: m.solution, title: m.title, task: m.task,
+        quiz: m.quiz && typeof m.quiz === 'object' ? { ask: m.quiz.ask, choices: [].concat(m.quiz.choices || []), squares: [].concat(m.quiz.squares || []), keys: [].concat(m.quiz.keys || []), say: m.quiz.say } : null });
     wallAll(ws.room);
   },
+  // Hammaga bitta savol: o'quvchi javobini yuboradi, ustoz javoblarni xatosidan boshlab ko'rsatadi
+  wans(ws, m) { cellOut(ws.room, W.answer(ws.room, ws.pid, m)); },
+  wreview(ws, m) { W.review(ws.room, ws.pid, m.on !== false); wallAll(ws.room); },
+  wlook(ws, m) { if (W.look(ws.room, ws.pid, m)) wallAll(ws.room); },
+  wright(ws, m) { W.showAnswer(ws.room, ws.pid, m.on); wallAll(ws.room); },
+  wnames(ws, m) { W.showNames(ws.room, ws.pid, m.on); wallAll(ws.room); },
   wstop(ws) { if (W.stop(ws.room, ws.pid)) wallAll(ws.room); },
   // O'quvchi — faqat o'z doskasida (pid ulanishdan olinadi), ustoz — tanlangan o'quvchinikida
   wmove(ws, m) {

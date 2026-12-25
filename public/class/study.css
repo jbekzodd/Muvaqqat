@@ -178,6 +178,15 @@ html[data-theme="krem"] .idea h3 { color: #8a5a06; }
 .walltask :is(#stNav, #stIdea, .chead, #stOpen, #stTree) { display: none !important; }
 .prep :is( .files, #bMic, #bCam, #bWall, .code) { display: none; }
 
+/* Hammaga bitta savol */
+.qbox { flex: 0 0 min(100%, 680px); display: grid; gap: 8px; margin-top: 4px; } .qbox p { margin: 0; }
+.qbox > button, .qform button { min-height: 48px; font-size: 16px; }
+.qchoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; } .qchoices button { min-height: 52px; font-size: 16px; }
+.qform { display: flex; gap: 8px; } .qform input { flex: 1; min-width: 0; font-size: 18px; min-height: 48px; }
+.qans { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+.st.answered { background: var(--surface-2); color: var(--text); } .cell.answered { border-color: var(--accent); }
+#studentTools:has(#qBox:not(.hidden)) { flex-wrap: wrap; }
+
 /* Oynalar */
 dialog { border: 0; border-radius: 16px; background: var(--surface); color: var(--text); padding: 0; width: min(94vw, 520px); max-height: 88dvh; }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
@@ -197,6 +206,8 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
 #wallPane { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; padding: 10px 14px 16px; gap: 10px; }
 .whead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .whead h2 { font-size: 18px; margin: 0; flex: 1; min-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.whead.quiz h2 { flex-basis: 100%; white-space: normal; }
+.fnav { flex-wrap: nowrap !important; } .fnav button { flex: 1; padding-inline: 8px; white-space: nowrap; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .chip { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
 .chip.ok { color: var(--ok); } .chip.bad { color: var(--red); } .chip.think { color: var(--blue); } .chip.hand { background: var(--gold); color: var(--gold-ink); }
@@ -216,7 +227,7 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
 .wcard { max-width: 560px; width: 100%; margin: 4vh auto 0; background: var(--surface); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
 .wcard h3 { margin: 0; font-size: 18px; } .wcard .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .fwrap { display: flex; gap: 16px; align-items: flex-start; justify-content: center; }
-.fboard { width: min(64vh, 58vw, 640px); flex: none; }
+.fboard { width: min(64vh, 640px, 100% - 280px); flex: none; }
 .finfo { flex: 1; max-width: 360px; display: grid; gap: 10px; align-content: start; }
 .finfo h2 { margin: 0; font-size: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .finfo .row, .finfo form { display: flex; gap: 6px; flex-wrap: wrap; } .finfo form input { flex: 1; width: auto; min-width: 140px; }
 .noteBox { background: var(--surface-2); border-radius: 10px; padding: 8px 11px; font-size: 14px; width: min(100%, 680px); margin-top: 8px; }
@@ -246,6 +257,7 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
   .wgrid { --cols: 2 !important; max-width: none !important; }
   .fwrap { flex-direction: column; align-items: stretch; } .fboard { width: min(94vw, 60vh); margin: 0 auto; } .finfo { max-width: none; }
   #wallPane { padding: 8px; }
+  #bSound { top: auto; bottom: 84px; }
   #evbar { left: -9px; width: 6px; }
   .navrow .sq { flex: 1; max-width: 62px; }
 }

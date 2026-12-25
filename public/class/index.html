@@ -24,6 +24,11 @@
 <button id="bSound" class="hidden">🔊 Ovozni yoqish</button>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- Strelka uchi: sahifada bir nechta doska bor, birinchisi yashirin bo'lsa ham uchi chizilsin -->
+  <marker id="arrowhead-g" orient="auto" overflow="visible" markerWidth="4" markerHeight="4" refX="2.05" refY="2"><path d="M0,0 V4 L3,2 Z" fill="#15781B"/></marker>
+  <marker id="arrowhead-r" orient="auto" overflow="visible" markerWidth="4" markerHeight="4" refX="2.05" refY="2"><path d="M0,0 V4 L3,2 Z" fill="#882020"/></marker>
+  <marker id="arrowhead-b" orient="auto" overflow="visible" markerWidth="4" markerHeight="4" refX="2.05" refY="2"><path d="M0,0 V4 L3,2 Z" fill="#003088"/></marker>
+  <marker id="arrowhead-y" orient="auto" overflow="visible" markerWidth="4" markerHeight="4" refX="2.05" refY="2"><path d="M0,0 V4 L3,2 Z" fill="#e68f00"/></marker>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10.500l6-3.500v10l-6-3.500"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.500 1.500 0 0 1 3 0v5V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-1.500-3a1.500 1.500 0 0 1 2.500-1.500z"/></symbol>
@@ -98,6 +103,7 @@
       <div class="tools hidden" id="hostTools"><button id="tTake">Navbatni qaytarib olish</button></div>
       <div class="noteBox hidden" id="myNote"></div>
       <div class="tools" id="studentTools">
+        <div id="qBox" class="qbox hidden"></div>
         <button id="tHand2" class="bigHand hidden">Qo'l ko'tarish</button>
         <button id="tRetry" class="hidden">Qayta urinish</button>
       </div>
@@ -108,28 +114,34 @@
       <div class="whead" id="wHead">
         <h2 id="wName">Doska devori</h2>
         <div class="chips" id="wChips"></div>
-        <button id="wNew" class="hidden">+ Yangi vazifa</button>
-        <button id="wStop" class="red hidden">Vazifani tugatish</button>
+        <button id="wReview" class="hidden">Javoblarni ko'rish</button>
+        <button id="wNextQ" class="hidden">Keyingi savol</button>
+        <button id="wNew" class="hidden">+ Yangi savol</button>
+        <button id="wStop" class="red hidden">Tugatish</button>
       </div>
       <div class="wsol hidden" id="wSolLine"></div>
       <div class="wcard hidden" id="wForm">
-        <h3>Yangi vazifa</h3>
-        <p class="muted small" style="margin:0">Har bir o'quvchi pozitsiyani o'z doskasida yechadi, siz hammasini shu yerda bir vaqtda ko'rasiz.</p>
-        <input id="wTitle" maxlength="60" placeholder="Nomi, masalan: 2 yurishda mat">
+        <h3>Hammaga savol yoki mashq</h3>
+        <select id="wKind"><option value="quiz">Savol: hamma javob beradi, keyin birga ko'ramiz</option><option value="task">Mashq: yurishi darrov tekshiriladi</option></select>
+        <input id="wTitle" maxlength="200" placeholder="Savol, masalan: Bir yurishda mat qiling">
+        <select id="wAsk"><option value="move">O'quvchi yurib ko'rsatadi</option><option value="mark">O'quvchi katakni belgilaydi</option><option value="text">O'quvchi yozadi</option><option value="choice">O'quvchi variant tanlaydi</option></select>
+        <input id="wChoices" class="hidden" maxlength="240" placeholder="Variantlar, vergul bilan: Mat, Pat, Yurish bor">
         <select id="wFrom"><option value="board">Pozitsiya: umumiy doskadagi holat</option><option value="start">Pozitsiya: boshlang'ich holat</option><option value="fen">Pozitsiya: FEN yozaman</option></select>
         <input id="wFen" class="hidden" placeholder="FEN">
-        <input id="wSol" placeholder="Yechim (ixtiyoriy): Qxf7# yoki 1. Rxe8+ Qxe8 2. Qxe8#">
-        <p class="muted small" style="margin:0">Yechim yozilsa, o'quvchining yurishi o'zi tekshiriladi va raqib javobi o'zi yuriladi. Yozilmasa, bahoni o'zingiz qo'yasiz.</p>
-        <div class="row"><button class="on" id="wGo">Vazifani boshlash</button><button id="wCancel">Bekor qilish</button></div>
+        <input id="wSol" placeholder="To'g'ri javob (ixtiyoriy)">
+        <p class="muted small" style="margin:0">To'g'ri javobni yozsangiz, xato va to'g'ri javoblar o'zi ajraladi. Yozmasangiz, bahoni o'zingiz qo'yasiz.</p>
+        <div class="row"><button class="on" id="wGo">Hammaga berish</button><button id="wCancel">Bekor qilish</button></div>
       </div>
       <p class="muted hidden" id="wWait" style="text-align:center;margin-top:8vh">Ustoz hali vazifa bermagan. Vazifa berilganda o'quvchilarning doskalari shu yerda chiqadi.</p>
       <div class="wgrid" id="wGrid"></div>
       <div class="fwrap hidden" id="wFocus">
         <div class="fboard"><div class="cg-wrap board" id="fBoard"></div></div>
         <div class="finfo">
-          <div class="row"><button id="fBack">← Devorga qaytish</button><button id="fPrev" title="Oldingi o'quvchi">‹</button><button id="fNext" title="Keyingi o'quvchi">›</button></div>
+          <div class="row fnav"><button id="fBack">← Devor</button><button id="fPrev" aria-label="Oldingi o'quvchi">‹ Oldingi</button><button id="fNext" aria-label="Keyingi o'quvchi">Keyingi ›</button></div>
           <h2><span id="fName"></span><span class="st" id="fSt"></span></h2>
           <div class="muted small" id="fSub"></div>
+          <div class="qans hidden" id="fAns"></div>
+          <div class="row hostOnly hidden" id="fQuiz"><button id="qRight">To'g'ri javob</button><button id="qAuto" aria-pressed="false">O'zi aylansin</button><button id="qNames" aria-pressed="false">Ismlar ko'rinsin</button></div>
           <div class="moves" id="fMoves" style="margin:0"></div>
           <div class="noteBox hidden" id="fNoteNow"></div>
           <div class="hostOnly row">
@@ -166,7 +178,8 @@
         <div class="tool"><div class="h"><b>Debyutlar bazasi</b><button class="sw" id="tOpen" role="switch" aria-checked="false" aria-label="Debyutlar bazasi"></button></div>
           <p class="small muted">Debyut nomi va undan keyingi ma'lum yurishlar.</p><div class="bd hidden" id="opBox"></div></div>
         <div class="tool"><div class="h"><b>Doska tahriri</b><button id="tEdit">Ochish</button></div><p class="small muted">Donalarni terib, yangi bob yoki mashq qiling.</p></div>
-        <div class="tool" id="tAllBox"><div class="h"><b>Hammaga vazifa</b><button id="tAll">Berish</button></div><p class="small muted">Shu bobni har bir o'quvchi o'z doskasida yechadi, siz devorda ko'rasiz.</p></div>
+        <div class="tool" id="tAllBox"><div class="h"><b>Hammaga savol</b><button id="tQuiz" class="on">Berish</button></div><p class="small muted">Shu bobni har kim o'z doskasida javoblaydi. Keyin javoblarni xatosidan boshlab birga ko'rasiz.</p>
+          <div class="h"><b>Hammaga mashq</b><button id="tAll">Berish</button></div><p class="small muted">Yurishi darrov tekshiriladi, xato qilsa qayta urinadi.</p></div>
         <div class="tool"><b>Olish va saqlash</b><div class="bd acts"><button id="tPgn">PGN yoki FEN qo'yish</button><button id="tFile">Studiyani faylga</button><button id="tPgnOut">Bobni PGN qilib</button><button id="tCopy">FEN nusxalash</button><button id="tBoard" style="grid-column:1/-1">Alohida tahlil oynasi</button></div></div>
       </div>
       <div class="pn" data-p="sinf">
@@ -226,6 +239,7 @@ let fileKey = '';
 const isHost = () => me?.role === 'host';
 const isWatcher = () => me?.role === 'staff';      // ega/xodim: devorni faqat ko'radi
 const isStaffView = () => isHost() || isWatcher();
+let fcg = null;     // ustoz ochgan bitta o'quvchi doskasi
 let wall = null;    // ustoz/kuzatuvchi: hamma kataklar
 let myWall = null;  // o'quvchi: faqat o'z doskasi
 let shownTask = null;
@@ -245,10 +259,12 @@ const cg = Chessground($('board'), {
   movable: { free: false, showDests: true, color: undefined, events: { after: (o, d) => onMove(o, d) } },
   drawable: { enabled: true, onChange: (shapes) => ST.shapesChanged(shapes) }
 });
+// Doska ustidagi yozuvlar chiqib-yo'qolsa, doska siljiydi. chessground eski joyini eslab qolmasin: aks holda bosish boshqa katakka tushadi
+for (const t of ['touchstart', 'mousedown']) addEventListener(t, () => { for (const g of [cg, fcg]) g?.state.dom.bounds.clear(); }, { capture: true, passive: true });
 const turnColor = () => (chess.turn() === 'w' ? 'white' : 'black');
 const renderBoard = () => {
   if (myWall && !isStaffView()) return renderMine();
-  if (!boardState || ST.editing()) return;
+  if (!boardState || ST.editing() || wallMode) return; // devor paytida umumiy doska yashirin: devor yopilganda chiziladi
   const v = ST.view() || { ...boardState, live: true };
   try { chess = loadFen(Chess, v.fen); } catch (_) { return; }
   const mine = v.live && myTurn();
@@ -306,16 +322,67 @@ const onMove = (from, to) => withPromo(chess, from, to, (promotion) => {
 }, renderBoard);
 
 // ---------- O'quvchi: devor vazifasi o'z doskasida ----------
-const STATUS = { thinking: "🤔 O'ylayapti", moved: '♟ Yurdi', correct: "✅ To'g'ri", wrong: '❌ Xato' };
+const STATUS = { answered: 'Javob berdi', thinking: "🤔 O'ylayapti", moved: '♟ Yurdi', correct: "✅ To'g'ri", wrong: '❌ Xato' };
 const colorName = (c) => (c === 'white' ? 'Oq' : 'Qora');
+// Hammaga bitta savol: o'quvchi tomoni
+let myMarks = []; let qKey = '';
+const paintMarks = () => cg.setShapes(myMarks.map((s) => ({ orig: s, brush: 'blue' })));
+const canMark = () => myWall?.quiz?.ask === 'mark' && myWall.quiz.phase === 'ask' && myWall.board.status === 'thinking' && !isStaffView();
+for (const t of ['touchstart', 'mousedown']) $('board').addEventListener(t, (e) => {
+  if (!canMark() || e.button) return;
+  const p = e.touches ? e.touches[0] : e; const key = cg.getKeyAtDomPos([p.clientX, p.clientY]); if (!key) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  myMarks = myMarks.includes(key) ? myMarks.filter((s) => s !== key) : [...myMarks, key];
+  paintMarks(); const s = $('qSend'); if (s) { s.disabled = !myMarks.length; s.textContent = sendText(); }
+}, { capture: true, passive: false });
+const sendText = () => (myWall.quiz.ask === 'mark' && myMarks.length ? `Javobni yuborish (${myMarks.length} ta katak)` : 'Javobni yuborish');
+const renderQuiz = () => {
+  const { quiz: q, board: b, show } = myWall; const tb = $('turnbar'); const box = $('qBox');
+  const seen = q.phase === 'review' && show; const at = seen ? show : b;
+  try { chess = loadFen(Chess, at.fen); } catch (_) { return; }
+  const go = !seen && q.ask === 'move' && b.status === 'thinking';
+  if (shownTask !== myWall.id) { shownTask = myWall.id; myMarks = []; cg.set({ orientation: myWall.orientation || myWall.color }); }
+  cg.set({ fen: at.fen, turnColor: turnColor(), check: at.check, lastMove: at.lastMove || undefined, drawable: { enabled: false }, movable: { color: go ? turnColor() : undefined, dests: go ? destsOf(chess) : new Map() } });
+  cg.setAutoShapes([]);
+  if (canMark()) paintMarks(); else cg.setShapes(at.shapes || []);
+  const good = seen && (show.right || show.status === 'correct'); const bad = seen && !show.right && show.status === 'wrong';
+  tb.classList.remove('hidden'); tb.classList.toggle('me', !seen && b.status === 'thinking'); tb.classList.toggle('ok', !!good); tb.classList.toggle('bad', !!bad);
+  tb.textContent = !seen ? myWall.task || myWall.title : show.right ? "To'g'ri javob" : `${show.name || (show.mine ? 'Sizning javobingiz' : 'Javob')} · ${show.n}/${show.of}${bad ? ' · xato' : good ? " · to'g'ri" : ''}`;
+  $('moves').textContent = ''; $('tRetry').classList.add('hidden');
+  $('myNote').textContent = b.note ? 'Ustoz: ' + b.note : ''; $('myNote').classList.toggle('hidden', !b.note);
+  // Yozilayotgan javob har yangi xabarda o'chib ketmasin: quti faqat holat o'zgarganda qayta chiziladi
+  const key = JSON.stringify([myWall.id, q.phase, b.status, b.answer, b.moves.length, show]);
+  if (key === qKey) return; qKey = key;
+  box.classList.remove('hidden'); box.replaceChildren();
+  const button = (text, cls, fn) => { const x = el('button', cls, text); x.type = 'button'; x.onclick = fn; box.append(x); return x; };
+  if (seen) {
+    if (show.answer) box.append(el('p', 'qans', show.answer));
+    if (!show.mine || show.right) box.append(el('p', 'muted small', b.status === 'thinking' ? 'Siz javob bermadingiz.' : `Sizning javobingiz: ${b.answer}${b.status === 'correct' ? " · to'g'ri" : b.status === 'wrong' ? ' · xato' : ''}`));
+    return;
+  }
+  if (b.status !== 'thinking') {
+    box.append(el('p', 'qans', 'Javobingiz ketdi: ' + b.answer));
+    button("O'zgartirish", '', () => send({ t: 'wretry' }));
+    return;
+  }
+  if (q.ask === 'choice') { const row = el('div', 'qchoices'); q.choices.forEach((c, i) => { const x = el('button', '', c); x.type = 'button'; x.onclick = () => send({ t: 'wans', choice: i }); row.append(x); }); box.append(row); return; }
+  if (q.ask === 'text') {
+    const f = el('form', 'qform'); const i = Object.assign(el('input'), { id: 'qText', maxLength: 60, placeholder: 'Javobingiz', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    f.append(i, el('button', 'on', 'Yuborish')); f.onsubmit = (e) => { e.preventDefault(); send({ t: 'wans', text: i.value }); }; box.append(f); return;
+  }
+  if (q.ask === 'mark') { box.append(el('p', 'muted small', 'Katakni bosib belgilang. Qayta bossangiz, belgi olinadi.')); const s = button(sendText(), 'on', () => send({ t: 'wans', squares: myMarks })); s.id = 'qSend'; s.disabled = !myMarks.length; return; }
+  if (q.solo && b.moves.length) { button(`Javobni yuborish (${b.moves.length} yurish)`, 'on', () => send({ t: 'wans' })); button('Boshidan', '', () => send({ t: 'wretry' })); return; }
+  box.append(el('p', 'muted small', `${colorName(turnColor())} yuradi. Javobni doskada yurib ko'rsating.`));
+};
 const renderMine = () => {
+  if (myWall.quiz) return renderQuiz();
   const b = myWall.board;
   try { chess = loadFen(Chess, b.fen); } catch (_) { return; }
   const active = b.status === 'thinking' || b.status === 'moved';
   const canGo = active && chess.moves().length > 0 && (!myWall.hasSolution || turnColor() === myWall.color);
   if (shownTask !== myWall.id) { shownTask = myWall.id; cg.set({ orientation: myWall.orientation || myWall.color }); }
   cg.set({
-    fen: b.fen, turnColor: turnColor(), check: chess.inCheck(), lastMove: b.lastMove || undefined,
+    fen: b.fen, turnColor: turnColor(), check: chess.inCheck(), lastMove: b.lastMove || undefined, drawable: { enabled: false },
     movable: { color: canGo ? turnColor() : undefined, dests: canGo ? destsOf(chess) : new Map() }
   });
   cg.setShapes(b.shapes || []); cg.setAutoShapes([]);
@@ -334,25 +401,30 @@ const renderMine = () => {
   $('myNote').classList.toggle('hidden', !b.note);
   $('tRetry').classList.toggle('hidden', !(b.status === 'wrong' || (b.moves?.length && b.status !== 'correct')));
 };
+// Telefonda devor paytida pastdagi panel yig'iladi, tugagach o'zi qaytadi
+const foldSide = (on) => { if (innerWidth <= 760 && $('side').classList.contains('closed') !== on) $('bSide').click(); };
 const setStudentWall = (w) => {
   const prev = myWall;
   myWall = w;
   $('tHand2').classList.toggle('hidden', !myWall);
   for (const id of ['stNav', 'stIdea', 'stTitle', 'stPlace']) $(id).classList.toggle('inwall', !!myWall);
   $('room').classList.toggle('walltask', !!myWall);
+  if (!myWall?.quiz) { $('qBox').classList.add('hidden'); qKey = ''; }
   if (!myWall) {
     $('myNote').classList.add('hidden'); $('tRetry').classList.add('hidden');
     $('turnbar').classList.remove('ok', 'bad');
-    if (prev) { shownTask = null; cg.set({ orientation: ST.study?.chapter.orientation || 'white' }); toast('Vazifa tugadi. Umumiy doskaga qaytdingiz.'); }
+    foldSide(false);
+    if (prev) { shownTask = null; cg.set({ orientation: ST.study?.chapter.orientation || 'white' }); toast('Tugadi. Umumiy doskaga qaytdingiz.'); }
     renderBoard();
     return;
   }
   const buzz = (k) => { try { tg?.HapticFeedback?.notificationOccurred(k); } catch (_) {} };
   if (!prev || prev.id !== myWall.id) {
-    toast('🧩 Ustoz vazifa berdi! O\'z doskangizda yeching.'); buzz('warning');
+    toast(myWall.quiz ? "Ustoz savol berdi! O'z doskangizda javob bering." : '🧩 Ustoz vazifa berdi! O\'z doskangizda yeching.'); buzz('warning');
     // Telefonda doska to'liq ko'rinsin: kameralar paneli yig'iladi (tugma bilan qayta ochiladi)
-    if (innerWidth < 760 && !$('side').classList.contains('closed')) $('bSide').click();
+    foldSide(true);
   }
+  else if (myWall.quiz) { if (prev.quiz.phase !== myWall.quiz.phase && myWall.quiz.phase === 'review') { toast("Endi javoblarni birga ko'ramiz."); buzz('warning'); } }
   else if (prev.board.status !== myWall.board.status) {
     if (myWall.board.status === 'correct') { toast("✅ To'g'ri!"); buzz('success'); }
     if (myWall.board.status === 'wrong') { toast("❌ Xato. Yana urinib ko'ring."); buzz('error'); }
@@ -362,7 +434,7 @@ const setStudentWall = (w) => {
 };
 
 // ---------- Ustoz/kuzatuvchi: doska devori ----------
-let wallMode = false; let focus = null; let formOpen = false; let fcg = null; let fchess = new Chess(); let showPending = false;
+let wallMode = false; let focus = null; let formOpen = false; let fchess = new Chess(); let showPending = false; let gridHidden = false;
 const minis = new Map(); // pid -> { el, cg }
 const handOf = (pid) => !!people.find((p) => p.pid === pid)?.hand;
 const cellOf = (pid) => wall?.cells.find((c) => c.pid === pid);
@@ -370,17 +442,18 @@ const subText = (c) => {
   const bits = [];
   if (c.tries) bits.push(`${c.tries} ta xato`);
   if (wall?.hasSolution && c.total > 1 && c.status !== 'correct') bits.push(`${c.step}/${c.total} yurish`);
-  if (c.moves?.length) bits.push('oxirgi: ' + c.moves[c.moves.length - 1]);
+  if (wall?.quiz) { if (c.answer) bits.push(c.answer); } else if (c.moves?.length) bits.push('oxirgi: ' + c.moves[c.moves.length - 1]);
   if (!c.online) bits.push('chiqib ketgan');
   return bits.join(' · ');
 };
 const setWallMode = (on) => {
-  wallMode = on;
+  const was = wallMode; wallMode = on;
+  if (on && !was) { cg.setShapes([]); cg.setAutoShapes([]); }
   $('wallPane').classList.toggle('hidden', !on);
   document.querySelector('.center').classList.toggle('hidden', on);
   $('bWall').classList.toggle('on', on);
-  if (on && innerWidth < 760 && !$('side').classList.contains('closed')) $('bSide').click(); // telefonda joy devorga
-  if (!on) closeFocus();
+  foldSide(on); // telefonda joy devorga
+  if (!on) { closeFocus(); if (was) { cg.state.dom.bounds.clear(); cg.redrawAll(); renderBoard(); } }
   renderWall();
 };
 const layoutGrid = () => {
@@ -394,6 +467,7 @@ const layoutGrid = () => {
   g.style.maxWidth = Math.round(((h / Math.min(rows, 2)) - 46) * cols + (cols - 1) * 10) + 'px';
 };
 const updateCell = (c) => {
+  if ($('wGrid').classList.contains('hidden')) return; // yashirin doskada belgilar buzilib chiziladi: devor ochilganda yangilanadi
   let m = minis.get(c.pid);
   if (!m) {
     const box = el('div', 'cell');
@@ -413,6 +487,7 @@ const updateCell = (c) => {
   m.el.querySelector('.sub').textContent = subText(c);
   let badge = m.el.querySelector('.handBadge');
   if (hand && !badge) { badge = el('span', 'handBadge', '✋'); m.el.append(badge); } else if (!hand && badge) badge.remove();
+  m.cg.state.dom.bounds.clear();
   m.cg.set({ fen: c.fen, orientation: wall.orientation || wall.color, lastMove: c.lastMove || undefined, check: c.check });
   m.cg.setShapes(c.shapes || []);
 };
@@ -422,35 +497,51 @@ const renderChips = () => {
   const count = (s) => wall.cells.filter((c) => c.status === s).length;
   const hands = wall.cells.filter((c) => handOf(c.pid)).length;
   const add = (cls, t) => box.append(el('span', 'chip ' + cls, t));
-  add('', `👥 ${wall.cells.length}`);
+  if (wall.quiz) { const n = wall.cells.filter((c) => c.answer).length; add(n === wall.cells.length ? 'hand' : '', `Javob berdi: ${n}/${wall.cells.length}`); }
+  else add('', `👥 ${wall.cells.length}`);
   add('ok', `✅ ${count('correct')}`);
   add('bad', `❌ ${count('wrong')}`);
-  add('think', `🤔 ${count('thinking') + count('moved')}`);
+  if (!wall.quiz) add('think', `🤔 ${count('thinking') + count('moved')}`);
   if (hands) add('hand', `✋ ${hands}`);
+};
+const allIn = () => { const on = wall?.cells.filter((c) => c.online) || []; return on.length > 0 && on.every((c) => c.answer); };
+let auto = null;
+const setAuto = (on) => {
+  clearInterval(auto); auto = on ? setInterval(() => { const q = wall?.quiz; if (!q || q.phase !== 'review' || q.at === q.order.at(-1)) return setAuto(false); send({ t: 'wlook', d: 1 }); }, 8000) : null;
+  $('qAuto').setAttribute('aria-pressed', !!on); $('qAuto').classList.toggle('on', !!on);
 };
 const renderWall = () => {
   if (!wallMode) return;
   const host = isHost();
-  $('wName').textContent = wall ? '🧩 ' + wall.title : '🧩 Doska devori';
+  const q = wall?.quiz;
+  $('wName').textContent = q ? wall.task || wall.title : wall ? '🧩 ' + (wall.task || wall.title) : '🧩 Doska devori';
+  $('wHead').classList.toggle('quiz', !!q);
+  $('wReview').classList.toggle('hidden', !host || !q); $('wReview').textContent = q?.phase === 'review' ? 'Yana javob olish' : "Javoblarni ko'rish";
+  $('wReview').classList.toggle('on', !!q && q.phase === 'ask' && allIn());
+  $('wNextQ').classList.toggle('hidden', !host || !q || q.phase !== 'review' || !ST.nextTask());
   $('wNew').classList.toggle('hidden', !host || !wall || formOpen);
   $('wStop').classList.toggle('hidden', !host || !wall);
-  $('wSolLine').classList.toggle('hidden', !wall);
-  if (wall) $('wSolLine').textContent = (wall.hasSolution ? 'Yechim: ' + wall.solution.join(' ') : "Yechim yozilmagan: bahoni o'zingiz qo'yasiz.") + ` · ${colorName(wall.color)} yuradi`;
+  $('wSolLine').classList.toggle('hidden', !wall || (!!q && wall.cells.length > 0));
+  if (wall) $('wSolLine').textContent = q ? wall.title : (wall.hasSolution ? 'Yechim: ' + wall.solution.join(' ') : "Yechim yozilmagan: bahoni o'zingiz qo'yasiz.") + ` · ${colorName(wall.color)} yuradi`;
   $('wForm').classList.toggle('hidden', !host || !(formOpen || !wall));
   $('wWait').classList.toggle('hidden', host || !!wall);
   renderChips();
   const ids = new Set((wall?.cells || []).map((c) => c.pid));
   for (const [pid, m] of minis) if (!ids.has(pid)) { m.cg.destroy?.(); m.el.remove(); minis.delete(pid); }
   if (wall && !wall.cells.length) $('wSolLine').textContent += " · Hali o'quvchi yo'q";
-  for (const c of wall?.cells || []) updateCell(c);
   const focused = focus && cellOf(focus);
   if (focus && !focused) closeFocus();
   $('wGrid').classList.toggle('hidden', !!focused || (host && formOpen));
+  for (const c of wall?.cells || []) updateCell(c);
   $('wFocus').classList.toggle('hidden', !focused);
-  if (focused) renderFocus(); else requestAnimationFrame(layoutGrid);
+  // Yashirin turgan kichik doskalar nol o'lchamda chizilgan bo'ladi: qayta ko'ringanda boshidan chiziladi
+  const again = gridHidden; gridHidden = $('wGrid').classList.contains('hidden');
+  if (focused) renderFocus();
+  else requestAnimationFrame(() => { layoutGrid(); if (again && !gridHidden) for (const m of minis.values()) { m.cg.state.dom.bounds.clear(); m.cg.redrawAll(); } });
 };
 const openFocus = (pid) => {
   focus = pid;
+  if ($('wFocus').classList.contains('hidden')) { $('wFocus').classList.remove('hidden'); if (fcg) { fcg.state.dom.bounds.clear(); fcg.redrawAll(); } }
   if (!fcg) {
     fcg = Chessground($('fBoard'), {
       animation: { duration: 200 }, highlight: { lastMove: true, check: true },
@@ -468,18 +559,29 @@ const renderFocus = () => {
   if (!c || !fcg) return;
   try { fchess = loadFen(Chess, c.fen); } catch (_) { return; }
   const tc = fchess.turn() === 'w' ? 'white' : 'black';
-  const live = isHost();
-  fcg.set({ fen: c.fen, orientation: wall.orientation || wall.color, turnColor: tc, check: c.check, lastMove: c.lastMove || undefined, drawable: { enabled: isHost() },
+  const q = wall.quiz; const right = q?.phase === 'review' && q.reveal && q.at === c.pid;
+  if (right) { try { fchess = loadFen(Chess, wall.fen); } catch (_) { return; } }
+  const live = isHost() && !right && (!q || (q.phase === 'review' && q.at === c.pid));
+  fcg.set({ fen: right ? wall.fen : c.fen, orientation: wall.orientation || wall.color, turnColor: tc, check: !right && c.check, lastMove: (!right && c.lastMove) || undefined, drawable: { enabled: isHost() && !right },
     movable: { color: live ? tc : undefined, dests: live ? destsOf(fchess) : new Map() } });
-  fcg.setShapes(c.shapes || []);
+  fcg.setShapes(right ? q.shapes : c.shapes || []);
+  $('fNext').classList.toggle('on', q?.phase === 'review' && q.at !== q.order.at(-1)); $('fShow').classList.toggle('hidden', !!q || !isHost());
+  $('fQuiz').classList.toggle('hidden', !isHost() || q?.phase !== 'review'); $('fRetry').textContent = q ? '↺ Javob holati' : '↺ Qaytadan';
+  $('fAns').classList.toggle('hidden', !q); $('fMoves').classList.toggle('hidden', !!q);
+  if (q) {
+    $('fAns').textContent = right ? "To'g'ri javob: " + (q.say || q.keys[0] || wall.solution.join(' ') || q.squares.join(', ')) : c.answer ? 'Javobi: ' + c.answer : 'Hali javob bermadi';
+    $('qRight').textContent = q.reveal ? 'Javobga qaytish' : "To'g'ri javob"; $('qRight').classList.toggle('on', q.reveal);
+    $('qNames').setAttribute('aria-pressed', q.names); $('qNames').classList.toggle('on', q.names);
+  }
   $('fName').textContent = c.name + (c.online ? '' : ' (chiqib ketgan)');
   $('fSt').className = 'st ' + c.status; $('fSt').textContent = STATUS[c.status] || c.status;
-  $('fSub').textContent = subText(c) || 'Hali yurmagan';
+  $('fSub').textContent = q ? (q.phase === 'review' && q.order.includes(c.pid) ? `${q.order.indexOf(c.pid) + 1}/${q.order.length} · hamma shu doskani ko'ryapti` : '') : subText(c) || 'Hali yurmagan';
   $('fMoves').textContent = c.moves?.length ? 'Yurishlar: ' + c.moves.join(' ') : '';
   $('fNoteNow').textContent = c.note ? 'Izoh: ' + c.note : ''; $('fNoteNow').classList.toggle('hidden', !c.note);
   $('fLower').classList.toggle('hidden', !isHost() || !handOf(c.pid));
 };
 const stepFocus = (d) => {
+  if (wall?.quiz?.phase === 'review') { setAuto(false); if (isHost()) send({ t: 'wlook', d }); return; }
   const list = wall?.cells || []; if (!list.length) return;
   const i = list.findIndex((c) => c.pid === focus);
   openFocus(list[(i + d + list.length) % list.length].pid);
@@ -488,14 +590,21 @@ const onWall = (w) => {
   const had = wall;
   wall = w;
   if (w && (!had || had.id !== w.id)) { formOpen = false; if (isHost() && !wallMode) setWallMode(true); }
+  const q = w?.quiz; const was = had?.id === w?.id ? had?.quiz : null;
+  if (!q || q.phase !== 'review') { setAuto(false); if (was?.phase === 'review') closeFocus(); }
+  // Ko'rib chiqish: ustoz ekrani ham navbatdagi javobga o'tadi
+  else if (wallMode && (was?.phase !== 'review' || (was.at !== q.at))) { openFocus(q.at); return; }
   if (!w && showPending) { showPending = false; setWallMode(false); return; }
   renderWall();
 };
 const onCell = (c) => {
   if (!wall) return;
   const i = wall.cells.findIndex((x) => x.pid === c.pid);
+  const before = wall.quiz?.phase === 'ask' && allIn();
   if (i >= 0) wall.cells[i] = c; else wall.cells.push(c);
+  if (wall.quiz?.phase === 'ask' && !before && allIn() && isHost()) toast("Hamma javob berdi.");
   if (!wallMode) return;
+  if (wall.quiz) $('wReview').classList.toggle('on', wall.quiz.phase === 'ask' && allIn());
   if (i < 0) { renderWall(); return; }
   updateCell(c); renderChips();
   if (focus === c.pid) renderFocus();
@@ -734,6 +843,7 @@ const connect = () => {
       if (isStaffView()) { wall = m.wall || null; if (isWatcher() || wall) setWallMode(true); }
       else setStudentWall(m.wall || null);
       renderBoard(); renderPeople(); renderFiles(); renderWall();
+      if (wall?.quiz?.phase === 'review' && wallMode) openFocus(wall.quiz.at); // sahifa yangilansa ham ko'rilayotgan javobda qoladi
       if (!roleShown) { roleShown = true; ST.onRole({ prep: !!r.prep }); }
       if (micOn || camOn) send({ t: 'flags', mic: micOn, cam: camOn });
     } else if (m.t === 'board') {
@@ -843,15 +953,31 @@ $('tRetry').onclick = () => send({ t: 'wretry' });
 $('bWall').onclick = () => setWallMode(!wallMode);
 $('wNew').onclick = () => { formOpen = true; closeFocus(); renderWall(); };
 $('wCancel').onclick = () => { formOpen = false; if (!wall) setWallMode(false); else renderWall(); };
+$('wReview').onclick = () => { closeFocus(); send({ t: 'wreview', on: wall?.quiz?.phase !== 'review' }); };
+$('wNextQ').onclick = () => { closeFocus(); ST.quizNext(); };
+$('qRight').onclick = () => { setAuto(false); send({ t: 'wright', on: !wall?.quiz?.reveal }); };
+$('qNames').onclick = () => send({ t: 'wnames', on: !wall?.quiz?.names });
+$('qAuto').onclick = () => setAuto(!auto);
+const formKind = () => {
+  const quiz = $('wKind').value === 'quiz'; const ask = quiz ? $('wAsk').value : 'move';
+  $('wAsk').classList.toggle('hidden', !quiz); $('wChoices').classList.toggle('hidden', ask !== 'choice');
+  $('wSol').placeholder = "To'g'ri javob (ixtiyoriy), masalan: " + (!quiz ? '1. Rxe8+ Qxe8 2. Qxe8#' : { move: 'Qxf7#', mark: 'e4, d5', text: 'Nf3', choice: 'Mat' }[ask]);
+};
+$('wKind').onchange = $('wAsk').onchange = formKind; formKind();
 $('wFrom').onchange = () => $('wFen').classList.toggle('hidden', $('wFrom').value !== 'fen');
 $('wGo').onclick = () => {
   const from = $('wFrom').value;
   const fen = from === 'fen' ? $('wFen').value.trim() : from === 'start' ? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' : '';
   if (from === 'fen' && !fen) return toast('FEN yozing.');
   formOpen = false;
-  send({ t: 'wstart', title: $('wTitle').value.trim(), fen, solution: $('wSol').value.trim() });
+  const title = $('wTitle').value.trim(); const sol = $('wSol').value.trim();
+  if ($('wKind').value !== 'quiz') return send({ t: 'wstart', title, fen, solution: sol });
+  const ask = $('wAsk').value;
+  send({ t: 'wstart', title, task: title, fen, solution: ask === 'move' ? sol : '', quiz: {
+    ask, choices: ask === 'choice' ? $('wChoices').value.split(',').map((s) => s.trim()).filter(Boolean) : [], squares: ask === 'mark' ? sol.match(/[a-h][1-8]/g) || [] : [], keys: sol && (ask === 'text' || ask === 'choice') ? [sol] : [], say: sol
+  } });
 };
-$('wStop').onclick = () => { if (confirm("Vazifani tugatasizmi? O'quvchilar umumiy doskaga qaytadi.")) send({ t: 'wstop' }); };
+$('wStop').onclick = () => { if (confirm("Tugatasizmi? O'quvchilar umumiy doskaga qaytadi.")) send({ t: 'wstop' }); };
 $('fBack').onclick = () => { closeFocus(); renderWall(); };
 $('fPrev').onclick = () => stepFocus(-1);
 $('fNext').onclick = () => stepFocus(1);

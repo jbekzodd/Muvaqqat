@@ -25,7 +25,7 @@ const isFull = (fen) => { const b = fen.split(' ')[0]; return b.split('K').lengt
 export const isOver = (c) => (isFull(c.fen()) ? c.isGameOver() : c.moves().length === 0);
 
 export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, myTurn, inWall, code, hostKey, refresh, classTitle }) {
-  let st = null; let byId = new Map(); let live = '0'; let viewId = null; let edit = null; let marking = false; let color = 'green';
+  let st = null; let byId = new Map(); let live = '0'; let viewId = null; let edit = null; let marking = false; let color = 'green'; let isPrep = false;
   let lib = null; let panel = 'yurish'; let openWant = false;
   const nodeNow = () => byId.get(viewId ?? live) || st?.chapter.root;
   const cur = () => st?.chapter;
@@ -130,6 +130,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
       const p = el('p'); p.append(el('b', '', 'Javob: '), c.answer.text || c.answer.squares.join(', ') || answerSan()); a.append(p);
       if (host) {
         const b = el('button', c.shown ? '' : 'on'); b.innerHTML = icon(c.shown ? 'eyeoff' : 'eye') + (c.shown ? 'Javobni yashirish' : "O'quvchiga ko'rsatish"); b.onclick = () => send({ t: 'reveal', on: !c.shown }); a.append(b);
+        if (!isPrep && !c.shown) { b.classList.remove('on'); const q = el('button', 'on', 'Hammaga savol berish'); q.onclick = () => send({ t: 'wstart', chapter: true, quiz: true }); a.append(q); }
         a.append(Object.assign(el('span', 'small muted', c.shown ? '' : "Hozir faqat sizga ko'rinadi. " + marksOk()), { id: 'stMarks' }));
       }
     } else a.append(el('p', 'muted', 'Javobni ustoz ko\'rsatadi.'));
@@ -221,6 +222,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
 
   // Tahrirda va belgilashda doskaga bosish shu yerda ushlanadi
   const tap = (e) => {
+    if (inWall()) return;
     if (!marking && !(edit && edit.piece)) return;
     if (e.button) return;
     const p = e.touches ? e.touches[0] : e; const key = cg.getKeyAtDomPos([p.clientX, p.clientY]); if (!key) return;
@@ -297,6 +299,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     const note = field(b, "Asosiy fikr: doska ostida ko'rinadi", Object.assign(el('textarea'), { maxLength: 700, placeholder: 'Mavzuning mag\'zi, 1-2 gap' }), c?.note);
     const task = field(b, 'Topshiriq (ixtiyoriy)', Object.assign(el('input'), { maxLength: 200, placeholder: 'Masalan: Bir yurishda mot qiling' }), c?.task);
     const ans = field(b, "Javob: siz ko'rsatmaguningizcha o'quvchiga bormaydi", Object.assign(el('input'), { maxLength: 300, placeholder: 'Masalan: Qxf7# yoki e4, d5' }), c ? c.answer?.moves.length ? answerSan() : c.answer?.text || c.answer?.squares.join(', ') || '' : '');
+    const vars = field(b, 'Variantlar (ixtiyoriy), vergul bilan', Object.assign(el('input'), { maxLength: 240, placeholder: 'Masalan: Mat, Pat, Yurish bor' }), c?.choices?.join(', '));
     let pgn;
     if (!c && !preset.fen) pgn = field(b, 'PGN yoki FEN (ixtiyoriy). Bo\'sh qolsa, hozirgi doskadagi holat olinadi', Object.assign(el('textarea'), { placeholder: '1. e4 e5 2. Nf3 ...' }));
     const flags = el('div', 'row'); const ck = (t, on) => { const l = el('label', 'ck'); const i = el('input'); i.type = 'checkbox'; i.checked = on; l.append(i, t); flags.append(l); return i; };
@@ -310,7 +313,10 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
         const src = pgn?.value.trim();
         if (src) { const r = fromPgn(src); fen = r.fen; out.kids = r.kids; if (!out.title) out.title = r.title; }
         const text = ans.value.trim();
-        out.answer = text && c && (text === answerSanSafe(c) || text === c.answer?.text) ? c.answer : readAnswer(text, fen, solo.checked);
+        out.choices = vars.value.split(',').map((s) => s.trim()).filter(Boolean);
+        const same = text && c && (text === answerSanSafe(c) || text === c.answer?.text);
+        out.answer = same ? c.answer : text && out.choices.length ? { text, keys: [text] } : readAnswer(text, fen, solo.checked);
+        out.ask = same && !out.choices.length ? c.ask : '';
         if (c) send({ t: 'chedit', id: c.id, ...out }); else send({ t: 'chadd', chapter: { ...out, fen } });
         dlg.close();
       } catch (e) { err.textContent = e.message; }
@@ -333,7 +339,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     }
     if (moves.length === parts.length && !/,/.test(text)) return { moves };
     if (parts.every((p) => /^[a-h][1-8]$/.test(p))) return { text, squares: parts };
-    return { text };
+    return text.length <= 20 ? { text, keys: [text] } : { text };
   };
   // PGN yoki FEN -> bob
   const fromPgn = (src) => {
@@ -443,7 +449,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     $('evbar').firstElementChild.style.height = winChance(eng.lines[0].cp) + '%'; $('evbar').classList.toggle('flip', cg.state.orientation === 'black');
     autoShapes();
   };
-  const autoShapes = () => {
+  const autoShapes = () => { if (isStaffView() && inWall()) return;
     if (edit) return;
     drawClear();
     const a = answerShapes(); const b = eng.on && eng.lines[0] && eng.fen === nodeNow()?.fen ? eng.lines[0].pv[0] : null;
@@ -476,6 +482,10 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   $('tEng').onclick = engToggle; $('tOpen').onclick = openToggle; $('tEdit').onclick = startEdit;
   $('tBoard').onclick = () => window.open(`/board/#fen=${encodeURIComponent(nodeNow().fen)}`, '_blank');
   $('tAll').onclick = () => send({ t: 'wstart', chapter: true });
+  $('tQuiz').onclick = () => send({ t: 'wstart', chapter: true, quiz: true });
+  // Ko'rib bo'lingach, keyingi mashqli bobni darrov hammaga berish
+  const nextTask = () => { const i = st?.chapters.findIndex((y) => y.id === cur().id); return i >= 0 ? st.chapters.slice(i + 1).find((y) => y.task) : null; };
+  const quizNext = () => { const c = nextTask(); if (!c) return; send({ t: 'goto', ch: c.id }); send({ t: 'wstart', chapter: true, quiz: true }); };
   $('tPgn').onclick = () => chapterForm(null);
   $('tCopy').onclick = async () => { try { await navigator.clipboard.writeText(nodeNow().fen); toast('FEN nusxalandi.'); } catch (_) { prompt('FEN:', nodeNow().fen); } };
   $('tPgnOut').onclick = () => {
@@ -506,7 +516,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   // Kirgandan keyin: rolga qarab nimalar ko'rinadi
   const onRole = ({ prep }) => {
     const staff = isStaffView(); $('stLeft').classList.toggle('hidden', !staff); $('tabTools').classList.toggle('hidden', !isHost()); place();
-    $('tAll').classList.toggle('hidden', prep);
+    $('tAllBox').classList.toggle('hidden', prep); isPrep = prep;
     showPanel(mq.matches ? (staff ? 'mavzu' : 'sinf') : prep || staff ? 'yurish' : 'sinf');
     if (prep) $('tabClass').classList.add('hidden');
     if (isHost()) { restore(); if (store.get('livo_debyut', false) && !openWant) openToggle(); }
@@ -514,5 +524,5 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
 
   const marksChanged = () => { drawClear(); const m = $('stMarks'); if (m) m.textContent = (cur().shown ? '' : "Hozir faqat sizga ko'rinadi. ") + marksOk(); };
 
-  return { marksChanged, onStudy, onBoard, onRole, view, autoShapes, shapesChanged, editing: () => !!edit, set onShapes(f) { onShapes = f; }, get study() { return st; } };
+  return { nextTask, quizNext, marksChanged, onStudy, onBoard, onRole, view, autoShapes, shapesChanged, editing: () => !!edit, set onShapes(f) { onShapes = f; }, get study() { return st; } };
 }

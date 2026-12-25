@@ -66,7 +66,8 @@ const readAnswer = (raw, ch) => {
   const a = {
     text: text(raw.text, MAX.text),
     squares: [...new Set((Array.isArray(raw.squares) ? raw.squares : []).filter((s) => SQ.test(s)))],
-    moves: []
+    moves: [], also: [], // also: boshqa to'g'ri birinchi yurishlar
+    keys: (Array.isArray(raw.keys) ? raw.keys : []).slice(0, 8).map((k) => line(k, 60)).filter(Boolean)
   };
   let fen = ch.root.fen;
   for (const u of (Array.isArray(raw.moves) ? raw.moves : []).slice(0, MAX.moves)) {
@@ -76,8 +77,14 @@ const readAnswer = (raw, ch) => {
     a.moves.push(u);
     fen = r.fen;
   }
-  return a.text || a.squares.length || a.moves.length ? a : null;
+  for (const u of (Array.isArray(raw.also) ? raw.also : []).slice(0, 12)) if (uciMove(u) && F.step(ch.root.fen, uciMove(u), ch.solo)) a.also.push(u);
+  return a.text || a.squares.length || a.moves.length || a.keys.length ? a : null;
 };
+
+const readChoices = (list) => (Array.isArray(list) ? list : []).slice(0, 6).map((x) => line(x, 40)).filter(Boolean);
+// "Hammaga savol"da o'quvchi nima qiladi: aytilmagan bo'lsa, javob turidan bilinadi
+const ASKS = ['move', 'mark', 'text', 'choice'];
+const askOf = (ch) => ch.ask || (ch.choices.length ? 'choice' : ch.answer?.moves.length ? 'move' : ch.answer?.squares.length ? 'mark' : ch.answer ? 'text' : 'move');
 
 const readKids = (ch, node, kids) => {
   for (const k of (Array.isArray(kids) ? kids : []).slice(0, 40)) {
@@ -101,6 +108,8 @@ const readChapter = (raw = {}) => {
     coords: raw.coords !== false,
     note: text(raw.note, MAX.text),
     task: line(raw.task, MAX.task),
+    ask: ASKS.includes(raw.ask) ? raw.ask : '',
+    choices: readChoices(raw.choices),
     answer: null, shown: false, free: false,
     uid: 0, byId: new Map(), root: null
   };
@@ -175,7 +184,7 @@ const outKids = (n) => n.kids.map((k) => ({
 const outChapter = (c) => ({
   title: c.title, ...(c.group ? { group: c.group } : {}), fen: c.root.fen, orientation: c.orientation,
   ...(c.solo ? { solo: true } : {}), ...(c.coords ? {} : { coords: false }),
-  ...(c.note ? { note: c.note } : {}), ...(c.task ? { task: c.task } : {}), ...(c.answer ? { answer: c.answer } : {}),
+  ...(c.note ? { note: c.note } : {}), ...(c.task ? { task: c.task } : {}), ...(c.ask ? { ask: c.ask } : {}), ...(c.choices.length ? { choices: c.choices } : {}), ...(c.answer ? { answer: c.answer } : {}),
   ...(c.root.comment ? { comment: c.root.comment } : {}), ...(c.root.shapes.length ? { shapes: c.root.shapes } : {}),
   ...(c.root.kids.length ? { kids: outKids(c.root) } : {})
 });
@@ -227,6 +236,8 @@ const edit = (room, pid, m) => {
   if (m.orientation !== undefined) ch.orientation = m.orientation === 'black' ? 'black' : 'white';
   if (m.solo !== undefined) ch.solo = m.solo === true;
   if (m.coords !== undefined) ch.coords = m.coords !== false;
+  if (m.ask !== undefined) ch.ask = ASKS.includes(m.ask) ? m.ask : '';
+  if (m.choices !== undefined) ch.choices = readChoices(m.choices);
   if (m.answer !== undefined) { ch.answer = readAnswer(m.answer, ch); if (!ch.answer) ch.shown = false; }
   st.dirty = true;
   return ch;
@@ -356,7 +367,7 @@ const treeView = (n, staff) => ({ ...nodeView(n), kids: n.kids.filter((k) => sta
 
 const chapterView = (ch, staff) => ({
   id: ch.id, title: ch.title, group: ch.group, free: ch.free, orientation: ch.orientation, solo: ch.solo, coords: ch.coords,
-  note: ch.note, task: ch.task, shown: ch.shown,
+  note: ch.note, task: ch.task, shown: ch.shown, ask: askOf(ch), choices: ch.choices,
   answer: staff || ch.shown ? ch.answer : null,
   root: treeView(ch.root, staff)
 });
@@ -383,5 +394,5 @@ const news = (room) => {
 
 module.exports = {
   create, replace, dump, goto, add, edit, remove, order, rename, setPosition, freeBoard, reveal,
-  removeNode, promote, annotate, move, back, setShapes, shapesOf, pathOf, view, news, readChapters, MAX
+  removeNode, promote, annotate, move, back, setShapes, shapesOf, pathOf, view, news, readChapters, askOf, MAX
 };
