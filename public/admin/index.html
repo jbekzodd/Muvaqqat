@@ -228,7 +228,9 @@
           <select id="clGroup" style="min-width:200px"><option value="">Guruhni tanlang</option></select>
           <input id="clTitle" placeholder="Dars mavzusi (ixtiyoriy)" maxlength="60" style="flex:1;min-width:180px">
           <button class="primary" id="clStart">Darsni boshlash</button>
+          <button id="clPrep">Darsga tayyorgarlik</button>
         </div>
+        <p class="muted" style="margin-top:8px">Tayyorgarlikda o'quvchisiz doska ochiladi: mavzu va mashqlarni oldindan kiritib, saqlab qo'yasiz. Darsda "Studiya ochish" tugmasi bilan chiqarasiz.</p>
         <p id="clMsg" class="msg"></p>
       </div>
       <div class="card"><h2>Ochiq darslar</h2><div id="clList"><p class="muted">Yuklanmoqda…</p></div></div>
@@ -1199,6 +1201,7 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
         it.append(el('h3', '', room.title), el('div', 'meta', `Kod: ${room.code} · ${room.groupName ? room.groupName + ' guruh · ' : ''}${room.students} o'quvchi darsda · ${room.files} fayl${room.wall ? ' · 🧩 devor ochiq' : ''}${room.mine ? '' : ' · ustoz: ' + room.host}`));
         const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
         const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
+        if (room.prep) { it.querySelector('.meta').textContent = 'Faqat sizga ko\'rinadi' + (room.study ? ' · ' + room.study : ''); }
         if (room.mine) b('Ochish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/open`)).url, '_blank'); } catch (e) { alert(e.message); } });
         else b('👁 Kuzatish', 'primary', async () => { try { window.open((await api('GET', `/class/${room.code}/watch`)).url, '_blank'); } catch (e) { alert(e.message); } });
         const boss = room.mine || me?.role === 'owner';
@@ -1208,6 +1211,10 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
         it.append(acts); box.append(it);
       }
     } catch (e) { box.replaceChildren(el('p', 'msg err', e.message)); }
+  };
+  $('clPrep').onclick = async () => {
+    const w = window.open('', '_blank');
+    try { const r = await api('POST', '/class', { prep: true }); if (w) w.location = r.url; else location.href = r.url; loadClass(); } catch (e) { w?.close(); say($('clMsg'), e.message); }
   };
   $('clStart').onclick = async () => {
     if (!$('clGroup').value) return say($('clMsg'), "Avval guruhni tanlang: taklif shu guruh o'quvchilariga boradi.");

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { Chess } = require('chess.js');
+const F = require('./fen');
 
 /**
  * "Doska devori": ustoz vazifa (pozitsiya) beradi, har bir o'quvchi uni
@@ -34,19 +34,20 @@ const isStaff = (pid) => isHost(pid) || (typeof pid === 'string' && pid.startsWi
 const uciOf = (m) => m.from + m.to + (m.promotion || '');
 
 // "Qxf7+ Kd8 Qf8#" yoki "e2e4 e7e5" — pozitsiyadan o'ynab tekshiriladi
-const parseSolution = (fen, text) => {
+const parseSolution = (fen, text, solo = false) => {
   const parts = String(text || '').replace(/\d+\.(\.\.)?/g, ' ').split(/[\s,;]+/).filter(Boolean);
   if (!parts.length) return [];
   if (parts.length > SOLUTION_MAX) fail(`Yechim juda uzun (ko'pi bilan ${SOLUTION_MAX} yurish).`);
-  const c = new Chess(fen);
+  let at = fen;
   return parts.map((p) => {
-    let res = null;
-    try {
-      const u = p.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
-      res = u ? c.move({ from: u[1].toLowerCase(), to: u[2].toLowerCase(), promotion: u[3]?.toLowerCase() }) : c.move(p);
-    } catch (_) { res = null; }
-    if (!res) fail(`Yechimdagi "${p}" yurishi bu pozitsiyada mumkin emas.`);
-    return uciOf(res);
+    let m = null;
+    const u = p.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
+    if (u) m = { from: u[1].toLowerCase(), to: u[2].toLowerCase(), promotion: u[3]?.toLowerCase() };
+    else { try { m = F.load(at).move(p); } catch (_) { m = null; } }
+    const r = m && F.step(at, m, solo);
+    if (!r) fail(`Yechimdagi "${p}" yurishi bu pozitsiyada mumkin emas.`);
+    at = r.fen;
+    return uciOf(r.res);
   });
 };
 
@@ -61,7 +62,8 @@ const ev = (room, e) => {
 const newBoard = (task, person) => ({
   pid: person.pid,
   name: person.name,
-  chess: new Chess(task.fen),
+  chess: F.load(task.fen),
+  solo: task.solo,
   lastMove: null,
   moves: [],
   step: 0,           // yechimning nechanchi yurishigacha yetdi
@@ -97,19 +99,19 @@ const archive = (room) => {
   room.wall = null;
 };
 
-const start = (room, pid, { fen, solution, title } = {}) => {
+const start = (room, pid, { fen, solution, title, solo = false, orientation = null } = {}) => {
   if (!isHost(pid)) fail('Vazifani faqat ustoz beradi.');
-  const f = String(fen || '').trim() || room.chess.fen();
-  let c;
-  try { c = new Chess(f); } catch (_) { fail("FEN noto'g'ri yozilgan."); }
-  if (c.isGameOver()) fail("Bu pozitsiyada o'yin tugagan, yurish yo'q.");
-  const sol = parseSolution(c.fen(), solution);
+  const c = F.load(F.checkFen(String(fen || '').trim() || room.study.node.fen));
+  if (F.over(c)) fail("Bu pozitsiyada yurish yo'q, shuning uchun uni hammaga vazifa qilib bo'lmaydi.");
+  const sol = parseSolution(c.fen(), solution, solo);
   if (room.wall) archive(room);
   room.wall = {
     id: crypto.randomBytes(4).toString('hex'),
     title: String(title || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Vazifa',
     fen: c.fen(),
     color: c.turn() === 'w' ? 'white' : 'black',
+    orientation: orientation || (c.turn() === 'w' ? 'white' : 'black'),
+    solo: !!solo,
     solution: sol,
     startedAt: now(),
     endedAt: null,
@@ -141,7 +143,10 @@ const boardOf = (room, pid) => {
 const play = (b, m) => {
   if (!SQ.test(m?.from) || !SQ.test(m?.to)) fail("Yurish noto'g'ri.");
   const promotion = ['q', 'r', 'b', 'n'].includes(m.promotion) ? m.promotion : undefined;
-  try { return b.chess.move({ from: m.from, to: m.to, promotion }); } catch (_) { return fail("Bu yurish qoidaga to'g'ri kelmaydi."); }
+  const r = F.step(b.chess.fen(), { from: m.from, to: m.to, promotion }, b.solo);
+  if (!r) fail("Bu yurish qoidaga to'g'ri kelmaydi.");
+  b.chess = F.load(r.fen);
+  return r.res;
 };
 const remember = (b, res, by) => {
   b.lastMove = [res.from, res.to];
@@ -155,9 +160,8 @@ const remember = (b, res, by) => {
 const matches = (b, res, expected) => {
   if (uciOf(res) === expected) return true;
   if (!b.chess.isCheckmate()) return false;
-  const probe = new Chess(res.before);
-  try { probe.move({ from: expected.slice(0, 2), to: expected.slice(2, 4), promotion: expected[4] }); } catch (_) { return false; }
-  return probe.isCheckmate();
+  const r = F.step(res.before, { from: expected.slice(0, 2), to: expected.slice(2, 4), promotion: expected[4] });
+  return !!r && F.load(r.fen).isCheckmate();
 };
 
 // O'quvchi faqat o'z doskasida yuradi (pid serverda ulanishdan olinadi)
@@ -178,11 +182,11 @@ const studentMove = (room, pid, m) => {
   } else if (matches(b, res, sol[b.step])) {
     b.step += 1;
     ev(room, { ...e, ok: true });
-    if (b.chess.isGameOver()) b.step = sol.length; // boshqa yo'l bilan mat qildi
-    if (b.step < sol.length) {
+    if (F.isFull(b.chess.fen()) && b.chess.isGameOver()) b.step = sol.length; // boshqa yo'l bilan mat qildi
+    if (b.step < sol.length && !b.solo) {
       // Raqibning javobi avtomatik yuriladi
       const u = sol[b.step];
-      const r2 = b.chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      const r2 = play(b, { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
       remember(b, r2, 'auto');
       b.step += 1;
       ev(room, { pid, by: 'auto', type: 'move', san: r2.san, uci: uciOf(r2) });
@@ -214,7 +218,7 @@ const retry = (room, pid, target = pid) => {
   if (!isHost(pid) && target !== pid) fail("Faqat o'z doskangizni qaytara olasiz.");
   if (!isHost(pid) && !isStudent(pid)) fail('Kuzatuvchi doskani o\'zgartira olmaydi.');
   const b = boardOf(room, target);
-  b.chess = new Chess(room.wall.fen);
+  b.chess = F.load(room.wall.fen);
   b.lastMove = null;
   b.moves = []; // oldingi urinish yurishlari voqealarda qoladi
   b.step = 0;
@@ -273,13 +277,13 @@ const cell = (b, task) => ({
   lastMove: b.lastMove,
   status: b.status,
   tries: b.tries,
-  step: Math.ceil(b.step / 2),
+  step: b.solo ? b.step : Math.ceil(b.step / 2),
   moves: b.moves.slice(-40).map((m) => m.san),
   note: b.note,
   shapes: b.shapes,
   online: b.online,
   check: b.chess.inCheck(),
-  total: Math.ceil(task.solution.length / 2)
+  total: task.solo ? task.solution.length : Math.ceil(task.solution.length / 2)
 });
 
 const staffView = (room) => {
@@ -291,7 +295,8 @@ const staffView = (room) => {
     fen: task.fen,
     color: task.color,
     hasSolution: task.solution.length > 0,
-    solution: (() => { const c = new Chess(task.fen); return task.solution.map((u) => c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); })(),
+    orientation: task.orientation,
+    solution: (() => { let at = task.fen; return task.solution.map((u) => { const r = F.step(at, { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }, task.solo); at = r.fen; return r.res.san; }); })(),
     cells: [...task.boards.values()].map((b) => cell(b, task))
   };
 };
@@ -303,7 +308,7 @@ const studentView = (room, pid) => {
   if (!task || !b) return null;
   const mine = cell(b, task);
   delete mine.pid; delete mine.name; delete mine.online;
-  return { id: task.id, title: task.title, color: task.color, hasSolution: task.solution.length > 0, board: mine };
+  return { id: task.id, title: task.title, color: task.color, orientation: task.orientation, hasSolution: task.solution.length > 0, board: mine };
 };
 
 // 3-bosqich uchun: darsdagi barcha vazifalar va voqealar
