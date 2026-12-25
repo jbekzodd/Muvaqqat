@@ -77,3 +77,85 @@ test('egizak: o\'z partiyalaridagi yurishlar, chastotasiga qarab; keyin kuchiga 
   expect(C.ratingOf([{ at: 2, rating: 1600 }, { at: 1, rating: 1400 }])).toBe(1500);
   expect(C.ratingOf([], { standard: 1900 })).toBe(1900);
 });
+
+test('ism bilan izlash: kirill, x/kh, q/k va so\'z tartibi farq qilsa ham topiladi', () => {
+  expect(C.latin("Ҳамроқулов Ўткир")).toBe('hamroqulov otkir');
+  expect(C.nameVariants("Xamroqulov Otabek")).toEqual(expect.arrayContaining(['xamroqulov otabek', 'khamrokulov otabek', 'hamrokulov otabek']));
+  expect(C.nameScore('Nodirbek Abdusattorov', 'Abdusattorov, Nodirbek')).toBe(1);
+  expect(C.nameScore('Xamroqulov Otabek', 'Khamrakulov, Otabek')).toBe(1);
+  expect(C.nameScore('Nodirbek Abdusattorov', 'Yakubboev, Nodirbek')).toBe(0.5);
+  expect(C.nameScore('Ali Valiyev', '')).toBe(0);
+  expect(decodeURIComponent(C.googleUrl('Ali & Vali'))).toContain('"Ali & Vali"');
+});
+
+test('PGN fayl va musobaqa partiyasi: raqibning rangi FIDE ID yoki ismidan topiladi', () => {
+  const a = '[Event "Olymp 2026"]\n[White "Svane, Frederik"]\n[Black "Yakubboev, Nodirbek"]\n[Result "1-0"]\n[WhiteElo "2655"]\n[BlackElo "2685"]\n[WhiteFideId "12923044"]\n[BlackFideId "14203987"]\n[UTCDate "2026.09.20"]\n\n1. e4 {[%clk 1:30:00]} c5 2. Nf3! (2. c3 d5 (2... Nf6)) 2... d6 $1 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bg5 e6 1-0';
+  const b = '[Event "Shahar chempionati"]\n[White "Yakubboev Nodirbek"]\n[Black "X"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. 0-0 Be7 1/2-1/2';
+  const l = C.splitPgn(a + '\n\n' + b); expect(l).toHaveLength(2);
+  const x = C.fromPgn(l[0], { fide: 14203987 }); expect(x).toMatchObject({ white: false, res: 'l', rating: 2685, vs: 'Frederik Svane', tc: 'otb' });
+  expect(x.moves.join(' ')).toBe('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 e6');
+  const y = C.fromPgn(l[1], { name: 'Nodirbek Yakubboev' }); expect([y.white, y.res, y.moves[8]]).toEqual([true, 'd', 'O-O']);
+  const book = C.newBook(); C.addGame(book, y, Chess, OPEN); expect(y.op).toBe('Ruy Lopez');
+  expect(C.fromPgn(l[1], { name: 'Ali Valiyev' })).toBeNull(); expect(C.mainPlayer([b, b])).toBe('Yakubboev Nodirbek');
+});
+
+test('boshqa turlar (Chess960 va h.k.) sanaladi, daraxtga tushmaydi; oddiy turlar ajratiladi', () => {
+  const g = { ...cg('e4 c5 Nf3 d6 d4 cxd4', 'RAQIB', 'Y', 'win', 'resigned'), rules: 'chess960' };
+  expect(C.fromChesscom(g, 'raqib')).toBeNull(); expect(C.variantOf(g, 'raqib')).toEqual({ type: 'Chess960', res: 'w' });
+  expect(C.variantOf({ ...g, rules: 'chess' }, 'raqib')).toBeNull();
+  expect(C.variantOf(lg('1', 'e4 c5', 'black', false, { variant: 'atomic' }), 'raqib')).toEqual({ type: 'Atomic', res: 'w' });
+  expect(C.typeCounts([{ tc: 'blitz' }, { tc: 'otb' }, { tc: 'blitz' }])).toEqual([['otb', 'Musobaqa', 1], ['blitz', 'Blits', 2]]);
+});
+
+// ---------------- Raqib kartasi ----------------
+const gm = (i, o = {}) => ({ id: 'l' + i, white: i % 2 === 0, moves: Array(60).fill('x'), res: i % 2 ? 'w' : 'l', op: 'Italian Game', rating: 1500, vr: 1500, at: i, tc: 'blitz', vs: 'X', how: 'resign', ...o });
+const many = (n, f = () => ({})) => Array.from({ length: n }, (_, i) => gm(i, f(i)));
+
+test("nik: Chess.com'ning boshqa ko'rinishdagi havolalari ham olinadi", () => {
+  expect(C.cleanNick('https://www.chess.com/ru/member/Ali7?x=1')).toBe('Ali7');
+  expect(C.cleanNick('m.chess.com/profile/ali7')).toBe('ali7');
+});
+
+test('yutish imkoni: teng kuchda teng, yig\'indi 100, kuchliroqqa qarshi past', () => {
+  const a = C.chance(0, 0.1); expect(a.win).toBe(a.loss); expect(a.win + a.draw + a.loss).toBe(100);
+  const b = C.chance(-300, 0.1); expect(b.win).toBeLessThan(20); expect(b.loss).toBeGreaterThan(70);
+  const z = C.chance(-1200, 0.5); expect(Math.min(z.win, z.draw, z.loss)).toBeGreaterThanOrEqual(0);
+});
+
+test('kuchli raqibda karta maqtamaydi: reytingi baland va xavfli joyi aytiladi', () => {
+  const o = C.profileOf(many(40, (i) => ({ rating: 1900, vr: 1900, op: i % 2 ? 'Sicilian Defense' : 'Italian Game', res: i % 2 ? 'w' : i % 4 ? 'd' : 'l' })));
+  const m = C.profileOf(many(40, (i) => ({ res: i % 2 ? 'l' : 'd' })));
+  const base = { a: 1900, b: 1500, name: 'Lichess blits', rough: false }; const rows = C.compare(o, m, base);
+  const v = C.verdict({ o, m, base, rows });
+  expect(v.hard[0]).toMatch(/400 ochko baland/); expect(v.hard.join(' ')).toMatch(/"Sicilian Defense"ga yo'l qo'ymang/);
+  expect(v.good.join(' ')).toMatch(/"Italian Game"ga olib boring/); expect(v.good.join(' ')).not.toMatch(/siz \d+ ochko kuchlisiz/);
+  expect(rows.every((r) => r.gap < 0)).toBe(true);
+});
+
+test("har raqibga boshqa xulosa; kam partiyada gap to'qilmaydi", () => {
+  const A = C.verdict({ o: C.profileOf(many(40, (i) => ({ op: i % 4 < 2 ? 'Caro-Kann Defense' : 'French Defense', res: i % 4 < 2 ? 'l' : 'w' }))) });
+  const B = C.verdict({ o: C.profileOf(many(40, (i) => ({ op: 'Slav Defense', how: i % 4 ? 'resign' : 'time', moves: Array(i % 4 < 2 ? 40 : 100).fill('x'), res: i % 4 < 2 ? 'w' : 'l' }))) });
+  expect(A.good).not.toEqual(B.good); expect(A.good.join(' ')).toMatch(/Caro-Kann/); expect(B.good.join(' ')).toMatch(/uzoqqa/);
+  const few = C.verdict({ o: C.profileOf(many(3)) }); expect([...few.good, ...few.hard]).toEqual([]);
+});
+
+test('umumiy daraja va solishtirish asosi', () => {
+  const li = many(10, () => ({ rating: 1700 })); const cc = many(10, (i) => ({ id: 'c' + i, rating: 1450 }));
+  expect(C.overall([...li, ...cc])).toBeGreaterThan(1400); expect(C.overall([...li, ...cc])).toBeLessThan(1550);
+  expect(C.baseOf({ games: li }, { games: many(10) })).toMatchObject({ a: 1700, b: 1500, name: 'Lichess blits', rough: false });
+  expect(C.baseOf({ games: li }, { games: cc }).rough).toBe(true); expect(C.baseOf({ games: li }, { games: [] })).toBe(null);
+  expect(C.baseOf({ games: [], fide: { standard: 2100 } }, { games: [], fide: { standard: 1900 } })).toMatchObject({ a: 2100, b: 1900, rough: false });
+});
+
+test('uslub: material berib hujum qilgan partiyalar taktik tomonga suradi', () => {
+  const legal = 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#'.split(' '); const f = C.featuresOf({ white: true, moves: legal, res: 'w' }, Chess);
+  expect(f).toMatchObject({ len: 7, checks: 2, end: false, res: 'w' });
+  const t = C.styleOf(Array.from({ length: 40 }, () => ({ len: 28, checks: 3, sac: true, opp: true, trade: false, end: false, res: 'w' })));
+  const q = C.styleOf(Array.from({ length: 40 }, () => ({ len: 50, checks: 1, sac: false, opp: false, trade: true, end: true, res: 'd' })));
+  expect([t.label, q.label]).toEqual(['Taktik', 'Pozitsion']); expect(C.styleOf([])).toBe(null);
+});
+
+test("vaqt: Chess.com'da ham faqat vaqti tugab yutqazganlari sanaladi", () => {
+  const g = (r) => C.fromChesscom(cg('e4 c5 Nf3 d6 d4 cxd4', 'RAQIB', 'Y', r, 'win'), 'raqib');
+  const o = C.profileOf([g('timeout'), g('resigned'), g('checkmated')]); expect([o.onTime, o.timed]).toEqual([1, 3]);
+});

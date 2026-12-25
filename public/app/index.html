@@ -2162,8 +2162,8 @@ const mainOf = (p) => { const x = p && (p.perfs.find((q) => /rapid/.test(q.key))
 // Sayt LIVO serveriga javob bermasa (Lichess umumiy serverlarni cheklaydi), profilni telefonning o'zidan olamiz
 const PERF_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Klassik', puzzle: 'Masalalar' };
 const directProfile = async (site, name) => {
-  const n = String(name || '').trim().replace(/^https?:\/\/(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, '').replace(/[/?#].*$/, '');
-  if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Foydalanuvchi nomi noto'g'ri");
+  const n = String(name || '').trim().replace(/^https?:\/\//i, '').replace(/^(www\.|m\.)?(lichess\.org\/@|chess\.com\/(?:[a-z]{2}\/)?(?:member|profile))\//i, '').replace(/^@/, '').replace(/[/?#\s].*$/, '');
+  if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Nik lotin harfida bo'ladi, masalan Ali_2012. Ism yoki telefon emas, saytdagi nikni yozing");
   const r = await fetch(site === 'lichess' ? `https://lichess.org/api/user/${n}` : `https://api.chess.com/pub/player/${n.toLowerCase()}`, { signal: AbortSignal.timeout?.(10000) });
   if (r.status === 404) throw new Error(`${SITE[site]}'da "${n}" topilmadi`);
   if (!r.ok) throw new Error(`${SITE[site]} hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.`);
@@ -2174,7 +2174,8 @@ const directProfile = async (site, name) => {
 };
 const linkAccount = async (site, username) => {
   try { return await api('POST', '/link', { site, username }); } catch (e) {
-    if (e.code !== 'upstream') throw e;
+    // Server topolmasa ham, telefonning o'zi yana bir tekshiradi: haqiqiy hisob rad etilib qolmasin
+    if (!['upstream', 'none', 'bad'].includes(e.code)) throw e;
     const p = await directProfile(site, username);
     const r = await api('POST', '/link', { site, username: p.username, checked: true });
     return { ...r, profile: r.profile || p };

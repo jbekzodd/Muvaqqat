@@ -175,7 +175,7 @@ const setLink = (playerId, site, name) => store.setMeta('ext', playerId, { ...li
 // Hisob mavjudligini tekshiradi va ulaydi. Eski partiyalar emas, faqat bundan keyingilari tahlil qilinadi.
 const link = async (playerId, site, user) => {
   if (!SITES[site]) throw new Error('site');
-  user = cleanName(String(user || '').trim().replace(/^@/, '').replace(/^(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, ''));
+  user = cleanName(user);
   if (!SITES[site].re.test(user)) return { ok: false, code: 'bad' };
   const v = await verify(site, user);
   if (!v) return { ok: false, code: 'none' };

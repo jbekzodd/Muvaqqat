@@ -265,7 +265,7 @@ router.post('/link', async (req, res) => {
     await Student.update(req.student.id, { [field]: null });
     return res.json({ success: true, linked: null });
   }
-  if (!external.validName(name)) return fail(res, 400, "Foydalanuvchi nomi noto'g'ri");
+  if (!external.validName(name)) return fail(res, 400, "Nik noto'g'ri yozilgan. Saytdagi nikni yozing, masalan Ali_2012", 'bad');
   const siteName = site === 'lichess' ? 'Lichess' : 'Chess.com';
   let v;
   try { v = await external.verify(site, name); } catch (e) {
@@ -276,7 +276,8 @@ router.post('/link', async (req, res) => {
     }
     v = { username: name, profile: null };
   }
-  if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi`);
+  if (!v && req.body?.checked) v = { username: name, profile: null };
+  if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi. Nikni saytdagidek yozing`, 'none');
   const p = { ...(v.profile || {}), username: v.username, perfs: v.profile?.perfs || [] };
   // Shu nik LIVO Chess Play'ga ham ulanadi: Max'da u yerdagi partiyalar tahlili botga o'zi keladi
   syncPlay(req, site, p.username);

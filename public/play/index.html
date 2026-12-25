@@ -3970,7 +3970,7 @@ const lockSheet = () => {
 $('tPrep').onclick = () => { haptic('move'); if (me?.max) setPane('prep'); else lockSheet(); };
 // Bo'lim birinchi ochilganda yuklanadi: raqib tahlili, tayyor variant, xatolar, egizak bot (public/play/prep.js)
 let prepReady = null;
-const openPrep = () => { prepReady = prepReady || import('/play/prep.js?v=1').then((m) => m.initPrep({ $, Chess, Chessground, esc, toast, haptic, store, segPick, destsOf })).catch(() => { prepReady = null; toast("Bo'lim yuklanmadi, qayta oching"); }); };
+const openPrep = () => { prepReady = prepReady || import('/play/prep.js?v=3').then((m) => m.initPrep({ $, Chess, Chessground, esc, toast, haptic, store, segPick, destsOf })).catch(() => { prepReady = null; toast("Bo'lim yuklanmadi, qayta oching"); }); };
 
 // ================= Reklama joyi =================
 fetch('/api/play/config').then((r) => r.json()).then((c) => {

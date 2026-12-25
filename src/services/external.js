@@ -30,9 +30,11 @@ const getJson = async (url, { retry = true } = {}) => {
   throw err;
 };
 
+// Havola (https bilan yoki usiz), @ yoki bo'sh joy bilan yozilsa ham nikning o'zi olinadi
 const cleanName = (s) => String(s || '').trim()
-  .replace(/^https?:\/\/(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, '')
-  .replace(/[/?#].*$/, '');
+  .replace(/^https?:\/\//i, '')
+  .replace(/^(www\.|m\.)?(lichess\.org\/@|chess\.com\/(?:[a-z]{2}\/)?(?:member|profile))\//i, '')
+  .replace(/^@/, '').replace(/[/?#\s].*$/, '');
 const validName = (s) => /^[A-Za-z0-9_-]{2,30}$/.test(s);
 
 const PERFS = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Klassik', correspondence: 'Kunlik', puzzle: 'Masalalar' };
