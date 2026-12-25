@@ -73,7 +73,8 @@ export const nameVariants = (t) => {
 const fold = (t) => latin(t).replace(/[,-]/g, ' ').replace(/kh|x/g, 'h').replace(/q/g, 'k').replace(/dj|zh/g, 'j').replace(/yo/g, 'e').replace(/iy|yi/g, 'i').replace(/o/g, 'a').split(' ').filter((x) => x.length > 1);
 export const nameScore = (query, name) => {
   const q = fold(query); const n = fold(name); if (!q.length || !n.length) return 0;
-  return q.filter((x) => n.some((y) => y === x || (x.length >= 5 && y.length >= 5 && (y.startsWith(x.slice(0, -1)) || x.startsWith(y.slice(0, -1)))))).length / q.length;
+  // aynan mos so'z 1, oxiri farq qiladigani (Karimov / Karimova) 0.9
+  return Math.round(q.reduce((a, x) => a + (n.includes(x) ? 1 : n.some((y) => x.length >= 5 && y.length >= 5 && (y.startsWith(x.slice(0, -1)) || x.startsWith(y.slice(0, -1)))) ? 0.9 : 0), 0) / q.length * 100) / 100;
 };
 export const googleUrl = (name) => `https://www.google.com/search?q=${encodeURIComponent(`"${String(name).trim()}" shaxmat OR chess (site:chess.com/member OR site:lichess.org OR site:chess-results.com OR site:ratings.fide.com)`)}`;
 
