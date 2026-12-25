@@ -37,6 +37,8 @@
   p.lead { color:var(--muted); font-size:18px; margin:0 0 22px; }
   .btns { display:flex; flex-wrap:wrap; gap:10px; }
   .btn { display:inline-block; padding:14px 18px; border-radius:14px; font-weight:800; text-decoration:none; color:#fff; background:linear-gradient(140deg,#3fd12a,#16a828 40%,#0a5c19); }
+  .diag { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:20px; padding:15px 18px; border-radius:16px; text-decoration:none; color:#fff; background:linear-gradient(140deg,#3fd12a,#16a828 40%,#0a5c19); }
+  .diag b { display:block; font-size:17px; line-height:1.25; } .diag small { display:block; margin-top:3px; font-size:14px; line-height:1.35; } .diag i { font-style:normal; font-size:28px; line-height:1; }
   .btn.alt { background:var(--surface); border:1px solid var(--line); }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
   .card { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px; }
@@ -50,6 +52,8 @@
 <body>
 <main>
   <header><img src="/brand/logo-play.png" alt="LIVO Chess logotipi" width="52" height="52"><b>LIVO Chess</b></header>
+
+  <a class="diag" href="/kurs#ariza"><span><b>Bepul diagnostika darsiga yozilish</b><small>Ustoz darajangizni aniqlab, qayerdan boshlashni aytadi</small></span><i aria-hidden="true">›</i></a>
 
   <h1>Shaxmatni <em>Telegram'da</em> o'rganing va o'ynang</h1>
   <p class="lead">LIVO Chess — o'zbek tilidagi shaxmat platformasi. Kundalik masalalar, partiyalarni Stockfish bilan tahlil qilish, onlayn o'yin va turnirlar bitta joyda.</p>

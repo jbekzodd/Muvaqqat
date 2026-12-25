@@ -4,6 +4,11 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-26', title: "O'rganish natijalari va tez ochilish", items: [
+    "O'rganish testlari natijasi saqlanadi: ustoz ko'radi, o'quvchi boshqa telefondan kirsa ham o'rni yo'qolmaydi.",
+    "Tugagan o'yin ochilganda doska darrov ko'rinadi.",
+    "Sayt bosh sahifasining tepasida bepul diagnostika darsiga yozilish tugmasi.",
+  ] },
   { date: '2026-12-25', title: "Vaqt tahlili va chuqurroq dvigatel", items: [
     "Har yurishga ketgan vaqt yurish yonida ko'rinadi, vaqt sarfi alohida chizmada.",
     "Telegram xabarida o'yin sur'ati: tez o'ynadingiz, o'rta me'yorda yoki ko'p o'ylayapsiz. Partiyaning vaqtiga qarab baholanadi.",

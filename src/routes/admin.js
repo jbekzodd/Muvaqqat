@@ -207,12 +207,15 @@ const readForm = (body = {}) => {
 // lekin telefon raqamlarni faqat "O'quvchilar" ruxsati borlar ko'radi.
 router.get('/students', async (req, res) => {
   const [students, stats] = await Promise.all([Student.findAll(), studentStats()]);
+  const tests = await require('../services/organish').forStudents(students.map((s) => s.id)).catch((e) => { logger.warn(`O'rganish natijalari: ${e.message}`); return { ready: false, by: new Map() }; });
   const showPhone = staffSvc.can(req.staff, 'students');
   res.json({
     success: true,
+    testsReady: tests.ready,
     students: students.map((s) => {
       const row = publicStudent(s, stats[s.id] || { hwTotal: 0, hwDone: 0, attTotal: 0, attPresent: 0 });
       if (!showPhone) row.phone = null;
+      row.tests = tests.by.get(s.id) || {};
       return row;
     })
   });

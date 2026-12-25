@@ -260,7 +260,7 @@
         <h2>O'quvchilar</h2>
         <p id="empty" class="muted hidden">Hali o'quvchi yo'q. Yuqoridan qo'shing.</p>
         <table id="table" class="hidden">
-          <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Daraja</th><th>Masalalar</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
+          <thead><tr><th>Ism</th><th>Telefon</th><th>Holat</th><th>Daraja</th><th>Masalalar</th><th>O'rganish testlari</th><th>Uy vazifa</th><th>Davomat</th><th>Oxirgi faollik</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -595,6 +595,8 @@
       td(stText + (s.linked ? '' : ' · botga ulanmagan'), 'badge ' + stCls);
       td(tierText(s), 'badge ' + (s.max ? 'gold' : s.pro ? 'on' : 'muted'));
       td(`${s.puzzleRating ?? 1500} reyting · ${s.puzzlesSolved || 0} ta · seriya ${s.streak || 0}${s.lichess ? ' · ' + s.lichess : ''}`);
+      const passed = Object.values(s.tests || {}).filter((t) => t.done).length;
+      if (testsReady && Object.keys(s.tests || {}).length) { const b = el('button', 'link', `${passed} ta topshirilgan`); b.title = 'Mavzular bo\'yicha natija'; b.onclick = () => openTests(s); td(b); } else td('—');
       td(s.hwTotal ? `${s.hwDone}/${s.hwTotal}` : '—');
       td(s.attTotal ? `${pct(s.attPresent, s.attTotal)} (${s.attPresent}/${s.attTotal})` : '—');
       td(s.lastActive ? fmtDate(s.lastActive) : '—');
@@ -609,7 +611,28 @@
       tbody.append(tr);
     }
   };
-  const loadStudents = async () => { students = (await api('GET', '/students')).students; render(); loadReferrals(); };
+  // O'rganish testlari: mavzular bo'yicha eng yaxshi va oxirgi natija, necha urinish
+  let testsReady = false; let topicList = null;
+  const openTests = async (s) => {
+    document.querySelector('.oprof')?.remove();
+    const wrap = el('div', 'oprof'); const box = el('div', 'box'); wrap.append(box);
+    wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    const top = el('div', 'top'); top.append(el('h2', '', `📚 ${s.name}: O'rganish testlari`));
+    const close = el('button', '', '✕ Yopish'); close.onclick = () => wrap.remove(); top.append(close); box.append(top); document.body.append(wrap);
+    try { topicList = topicList || (await import('/app/organish.js?v=3')).TOPICS; } catch (_) { topicList = topicList || []; }
+    const names = new Map(topicList.map((t, i) => [t.id, `${i + 1}. ${t.t}`])); const order = topicList.map((t) => t.id);
+    const list = Object.entries(s.tests).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    box.append(el('p', 'muted', "Test 70 foizdan yuqori bo'lsa topshirilgan hisoblanadi. O'quvchi qaytadan ishlashi mumkin."));
+    const tb = el('table'); const hr = el('tr'); for (const h of ['Mavzu', 'Eng yaxshi', 'Oxirgi', 'Urinish', 'Holat', 'Sana']) hr.append(el('th', '', h));
+    const th = el('thead'); th.append(hr); const body = el('tbody'); tb.append(th, body);
+    for (const [id, t] of list) {
+      const tr = el('tr'); const add = (x, c) => tr.append(el('td', c || '', x));
+      add(names.get(id) || id); add(`${t.best}/${t.n}`); add(t.tries ? `${t.last}/${t.lastN}` : '—'); add(t.tries ? String(t.tries) : 'eski natija');
+      add(t.done ? 'Topshirilgan' : 'Yana ishlashi kerak', 'badge ' + (t.done ? 'on' : 'gold')); add(fmtDate(t.at)); body.append(tr);
+    }
+    const sc = el('div'); sc.style.overflowX = 'auto'; sc.append(tb); box.append(sc);
+  };
+  const loadStudents = async () => { const r = await api('GET', '/students'); students = r.students; testsReady = !!r.testsReady; render(); loadReferrals(); };
 
   const setStatus = async (s, status) => {
     if (status === 'rejected' && !confirm(`${s.name}ni rad etamizmi? U faqat o'yin botidan foydalanadi.`)) return;

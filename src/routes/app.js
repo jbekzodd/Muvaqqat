@@ -295,6 +295,19 @@ router.post('/link', async (req, res) => {
   res.json({ success: true, linked: p.username, profile: v.profile });
 });
 
+// O'rganish testlari: natija bazaga yoziladi, ustoz ko'radi. Xodimning sinov profili yozilmaydi.
+const organish = require('../services/organish');
+router.get('/organish', async (req, res) => {
+  if (req.staffView) return res.json({ success: true, ready: false, results: {} });
+  res.json({ success: true, ...(await organish.forStudent(req.student.id)) });
+});
+router.post('/organish', async (req, res) => {
+  if (req.staffView) return res.json({ success: true, saved: false });
+  const r = await organish.save(req.student.id, req.body);
+  if (!r.ok) return fail(res, 400, "Natija noto'g'ri yuborildi");
+  res.json({ success: true, saved: r.saved });
+});
+
 router.post('/level', async (req, res) => {
   if (req.staffView) {
     const r = Math.max(400, Math.min(1600, Number(req.body?.rating) || 0));

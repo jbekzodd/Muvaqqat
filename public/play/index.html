@@ -1774,6 +1774,7 @@ handlers.error = (m) => {
     return;
   }
   toast(m.message);
+  if (game.id && !game.state && /topilmadi/.test(m.message || '')) { game.missing = game.id; $('moves').innerHTML = '<span class="n" style="white-space:nowrap">Partiya topilmadi.</span>'; }
   if (game.id && game.state) applyState(game.state); // xato yurishni qaytarish
 };
 
@@ -2124,7 +2125,9 @@ const badges = (p) => (p?.max ? '<span class="tag max">max</span>' : p?.pro ? '<
   (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
 const nameHtml = (p) => esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
 
+let mineData = [];
 handlers.mine = (m) => {
+  mineData = m.games;
   const box = $('myGames');
   if (!m.games.length) { box.innerHTML = '<div class="empty"><span class="e">♞</span>Hali o\'yin yo\'q. "Raqib topish"ni bosing!</div>'; return; }
   box.replaceChildren(...m.games.slice(0, 8).map((g) => {
@@ -2498,7 +2501,32 @@ const openGame = (id) => {
     });
   }
   send({ t: 'open', id });
+  previewGame(id);
 };
+// O'yin ochilishi bilan doska ko'rinadi: ro'yxatda ma'lum bo'lgan holat darrov, qolgani server javobi bilan to'ladi.
+// Server javobi ikki yo'ldan kutiladi: jonli ulanish va oddiy so'rov. Jonli ulanish jim bo'lsa, qaytadan ulanamiz.
+const known = (id) => { try { return [...feedData, ...liveData, ...mineData].find((x) => x.id === id) || null; } catch (_) { return null; } }; // sahifa endi yuklanayotgan bo'lsa ro'yxatlar hali yo'q
+function previewGame(id) {
+  const x = known(id); const waiting = () => game.id === id && !game.state && game.missing !== id; game.missing = null;
+  if (x?.status !== 'waiting') {
+    const orient = me && x?.black?.id === me.id ? 'black' : 'white'; const top = orient === 'white' ? 'black' : 'white';
+    $('gPlay').hidden = false; $('gTitle').textContent = "O'yin"; $('gTc').textContent = x ? tcName(x.base ?? x.timeBase, x.inc) : '—';
+    for (const k of ['actions', 'offer', 'viewing', 'preChip']) $(k).hidden = true;
+    const st = {}; const caps = { white: [], black: [] };
+    for (const [box, side] of [['pTop', top], ['pBottom', orient]]) {
+      fillPlayer($(box), x?.[side] || null, side, st, caps); if (!x) $(box).querySelector('b').textContent = '…'; $(box).querySelector('.clock').textContent = '—';
+    }
+    $('moves').innerHTML = '<span class="n" style="white-space:nowrap">Partiya yuklanmoqda…</span>';
+    game.cg.set({ fen: x?.fen || new Chess().fen(), orientation: orient, lastMove: x?.lastMove || undefined, check: false, movable: { color: undefined, dests: new Map() }, premovable: { enabled: false } });
+    game.cg.setAutoShapes([]);
+    requestAnimationFrame(gameLayout);
+  }
+  const viaHttp = () => fetch('/api/play/game/' + encodeURIComponent(id), { headers: evHead() }).then((r) => (r.ok ? r.json() : null)).then((r) => { if (r?.game && waiting()) applyState(r.game); }).catch(() => {});
+  viaHttp();
+  let n = 0;
+  const watch = () => { if (!waiting()) return; if (n++ < 4) { if (ws?.readyState === 1) ws.close(); viaHttp(); setTimeout(watch, 6000); } else $('moves').innerHTML = '<span class="n" style="white-space:nowrap">Partiya ochilmadi. Internetni tekshirib, qayta oching.</span>'; };
+  setTimeout(watch, 4000);
+}
 
 const destsOf = (chess) => { const d = new Map(); for (const m of chess.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); } return d; };
 
@@ -3635,8 +3663,9 @@ const openPeek = (p) => {
 };
 
 // ================= Jonli o'yinlar =================
+let liveData = [];
 handlers.live = (m) => {
-  const list = m.list || []; const box = $('liveList');
+  const list = liveData = m.list || []; const box = $('liveList');
   const mini = $('liveCount'); if (mini) mini.textContent = list.length ? list.length + ' ta o\'yin ketyapti' : 'Tomosha qiling';
   if (!list.length) { box.innerHTML = '<div class="empty"><span class="e">📡</span>Hozir jonli o\'yin yo\'q. Birozdan keyin yangilang yoki o\'zingiz o\'ynang!</div>'; return; }
   box.replaceChildren(...list.map((g) => {

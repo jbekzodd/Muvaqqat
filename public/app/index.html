@@ -947,7 +947,7 @@ const go = (name) => {
   window.scrollTo(0, 0);
   if (name === 'puzzles') puzzles.open();
   if (name === 'analysis') analysis.open();
-  if (name === 'lessons') course.render();
+  if (name === 'lessons') { course.render(); course.sync?.(); }
   if (name === 'group') groupBoard.open();
   if (name === 'profile') { try { renderMyThemes(); } catch (_) {} }
   if (name !== 'learn') course.stop();
@@ -1787,7 +1787,7 @@ const openLink = (url) => { if (tg?.openLink) tg.openLink(url); else window.open
 
 const renderVideos = (videos) => {
   topicVideos = (videos || []).filter((v) => v.topic);
-  try { course.render(); } catch (_) {}
+  try { course.render(); course.sync?.(); } catch (_) {}
   const box = $('videoList'); box.replaceChildren();
   if (!videos.length) { box.append(el('div', 'muted', "Hozircha video dars yo'q.")); return; }
   const free = videos.filter((v) => v.access === 'open').length;
@@ -2304,6 +2304,34 @@ const soloFen = (ch, sq) => { const rows = []; for (let r = 7; r >= 0; r--) { le
 course = {
   cur: null, ci: 0, cg: null, qi: 0, right: 0, marks: [], locked: false,
   res() { return store.get('organish', {}); },
+  // Serverdagi natijalar bilan birlashtirish: boshqa telefondan kirsa ham o'rni saqlanadi, telefondagi eski natija ustozga ko'chadi
+  synced: false,
+  async sync() {
+    if (this.synced || !me?.student || this.isTeacher()) return; this.synced = true;
+    const own = 'organish_' + me.student.id;
+    // Umumiy telefon: natija boshqa o'quvchiniki bo'lsa, u o'z nomi bilan chetga olib qo'yiladi va qaytib kirganda tiklanadi
+    const owner = store.get('organishOwner', null);
+    if (owner && owner !== me.student.id) { store.set('organishOld_' + owner, this.res()); store.set('organish', store.get('organishOld_' + me.student.id, {})); }
+    store.set('organishOwner', me.student.id); const local = this.res();
+    try {
+      const r = await api('GET', '/organish'); if (!r.ready) { this.synced = false; return; }
+      const merged = { ...local };
+      for (const [k, v] of Object.entries(r.results)) {
+        const l = merged[k]; const better = !l || v.best / v.n > (l.best || 0) / (l.n || 1);
+        merged[k] = { n: better ? v.n : l.n, best: better ? v.best : l.best, done: !!l?.done || v.done };
+      }
+      store.set('organish', merged); this.render();
+      for (const [k, v] of Object.entries(local)) if (!r.results[k] && v?.n && TOPICS.some((t) => t.id === k)) await api('POST', '/organish', { topic: k, score: v.best || 0, total: v.n, imported: true });
+      for (const x of store.get(own, [])) await api('POST', '/organish', x); // internet yo'qligida qolgan urinishlar
+      store.set(own, []);
+    } catch (_) { this.synced = false; /* keyingi safar */ }
+  },
+  // Urinishni serverga yuborish. Internet bo'lmasa, telefonda navbatda turadi
+  report(topic, score, total) {
+    if (!me?.student || this.isTeacher()) return;
+    const x = { topic, score, total }; const own = 'organish_' + me.student.id;
+    api('POST', '/organish', x).catch(() => { store.set(own, [...store.get(own, []), x].slice(-50)); this.synced = false; });
+  },
   isTeacher() { return !!me?.student?.staff; },
   unlocked(i) {
     if (this.isTeacher() || i === 0) return true;
@@ -2449,7 +2477,7 @@ course = {
     this.stop();
     const t = this.cur, n = t.test.length, p = this.right / n, pass = p >= PASS;
     const r = this.res(); const prev = r[t.id] || {};
-    r[t.id] = { n, best: Math.max(prev.best || 0, this.right), done: !!prev.done || pass }; store.set('organish', r);
+    r[t.id] = { n, best: Math.max(prev.best || 0, this.right), done: !!prev.done || pass }; store.set('organish', r); this.report(t.id, this.right, n);
     const stars = p >= 0.95 ? 3 : p >= 0.8 ? 2 : pass ? 1 : 0;
     this.qi = n; this.head(); $('tqQ').textContent = ''; $('tqOpts').replaceChildren(); this.status('');
     const end = el('div', 'tq-end');
@@ -2618,7 +2646,7 @@ groupBoard = {
     openSheet(el('h3', '', r.name), el('p', 'muted', g.name), grid, btnEl('Yopish', 'block', closeSheet));
   }
 };
-course.render();
+course.render(); course.sync();
 </script>
 <script>(window.maktabIntro || window.livoIntro)?.();</script>
 </body>
