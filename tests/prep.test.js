@@ -119,7 +119,7 @@ test("nik: Chess.com'ning boshqa ko'rinishdagi havolalari ham olinadi", () => {
 test('yutish imkoni: teng kuchda teng, yig\'indi 100, kuchliroqqa qarshi past', () => {
   const a = C.chance(0, 0.1); expect(a.win).toBe(a.loss); expect(a.win + a.draw + a.loss).toBe(100);
   const b = C.chance(-300, 0.1); expect(b.win).toBeLessThan(20); expect(b.loss).toBeGreaterThan(70);
-  const z = C.chance(-1200, 0.5); expect(Math.min(z.win, z.draw, z.loss)).toBeGreaterThanOrEqual(0);
+  const z = C.chance(-1200, 0.5); expect(z.win).toBe(1); expect(z.draw).toBeGreaterThanOrEqual(0); expect(z.win + z.draw + z.loss).toBe(100); expect(C.chance(1700).loss).toBeGreaterThanOrEqual(1);
 });
 
 test('kuchli raqibda karta maqtamaydi: reytingi baland va xavfli joyi aytiladi', () => {
@@ -127,8 +127,8 @@ test('kuchli raqibda karta maqtamaydi: reytingi baland va xavfli joyi aytiladi',
   const m = C.profileOf(many(40, (i) => ({ res: i % 2 ? 'l' : 'd' })));
   const base = { a: 1900, b: 1500, name: 'Lichess blits', rough: false }; const rows = C.compare(o, m, base);
   const v = C.verdict({ o, m, base, rows });
-  expect(v.hard[0]).toMatch(/400 ochko baland/); expect(v.hard.join(' ')).toMatch(/"Sicilian Defense"ga yo'l qo'ymang/);
-  expect(v.good.join(' ')).toMatch(/"Italian Game"ga olib boring/); expect(v.good.join(' ')).not.toMatch(/siz \d+ ochko kuchlisiz/);
+  expect(v.hard[0]).toMatch(/400 ochko baland/); expect(v.hard.join(' ')).toMatch(/"Sicilian Defense"da ehtiyot bo'ling/);
+  expect(v.good.join(' ')).toMatch(/"Italian Game" sizga qulay/); expect(v.good.join(' ')).not.toMatch(/siz \d+ ochko kuchlisiz/);
   expect(rows.every((r) => r.gap < 0)).toBe(true);
 });
 

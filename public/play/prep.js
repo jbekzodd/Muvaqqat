@@ -173,7 +173,7 @@ const CSS = `
 .pv-sty{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#64748b,#f97316);margin:12px 0 6px}.pv-sty i{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid #0b1410;box-shadow:0 0 0 2px #fff}.pv-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .pv-win{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:10px 0 6px;font-weight:800;font-size:14px}.pv-win i{font-style:normal;display:grid;place-items:center;min-width:0;overflow:hidden;color:#fff}.pv-win i:nth-child(1){background:#15803d}.pv-win i:nth-child(2){background:#475569}.pv-win i:nth-child(3){background:#b91c1c}
 .pv-tip{display:grid;grid-template-columns:20px 1fr;gap:8px;margin:0 0 10px;font-size:14.5px;line-height:1.45}.pv-tip:last-child{margin:0}.pv-tip b{font-size:16px;line-height:1.3}.pv-cmp{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}.pv-cmp:last-child{border:0;padding-bottom:0}.pv-cmp small{color:var(--muted);font-size:12.5px;grid-column:1/-1}
-.pv-bad{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--text)}.pv-bad:last-child{border:0}.pv-bad small{color:var(--muted);font-size:13px;grid-column:1/-1}.pv-note{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}`;
+.pv-bad{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--text);text-decoration:none}.pv-bad:last-child{border:0}.pv-bad small{color:var(--muted);font-size:13px;grid-column:1/-1}.pv-note{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}`;
 
 export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, segPick, destsOf }) => {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
@@ -230,7 +230,11 @@ export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, seg
     try {
       names = names || await fetch('/board/openings.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       const o = await loadPerson(opp, tick, (m) => warns.push(m), ctl);
-      const mine = me.lichess || me.chesscom || me.fide ? await loadPerson(me, () => {}, (m) => warns.push(`O'zingiz: ${m}`), ctl) : null;
+      const mine = me.lichess || me.chesscom || me.fide ? await (() => {
+        // O'zimning partiyalarim alohida yuklanadi: raqibda "Shu yetadi" bosilgan bo'lsa ham, meniki to'liq kelsin
+        const own = { enough: false }; if ($('pvEnough')) { $('pvEnough').hidden = true; $('pvEnough').disabled = false; $('pvEnough').onclick = () => { own.enough = true; $('pvEnough').disabled = true; }; }
+        return loadPerson(me, (n) => { if (id !== job || !$('pvLoad')) return; $('pvLoad').textContent = `Sizning ${n} ta partiyangiz yuklandi…`; $('pvEnough').hidden = n < 40; }, (m) => warns.push(`O'zingiz: ${m}`), own);
+      })() : null;
       if (id !== job) return;
       if (!o.games.length && !o.fide) throw new Error(warns[0] || "Raqibning partiyalari topilmadi");
       S = { all: o.games, off: new Set(), opp: await build(o), mine: mine?.games.length || mine?.fide ? await build(mine) : null, me, warns, mist: [], done: 0, name: o.fide?.name || o.name || $('pvName').value.trim() || 'Raqib', plans: {}, elo: C.ratingOf(o.games, o.fide) };
@@ -280,7 +284,7 @@ export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, seg
     const dr = m.games.length ? (o.prof.draws + m.prof.draws) / 2 : o.games.length ? o.prof.draws : 0.2; const d = base.b - base.a; const x = C.chance(d, dr); const w = C.chance(d + 35, dr); const b = C.chance(d - 35, dr);
     const met = o.games.filter((g) => [S.me?.lichess, S.me?.chesscom].filter(Boolean).some((n) => n.toLowerCase() === String(g.vs).toLowerCase())); const won = met.filter((g) => g.res === 'l').length; const even = met.filter((g) => g.res === 'd').length;
     return `<div class="label">Yutish imkoningiz</div><div class="card"><div class="pv-win" role="img" aria-label="Yutish ${x.win}%, durang ${x.draw}%, yutqazish ${x.loss}%"><i style="width:${x.win}%">${x.win >= 9 ? x.win + '%' : ''}</i><i style="width:${x.draw}%">${x.draw >= 9 ? x.draw + '%' : ''}</i><i style="width:${x.loss}%">${x.loss >= 9 ? x.loss + '%' : ''}</i></div>
-      <div class="pv-ends"><span>Yutish ${x.win}%</span><span>Durang ${x.draw}%</span><span>Yutqazish ${x.loss}%</span></div><p class="muted" style="margin:10px 0 0;font-size:13.5px">Oq bilan yutish ${w.win}%, qora bilan ${b.win}%. ${esc(base.name)} bo'yicha: siz ${base.b}, raqib ${base.a}.${base.rough ? ' Sizda va raqibda bir xil sayt yoki vaqt turi yo\'q, shuning uchun bu juda taxminiy.' : ''}</p>
+      <div class="pv-ends"><span>Yutish ${x.win}%</span><span>Durang ${x.draw}%</span><span>Yutqazish ${x.loss}%</span></div><p class="muted" style="margin:10px 0 0;font-size:13.5px">Oq bilan yutish ${w.win}%, qora bilan ${b.win}%. Hisob asosi (${esc(base.name)}): siz ${base.b}, raqib ${base.a}.${base.rough ? ' Sizda va raqibda bir xil sayt yoki vaqt turi yo\'q, shuning uchun bu juda taxminiy.' : ''}</p>
       ${met.length ? `<p style="margin:10px 0 0;font-size:14px">O'zaro ${met.length} partiya: siz ${won} yutgansiz, ${even} durang, ${met.length - won - even} yutqazgansiz.</p>` : ''}</div>`;
   };
   const paintSum = () => {

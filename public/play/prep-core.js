@@ -328,14 +328,14 @@ export const overall = (games, fide = null) => {
 export const baseOf = (opp, me) => {
   if (opp.fide?.standard && me.fide?.standard) return { a: opp.fide.standard, b: me.fide.standard, name: 'FIDE klassik', rough: false };
   const A = poolsOf(opp.games); const B = poolsOf(me.games);
-  const both = A.map((x) => ({ x, y: B.find((q) => q.k === x.k) })).filter((q) => q.y && Math.min(q.x.n, q.y.n) >= 5).sort((p, q) => Math.min(q.x.n, q.y.n) - Math.min(p.x.n, p.y.n))[0];
+  const both = A.map((x) => ({ x, y: B.find((q) => q.k === x.k) })).filter((q) => q.y && Math.min(q.x.n, q.y.n) >= 5).map((q) => ({ ...q, v: Math.min(q.x.n, q.y.n, 30) * ({ classical: 1.6, rapid: 1.5, blitz: 1.2, bullet: 0.6, ultraBullet: 0.3 }[q.x.tc] || 0.5) })).sort((p, q) => q.v - p.v)[0]; // musobaqaga yaqinroq vaqt afzal
   if (both) return { a: both.x.r, b: both.y.r, name: both.x.name, rough: false };
   const a = overall(opp.games, opp.fide); const b = overall(me.games, me.fide);
   return a && b ? { a, b, name: 'umumiy daraja', rough: true } : null;
 };
 // d: men raqibdan necha ochko kuchliman. draws: durang ulushi. Natija foizda, yig'indisi 100
 export const chance = (d, draws = 0.1) => {
-  const e = expect(d); const dr = Math.min(draws, 1.6 * Math.min(e, 1 - e)); const win = Math.round((e - dr / 2) * 100); const draw = Math.round(dr * 100);
+  const e = expect(d); const dr = Math.min(draws, 1.6 * Math.min(e, 1 - e)); const draw = Math.round(dr * 100); const win = Math.max(1, Math.min(99 - draw, Math.round((e - dr / 2) * 100))); // 0% yoki 100% deb va'da berilmaydi
   return { win, draw, loss: 100 - win - draw };
 };
 // Yonma-yon: har bo'limda kim kuchli (asosiy reyting + shu bo'limdagi farq)
@@ -352,16 +352,16 @@ export const verdict = ({ o, sty = null, m = null, base = null, rows = [] }) => 
   if (base) { const g = base.b - base.a; if (g <= -50) hard.push(`Reytingi sizdan ${-g} ochko baland (${base.name}: ${base.a} va ${base.b}).${g <= -250 ? " Oddiy o'yinda yutish qiyin, durang ham yaxshi natija." : ''}`); else if (g >= 50) good.push(`Reytingingiz undan ${g} ochko baland (${base.name}: ${base.b} va ${base.a}).`); else good.push(`Kuchingiz deyarli teng (${base.name}: siz ${base.b}, u ${base.a}). Tayyorgarlik hal qiladi.`); }
   for (const [list, me, he] of [[o.oB, 'Oq', 'qora'], [o.oW, 'Qora', 'oq']]) {
     const l = list.filter((x) => x.n >= 4).sort((a, b) => rel(a) - rel(b)); const w = l[0]; const s = l[l.length - 1];
-    if (w && rel(w) <= WEAK) good.push(`${me} bilan o'ynasangiz, "${w.op}"ga olib boring: u ${he} bilan ${w.n} partiyada ${w.s}% olgan, bu o'z darajasidan ${pt(rel(w))} past.`);
-    if (s && rel(s) >= STRONG) hard.push(`"${s.op}"ga yo'l qo'ymang: u ${he} bilan ${s.n} partiyada ${s.s}% olgan, o'z darajasidan ${pt(rel(s))} baland.`);
+    if (w && rel(w) <= WEAK) good.push(`${me} bilan: "${w.op}" ${w.s > 60 ? 'uning nisbatan zaifroq joyi' : 'sizga qulay'}. U ${he} bilan ${w.n} partiyada ${w.s}% olgan, bu o'z darajasidan ${pt(rel(w))} past.`);
+    if (s && rel(s) >= STRONG && s.s >= 50) hard.push(`"${s.op}"da ehtiyot bo'ling: u ${he} bilan ${s.n} partiyada ${s.s}% olgan, o'z darajasidan ${pt(rel(s))} baland.`);
   }
   const z = o.zones.filter((x) => x.n >= 6).sort((a, b) => rel(a) - rel(b)); const HOW = { fast: "O'yinni tez keskinlashtiring", mid: "26-40-yurishlar oralig'ida bosimni oshiring", long: "Almashtirib, partiyani uzoqqa cho'zing" }; const BAD = { fast: 'Boshida juda ehtiyot bo\'ling', mid: "26-40-yurishlarda diqqatni bo'shashtirmang", long: "Endshpilga shoshilmang" };
-  if (z.length > 1 && rel(z[0]) <= WEAK) good.push(`${HOW[z[0].k]}: ${z[0].sub} partiyalarida natijasi ${z[0].s}%, umumiy natijasi esa ${o.all.s}%.`);
-  if (z.length > 1 && rel(z[z.length - 1]) >= STRONG) hard.push(`${BAD[z[z.length - 1].k]}: ${z[z.length - 1].sub} partiyalarida natijasi ${z[z.length - 1].s}%, umumiy natijasi ${o.all.s}%.`);
+  if (z.length > 1 && rel(z[0]) <= WEAK && z[0].s <= 60) good.push(`${HOW[z[0].k]}: ${z[0].sub} partiyalarida natijasi ${z[0].s}%, umumiy natijasi esa ${o.all.s}%.`);
+  if (z.length > 1 && rel(z[z.length - 1]) >= STRONG && z[z.length - 1].s >= 50) hard.push(`${BAD[z[z.length - 1].k]}: ${z[z.length - 1].sub} partiyalarida natijasi ${z[z.length - 1].s}%, umumiy natijasi ${o.all.s}%.`);
   if (o.timed >= 8 && o.onTime / o.timed >= 0.3) good.push(`Mag'lubiyatlarining ${Math.round(o.onTime / o.timed * 100)}% vaqti tugagani uchun. Tez va aniq yuring, vaqtni tejang.`);
   if (sty && sty.off.n >= 8 && sty.on.n >= 8 && Math.abs(sty.off.s - sty.on.s) >= 10) { if (sty.off.s < sty.on.s) good.push(`Farzinlarni almashtiring: shunda uning natijasi ${sty.on.s}% dan ${sty.off.s}% ga tushadi.`); else hard.push(`Farzinlarni erta almashtirmang: farzinsiz o'yinda natijasi ${sty.off.s}%, farzin bilan ${sty.on.s}%.`); }
-  if (o.up.n >= 8 && o.up.d >= STRONG) hard.push(`O'zidan kuchlilarga qarshi ham yaxshi o'ynaydi: ${o.up.n} partiyada ${o.up.s}%.`);
-  if (o.down.n >= 8 && o.down.d <= WEAK) good.push(`O'zidan 100 ochko va undan past o'yinchilarga kutilganidan ko'p yutqazadi: ${o.down.n} partiyada ${o.down.s}%.`);
+  if (o.up.n >= 8 && o.up.d >= STRONG && o.up.s >= 40) hard.push(`O'zidan kuchlilarga qarshi ham yaxshi o'ynaydi: ${o.up.n} partiyada ${o.up.s}%.`);
+  if (o.down.n >= 8 && o.down.d <= WEAK && o.down.s < 80) good.push(`O'zidan 100 ochko va undan past o'yinchilarga kutilganidan ko'p yutqazadi: ${o.down.n} partiyada ${o.down.s}%.`);
   const last = rows[rows.length - 1]; if (last && last.gap <= -60) hard.push(`Eng qiyin joyingiz: ${last.t} (${last.sub}). Bu yerda u sizdan ${-last.gap} ochko kuchli.`);
   if (m && rows.length > 1 && base && base.b < base.a && rows[0].gap > base.b - base.a + 20) good.push(`Farq eng kichik joy: ${rows[0].t} (${rows[0].sub}).${rows[0].gap > 0 ? ` Bu yerda siz ${rows[0].gap} ochko kuchlisiz.` : " Baribir u kuchliroq, lekin imkon shu yerda ko'proq."}`);
   return { good, hard };

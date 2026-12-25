@@ -4,6 +4,13 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-25', title: "Raqib kartasi", items: [
+    "Raqibni ism-familiyasi bilan izlash: FIDE ro'yxati, Lichess va Chess.com'dagi o'xshash niklar, kerak bo'lsa Google (LIVO Max).",
+    "Raqib kartasi: uslubi, debyutlari, xavfli va zaif tomonlari, eng yomon partiyalari. Hammasi o'z partiyalaridan.",
+    "Yutish imkoni foizda va ikkalangizning solishtiruvingiz. Raqib kuchli bo'lsa, ochiq aytiladi.",
+    "\"Mening kartam\": Lichess, Chess.com va FIDE reytinglaringiz bir joyda, umumiy daraja bilan.",
+    "Musobaqa partiyalari va PGN fayl qo'shiladi, o'yin turini tanlash mumkin.",
+  ] },
   { date: '2026-12-25', title: "Yangi musobaqa repertuari", items: [
     "Raqibni Lichess, Chess.com yoki FIDE ID orqali o'rganing: partiyalari qo'shib tahlil qilinadi (LIVO Max).",
     "Raqibga qarshi tayyor variant: doskada yurishma-yurish, Stockfish 19 bilan tekshirilgan.",
