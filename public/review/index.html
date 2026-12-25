@@ -164,6 +164,7 @@
   .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
   .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
+<link href="/brand/livo-look.css" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -205,7 +206,7 @@
    </div><div class="right">
     <div class="card lines" id="lines"><div class="hd">Dvigatel variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
 
-    <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">🔊 Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
+    <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
     <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
 
@@ -233,7 +234,7 @@ import { voice, openingKey } from '/play/voice.js';
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes?.(); } catch (_) {} try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes?.(); } catch (_) {} try { tg.setHeaderColor('#0d1c12'); tg.setBackgroundColor('#0d1c12'); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 
 const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); };
@@ -472,6 +473,9 @@ const showPly = (p, animate = true) => {
   if (last && v && ['inaccuracy', 'mistake', 'blunder'].includes(v.kind) && prevBest) {
     shapes.push({ orig: prevBest.slice(0, 2), dest: prevBest.slice(2, 4), brush: 'green' });
   }
+  // Doskaning o'zida belgi: xato yurgan dona burchagida ?!, ? yoki ??, eng yaxshi yurishda yulduzcha
+  const MARK = { best: ['★', '#5bea3a'], inaccuracy: ['?!', '#f2c14b'], mistake: ['?', '#f2933a'], blunder: ['??', '#ff5f45'] }[v?.kind];
+  if (last && MARK) shapes.push({ orig: last.to, customSvg: { html: `<circle cx="84" cy="16" r="21" fill="${MARK[1]}" stroke="#fff" stroke-width="4"/><text x="84" y="26" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="27" fill="#06210b">${MARK[0]}</text>` } });
   cg.setAutoShapes(shapes);
 
   // Murabbiy izohi
@@ -688,8 +692,8 @@ const authHead = () => {
 };
 let speaking = false;
 $('vBtn').onclick = async () => {
-  if (speaking) { voice.stop(); speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil'; return; }
-  speaking = true; $('vBtn').textContent = '⏹ To\'xtatish';
+  if (speaking) { voice.stop(); speaking = false; $('vBtn').textContent = 'Ovozli tahlil'; return; }
+  speaking = true; $('vBtn').textContent = 'To\'xtatish';
   voice.unlock(); voice.stop();
   const opening = await detectOpening();
   const moments = keyMoments();
@@ -710,7 +714,7 @@ $('vBtn').onclick = async () => {
     else if (!moments.length) voice.say('16-kitob-debyut', true);
     await voice.say(null, true);
   }
-  speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil';
+  speaking = false; $('vBtn').textContent = 'Ovozli tahlil';
 };
 </script>
 </body>
