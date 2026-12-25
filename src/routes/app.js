@@ -101,11 +101,15 @@ const tierView = (s) => {
   return { tier: t.tier, label: tiers.LABELS[t.tier], pro: t.pro, max: t.max, forever: t.forever, via: t.via, proUntil: t.proUntil, maxUntil: t.maxUntil };
 };
 
+// Hozir ochiq jonli dars: o'quvchiga faqat o'z guruhiniki ko'rinadi
+const liveFor = (req) => (req.staffView || !school.isApproved(req.student) ? [] : require('../class/rooms').openFor(req.student));
+router.get('/live', (req, res) => res.json({ success: true, live: liveFor(req) }));
+
 router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
   const [lessons, hws, videos, league] = await Promise.all([
-    req.staffView ? Lesson.findUpcoming() : approved ? school.lessonsForStudent(s) : [],
+    req.staffView ? Lesson.findCurrent() : approved ? school.lessonsForStudent(s) : [],
     approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
     school.videosForStudent(s), school.league(10)
   ]);
@@ -127,8 +131,9 @@ router.get('/me', async (req, res) => {
     donate: process.env.CLICK_SERVICE_ID && process.env.CLICK_MERCHANT_ID
       ? { serviceId: process.env.CLICK_SERVICE_ID, merchantId: process.env.CLICK_MERCHANT_ID } : null,
     lessons: lessons.slice(0, 5).map((l) => ({
-      id: l.id, title: l.title, scheduledTime: l.scheduledTime, durationMinutes: l.durationMinutes, meetingLink: l.meetingLink
+      id: l.id, title: l.title, scheduledTime: l.scheduledTime, durationMinutes: l.durationMinutes, meetingLink: l.meetingLink, online: !!(l.meetingLink || l.isOnline)
     })),
+    live: liveFor(req),
     homework: hws.filter((h) => h.status !== 'completed').slice(0, 10)
       .map((h) => ({ id: h.id, title: h.title, description: h.description, dueDate: h.dueDate })),
     homeworkDone: hws.filter((h) => h.status === 'completed').length,

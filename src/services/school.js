@@ -94,8 +94,14 @@ const cancelLesson = async (id) => {
 };
 
 const lessonsForStudent = async (student) => {
-  const list = await Lesson.findUpcoming();
-  return list.filter((l) => l.studentIds.length === 0 || l.studentIds.includes(student.id));
+  const groups = require('./groups');
+  const [list, mine] = await Promise.all([Lesson.findCurrent(), groups.groupsOfStudent(student.id).catch(() => [])]);
+  const own = list.filter((l) => l.studentIds.length === 0 || l.studentIds.includes(student.id));
+  // Guruhning haftalik jadvalidan eng yaqin dars: o'quvchi asosan shunga keladi
+  const weekly = mine.map((g) => ({ g, n: groups.nextLesson(g) })).filter((x) => x.n).map(({ g, n }) => ({
+    id: `g:${g.id}`, title: g.name, scheduledTime: n.start.toISOString(), durationMinutes: n.minutes, meetingLink: g.meeting_link || null, isOnline: true, studentIds: []
+  }));
+  return [...own, ...weekly].sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
 };
 
 // =====================================================

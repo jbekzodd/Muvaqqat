@@ -60,7 +60,8 @@ router.get('/:code/files/:id', (req, res) => {
     'Content-Length': String(file.size),
     'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+    // PDF'da bu sarlavha bo'lmaydi: "sandbox" bilan Chrome o'z PDF ko'ruvchisini ochmaydi
+    ...(file.ext === 'pdf' ? {} : { 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" }),
     'Cache-Control': 'private, no-store'
   });
   res.end(file.buf);

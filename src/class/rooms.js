@@ -22,6 +22,7 @@ const ROOM_FILES_MAX = 25 * 1024 * 1024;  // bitta xonada: 25 MB
 const ALL_FILES_MAX = 60 * 1024 * 1024;   // hamma xonalarda: 60 MB (bepul serverning xotirasi kichik)
 const MAX_FILES = 15;
 const CHAT_KEEP = 100;
+const AWAY_MS = 3 * 60 * 1000;           // aloqasi uzilgan o'quvchining navbati va qo'li shuncha vaqt saqlanadi
 
 // Ruxsat etilgan fayllar. HTML va SVG yo'q: ular sahifada kod ishlatishi mumkin.
 const FILE_TYPES = {
@@ -53,7 +54,7 @@ const sign = (payload) => {
   return `${body}.${mac}`;
 };
 const verify = (key) => {
-  if (typeof key !== 'string' || key.length > 600) return null;
+  if (typeof key !== 'string' || key.length > 1200) return null;
   const [body, mac] = key.split('.');
   if (!body || !mac) return null;
   const good = crypto.createHmac('sha256', SECRET).update(`class.${body}`).digest('base64url');
@@ -63,7 +64,11 @@ const verify = (key) => {
     return p.exp > now() ? p : null;
   } catch (_) { return null; }
 };
-const hostKey = (room) => sign({ c: room.code, p: 'host', n: room.nonce, exp: now() + KEY_TTL });
+// Ustoz kalitida darsning o'zi ham yozilgan: server dars o'rtasida qayta yonsa, xona shu kalitdan tiklanadi (revive)
+const hostKey = (room) => sign({
+  c: room.code, p: 'host', n: room.nonce, exp: now() + KEY_TTL,
+  r: { t: room.title, h: room.hostId, hn: room.hostName, g: room.groupId, gn: room.groupName }
+});
 const studentKey = (room, student) => sign({ c: room.code, p: `s:${student.id}`, name: student.name, t: student.telegram_id || null, n: room.nonce, exp: now() + KEY_TTL });
 const watchKey = (room, staff) => sign({ c: room.code, p: `w:${staff.id}`, name: staff.name, n: room.nonce, exp: now() + KEY_TTL });
 // Kalit faqat shu xona uchun va xona qayta ochilsa eskiradi
@@ -83,14 +88,14 @@ const newCode = () => {
 
 const filesTotal = () => [...rooms.values()].reduce((s, r) => s + r.filesSize, 0);
 
-const create = ({ staff, title, group = null }) => {
+const create = ({ staff, title, group = null, code = null, nonce = null }) => {
   sweep();
   const mine = [...rooms.values()].filter((r) => r.hostId === staff.id);
-  for (const r of mine) close(r); // bitta ustozda bitta faol dars
+  for (const r of mine) close(r, 'new'); // bitta ustozda bitta faol dars
   if (rooms.size >= MAX_ROOMS) fail("Hozir juda ko'p dars ochiq. Birozdan keyin urinib ko'ring.", 429);
   const room = {
-    code: newCode(),
-    nonce: crypto.randomBytes(6).toString('hex'),
+    code: code || newCode(),
+    nonce: nonce || crypto.randomBytes(6).toString('hex'),
     title: String(title || '').trim().slice(0, 60) || 'Jonli dars',
     hostId: staff.id,
     hostName: staff.name,
@@ -105,6 +110,7 @@ const create = ({ staff, title, group = null }) => {
     shapes: [],
     turn: 'host',
     people: new Map(), // pid -> { pid, name, role, sockets: Set, hand, cam, mic, telegramId }
+    away: new Map(),   // pid -> { hand, turn, at }: aloqasi uzilgan o'quvchining holati
     files: [],
     filesSize: 0,
     chat: [],
@@ -123,15 +129,42 @@ const get = (code) => {
 
 const byHost = (staffId) => [...rooms.values()].filter((r) => !r.closed && r.hostId === staffId);
 
-const close = (room) => {
+// Yopilgan darslar: eski kalit bilan qayta "tiklanib" qolmasin
+const ended = new Set();
+// Xona qanday yopilishidan qat'i nazar darsdagilarga xabar boradi (ws.js shu yerga ulanadi)
+const hooks = { onClose: null };
+
+const close = (room, why = 'end') => {
+  if (room.closed) return;
+  try { hooks.onClose?.(room, why); } catch (_) { /* xabar ketmasa ham xona yopiladi */ }
   room.closed = true;
+  ended.add(room.nonce);
+  if (ended.size > 500) ended.delete(ended.values().next().value);
   room.files = [];
   room.filesSize = 0;
   rooms.delete(room.code);
 };
 
 const sweep = () => {
-  for (const r of [...rooms.values()]) if (now() - r.touched > IDLE_MS) close(r);
+  for (const r of [...rooms.values()]) if (now() - r.touched > IDLE_MS) close(r, 'idle');
+};
+
+// Server qayta yonganda (yangilanish yoki uyg'onish) xotiradagi xonalar yo'qoladi.
+// Ustozning imzolangan kaliti hali kuchda bo'lsa, dars o'sha kod bilan tiklanadi:
+// o'quvchilarning kalitlari ham ishlayveradi. Tugatilgan dars tiklanmaydi.
+const revive = (key, state = {}) => {
+  const p = verify(key);
+  if (!p || p.p !== 'host' || !p.r || !p.n || ended.has(p.n) || rooms.has(p.c)) return null;
+  const { t, h, hn, g, gn } = p.r;
+  if ([...rooms.values()].some((r) => r.hostId === h)) return null; // ustoz boshqa dars ochib bo'lgan
+  const room = create({ staff: { id: h, name: hn }, title: t, group: g ? { id: g, name: gn, memberIds: [] } : null, code: p.c, nonce: p.n });
+  try { if (state?.fen) setFen(room, 'host', String(state.fen).slice(0, 100)); } catch (_) { /* doska boshidan */ }
+  return room;
+};
+// Kalit haqiqiy, lekin xona yo'q: server yangilangan, ustoz qaytishi kutiladi
+const awaitsHost = (code, key) => {
+  const p = verify(key);
+  return !!p && p.c === String(code || '') && !ended.has(p.n);
 };
 
 // O'quvchi shu darsga kira oladimi
@@ -148,6 +181,13 @@ const enter = (room, { pid, name, role, telegramId = null }, socket) => {
   if (!p) {
     p = { pid, name: String(name || "O'quvchi").slice(0, 40), role, sockets: new Set(), hand: false, cam: false, mic: false, telegramId };
     room.people.set(pid, p);
+    // Aloqasi uzilib qaytgan o'quvchi: qo'li va navbati o'z joyida
+    const a = room.away.get(pid);
+    room.away.delete(pid);
+    if (a && now() - a.at < AWAY_MS) {
+      p.hand = a.hand;
+      if (a.turn && room.turn === 'host') room.turn = pid;
+    }
   }
   p.sockets.add(socket);
   W.ensureBoard(room, p);
@@ -163,6 +203,7 @@ const leave = (room, pid, socket) => {
   if (p.sockets.size) return false;
   room.people.delete(pid);
   W.offline(room, pid);
+  if (W.isStudent(pid)) room.away.set(pid, { hand: p.hand, turn: room.turn === pid, at: now() });
   if (room.turn === pid) room.turn = 'host';
   return true;
 };
@@ -230,6 +271,7 @@ const setShapes = (room, pid, shapes) => {
 // "Qani Ali, nima yuramiz?" — doskani o'quvchiga berish yoki qaytarib olish
 const giveTurn = (room, pid, to) => {
   if (!isHost(pid)) fail('Navbatni faqat ustoz beradi.');
+  for (const a of room.away.values()) a.turn = false; // ustoz o'zi qaror qildi, eski navbat qaytmaydi
   if (!to || to === 'host') { room.turn = 'host'; return; }
   if (!room.people.has(to) || !W.isStudent(to)) fail("Bu o'quvchi hozir darsda emas.");
   room.turn = to;
@@ -256,6 +298,12 @@ const lowerHand = (room, pid, target) => {
   W.handEvent(room, p.pid, false);
   return p;
 };
+
+// O'quvchi ilovasi uchun: shu o'quvchi kira oladigan ochiq guruh darslari.
+// Guruhsiz dars (masalan, yakka dars) hammaga ko'rsatilmaydi, unga kod bilan kiriladi.
+const openFor = (student) => [...rooms.values()]
+  .filter((r) => !r.closed && r.memberIds && mayJoin(r, student) === null)
+  .map((r) => ({ code: r.code, title: r.title, hostName: r.hostName }));
 
 // ---------------- Chat ----------------
 const say = (room, pid, text) => {
@@ -317,7 +365,7 @@ const summary = (room) => ({
 setInterval(sweep, 10 * 60 * 1000).unref?.();
 
 module.exports = {
-  create, get, byHost, close, sweep, mayJoin, enter, leave, people,
+  create, get, byHost, close, sweep, revive, awaitsHost, hooks, openFor, mayJoin, enter, leave, people,
   canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, lowerHand, say,
   addFile, publicFile, snapshot, summary,
   hostKey, studentKey, watchKey, checkKey,
