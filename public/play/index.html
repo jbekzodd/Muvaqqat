@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<link href="/brand/doska.css?v=1" rel="stylesheet">
+<script src="/brand/doska.js?v=1" defer></script>
 <title>LIVO Chess Play</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
@@ -1767,7 +1769,7 @@ handlers.toast = (m) => toast(m.text);
 handlers.error = (m) => {
   shareOnCreate = 0;
   if (m.code === 'auth') {
-    spectator = true; queue = [];
+    spectator = true; queue = []; document.body.classList.add('mehmon');
     send({ t: 'feed' });
     if (game.id) { send({ t: 'open', id: game.id }); return; }
     if ($('s-home').classList.contains('on')) { $('conn').hidden = false; $('conn').textContent = m.message; } else $('conn').hidden = true;

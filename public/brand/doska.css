@@ -1,0 +1,68 @@
+/* LIVO: past ekranda doska tepasidagi qismni ixchamlash. Darajani doska.js qo'yadi:
+ * dq1 — doska ekranga sig'mayapti, dq2 — hali ham sig'mayapti. Sig'sa, bu qoidalarning hech biri ishlamaydi. */
+
+/* O'yin ilovasi: masala va mashqlar */
+.dq1 :is(#p-puzzle, #p-coords, #p-collect, #p-road) > h1.big,
+.dq1 :is(#p-coords, #p-collect, #p-road) > .sub { display: none; }
+.dq1 #p-puzzle .pzmode { margin-bottom: 6px; grid-template-columns: auto auto auto; }
+.dq1 #p-puzzle .pzmode button { padding: 6px 4px; font-size: 12.5px; min-height: 34px; white-space: nowrap; }
+.dq1 #p-puzzle .stormbar { padding: 5px; margin-bottom: 6px; }
+.dq1 #p-puzzle .pztest { padding: 5px 10px; margin-bottom: 6px; font-size: 12.5px; line-height: 1.3; }
+.dq1 #p-puzzle .pzhead { margin: 0 0 6px; }
+.dq1 #p-puzzle .pzstatus { margin: 8px 0; padding: 9px 12px; }
+.dq1 .cgame .chead { margin-bottom: 8px; }
+.dq1 .cgame .chead div { padding: 3px 4px; }
+.dq1 .cgame .chead b { font-size: 17px; line-height: 1.2; }
+.dq1 .pane > .backbtn { padding: 0 0 6px; }
+.dq1 #s-home > .top { margin-bottom: 8px; }
+.dq2 #s-home > .top { display: none; }
+/* Telegram'siz (saytdan) kirganda tepadagi sariq yozuv logotip va menyuni yopmasin */
+.mehmon .conn:not([hidden]) ~ .app:has(> #s-home.on) { padding-top: 38px; }
+
+/* Maktab ilovasi: masalalar va test */
+.dq1 #s-puzzles .pz-top { margin-bottom: 6px; }
+.dq1 #s-puzzles .pz-top .back { width: 34px; height: 34px; }
+.dq1 #s-puzzles .myrating { height: auto; margin-bottom: 6px; gap: 6px; }
+.dq1 #s-puzzles .myrating div { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 9px; border-radius: 10px; }
+.dq1 #s-puzzles .myrating small { font-size: 10.5px; letter-spacing: 0; text-transform: none; }
+.dq1 #s-puzzles .myrating b { font-size: 15px; }
+.dq1 #s-puzzles .pz-head { margin-bottom: 6px; }
+.dq2 #s-puzzles .myrating { display: none; }
+.dq1 #s-learn .lx-top { margin-bottom: 6px; }
+.dq1 #s-learn .tq-q { padding: 8px 12px; margin: 0 0 8px; font-size: 15px; }
+.dq2 .app:has(> #s-learn.on) > .top { display: none; }
+
+/* Partiya tahlili: o'yinchilar kartasi doskaning ostiga o'tadi */
+.dq1 #main .left { display: flex; flex-direction: column; }
+.dq1 #main .left > .players { order: 5; margin: 10px 0 0; }
+.dq1 #main .left > .progress:not(.done) { margin-top: 16px; } /* yugurayotgan ot "Orqaga" tugmasini yopmasin */
+
+/* Doska chetidagi harf va raqamlar o'z katagida tursin (harflar bir katak o'ngga surilib, oxirgisi kesilib qolgan edi) */
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.ranks { left: 0; top: 0; width: 12.5%; height: 100%; }
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.ranks coord { transform: none; padding: 2px 0 0 3px; text-align: left; line-height: 1.1; }
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: 12.5%; padding: 0; text-align: right; text-transform: lowercase; align-items: flex-end; }
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.files coord { padding: 0 3px 2px 0; line-height: 1.1; }
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords:not(.black) coord:nth-child(odd),
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.black coord:nth-child(even) { color: var(--sq-light); }
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords:not(.black) coord:nth-child(even),
+:is(#s-puzzles, #s-analysis, #s-learn, #main, .bwrap, .boardbox, .fboard) .cg-wrap coords.black coord:nth-child(odd) { color: var(--sq-dark); }
+
+/* Jonli dars telefonda: doska kesilmaydi, suhbat va kameralar uning ostida */
+@media (max-width: 760px) {
+  #room > .top { padding: 6px 10px; gap: 6px; }
+  #room > .top button { padding: 6px 8px; font-size: 12.5px; }
+  #room > .files { min-height: 0; padding: 4px 10px; }
+  #room > .files:has(> #upWrap.hidden):not(:has(#fileList a)) { display: none; }
+  #room > .main { overflow-y: auto; }
+  #room .center { flex: none; overflow: visible; padding: 4px 10px 8px; }
+  #room .turnbar { margin: 4px 0 6px; padding: 6px 12px; }
+  #room .side { flex: 1 0 auto; max-height: none; }
+  #room .vids, #room .people { max-height: 34vh; }
+  #room .chat { min-height: 120px; }
+  #room .chat .log { max-height: 30vh; }
+}
+
+/* O'yindan keyingi tahlil oynasi: juda past yoki yonboshlangan ekranda ham doska sig'adi */
+@media (max-width: 959px) {
+  #lvT .bw { max-width: max(220px, calc(var(--tg-viewport-stable-height, 100vh) - 160px)); margin-left: auto; margin-right: auto; }
+}
