@@ -27,11 +27,14 @@ const ENGINE = {
   maxPlies: 160
 };
 // Xatolarni chuqur qayta tekshirish: ko'pi bilan 12 pozitsiya, 1 soniyadan. Navbat uzun bo'lsa o'tkazib yuboriladi: hech kim kutib qolmasin
-const REFINE = { max: Number(process.env.TAHLIL_REFINE ?? 12), movetime: 1000, depth: 20 };
+const REFINE = { max: Number(process.env.TAHLIL_REFINE ?? 16), movetime: 1000, depth: 18 };
 const engineOpts = () => (REFINE.max > 0 && queue.length < 3 ? { ...ENGINE, refine: REFINE } : ENGINE);
 const DEEP = { movetime: Number(process.env.TAHLIL_DEEP_MOVETIME) || 1500, depth: 20, maxPlies: 200 };
 
 let telegram = null;
+// Tugma tahlilni darrov ochadi (bir bosishda). Havola https bo'lmasa (sinov) eski yo'l: o'yin kartasi orqali
+let webUrl = '';
+const openBtn = (id) => ({ text: '🔍 Tahlilni ochish', style: 'primary', ...(webUrl ? { web_app: { url: `${webUrl}/play/?go=${encodeURIComponent(`tahlil=${id}`)}` } } : { callback_data: `tz:${id}` }) });
 let botUsername = null;
 const queue = [];
 let running = false;
@@ -215,7 +218,7 @@ const sendReport = async (chatId, record, { viewer, head, kb }) => {
 const sendExternal = async (me, record, g, { video = true } = {}) => {
   if (!telegram || !me.telegram_id) return;
   const viewer = g.me;
-  const kb = { inline_keyboard: [[{ text: '🔍 Tahlilni ochish', callback_data: `tz:${record.gameId}`, style: 'primary' }], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
+  const kb = { inline_keyboard: [[openBtn(record.gameId)], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
   const sent = await sendReport(me.telegram_id, record, { viewer, head: extHead(g, viewer), kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
   if (video && sent) queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent.message_id, kb });
 };
@@ -350,7 +353,7 @@ const shareUrl = () => {
 
 const buttons = (gameId) => ({
   inline_keyboard: [
-    [{ text: '🔍 Tahlilni ochish', callback_data: `tz:${gameId}`, style: 'primary' }],
+    [openBtn(gameId)],
     ...(botUsername ? [[{ text: "👥 Do'stlarga yuborish", url: shareUrl() }]] : [])
   ]
 });
@@ -388,7 +391,8 @@ const viewFor = async (gameId, player) => {
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
-  return { ...base, locked: false, plies: r.plies.map((m) => ({ san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
+  const words = require('./words').wordsOf(r);
+  return { ...base, locked: false, plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 
 // Admin: chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel bilan) — navbat bo'sh paytda
@@ -562,7 +566,8 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   }));
 };
 
-const init = ({ telegram: tg, username }) => {
+const init = ({ telegram: tg, username, url }) => {
+  webUrl = /^https:\/\//.test(url || '') ? url : '';
   telegram = tg; botUsername = username || null;
   store.init().catch(() => {});
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Tahlil navbati: ${e.message}`)); });

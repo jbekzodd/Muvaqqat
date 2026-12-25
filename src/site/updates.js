@@ -8,7 +8,9 @@ const UPDATES = [
     "Har yurishga ketgan vaqt yurish yonida ko'rinadi, vaqt sarfi alohida chizmada.",
     "Telegram xabarida o'yin sur'ati: tez o'ynadingiz, o'rta me'yorda yoki ko'p o'ylayapsiz. Partiyaning vaqtiga qarab baholanadi.",
     "Chess.com partiyalari Maktabdagi tahlilda ham ochiladi, yangi partiya tezroq topiladi.",
-    "Eng muhim xatolar ikkinchi marta, chuqurroq tekshiriladi.",
+    "Belgilar aniqroq: shubhali yurishlar ikkinchi marta, chuqurroq tekshiriladi, nazariya yurishlariga xato belgisi qo'yilmaydi.",
+    "Har yurishga o'zbekcha izoh va baho grafigi.",
+    "\"Tahlilni ochish\" tugmasi tahlilni bir bosishda ochadi.",
     "O'yin tugagach yangi natija ekrani: natija, vaqt sarfi va \"O'yinni tahlil qilish\" tugmasi.",
   ] },
   { date: '2026-12-25', title: "Raqib kartasi", items: [

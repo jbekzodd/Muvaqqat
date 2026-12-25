@@ -69,8 +69,9 @@ const isSacrifice = (info) => {
 /**
  * Yurish sinfi: book | brilliant | best | good | inaccuracy | mistake | blunder
  */
-const classify = ({ loss, isBest, book, sacrifice, wpBefore, wpAfter }) => {
-  if (book && loss < TH.inaccuracy) return 'book';
+// named: pozitsiyaning o'zi ochilishlar kitobida nomlangan (masalan Lolli hujumi): bunday yurishga mayda tebranish uchun belgi qo'yilmaydi
+const classify = ({ loss, isBest, book, named, sacrifice, wpBefore, wpAfter }) => {
+  if (book && loss < (named ? TH.blunder : TH.inaccuracy)) return 'book';
   if (sacrifice && loss < TH.good && wpBefore > 20 && wpBefore < 92 && wpAfter >= 45) return 'brilliant';
   if (isBest || loss < 0.6) return 'best';
   if (loss < TH.inaccuracy) return 'good';

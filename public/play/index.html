@@ -1580,6 +1580,7 @@ const gameToken = (() => {
   const go = sp.get('go');
   try {
     if (q) { sessionStorage.setItem('livo_gt', q); history.replaceState(null, '', location.pathname + (go ? '#' + go : location.hash)); return q; }
+    if (go) history.replaceState(null, '', location.pathname + '#' + go); // tahlil tugmasi ilovani to'g'ridan-to'g'ri ochganda
     return sessionStorage.getItem('livo_gt');
   } catch (_) { return q; }
 })();

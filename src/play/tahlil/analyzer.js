@@ -33,6 +33,13 @@ const bookName = (fen) => {
 
 const npmOf = (chess) => chess.board().flat().reduce((a, p) => a + (p && p.type !== 'p' && p.type !== 'k' ? M.VALUE[p.type] : 0), 0);
 
+// Qurbonlik belgilari (yurishdan keyingi pozitsiyada)
+const sacOf = ({ after, mv }) => {
+  const pos = new Chess(after); const opp = mv.color === 'w' ? 'b' : 'w';
+  const attackedBy = pos.attackers(mv.to, opp).map((sq) => M.VALUE[pos.get(sq).type]);
+  return M.isSacrifice({ piece: mv.piece, captured: mv.captured, attackedBy, defended: pos.attackers(mv.to, mv.color).length > 0 });
+};
+
 // Dvigatel natijasi: { move, score } — score navbatdagi tomon uchun
 const terminalScore = (chess) => (chess.isCheckmate() ? -10000 : 0);
 
@@ -78,20 +85,51 @@ const analyse = async (game, engine, opts = {}) => {
   });
   // Bahosi olinmagan pozitsiyalar qo'shnisidan to'ldiriladi
   for (let i = 0; i < white.length; i++) if (white[i] == null) white[i] = i ? white[i - 1] : 20;
-  // Ikkinchi o'tish: xato bo'lib ko'ringan yurishlar ancha chuqur qayta tekshiriladi (kutish vaqti chegaralangan)
+  const shallow = [...white]; let deepSet = null;
+  // Ikkinchi o'tish: baho keskin o'zgargan joylar ancha chuqur qayta tekshiriladi (kutish vaqti chegaralangan).
+  // Bitta pozitsiya aniqlansa, qo'shni yurishning bahosi ham o'zgaradi, shuning uchun eng shubhalisi har safar qaytadan tanlanadi:
+  // yaxshi yurishga "xato" belgisi qo'yilib qolmasin.
   if (opts.refine) {
-    const { max = 12, movetime: mt = 1000, depth: dp = 20 } = opts.refine;
-    const bad = plies.map((p, i) => { const g = p.mv.color === 'w' ? 1 : -1; return { i, l: M.winPct(white[i] * g) - M.winPct(white[i + 1] * g) }; }).filter((x) => x.l >= 7).sort((a, b) => b.l - a.l);
-    const todo = [...new Set(bad.flatMap((x) => [x.i, x.i + 1]))].filter((i) => i === 0 || plies[i - 1].terminal == null).slice(0, max);
-    for (const i of todo) {
+    const { max = 12, movetime: mt = 1000, depth: dp = 20, from = 4 } = opts.refine;
+    const deep = new Set(plies.map((p, i) => (p.terminal != null ? i + 1 : -1)).filter((i) => i >= 0));
+    deepSet = deep;
+    const lossAt = (i) => { const g = plies[i].mv.color === 'w' ? 1 : -1; return M.winPct(white[i] * g) - M.winPct(white[i + 1] * g); };
+    // Avval belgisi shubhali yurishlar (10-25%), keyin aniq qo'pol xatolar, oxirida mayda noaniqliklar
+    const rank = (l) => { const a = Math.abs(l); return a >= 10 && a < 25 ? 200 + a : a >= 25 ? 100 + a : a; };
+    const check = async (i) => {
+      deep.add(i);
       const r = await engine(fens[i], { movetime: mt, depth: dp, fresh: false }).catch(() => null);
       if (r && r.score != null) { evals[i] = r; white[i] = fens[i].split(' ')[1] === 'w' ? r.score : -r.score; }
+    };
+    // "Ajoyib" maqtovi ham tekshirilsin: qurbonlik aslida xato bo'lib chiqishi mumkin (ko'pi bilan 2 ta)
+    const praise = plies.map((p, i) => i).filter((i) => i >= 6 && Math.abs(lossAt(i)) < 3 && sacOf(plies[i]) && !bookName(plies[i].after)).slice(0, 2);
+    let left = max;
+    for (const i of praise.flatMap((x) => [x, x + 1])) if (!deep.has(i)) { await check(i); left -= 1; }
+    while (left > 0) {
+      const next = plies.map((_, i) => ({ i, l: lossAt(i) })).filter((x) => (x.l >= from || x.l <= -from) && !(deep.has(x.i) && deep.has(x.i + 1))).sort((a, b) => rank(b.l) - rank(a.l))[0];
+      if (!next) break;
+      for (const i of [next.i, next.i + 1]) {
+        if (deep.has(i) || left <= 0) continue;
+        left -= 1; await check(i);
+      }
+    }
+    // Chegaradagi belgi (?! yoki ?): "o'ynalgan" va "eng yaxshi" yurishdan keyingi pozitsiyalar bir xil chuqurlikda solishtiriladi.
+    // Turli pozitsiyalar bahosi 20-40 santipeshkaga tebranadi, shu tebranish uchun yaxshi yurish xato bo'lib qolmasin
+    const edge = plies.map((_, i) => ({ i, l: lossAt(i) })).filter((x) => x.l >= 5 && x.l < 13 && deep.has(x.i) && deep.has(x.i + 1)).sort((a, b) => b.l - a.l).slice(0, opts.refine.edge ?? 5);
+    for (const { i } of edge) {
+      const g = plies[i].mv.color === 'w' ? 1 : -1; const best = evals[i]?.move;
+      if (!best || best === plies[i].mv.from + plies[i].mv.to + (plies[i].mv.promotion || '')) continue;
+      let c; try { c = new Chess(fens[i]); c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }); } catch (_) { continue; }
+      if (c.isGameOver()) continue;
+      const r = await engine(c.fen(), { movetime: mt, depth: dp, fresh: false }).catch(() => null);
+      if (r && r.score != null && -r.score < white[i] * g) white[i] = -r.score * g;
     }
   }
   const wpsWhite = white.map(M.winPct);
 
   const out = [];
-  let inBook = true;
+  // Nazariya: nomlangan oxirgi pozitsiyagacha (orasida nomsiz pozitsiya bo'lishi mumkin)
+  const lastBook = plies.slice(0, 30).reduce((a, p, i) => (bookName(p.after) ? i : a), -1);
   for (let i = 0; i < plies.length; i++) {
     const p = plies[i]; const mv = p.mv;
     const color = mv.color;
@@ -101,15 +139,14 @@ const analyse = async (game, engine, opts = {}) => {
     const uci = mv.from + mv.to + (mv.promotion || '');
     const best = evals[i]?.move || null;
     const isBest = !!best && best === uci;
-    const loss = Math.max(0, wpBefore - wpAfter);
-    const bk = inBook && i < 30 && !!bookName(p.after);
-    if (!bk) inBook = false;
-    // Qurbonlik belgilari (yurishdan keyingi pozitsiyada)
-    const pos = new Chess(p.after);
-    const opp = color === 'w' ? 'b' : 'w';
-    const attackers = pos.attackers(mv.to, opp).map((sq) => M.VALUE[pos.get(sq).type]);
-    const sacrifice = M.isSacrifice({ piece: mv.piece, captured: mv.captured, attackedBy: attackers, defended: pos.attackers(mv.to, color).length > 0 });
-    const cls = M.classify({ loss, isBest, book: bk, sacrifice, wpBefore, wpAfter });
+    let loss = Math.max(0, wpBefore - wpAfter);
+    // Ikki tomoni har xil chuqurlikda baholangan yurish: farq chuqurlikdan ham chiqadi, shuning uchun bir xil chuqurlikdagi farqdan oshirmaymiz
+    if (deepSet && deepSet.has(i) !== deepSet.has(i + 1)) loss = Math.min(loss, Math.max(0, M.winPct(shallow[i] * sgn) - M.winPct(shallow[i + 1] * sgn)));
+    // Chuqur tekshirilmagan mayda farq (5-7%) belgi uchun yetarli dalil emas
+    if (deepSet && !(deepSet.has(i) && deepSet.has(i + 1)) && loss >= M.TH.inaccuracy && loss < M.TH.inaccuracy + 2) loss = M.TH.inaccuracy - 0.1;
+    const bk = i <= lastBook;
+    const sacrifice = sacOf(p);
+    const cls = M.classify({ loss, isBest, book: bk, named: bk && !!bookName(p.after), sacrifice, wpBefore, wpAfter });
     let bestSan = null;
     if (best && !isBest) {
       try { const c = new Chess(p.before); bestSan = c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san; } catch (_) { /* e'tiborsiz */ }
@@ -126,7 +163,9 @@ const analyse = async (game, engine, opts = {}) => {
       phase: M.phaseOf(i, p.npm), book: bk,
       complex: p.legal >= 28 && !recapture && !mv.san.includes('+'),
       check: mv.san.includes('+') || mv.san.includes('#'), capture: !!mv.captured,
-      from: mv.from, to: mv.to
+      from: mv.from, to: mv.to,
+      // Izoh uchun: eng yaxshi variant va raqib javobining davomi (faqat belgili yurishlarda)
+      ...(['inaccuracy', 'mistake', 'blunder'].includes(cls) ? { pv: evals[i]?.pv || null, pvR: evals[i + 1]?.pv || null } : {})
     });
   }
   const wpsMover = wpsWhite;
@@ -136,7 +175,7 @@ const analyse = async (game, engine, opts = {}) => {
   };
   // Ochilish nomi: kitobdagi oxirgi mos pozitsiya
   let opening = null;
-  for (const p of plies.slice(0, 30)) { const n = bookName(p.after); if (n) opening = n; else break; }
+  if (lastBook >= 0) opening = bookName(plies[lastBook].after);
   return {
     v: 1,
     plies: out,

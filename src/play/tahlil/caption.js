@@ -1,5 +1,6 @@
 const { moveNo } = require('./analyzer');
 const PACE = require('./pace');
+const { whyOf } = require('./words');
 
 /**
  * Telegram xabari matnlari (HTML). Sof funksiyalar — test qilinadi.
@@ -109,6 +110,9 @@ const cardCaption = ({ an, km, names, result, reason, viewer, head }) => {
   if (bad.length) {
     lines.push('', '<b>Qayta ko\'rib chiqing:</b>');
     for (const m of bad) lines.push(`${m.cls === 'blunder' ? '🔴' : '🟠'} ${esc(moveNo(m.ply, m.san))}${m.cls === 'blunder' ? '??' : '?'} → <b>${esc(m.bestSan)}</b>`);
+    // Eng katta xatoning sababi so'z bilan
+    const worst = [...bad].sort((a, b) => (b.wpBefore - b.wpAfter) - (a.wpBefore - a.wpAfter))[0]; const why = whyOf(an, worst.ply);
+    if (why) lines.push(`${esc(moveNo(worst.ply, worst.san))}: ${esc(why[0].toLowerCase() === why[0] || /^(Oq|Qora) /.test(why) ? why.replace(/^(Oq|Qora) /, (x) => x.toLowerCase()) : why)}.`);
   }
   if (km.finest != null && P[km.finest].color === viewer) lines.push('', `✨ Eng chiroyli yurishingiz: <b>${esc(moveNo(km.finest, P[km.finest].san))}</b>`);
   const pace = paceBlock(an, viewer, result, reason); if (pace.length) lines.push('', ...pace);

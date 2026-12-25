@@ -667,7 +667,7 @@ const startPlayBot = async () => {
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
   gamecard.init(bot.telegram);
-  require('./tahlil').init({ telegram: bot.telegram, username: bot.botInfo.username });
+  require('./tahlil').init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
   require('./feed').init({ telegram: bot.telegram, username: bot.botInfo.username });
   refreshPodium().catch(() => {});
   bot.launch().catch((e) => logger.error(`O'yin boti to'xtadi: ${e.message}`));

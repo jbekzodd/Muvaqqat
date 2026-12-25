@@ -231,6 +231,7 @@
   </div>
 </div>
 
+<script src="/review/explain.js"></script>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
@@ -304,13 +305,14 @@ const terminal = (fen) => {
   return null;
 };
 
-const classify = (i) => {
+// cap: ikki tomoni har xil chuqurlikda baholangan bo'lsa, farq birinchi (bir xil chuqurlikdagi) hisobdan oshirilmaydi
+const classify = (i, cap = null) => {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return;
   const white = moves[i].color === 'w';
   const before = white ? winChance(a.cp) : 100 - winChance(a.cp);
   const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
-  const loss = Math.max(0, before - after);
+  const loss = Math.min(cap ?? 100, Math.max(0, before - after));
   const uci = moves[i].from + moves[i].to + (moves[i].promotion || '');
   let kind = 'good';
   if (a.best && uci === a.best) kind = 'best';
@@ -381,13 +383,13 @@ const deepPass = async () => {
   const bad = verdict.map((v, i) => ({ i, l: v?.loss || 0 })).filter((x) => x.l >= 7).sort((a, b) => b.l - a.l).slice(0, DEEP.moves);
   if (!bad.length) return;
   const todo = [...new Set(bad.flatMap((x) => [x.i, x.i + 1]))].filter((i) => !terminal(fens[i]));
-  const w = new Worker('/engine/sf19.js');
+  const w = new Worker('/engine/sf19.js'); const was = verdict.map((v) => v?.loss ?? null); const deep = new Set(todo);
   try {
     await waitReady(w);
     for (let k = 0; k < todo.length; k++) {
       $('status').textContent = `Tahlil tayyor. Muhim yurishlar chuqur tekshirilyapti: ${k + 1}/${todo.length}`;
       const i = todo[k]; const e = await analysePosition(fens[i], w, DEEP.depth, DEEP.movetime);
-      if (e.pv?.length) { evals[i] = e; if (i > 0) classify(i - 1); if (i < moves.length) classify(i); }
+      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null); }
     }
   } finally { w.terminate(); }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}, muhim yurishlar ${DEEP.depth}`;
@@ -528,14 +530,17 @@ const showPly = (p, animate = true) => {
   else {
     const who = last.color === 'w' ? names.white.name : names.black.name;
     let text;
-    if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
+    // So'z bilan izoh: nima yutqazildi yoki nima o'tkazib yuborildi
+    let words = ''; try { words = window.LivoExplain?.explain(Chess, { fen: fens[ply - 1], move: last.from + last.to + (last.promotion || ''), prev: moves[ply - 2], kind: v.kind, best: prevBest, reply: evals[ply]?.best, pv: evals[ply - 1]?.pv, pvR: evals[ply]?.pv, before: evals[ply - 1]?.cp || 0, after: evals[ply]?.cp || 0 }).text || ''; } catch (_) {}
+    if (words && !['inaccuracy', 'mistake', 'blunder'].includes(v.kind)) text = esc(words);
+    else if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
     else if (v.kind === 'good') text = 'Yaxshi yurish — vaziyat deyarli o\'zgarmadi.' + (prevBest ? ` Dvigatel varianti: ${esc(sanOf(fens[ply - 1], prevBest))}.` : '');
     else {
       const bestSan = prevBest ? sanOf(fens[ply - 1], prevBest) : null;
       const line = (evals[ply - 1]?.pv || []).slice(0, 5);
       const pvSan = []; const tmp = new Chess(fens[ply - 1]);
       for (const u of line) { try { pvSan.push(tmp.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san); } catch (_) { break; } }
-      text = `G'alaba ehtimoli ${Math.round(v.loss)}% ga tushdi. ` +
+      text = (words ? `<b>${esc(words)}</b><br>` : '') + `G'alaba ehtimoli ${Math.round(v.loss)}% ga tushdi. ` +
         (bestSan ? `Eng yaxshisi <b>${esc(bestSan)}</b> edi (doskada yashil o'q)` + (pvSan.length > 1 ? `: ${esc(pvSan.join(' '))}` : '') + '.' : '') +
         ` Baho: ${fmtScore(evals[ply - 1])} → ${fmtScore(evals[ply])}.`;
     }
