@@ -2028,11 +2028,27 @@ const reviewLast = async () => {
   }
   b.disabled = false;
 };
-// Istalgan o'yinni tanlash: Lichess va LIVO Play o'yinlari ro'yxati
+// Istalgan o'yinni tanlash: Chess.com, Lichess va LIVO Play o'yinlari ro'yxati
+const ccDirect = new Map(); // server Chess.com'ga yetolmaganda telefonning o'zi olgan partiyalar
+const ccLoad = async (nick) => {
+  const get = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout?.(12000) }); if (!r.ok) throw new Error("Chess.com hozir javob bermadi. Birozdan keyin qayta oching."); return r.json(); };
+  const ar = (await get(`https://api.chess.com/pub/player/${encodeURIComponent(nick.toLowerCase())}/games/archives`)).archives || []; const out = [];
+  for (const u of ar.slice(-3).reverse()) {
+    for (const g of ((await get(String(u).replace(/^http:/, 'https:'))).games || []).reverse()) {
+      const m = /\/game\/(live|daily)\/(\d+)/.exec(g.url || ''); if (!m || !g.pgn || g.rules !== 'chess' || out.length >= 20) continue;
+      const id = `${m[1]}-${m[2]}`; const white = g.white.username.toLowerCase() === nick.toLowerCase(); const mine = white ? g.white : g.black;
+      ccDirect.set(id, { url: g.url, pgn: g.pgn, white: g.white, black: g.black, time_class: g.time_class });
+      out.push({ source: 'chesscom', id, at: g.end_time * 1000, color: white ? 'oq' : 'qora', opponent: (white ? g.black : g.white).username, speed: g.time_class,
+        result: mine.result === 'win' ? "g'alaba" : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(mine.result) ? 'durang' : "mag'lubiyat" });
+    }
+    if (out.length >= 20) break;
+  }
+  return out;
+};
 const openReview = async (source, id, btn) => {
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   try {
-    const r = await api('POST', '/games/review', { source, id });
+    const r = await api('POST', '/games/review', { source, id, game: ccDirect.get(id) });
     sessionStorage.setItem('livo_review', JSON.stringify(r.game));
     $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
     location.href = '/review/';
@@ -2043,12 +2059,13 @@ const pickGame = async () => {
   openSheet(el('h3', '', "Qaysi o'yinni tahlil qilamiz?"), body);
   let r;
   try { r = await api('GET', '/games/list'); } catch (e) { body.replaceChildren(el('p', 'muted', e.message)); return; }
+  if (r.chesscomError && me?.student?.chesscom) try { r.chesscom = await ccLoad(me.student.chesscom); r.chesscomError = null; } catch (e) { r.chesscomError = e.message; }
   const tabs = el('div', 'row-btns'); const list = el('div');
-  const groups = [['livo', 'LIVO Play', r.livo], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || (k === 'lichess' && me?.student?.lichess));
+  const groups = [['livo', 'LIVO Play', r.livo], ['chesscom', 'Chess.com', r.chesscom || []], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || me?.student?.[k]);
   const draw = (k) => {
     tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.k === k));
     const g = groups.find((x) => x[0] === k); const a = g ? g[2] : [];
-    if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
+    if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : k === 'chesscom' ? (r.chesscomError || "Chess.com'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
     list.replaceChildren(...a.map((x) => {
       const row = el('div', 'row-item');
       const t = el('div'); t.style.minWidth = '0';
@@ -2057,7 +2074,7 @@ const pickGame = async () => {
       row.append(t, b); return row;
     }));
   };
-  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Botda Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
+  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Profilda Chess.com yoki Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
   groups.forEach(([k, label, a]) => { const b = btnEl(`${label} · ${a.length}`, '', () => draw(k)); b.dataset.k = k; tabs.append(b); });
   body.replaceChildren(tabs, el('p', 'muted', `Kuniga ${r.perDay} ta partiya chuqur tahlil qilinadi. Ro'yxatni ko'rish limitni kamaytirmaydi.`), list);
   draw(groups[0][0]);

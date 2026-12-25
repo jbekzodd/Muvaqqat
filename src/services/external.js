@@ -58,11 +58,10 @@ const CC = { chess_rapid: 'Rapid', chess_blitz: 'Blitz', chess_bullet: 'Bullet',
 
 const chesscom = async (user) => {
   const name = user.toLowerCase();
-  const [p, st] = await Promise.all([
-    getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}`),
-    getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}/stats`).catch(() => null)
-  ]);
+  // Chess.com bir vaqtda kelgan so'rovlarni rad etishi mumkin (429), shuning uchun ketma-ket so'raymiz
+  const p = await getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}`);
   if (!p) return null;
+  const st = await getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}/stats`).catch(() => null);
   const games = { all: 0, win: 0, loss: 0, draw: 0 };
   const perfs = [];
   for (const [k, label] of Object.entries(CC)) {
@@ -116,6 +115,36 @@ const verify = async (site, user) => {
   }
 };
 
+// ---------------- Chess.com partiyalari (Maktabdagi tahlil ro'yxati) ----------------
+const ccGameId = (g) => { const m = /\/game\/(live|daily)\/(\d+)/.exec(g?.url || ''); return m ? `${m[1]}-${m[2]}` : null; };
+const ccCache = new Map(); // nik -> { at, list }
+// Oxirgi partiyalar, yangisidan eskisiga: oy fayllari ketma-ket olinadi, ko'pi bilan oxirgi 3 ta faol oy
+const chesscomGames = async (user, limit = 20) => {
+  const name = cleanName(user).toLowerCase(); if (!validName(name)) return [];
+  const hit = ccCache.get(name); if (hit && Date.now() - hit.at < 60 * 1000) return hit.list;
+  const ar = await getJson(`https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`);
+  const list = [];
+  for (const u of (ar?.archives || []).slice(-3).reverse()) {
+    if (!/^https?:\/\/api\.chess\.com\/pub\/player\//.test(u)) continue;
+    const { games = [] } = (await getJson(u.replace(/^http:/, 'https:'))) || {};
+    list.push(...games.filter((g) => g.pgn && g.rules === 'chess' && ccGameId(g)).reverse());
+    if (list.length >= limit) break;
+  }
+  if (ccCache.size > 200) ccCache.clear();
+  ccCache.set(name, { at: Date.now(), list: list.slice(0, limit) });
+  return list.slice(0, limit);
+};
+const CC_DRAW = ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'];
+const ccRow = (g, user) => {
+  const white = String(g.white?.username).toLowerCase() === String(user).toLowerCase(); const mine = white ? g.white : g.black; const opp = white ? g.black : g.white;
+  const [b, i] = String(g.time_control || '').split('+').map(Number);
+  return { source: 'chesscom', id: ccGameId(g), at: g.end_time ? new Date(g.end_time * 1000).toISOString() : null, color: white ? 'oq' : 'qora', opponent: opp?.username || '?',
+    result: mine?.result === 'win' ? "g'alaba" : CC_DRAW.includes(mine?.result) ? 'durang' : "mag'lubiyat", speed: Number.isFinite(b) ? `${Math.round(b / 60 * 10) / 10}+${i || 0}` : g.time_class || null };
+};
+// Tahlil sahifasi uchun partiya. g — Chess.com javobidagi yozuv
+const ccReview = (g, user) => ({ id: ccGameId(g), pgn: g.pgn, white: { name: g.white?.username || '?', rating: g.white?.rating || null }, black: { name: g.black?.username || '?', rating: g.black?.rating || null },
+  orientation: String(g.black?.username).toLowerCase() === String(user).toLowerCase() ? 'black' : 'white', opening: null, speed: g.time_class || null, url: g.url });
+
 // Profildagi asosiy reyting (Lichess: rapid > blitz > classical > bullet)
 const mainRating = (p) => {
   if (!p) return null;
@@ -126,4 +155,4 @@ const mainRating = (p) => {
   return null;
 };
 
-module.exports = { profile, verify, authHeaders, cleanName, validName, mainRating };
+module.exports = { chesscomGames, ccGameId, ccRow, ccReview, profile, verify, authHeaders, cleanName, validName, mainRating };

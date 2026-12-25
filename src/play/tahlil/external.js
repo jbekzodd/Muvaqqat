@@ -184,6 +184,14 @@ const link = async (playerId, site, user) => {
   return { ok: true, user: name };
 };
 
+// Sayt tekshirishga javob bermaganda: faqat yozilishi to'g'ri nik saqlanadi
+const linkUnchecked = (playerId, site, user) => {
+  user = cleanName(user);
+  if (!SITES[site]?.re.test(user)) return { ok: false, code: 'bad' };
+  setLink(playerId, site, user);
+  return { ok: true, user };
+};
+
 const unlink = (playerId, site) => {
   const L = { ...linksOf(playerId) };
   delete L[site];
@@ -294,4 +302,4 @@ const start = (opts) => {
   timers = [every(w.tickLichess, LICHESS_MS, false), every(w.tickChesscom, CHESSCOM_MS, true)];
 };
 
-module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };
+module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, linkUnchecked, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };

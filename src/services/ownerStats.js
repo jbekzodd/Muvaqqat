@@ -392,7 +392,9 @@ const profile = async (kind, id, now = Date.now()) => {
 };
 
 // Bitta o'yinni PGN qilib berish (Owner Panel'dagi "Ko'rish" tugmasi tahlil oynasida ochadi)
-const gamePgn = async (id) => {
+// clocks: har yarim yurishdan keyin soatda qolgan vaqt (ms). Berilsa, PGN'ga [%clk] bo'lib yoziladi
+const clkTag = (ms) => { const t = Math.max(0, ms / 1000); const h = Math.floor(t / 3600); const m = Math.floor(t % 3600 / 60); return `{[%clk ${h}:${String(m).padStart(2, '0')}:${(t % 60).toFixed(1).padStart(4, '0')}]}`; };
+const gamePgn = async (id, { clocks = null } = {}) => {
   const g = await one(supabase.from('games').select('id, white_id, black_id, start_fen, moves, result, created_at, time_base, increment').eq('id', id));
   if (!g) return null;
   const ids = [g.white_id, g.black_id].filter(Boolean);
@@ -401,6 +403,7 @@ const gamePgn = async (id) => {
   const q = (v) => String(v).replace(/["\\\]]/g, '');
   const result = g.result && g.result !== '*' ? g.result : '*';
   const head = [`[Event "LIVO Chess Play"]`, `[Date "${String(g.created_at).slice(0, 10).replace(/-/g, '.')}"]`, `[White "${q(nm(g.white_id))}"]`, `[Black "${q(nm(g.black_id))}"]`, `[Result "${result}"]`];
+  if (clocks && g.time_base) head.push(`[TimeControl "${g.time_base}+${g.increment || 0}"]`);
   if (g.start_fen) head.push('[SetUp "1"]', `[FEN "${q(g.start_fen)}"]`);
   const moves = Array.isArray(g.moves) ? g.moves.map((m) => (typeof m === 'string' ? m : m?.san)).filter(Boolean) : [];
   const blackFirst = g.start_fen && g.start_fen.split(' ')[1] === 'b';
@@ -409,7 +412,7 @@ const gamePgn = async (id) => {
   moves.forEach((m, i) => {
     const whiteMove = blackFirst ? i % 2 === 1 : i % 2 === 0;
     if (whiteMove) out.push(`${no}.`); else if (i === 0) out.push(`${no}...`);
-    out.push(m);
+    out.push(m); if (clocks && clocks[i] != null) out.push(clkTag(clocks[i]));
     if (!whiteMove) no += 1;
   });
   return { id: g.id, moves: moves.length, pgn: `${head.join('\n')}\n\n${out.join(' ')} ${result}`.trim(), white: nm(g.white_id), black: nm(g.black_id) };

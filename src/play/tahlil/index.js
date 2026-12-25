@@ -26,6 +26,9 @@ const ENGINE = {
   depth: Number(process.env.TAHLIL_DEPTH) || 14,
   maxPlies: 160
 };
+// Xatolarni chuqur qayta tekshirish: ko'pi bilan 12 pozitsiya, 1 soniyadan. Navbat uzun bo'lsa o'tkazib yuboriladi: hech kim kutib qolmasin
+const REFINE = { max: Number(process.env.TAHLIL_REFINE ?? 12), movetime: 1000, depth: 20 };
+const engineOpts = () => (REFINE.max > 0 && queue.length < 3 ? { ...ENGINE, refine: REFINE } : ENGINE);
 const DEEP = { movetime: Number(process.env.TAHLIL_DEEP_MOVETIME) || 1500, depth: 20, maxPlies: 200 };
 
 let telegram = null;
@@ -97,7 +100,7 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
   const humans = humanIds(job, ps);
   if (!humans.length) return null;
   const t0 = Date.now();
-  const an = await A.analyse(job, engine, ENGINE);
+  const an = await A.analyse(job, engine, engineOpts());
   const km = A.keyMoments(an);
   const w = ps.get(job.whiteId) || {}; const b = ps.get(job.blackId) || {};
   const names = {
@@ -173,7 +176,7 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
   }
   if (!ent.unlimited && !job.free) store.useOne(me.id);
   const t0 = Date.now();
-  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, ENGINE);
+  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, engineOpts());
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
   const record = {
@@ -434,8 +437,13 @@ const linkNick = async (ctx, me, site, nick) => {
   await ctx.sendChatAction('typing').catch(() => {});
   let r;
   try { r = await X.link(me.id, site, nick); } catch (e) {
-    logger.warn(`${S.name} ulash: ${e.message}`);
-    return ctx.reply(`⚠️ ${S.name} bilan hozir bog'lanib bo'lmadi. Birozdan keyin qayta urinib ko'ring.`);
+    // Sayt serverimizga javob bermadi: nikni rad etmaymiz, saqlab qo'yamiz. Sayt javob bergach partiyalari o'zi topiladi.
+    logger.warn(`${S.name} ulash (${nick}): ${e.message}`);
+    r = X.linkUnchecked(me.id, site, nick);
+    if (r.ok) {
+      waitingNick.delete(ctx.from.id);
+      return ctx.reply(`✅ Nikingiz saqlandi: <b>${CAP.esc(r.user)}</b>\n${S.name} hozir tekshirishga javob bermadi. Nik saytdagidek yozilganini ko'rib chiqing; xato bo'lsa, /ulash orqali o'zgartirasiz. Keyingi partiyangiz tahlili o'zi keladi.`, { parse_mode: 'HTML' });
+    }
   }
   if (!r.ok) {
     waitingNick.set(ctx.from.id, { site, at: Date.now() });

@@ -39,7 +39,7 @@ const terminalScore = (chess) => (chess.isCheckmate() ? -10000 : 0);
 /**
  * game: { startFen, moves: [san], times?: [ms], lefts?: [ms] }
  * engine: async (fen, opts) => { move, score }
- * opts: { movetime, depth, maxPlies, onProgress }
+ * opts: { movetime, depth, maxPlies, onProgress, refine: { max, movetime, depth } }
  */
 const analyse = async (game, engine, opts = {}) => {
   const { movetime = 250, depth = 14, maxPlies = 200 } = opts;
@@ -78,6 +78,16 @@ const analyse = async (game, engine, opts = {}) => {
   });
   // Bahosi olinmagan pozitsiyalar qo'shnisidan to'ldiriladi
   for (let i = 0; i < white.length; i++) if (white[i] == null) white[i] = i ? white[i - 1] : 20;
+  // Ikkinchi o'tish: xato bo'lib ko'ringan yurishlar ancha chuqur qayta tekshiriladi (kutish vaqti chegaralangan)
+  if (opts.refine) {
+    const { max = 12, movetime: mt = 1000, depth: dp = 20 } = opts.refine;
+    const bad = plies.map((p, i) => { const g = p.mv.color === 'w' ? 1 : -1; return { i, l: M.winPct(white[i] * g) - M.winPct(white[i + 1] * g) }; }).filter((x) => x.l >= 7).sort((a, b) => b.l - a.l);
+    const todo = [...new Set(bad.flatMap((x) => [x.i, x.i + 1]))].filter((i) => i === 0 || plies[i - 1].terminal == null).slice(0, max);
+    for (const i of todo) {
+      const r = await engine(fens[i], { movetime: mt, depth: dp, fresh: false }).catch(() => null);
+      if (r && r.score != null) { evals[i] = r; white[i] = fens[i].split(' ')[1] === 'w' ? r.score : -r.score; }
+    }
+  }
   const wpsWhite = white.map(M.winPct);
 
   const out = [];
