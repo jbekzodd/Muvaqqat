@@ -4,6 +4,13 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-25', title: "Yangi musobaqa repertuari", items: [
+    "Raqibni Lichess, Chess.com yoki FIDE ID orqali o'rganing: partiyalari qo'shib tahlil qilinadi (LIVO Max).",
+    "Raqibga qarshi tayyor variant: doskada yurishma-yurish, Stockfish 19 bilan tekshirilgan.",
+    "Raqibning xatolari doskada: qayerda xato qilgan, nima yaxshiroq edi, qaysi xato takrorlanadi.",
+    "Egizak bot: debyutda raqibingizning yurishlarini, keyin uning kuchida o'ynaydi.",
+    "Lichess hisobini ulash ishonchliroq bo'ldi.",
+  ] },
   { date: '2026-12-24', title: "Tez tahlil, Stockfish 19 va yangi testlar", items: [
     "Chess.com va Lichess'dagi partiyalaringiz tahlili botga o'zi keladi: aniqlik, yurishlar jadvali va eng muhim xato bitta rasmda. Hisobni /ulash orqali ulaysiz (LIVO Max).",
     "\"Oxirgi partiyam\" tugmasi: oxirgi partiyangizni xohlagan paytda tahlil qildirasiz.",

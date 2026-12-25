@@ -85,8 +85,10 @@ const loadPerson = async (acc, tick, warn) => {
   if (acc.chesscom) jobs.push(chesscomGames(acc.chesscom, t('c')));
   const fideJob = acc.fide ? fidePlayer(acc.fide).catch((e) => { warn(e.message); return null; }) : null;
   const res = await Promise.allSettled(jobs); const games = [];
+  const order = [acc.lichess, acc.chesscom].filter(Boolean); // topilgan birinchi hisob nomi
+  const found = order.find((_, i) => res[i].status === 'fulfilled' && res[i].value.length);
   for (const r of res) if (r.status === 'fulfilled') games.push(...r.value); else warn(/fetch|network|load/i.test(r.reason.message) ? "Internet yoki saytga ulanishda uzilish bo'ldi" : r.reason.message);
-  return { games: games.sort((a, b) => b.at - a.at), fide: await fideJob };
+  return { name: found, games: games.sort((a, b) => b.at - a.at), fide: await fideJob };
 };
 
 // ---------------- Xulosa va maslahat ----------------
@@ -95,8 +97,8 @@ const byOpening = (games, white) => { const m = new Map(); for (const g of games
 const adviceOf = (o, mine) => {
   const tips = []; const st = { open: 0, semi: 0, closed: 0 };
   for (const g of o.games) { const k = ecoStyle(g.eco); if (k) st[k]++; }
-  const tot = st.open + st.semi + st.closed || 1; const openPct = Math.round((st.open + st.semi / 2) / tot * 100);
-  if (o.games.length >= 10) tips.push(openPct >= 55 ? `Raqib asosan ochiq o'yinlarni o'ynaydi (${openPct}%). Yopiq pozitsiyani tanlang: d4, c4 yoki London tizimi.` : openPct <= 45 ? `Raqib yopiq pozitsiyalarni yoqtiradi (${100 - openPct}%). Ochiq, taktik o'yinni tanlang: markazni tez oching.` : "Raqib ochiq va yopiq o'yinni teng o'ynaydi. O'zingizga qulay debyutni tanlang.");
+  const tot = st.open + st.semi + st.closed || 1; const p = (x) => Math.round(x / tot * 100);
+  if (o.games.length >= 10) tips.push(p(st.open) >= 50 ? `Raqib asosan ochiq o'yinlarni o'ynaydi (${p(st.open)}%). Yopiqroq pozitsiyani tanlang: d4, c4 yoki London tizimi.` : p(st.closed) >= 50 ? `Raqib ko'proq yopiq debyutlarni o'ynaydi (${p(st.closed)}%). Ochiq, taktik o'yinni tanlang: markazni tez oching.` : p(st.semi) >= 50 ? `Raqib ko'proq yarim ochiq debyutlarni o'ynaydi (${p(st.semi)}%), ya'ni e4 ga e5 dan boshqa javoblar. Tayyor variantni shularga qarab o'rganing.` : "Raqib har xil debyutlarni teng o'ynaydi. O'zingizga qulay debyutni tanlang.");
   const weak = (l) => l.filter((v) => v.n >= 3).sort((a, b) => C.pct(a) - C.pct(b))[0];
   const wB = weak(o.asB); if (wB && C.pct(wB) < 50) tips.push(`Oq bilan: raqib qora bilan "${wB.op}"da yomon o'ynaydi (natijasi ${C.pct(wB)}%). Shu debyutga olib boring.`);
   const wW = weak(o.asW); if (wW && C.pct(wW) < 50) tips.push(`Qora bilan: raqib oq bilan "${wW.op}"da qiynaladi (${C.pct(wW)}%). Shunga qarshi variantni tayyorlang.`);
@@ -111,7 +113,7 @@ const adviceOf = (o, mine) => {
 
 const CSS = `
 .pv-in{display:grid;gap:8px}.pv-in label{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
-.pv-in input{min-width:0;width:100%}.pv-more{font-size:13px;font-weight:800;color:var(--lime);padding:10px 0}
+.pv-in input{min-width:0;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-size:16px;font-weight:600;font-family:inherit}.pv-in input::placeholder{color:var(--muted);opacity:.7}.pv-in input:focus{outline:2px solid var(--lime);outline-offset:0}.pv-more{font-size:13px;font-weight:800;color:var(--lime);padding:10px 0}
 .pv-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0}.pv-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .pv-warn{font-size:13px;color:var(--gold);margin:8px 0}
 .pv-board{width:100%;max-width:400px;aspect-ratio:1;margin:0 auto;position:relative}.pv-board>div{position:absolute;inset:0}
@@ -157,7 +159,7 @@ export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, seg
       if (id !== job) return;
       const build = async (p) => { const book = C.newBook(); for (let i = 0; i < p.games.length; i++) { C.addGame(book, p.games[i], Chess, names); if (i % 20 === 19) await new Promise((r) => setTimeout(r)); } return pack({ ...p, book }); };
       if (!o.games.length && !o.fide) throw new Error(warns[0] || "Raqibning partiyalari topilmadi");
-      S = { opp: await build(o), mine: mine?.games.length ? await build(mine) : null, warns, mist: [], done: 0, name: opp.lichess || opp.chesscom || o.fide?.name || 'Raqib', plans: {}, elo: C.ratingOf(o.games, o.fide) };
+      S = { opp: await build(o), mine: mine?.games.length ? await build(mine) : null, warns, mist: [], done: 0, name: o.fide?.name || o.name || 'Raqib', plans: {}, elo: C.ratingOf(o.games, o.fide) };
       tab = 'sum'; paint(); haptic('success');
     } catch (e) { if (id === job) out().innerHTML = `<div class="card" style="margin-top:12px">${esc(e.message)}</div>`; } finally { btn.disabled = false; }
   };
