@@ -15,7 +15,7 @@ router.param('id', (req, res, next, id) => (/^[0-9a-f-]{36}$/i.test(id) ? next()
 
 router.get('/', async (req, res) => {
   const T = require('./index');
-  res.json({ success: true, flags: store.listFlags(), queue: T.queueSize(), freePerDay: T.FREE_PER_DAY });
+  res.json({ success: true, flags: store.listFlags(), queue: T.queueSize(), engine: require('../engine').stats(), freePerDay: T.FREE_PER_DAY });
 });
 
 const decide = (status) => async (req, res) => {
