@@ -127,6 +127,15 @@
   .tile p { margin: 4px 0 0; font-size: 13px; opacity: .88; max-width: 68%; }
   .tile .pc { position: absolute; right: -4px; bottom: -6px; width: 74px; height: 74px; opacity: .95; }
   .tile .pc piece { position: static; display: block; width: 100%; height: 100%; background-size: cover; }
+  .tile.mist { display: block; width: 100%; min-height: 0; margin-bottom: 10px; padding: 14px 64px 14px 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .tile.mist[hidden] { display: none; } .tile.mist p { max-width: none; }
+  .tile.mist .mn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); min-width: 38px; height: 38px; padding: 0 8px; border-radius: 12px; display: grid; place-items: center; background: var(--bad); font-weight: 800; font-size: 17px; }
+  .tile.mist .mn.ok { background: var(--green); }
+  .mcount { margin-left: auto; color: var(--muted); font-weight: 800; font-size: 14px; } .mfrom { margin: -6px 0 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+  .mtry { margin-left: auto; display: flex; gap: 6px; } .mtry i { width: 12px; height: 12px; border-radius: 50%; background: var(--green); } .mtry i.off { background: var(--surface-2); border: 1px solid var(--line); }
+  body.focus #s-mist .mfrom, body.focus #s-mist .status, body.focus #s-mist .mwhy, body.focus #s-mist .row-btns { margin-left: 6px; margin-right: 6px; }
+  .mwhy { margin-top: 10px; } .mwhy p { margin: 0 0 8px; font-size: 15px; line-height: 1.5; } .mwhy p:last-child { margin: 0; } .mwhy .r { color: var(--bad); } .mwhy .g { color: var(--ok); }
+  #s-mist .board-wrap, #mcBoard { touch-action: none; }
   .tile.green { background: var(--green); } .tile.blue { background: var(--blue); }
   .tile.violet { background: var(--violet); } .tile.dark { background: var(--surface-2); border: 1px solid var(--line); }
 
@@ -630,6 +639,7 @@
     <button class="grp-card" id="grpCard" data-go="group" hidden><span class="medal" id="grpMedal">🏆</span><div><b id="grpTitle">Guruhdagi o'rnim</b><span id="grpSub">Vazifalar va natijalar bo'yicha</span></div><i>›</i></button>
 
     <div class="label">O'qish va mashq</div>
+    <button class="tile mist" id="mistTile" data-go="mist" hidden><h4>Xatolarim</h4><p id="mistMeta">O'z partiyalaringizdan masalalar</p><span class="mn" id="mistN">0</span></button>
     <div class="grid">
       <button class="tile green" data-go="puzzles"><h4>Masalalar</h4><p id="tileLimit">Bugungi masalalar</p><span class="pc cg-wrap"><piece class="knight white"></piece></span></button>
       <button class="tile blue" data-go="analysis"><h4>Tahlil</h4><p>Stockfish doskasi</p><span class="pc cg-wrap"><piece class="queen white"></piece></span></button>
@@ -691,6 +701,23 @@
       <p id="pzLockedText">Ertaga yana yangi masalalar ochiladi. Pro bilan masalalar cheksiz.</p>
       <button class="btn primary" data-go="profile">Pro haqida</button>
     </div>
+  </section>
+
+  <!-- ================= XATOLARIM ================= -->
+  <section class="screen" id="s-mist">
+    <div class="pz-top">
+      <button class="back" data-go="home" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
+      <h2>Xatolarim</h2><span class="mcount" id="mcCount"></span>
+    </div>
+    <div id="mcArea" hidden>
+      <div class="pz-head"><div class="pz-turn"><i id="mcColor" class="w"></i><span id="mcTurn">Oqlar yuradi</span></div><div class="mtry" id="mcTry" aria-label="Qolgan urinishlar"></div></div>
+      <p class="mfrom" id="mcFrom"></p>
+      <div class="board-wrap"><div class="cg-wrap board" id="mcBoard"></div></div>
+      <div class="status" id="mcStatus"></div>
+      <div class="card mwhy" id="mcWhy" hidden></div>
+      <div class="row-btns"><button class="btn" id="mcHint"><svg class="i"><use href="#i-bulb"/></svg>Yordam</button><button class="btn green" id="mcNext" hidden>Keyingisi</button></div>
+    </div>
+    <div class="card" id="mcEmpty"><div class="muted">Yuklanmoqda…</div></div>
   </section>
 
   <!-- ================= TAHLIL ================= -->
@@ -837,6 +864,7 @@
 <div class="toast" id="toast"></div>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div></div>
 
+<script src="/review/accuracy.js"></script>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
@@ -930,9 +958,9 @@ else if (tg?.initData || devName) {
 }
 
 // ---------------- Ekranlar ----------------
-const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile', 'learn', 'group'];
+const screens = ['home', 'puzzles', 'analysis', 'lessons', 'profile', 'learn', 'group', 'mist'];
 // Pastda to'liq yoziladi (o'quv yo'li va guruh reytingi)
-let course = { render() {}, stop() {}, open() {} }; let topicVideos = []; let groupBoard = { open() {}, load() {} };
+let mist = { open() {}, stop() {}, load() {} }; let course = { render() {}, stop() {}, open() {} }; let topicVideos = []; let groupBoard = { open() {}, load() {} };
 // Tahlil — alohida to'liq doska sahifasi (variantlar, PGN/FEN, debyutlar, 3 ta dvigatel varianti)
 const openBoard = (input) => {
   try { if (input) sessionStorage.setItem('livo_board_in', JSON.stringify(input)); } catch (_) {}
@@ -942,7 +970,7 @@ const openBoard = (input) => {
 const go = (name) => {
   if (name === 'analysis') { openBoard(analysis.queuedFen ? { fen: analysis.queuedFen, orientation: analysis.queuedOrientation || 'white' } : null); analysis.queuedFen = null; return; }
   for (const s of screens) $('s-' + s).classList.toggle('on', s === name);
-  document.body.classList.toggle('focus', name === 'puzzles');
+  document.body.classList.toggle('focus', name === 'puzzles' || name === 'mist');
   if (name !== 'puzzles') puzzles.stopBot?.();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
   window.scrollTo(0, 0);
@@ -950,6 +978,7 @@ const go = (name) => {
   if (name === 'analysis') analysis.open();
   if (name === 'lessons') { course.render(); course.sync?.(); }
   if (name === 'group') groupBoard.open();
+  if (name === 'mist') mist.open(); else mist.stop();
   if (name === 'profile') { try { renderMyThemes(); } catch (_) {} }
   if (name !== 'learn') course.stop();
   if (tg?.BackButton) name === 'home' ? tg.BackButton.hide() : tg.BackButton.show();
@@ -1937,6 +1966,7 @@ const loadMe = async () => {
   $('donateCard').hidden = !me.donate;
   loadReferral();
   $('reviewCard').hidden = s.status && s.status !== 'approved' ? true : false;
+  if (!s.status || s.status === 'approved') mist.load();
   applyPuzzle(me.puzzle);
   if (s.status && s.status !== 'approved') {
     // Ustoz hali tasdiqlamagan: masalalar yopiq, faqat bepul sinov darslari
@@ -2015,11 +2045,120 @@ $('premiumBtn').onclick = () => {
   else window.open('https://t.me/jovliyev_bekzod', '_blank');
 };
 
+// ---------------- Xatolarim: o'z partiyalaringizdagi xatolardan masala (3 urinish, yordam, izoh) ----------------
+mist = {
+  items: [], cur: null, i: 0, cg: null, left: 3, hinted: false, over: false, solved: 0, eng: null, token: 0,
+  async load() {
+    // Tahlil sahifasida topilgan xatolar navbatda turadi: avval ularni serverga topshiramiz
+    try {
+      const all = store.get('xatoNew', []); const own = all.filter((x) => x.owner === ownerKey());
+      for (const x of own) { await api('POST', '/mistakes/add', x); store.set('xatoNew', store.get('xatoNew', []).filter((y) => !(y.owner === x.owner && y.game === x.game))); }
+    } catch (_) { /* internet qaytgach yuboriladi */ }
+    let r; try { r = await api('GET', '/mistakes'); } catch (_) { return false; }
+    this.data = r; this.paintTile(); return true;
+  },
+  paintTile() {
+    const r = this.data; if (!r) return; const n = r.items.length; $('mistTile').hidden = false;
+    $('mistN').textContent = n || '✓'; $('mistN').className = 'mn' + (n ? '' : ' ok');
+    $('mistMeta').textContent = n ? "O'z partiyalaringizdagi xatolar: qaytadan to'g'ri yurib ko'ring" : r.waiting ? `Bugungisi tugadi. ${r.waiting} tasi keyinroq yana chiqadi` : r.won ? `Hammasi tuzatildi: ${r.won} ta` : "Partiya o'ynang yoki tahlil qiling, masala shundan chiqadi";
+  },
+  async open() {
+    if (this.cur && !this.over && this.items[this.i]) { this.busy = false; return this.reset(); } // chala qolgan masala joyida turadi
+    $('mcArea').hidden = true; $('mcEmpty').hidden = false; $('mcEmpty').replaceChildren(el('div', 'muted', 'Yuklanmoqda…'));
+    if (!(await this.load())) { $('mcEmpty').replaceChildren(el('p', 'muted', me ? "Yuklab bo'lmadi. Internetni tekshirib, qayta oching." : "Ilovani Telegram'dagi botdan oching.")); return; }
+    this.items = this.data.items; this.i = 0; this.solved = 0; this.clean = 0; this.cur = null; this.show();
+  },
+  stop() { this.token++; try { this.eng?.terminate(); } catch (_) {} this.eng = null; },
+  empty() {
+    const r = this.data; const box = $('mcEmpty'); $('mcArea').hidden = true; box.hidden = false; $('mcCount').textContent = ''; const done = this.items.length;
+    const p = done ? `Bugungi ${done} ta masala tugadi, ${this.solved} tasini to'g'ri yechdingiz. Yecha olmaganlaringiz ertaga, yordam bilan yechganlaringiz uch kundan keyin yana chiqadi.`
+      : r?.waiting ? `Bugunga masala qolmadi. ${r.waiting} tasi keyinroq yana chiqadi.` : "Hozircha masala yo'q. LIVO'da, Lichess yoki Chess.com'da partiya o'ynang va uni tahlil qiling: xatolaringiz shu yerda masala bo'lib chiqadi.";
+    const b = el('button', 'btn primary block', 'Partiya tahlil qilish'); b.onclick = () => { go('home'); pickGame(); };
+    box.replaceChildren(el('h4', '', done ? 'Barakalla!' : 'Xatolarim'), el('p', 'muted', p), b);
+    this.data.items = []; this.data.waiting = r.waiting + done - this.clean; this.data.won += this.clean; this.paintTile();
+  },
+  clean: 0,
+  show() {
+    if (!this.i) this.clean = 0;
+    const p = this.items[this.i]; this.token++; this.cur = p || null; if (!p) return this.empty();
+    $('mcEmpty').hidden = true; $('mcArea').hidden = false; this.left = 3; this.hinted = false; this.over = false; this.busy = false;
+    const side = p.color === 'w' ? 'white' : 'black';
+    if (!this.cg) this.cg = Chessground($('mcBoard'), { drawable: CG_DRAW, animation: { duration: 220 }, highlight: { lastMove: true, check: true }, movable: { free: false, showDests: true, events: { after: (o, d) => this.move(o, d) } } });
+    this.cg.set({ orientation: side }); this.reset();
+    $('mcCount').textContent = `${this.i + 1} / ${this.items.length}`; $('mcColor').className = p.color; $('mcTurn').textContent = side === 'white' ? 'Oqlar yuradi' : 'Qoralar yuradi';
+    const site = { lichess: 'Lichess', chesscom: 'Chess.com' }[p.site] || 'LIVO'; const d = new Date(p.at + 5 * 36e5);
+    $('mcFrom').textContent = `Sizning partiyangiz: ${site}, ${d.getUTCDate()}-${MONTHS_UZ[d.getUTCMonth()]}${p.opponent ? `, raqib ${p.opponent}` : ''}, ${p.no}-yurish`;
+    $('mcWhy').hidden = true; $('mcNext').hidden = true; $('mcHint').hidden = false; $('mcHint').disabled = false; this.tries(); this.say("Bu yerda xato qilgansiz. Endi eng yaxshi yurishni toping.");
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); this.engine().catch(() => {});
+  },
+  reset() {
+    const p = this.cur; const c = new Chess(p.fen); const side = colorOf(c);
+    this.cg.set({ fen: p.fen, turnColor: side, lastMove: p.prev || undefined, check: c.inCheck(), movable: { color: side, dests: destsOf(c) } });
+    this.cg.setAutoShapes(this.hinted ? [{ orig: p.best.slice(0, 2), brush: 'yellow' }] : []);
+  },
+  say(t, k) { const s = $('mcStatus'); s.className = 'status' + (k ? ' ' + k : ''); s.textContent = t; },
+  tries() { $('mcTry').replaceChildren(...[0, 1, 2].map((i) => el('i', i < this.left ? '' : 'off'))); $('mcTry').setAttribute('aria-label', `Qolgan urinish: ${this.left}`); },
+  engine() {
+    if (this.eng) return this.ready;
+    this.ready = new Promise((ok, no) => {
+      const w = this.eng = new Worker(STOCKFISH_URL); const t = setTimeout(() => no(new Error('kutish')), 25000);
+      w.onerror = () => { clearTimeout(t); no(new Error('dvigatel')); }; w.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); ok(); } };
+      w.postMessage('uci'); w.postMessage('isready');
+    });
+    this.ready.catch(() => {}); return this.ready;
+  },
+  // Dvigatel tanlaganidan boshqa yurish ham kuchli bo'lishi mumkin: uni "xato" demaslik uchun tekshiramiz
+  async alsoGood(c) {
+    if (c.isCheckmate()) return true; if (c.isGameOver()) return this.near(0);
+    await Promise.race([this.engine(), new Promise((_, no) => setTimeout(() => no(new Error('kutish')), 6000))]);
+    const cp = await new Promise((ok, no) => {
+      let last = null; const t = setTimeout(() => no(new Error('kutish')), 5000);
+      this.eng.onmessage = (e) => { const l = String(e.data); const m = / score (cp|mate) (-?\d+)/.exec(l); if (m && l.includes(' pv ')) last = m[1] === 'cp' ? +m[2] : (+m[2] > 0 ? 10000 : -10000); if (l.startsWith('bestmove')) { clearTimeout(t); last === null ? no(new Error('baho')) : ok(last); } };
+      this.eng.postMessage('position fen ' + c.fen()); this.eng.postMessage('go depth 16 movetime 1500');
+    });
+    return this.near(c.turn() === 'w' ? cp : -cp);
+  },
+  // Baho oq uchun: eng yaxshi yurishdan keyingi imkoniyatga nisbatan 4 foizdan kam yo'qotsa, qabul qilamiz
+  near(cp) { const w = (x) => { const v = window.LivoAcc.winPct(x); return this.cur.color === 'w' ? v : 100 - v; }; return w(this.cur.before) - w(cp) < 4; },
+  async move(orig, dest) {
+    if (this.over || this.busy) return; const p = this.cur; const token = this.token; const c = new Chess(p.fen); let mv = null;
+    const promo = c.get(orig)?.type === 'p' && /[18]/.test(dest[1]) ? (p.best.slice(0, 4) === orig + dest && p.best[4]) || 'q' : undefined;
+    try { mv = c.move({ from: orig, to: dest, promotion: promo }); } catch (_) { return this.reset(); }
+    const uci = mv.from + mv.to + (mv.promotion || ''); this.cg.set({ fen: c.fen(), check: c.inCheck(), movable: { dests: new Map() } }); this.cg.setAutoShapes([]);
+    if (uci === p.best || mv.san.includes('#')) return this.finish(true, mv.san);
+    if (uci !== p.played) {
+      this.busy = true; this.say('Tekshiryapman…'); let ok = false; try { ok = await this.alsoGood(c); } catch (_) { ok = false; }
+      if (token !== this.token) return; this.busy = false; if (ok) return this.finish(true, mv.san, true);
+    }
+    this.left -= 1; this.tries(); haptic('error');
+    if (this.left <= 0) return this.finish(false, mv.san);
+    this.say(uci === p.played ? `Partiyada ham ${mv.san} yurgansiz, xato shu edi. Boshqasini qidiring.` : `${mv.san} emas. Yana ${this.left} ta urinish bor.`, 'bad');
+    setTimeout(() => { if (token === this.token && !this.over) { if (this.left === 1) this.hint(true); this.reset(); } }, 700);
+  },
+  hint(auto) {
+    if (this.over || !this.cur) return; this.hinted = true; $('mcHint').disabled = true; this.say(`${auto ? 'Oxirgi urinish. ' : ''}${this.cur.hint}`); if (!auto) this.reset();
+  },
+  finish(win, san, other) {
+    const p = this.cur; this.over = true; if (win) { this.solved++; if (!this.hinted) this.clean++; haptic('success'); }
+    this.say(win ? (other ? `${san} ham kuchli yurish, to'g'ri!` : `To'g'ri: ${san}!`) : `To'g'ri yurish ${p.bestSan} edi.`, win ? 'ok' : 'bad');
+    const show = () => { if (this.cur !== p) return; const c = new Chess(p.fen); this.cg.set({ fen: p.fen, turnColor: colorOf(c), lastMove: undefined, check: c.inCheck(), movable: { color: undefined, dests: new Map() } });
+      this.cg.setAutoShapes([{ orig: p.played.slice(0, 2), dest: p.played.slice(2, 4), brush: 'red' }, { orig: p.best.slice(0, 2), dest: p.best.slice(2, 4), brush: 'green' }]); };
+    setTimeout(show, win ? 900 : 600);
+    const a = el('p'); a.append(el('b', 'r', `Partiyada: ${p.playedSan}. `), p.why); const b = el('p'); b.className = 'muted'; b.append("Qizil o'q: siz yurgan yurish. Yashil o'q: eng yaxshisi.");
+    $('mcWhy').replaceChildren(a, b); $('mcWhy').hidden = false; $('mcHint').hidden = true; $('mcNext').hidden = false; $('mcNext').textContent = this.i + 1 < this.items.length ? 'Keyingisi' : 'Tugatish';
+    api('POST', '/mistakes/result', { id: p.id, win, hinted: this.hinted }).catch(() => toast("Natija saqlanmadi: internetni tekshiring"));
+  }
+};
+$('mcHint').onclick = () => mist.hint(false); $('mcNext').onclick = () => { mist.i++; mist.show(); };
+
 // ---------------- Lichess: oxirgi partiyani chuqur tahlil (kuniga 2 ta) ----------------
+// Tahlil sahifasi shu belgi bilan o'quvchining xatolarini "Xatolarim"ga qoldiradi
+const ownerKey = () => (me?.student ? String(me.student.id || 'xodim-' + me.student.name) : '');
+const ownGame = (g, source, id) => { if (g) { g.owner = ownerKey(); g.source = source; g.id = id; } };
 const reviewLast = async () => {
   const b = $('reviewGo'); b.disabled = true; $('reviewMeta').textContent = "Lichess'dan partiya olinmoqda…";
   try {
-    const r = await api('POST', '/lichess/last');
+    const r = await api('POST', '/lichess/last'); ownGame(r.game, 'lichess', r.game.id);
     sessionStorage.setItem('livo_review', JSON.stringify(r.game));
     $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
     location.href = '/review/';
@@ -2048,7 +2187,7 @@ const ccLoad = async (nick) => {
 const openReview = async (source, id, btn) => {
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   try {
-    const r = await api('POST', '/games/review', { source, id, game: ccDirect.get(id) });
+    const r = await api('POST', '/games/review', { source, id, game: ccDirect.get(id) }); ownGame(r.game, source, id);
     sessionStorage.setItem('livo_review', JSON.stringify(r.game));
     $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
     location.href = '/review/';

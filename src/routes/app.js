@@ -323,6 +323,17 @@ router.post('/organish', async (req, res) => {
   res.json({ success: true, saved: r.saved });
 });
 
+// Xatolarim: o'z partiyalaridagi xatolardan masala. Xodim ham o'z partiyalarinikini ko'radi.
+const xatolar = require('../services/xatolar');
+router.get('/mistakes', approvedOnly, async (req, res) => {
+  res.json({ success: true, ...(await xatolar.list(req.student, await myPlayer(req.student).catch(() => null))) });
+});
+router.post('/mistakes/result', approvedOnly, async (req, res) => {
+  if (!(await xatolar.result(req.student, req.body))) return fail(res, 404, 'Masala topilmadi');
+  res.json({ success: true });
+});
+router.post('/mistakes/add', approvedOnly, async (req, res) => res.json({ success: true, added: await xatolar.fromPage(req.student, req.body) }));
+
 router.post('/level', async (req, res) => {
   if (req.staffView) {
     const r = Math.max(400, Math.min(1600, Number(req.body?.rating) || 0));

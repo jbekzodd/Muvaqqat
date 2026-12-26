@@ -54,7 +54,7 @@ const init = async () => {
   // Kichik yozuvlar (chiqib ketish hisobi, Lichess/Chess.com ulanishlari) — play_kv jadvali bo'lsa
   try {
     const { supabase } = require('../../config/database');
-    const { data, error } = await supabase.from('play_kv').select('ns,key,data');
+    const { data, error } = await supabase.from('play_kv').select('ns,key,data').neq('ns', 'xatolar'); // xatolar: faqat kerak bo'lganda o'qiladi
     if (!error) {
       kv = supabase;
       state.meta = state.meta || {};

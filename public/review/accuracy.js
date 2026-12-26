@@ -27,5 +27,11 @@
   // Belgilar chegarasi (g'alaba ehtimoli yo'qotishi, foizda): Lichess bilan bir xil. checked: chuqur tekshirilganmi; tekshirilmagan mayda farqqa belgi qo'yilmaydi
   const TH = { inaccuracy: 5, mistake: 10, blunder: 15 };
   const kindOf = (loss, checked = false) => (loss >= TH.blunder ? 'blunder' : loss >= TH.mistake ? 'mistake' : loss >= TH.inaccuracy + (checked ? 0 : 2) ? 'inaccuracy' : 'good');
-  return { winPct, moveAccuracy, gameAccuracy, sideAccuracy, kindOf, TH };
+  // Burilish nuqtalari: imkoniyat eng ko'p o'zgargan 3-5 yurish (o'yin tartibida). wps: n+1 pozitsiya, oq uchun foiz. Tekis o'yinda kamroq bo'lishi mumkin
+  const turning = (wps, max = 5) => {
+    const all = wps.slice(1).map((w, i) => ({ i, d: Math.abs(w - wps[i]) })).filter((x) => Number.isFinite(x.d)).sort((a, b) => b.d - a.d || a.i - b.i); const out = [];
+    for (const x of all) { if (out.length >= max || x.d < (out.length < 3 ? TH.inaccuracy : TH.mistake)) break; if (out.every((i) => Math.abs(i - x.i) > 1)) out.push(x.i); }
+    return out.sort((a, b) => a - b);
+  };
+  return { winPct, moveAccuracy, turning, gameAccuracy, sideAccuracy, kindOf, TH };
 });

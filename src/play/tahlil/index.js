@@ -145,12 +145,16 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
       ratingBefore: me ? me.rating - ((c === 'w' ? job.whiteDelta : job.blackDelta) || 0) : null
     };
     store.addProfile(id, entry);
+    if (me) mistakes(me, record, c);
     if (!opp.is_bot) await review(me).catch((e) => logger.warn(`G'irrom bahosi: ${e.message}`));
   }
 
   if (notify) await sendAll(job, record, ps, humans).catch((e) => logger.warn(`Tahlil xabari: ${e.message}`));
   return record;
 };
+
+// Xatolardan shaxsiy masalalar (Maktab ilovasi, "Xatolarim")
+const mistakes = (me, record, c) => { require('../../services/xatolar').fromAnalysis(me, record, c).catch((e) => logger.warn(`Xatolarim: ${e.message}`)); };
 
 // ---------------- Max: Lichess / Chess.com partiyalari ----------------
 const X = require('./external');
@@ -202,6 +206,7 @@ const processExternal = async (job, { engine = engineFn(job.id), notify = true }
   };
   store.saveAnalysis(job.id, record);
   logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name}): ${an.plies.length} yarim yurish, tahlil ${Math.round((Date.now() - t0) / 1000)} s, partiya tugaganidan beri ${Math.round((Date.now() - job.at) / 1000)} s`);
+  mistakes(me, record, g.me);
   if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
   return record;
 };
@@ -222,24 +227,28 @@ const within = (promise, ms, what) => {
   let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} osilib qoldi`)), ms); });
   return Promise.race([promise, late]).finally(() => clearTimeout(t));
 };
+// Partiya animatsiyasi. Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
+const sendClip = async (chatId, record, { viewer, card = null, plain = false, extra }) => {
+  if (!telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
+  const E = require('../engine'); let clip = null;
+  try {
+    E.setTight?.(true); const t0 = Date.now();
+    clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT });
+    const sent = await within(telegram.sendAnimation(chatId, { source: clip.mp4, filename: 'livo-partiya.mp4' }, { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }), PHOTO_TIMEOUT * 2, 'animatsiya yuborish');
+    logger.info(`🎬 Partiya animatsiyasi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
+    return sent;
+  } catch (e) { logger.warn(`Partiya animatsiyasi (${record.gameId}): ${e.message}`); return null; } finally {
+    E.setTight?.(false);
+    for (const f of [clip?.mp4, clip?.thumb]) if (f) fs.unlink(f, () => {});
+  }
+};
 const sendReport = async (chatId, record, { viewer, head, kb }) => {
   const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
   const extra = { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb };
   const warn = (what) => (e) => { logger.warn(`${what} (${record.gameId}): ${e.message}`); return null; };
   const img = process.env.TAHLIL_CARD === 'off' ? null : await require('./card').render(record, { viewer }).catch(warn('Tahlil kartasi'));
-  if (telegram.sendAnimation && process.env.TAHLIL_CLIP !== 'off') {
-    const E = require('../engine'); let clip = null;
-    try {
-      E.setTight?.(true); const t0 = Date.now();
-      clip = await require('./clip').render(record, { viewer, card: img, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT });
-      const sent = await within(telegram.sendAnimation(chatId, { source: clip.mp4, filename: 'livo-partiya.mp4' }, { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }), PHOTO_TIMEOUT * 2, 'animatsiya yuborish');
-      logger.info(`🎬 Partiya animatsiyasi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
-      return sent;
-    } catch (e) { warn('Partiya animatsiyasi')(e); } finally {
-      E.setTight?.(false);
-      for (const f of [clip?.mp4, clip?.thumb]) if (f) fs.unlink(f, () => {});
-    }
-  }
+  const sent = await sendClip(chatId, record, { viewer, card: img, extra });
+  if (sent) return sent;
   if (img && telegram.sendPhoto) for (let k = 0; k < 2; k++) {
     const sent = await within(telegram.sendPhoto(chatId, { source: img }, extra), PHOTO_TIMEOUT, 'rasm yuborish').catch(warn('Tahlil rasmi'));
     if (sent) return sent;
@@ -397,8 +406,8 @@ const sendAll = async (job, record, ps, humans) => {
     const viewer = id === job.whiteId ? 'w' : 'b';
     const ent = await entitled(p);
     if (!ent.full) {
-      await telegram.sendMessage(p.telegram_id, CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }),
-        { parse_mode: 'HTML', reply_markup: buttons(job.id) }).catch(() => {});
+      const short = CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }); const opt = { parse_mode: 'HTML', reply_markup: buttons(job.id) };
+      if (!(await sendClip(p.telegram_id, record, { viewer, plain: true, extra: { ...opt, caption: short } }))) await telegram.sendMessage(p.telegram_id, short, opt).catch(() => {});
       continue;
     }
     if (!ent.unlimited) store.useOne(id);
@@ -413,6 +422,7 @@ const sendAll = async (job, record, ps, humans) => {
 
 // ---------------- Mijoz uchun ko'rinish ----------------
 // To'liq yurishlar faqat to'liq tahlil olgan o'yinchiga, Pro'ga yoki adminga; qolganlarga qisqa xulosa
+const LA = require('../../../public/review/accuracy');
 const viewFor = async (gameId, player) => {
   const r = await store.getAnalysis(gameId);
   if (!r) return null;
@@ -424,7 +434,7 @@ const viewFor = async (gameId, player) => {
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
   const words = require('./words').wordsOf(r);
-  return { ...base, locked: false, plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
+  return { ...base, locked: false, turning: LA.turning([r.plies[0]?.evalBefore ?? 20, ...r.plies.map((m) => m.evalAfter)].map(LA.winPct)), plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 
 // Admin: chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel bilan) — navbat bo'sh paytda

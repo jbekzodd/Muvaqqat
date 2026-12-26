@@ -4,6 +4,14 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-26', title: "Xatolarim va partiya animatsiyasi", items: [
+    "Yangi bo'lim \"Xatolarim\": o'z partiyalaringizdagi xatolar masala bo'lib chiqadi. Uch urinish, yordam va o'zbekcha izoh bor. Har kim faqat o'zinikini ko'radi.",
+    "O'yindan keyin Telegram'ga butun partiya animatsiyasi keladi: tagida xulosa va \"Tahlilni ochish\" tugmasi.",
+    "Aniqlik foizi Lichess formulasi bilan hisoblanadi: Telegram'da, tahlil sahifasida va doskada bir xil.",
+    "Baho grafigida eng muhim burilish nuqtalari raqam bilan belgilangan, bossangiz o'sha yurish ochiladi.",
+    "Tahlil ro'yxatida Chess.com, Lichess va LIVO partiyalari o'ynalgan vaqti bilan. Hammasi LIVO ichida ochiladi.",
+    "Bosh ekranda Chess.com hisobini ham ulash mumkin.",
+  ] },
   { date: '2026-12-26', title: "Yangi dars xonasi", items: [
     "Jonli darsda studiya: boblar, variantlar, izohlar, doska tahriri, tahlil taxtasi va debyutlar bazasi.",
     "Hammaga bitta savol: har o'quvchi o'z doskasida javob beradi, keyin javoblar birga ko'riladi.",

@@ -92,7 +92,9 @@ const write = (s, buf) => new Promise((resolve, reject) => {
 });
 
 /** record: saqlangan tahlil; card: tahlil kartasi (JPEG). Qaytadi: { mp4, thumb, duration, width, height } */
-const render = async (record, { viewer = 'w', card = null, outDir, name = 'clip', timeout = 90000 } = {}) => {
+const render = async (full, { viewer = 'w', card = null, plain = false, outDir, name = 'clip', timeout = 90000 } = {}) => {
+  // plain: kunlik limit tugagan, faqat partiyaning o'zi ko'rinadi (belgi, strelka va baho yo'q)
+  const record = plain ? { ...full, plies: full.plies.map((p) => ({ ...p, cls: 'good', best: null })), evals: full.evals.map(() => 0) } : full;
   const bin = V.ffmpegPath(); if (!bin) throw new Error('ffmpeg topilmadi');
   if (!record.plies?.length) throw new Error("yurish yo'q");
   fs.mkdirSync(outDir, { recursive: true });

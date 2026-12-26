@@ -21,3 +21,10 @@ test('server ham, sahifalar ham shu faylni ishlatadi', () => {
 test('tekshirilmagan mayda farqqa belgi qo\'yilmaydi', () => {
   expect(Acc.kindOf(6)).toBe('good'); expect(Acc.kindOf(6, true)).toBe('inaccuracy'); expect(Acc.kindOf(12)).toBe('mistake'); expect(Acc.kindOf(16)).toBe('blunder');
 });
+
+test('burilish nuqtalari: 3-5 ta, eng katta o\'zgarishlar, o\'yin tartibida', () => {
+  const { turning } = require('../public/review/accuracy');
+  const w = [50, 50, 70, 40, 42, 41, 60, 60, 20, 22, 35, 35, 80, 81, 60, 60];
+  const t = turning(w); expect(t.length).toBeGreaterThanOrEqual(3); expect(t.length).toBeLessThanOrEqual(5); expect(t).toEqual([...t].sort((a, b) => a - b)); expect(t).toContain(11); expect(t).toContain(7);
+  expect(turning([50, 51, 50, 49, 50])).toEqual([]); expect(turning([50, 56, 50, 58])).toHaveLength(2);
+});

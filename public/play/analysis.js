@@ -87,7 +87,8 @@
   const graph = () => {
     const P = S.T.plies; const n = P.length; if (n < 4) return '';
     const x = (i) => ((i + 1) / n * 300).toFixed(1); const y = (cp) => (60 - wp(cp) * 0.6).toFixed(1);
-    return `<svg class="gr" id="lvG" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Baho grafigi"><path d="M0 60 L0 ${y(20)} ${P.map((m, i) => `L${x(i)} ${y(m.evalAfter)}`).join(' ')} L300 60 Z" fill="#dfe9d8"/><line x1="0" x2="300" y1="30" y2="30" stroke="#6f8a77" stroke-width=".5"/>${P.map((m, i) => (['mistake', 'blunder'].includes(m.cls) ? `<ellipse cx="${x(i)}" cy="${y(m.evalAfter)}" rx="2" ry="2.4" fill="${CLS[m.cls][2]}"/>` : '')).join('')}<line id="lvC" y1="0" y2="60" stroke="#5bea3a" stroke-width="1.5"/></svg>`;
+    return `<div class="gw"><svg class="gr" id="lvG" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Baho grafigi"><path d="M0 60 L0 ${y(20)} ${P.map((m, i) => `L${x(i)} ${y(m.evalAfter)}`).join(' ')} L300 60 Z" fill="#dfe9d8"/><line x1="0" x2="300" y1="30" y2="30" stroke="#6f8a77" stroke-width=".5"/>${P.map((m, i) => (['mistake', 'blunder'].includes(m.cls) ? `<ellipse cx="${x(i)}" cy="${y(m.evalAfter)}" rx="2" ry="2.4" fill="${CLS[m.cls][2]}"/>` : '')).join('')}<line id="lvC" y1="0" y2="60" stroke="#5bea3a" stroke-width="1.5"/></svg>${(S.T.turning || []).map((i, k) => { const m = P[i]; const c = ['inaccuracy', 'mistake', 'blunder'].includes(m.cls) ? CLS[m.cls][2] : '#3c4a41';
+      return `<button class="tp" data-t="${i}" aria-label="${k + 1}-burilish nuqtasi: ${moveNo(i, m.san)}" style="left:clamp(12px,${((i + 1) / n * 100).toFixed(2)}%,calc(100% - 12px));top:clamp(12px,${(100 - wp(m.evalAfter)).toFixed(1)}%,calc(100% - 12px))"><i style="background:${c}">${k + 1}</i></button>`; }).join('')}</div>`;
   };
   const moveNo = (ply, san) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}${san}`;
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
@@ -115,6 +116,7 @@
   #lvT .nav button,#lvT .jp button{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;padding:11px 0;font:800 15px/1 inherit}
   #lvT .jp{display:flex;gap:6px;margin-bottom:8px}#lvT .jp button{flex:1;font-size:13px}
   #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border:0;border-radius:8px;padding:6px 7px;font:700 13px/1 inherit;background:#15241a;color:#eef3ef}
+  #lvT #lvM{max-height:216px;overflow:auto;position:relative}#lvT .gw{position:relative}#lvT .gw .tp{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;padding:0;border:0;background:none;display:grid;place-items:center}#lvT .gw .tp i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:800;font-style:normal;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0008}
   #lvT .ml button.on{outline:2px solid #5bea3a}#lvT .ml b{font-weight:800;margin-left:2px}#lvT .ml i{font:600 11px/1 inherit;font-style:normal;color:#9fb5a6;margin-left:5px}#lvT .why{margin-top:6px;font-size:14px;line-height:1.4;color:#dfe9e1}#lvT .gr{display:block;width:100%;height:64px;margin:8px 0;border-radius:10px;background:#16211a;cursor:pointer}#lvT .tm{margin-top:4px;font-size:13px;color:#9fb5a6}
   #lvT .lock{background:#15241a;border:1px dashed #f5b301;border-radius:14px;padding:12px;margin:10px 0;font-weight:700;line-height:1.4}
   #lvT .msg{color:#8fa596;font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}`;
@@ -215,6 +217,7 @@
     root.querySelector('.x').onclick = close;
     root.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => go({ first: -1, prev: S.i - 1, next: S.i + 1, last: T.plies.length - 1 }[b.dataset.n]); });
     const gr = root.querySelector('#lvG'); if (gr) gr.onclick = (e) => { const r = gr.getBoundingClientRect(); go(Math.max(-1, Math.min(T.plies.length - 1, Math.round((e.clientX - r.left) / r.width * T.plies.length) - 1))); };
+    root.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => go(Number(b.dataset.t)); });
     root.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => go(Number(b.dataset.i)); });
     root.querySelector('[data-j="bad"]').onclick = () => {
       const bad = (i) => ['mistake', 'blunder', 'inaccuracy'].includes(T.plies[i]?.cls);
@@ -278,7 +281,8 @@
     }
     const cur = root.querySelector('#lvC'); if (cur) { const cx = (S.i + 1) / T.plies.length * 300; cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); }
     root.querySelectorAll('#lvM button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === S.i));
-    root.querySelector('#lvM button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Faqat ro'yxatning o'zi suriladi: doska ko'zdan qochmaydi
+    const ml = root.querySelector('#lvM'); const on = ml?.querySelector('button.on'); if (on) { const a = on.offsetTop - ml.offsetTop; if (a < ml.scrollTop || a + on.offsetHeight > ml.scrollTop + ml.clientHeight) ml.scrollTop = a - ml.clientHeight / 2 + on.offsetHeight / 2; }
   };
 
   document.addEventListener('keydown', (e) => {

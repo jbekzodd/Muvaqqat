@@ -84,7 +84,11 @@
   .tag.best { background: var(--best); } .tag.good { background: #8fd19e; } .tag.inaccuracy { background: var(--inacc); }
   .tag.mistake { background: var(--mistake); } .tag.blunder { background: var(--blunder); color: #fff; }
 
-  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #0a2a12; border: 1px solid var(--line); cursor: pointer; margin-bottom: 12px; }
+  .gwrap { position: relative; margin-bottom: 12px; }
+  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #0a2a12; border: 1px solid var(--line); cursor: pointer; }
+  .gwrap .tp { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+  .gwrap .tp i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; line-height: 1; font-weight: 800; font-style: normal; color: #fff; background: #3c4a41; border: 2px solid #fff; box-shadow: 0 1px 4px #0008; }
+  .gwrap .tp.on i { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .label { margin: 18px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
   .moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 4px; font-size: 14px; }
@@ -214,7 +218,7 @@
 
     <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">🔊 Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
-    <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
+    <div class="gwrap"><svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg><div id="turns"></div></div>
 
     <div id="timeBox" hidden><div class="label">Vaqt sarfi</div><div class="card"><svg class="tgraph" id="tgraph" viewBox="0 0 300 80" preserveAspectRatio="none"></svg><div class="tends"><span id="tTop"></span><span>har yurishga ketgan vaqt</span></div><div id="paces"></div></div></div>
 
@@ -292,7 +296,7 @@ $('meta').textContent = [input.opening || header.Opening, input.url].filter(Bool
 
 // ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
-const { winPct: winChance, sideAccuracy, kindOf } = window.LivoAcc; // Telegram'dagi tahlil bilan bitta formula
+const { winPct: winChance, sideAccuracy, kindOf, turning } = window.LivoAcc; // Telegram'dagi tahlil bilan bitta formula
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
 const SYMBOL = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 const fmtScore = (e) => {
@@ -402,7 +406,22 @@ const deepPass = async () => {
     }
   } finally { w.terminate(); }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}, muhim yurishlar ${DEEP.depth}`;
-  renderSummary(); renderMoments(); renderMoves(); if (!variant) showPly(ply, false);
+  renderSummary(); renderMoments(); renderMoves(); renderGraph(); if (!variant) showPly(ply, false);
+  keepMistakes();
+};
+// O'quvchining o'z xatolari "Xatolarim" masalalariga qo'shiladi: ilova keyingi ochilishida serverga yuboradi
+const keepMistakes = () => {
+  if (!input.owner || !input.id) return;
+  const mine = orientation === 'white' ? 'w' : 'b'; const uciOf = (m) => m.from + m.to + (m.promotion || '');
+  const items = verdict.map((v, i) => ({ v, i })).filter(({ v, i }) => v && i >= 4 && moves[i].color === mine && ['mistake', 'blunder'].includes(v.kind) && evals[i].best && evals[i].best !== uciOf(moves[i]))
+    .sort((a, b) => b.v.loss - a.v.loss).filter((x, k, l) => l.slice(0, k).every((y) => Math.abs(y.i - x.i) >= 4)).slice(0, 3).map(({ i }) => ({ ply: i, fen: fens[i], move: uciOf(moves[i]), best: evals[i].best, pv: evals[i].pv?.slice(0, 7), pvR: evals[i + 1].pv?.slice(0, 7), before: evals[i].cp, after: evals[i + 1].cp,
+      prev: moves[i - 1] ? { from: moves[i - 1].from, to: moves[i - 1].to, captured: moves[i - 1].captured } : null }));
+  if (!items.length) return;
+  try {
+    const q = JSON.parse(localStorage.getItem('livo_xatoNew') || '[]').filter((x) => !(x.owner === input.owner && x.game === input.id));
+    q.push({ owner: input.owner, game: input.id, site: input.source, at: input.at, opponent: names[orientation === 'white' ? 'black' : 'white'].name, items });
+    localStorage.setItem('livo_xatoNew', JSON.stringify(q.slice(-10)));
+  } catch (_) { /* xotira to'la bo'lsa, masala qo'shilmaydi */ }
 };
 
 // ---------------- Doska va ko'rinish ----------------
@@ -596,6 +615,14 @@ const renderGraph = () => {
   const cx = ply / Math.max(1, fens.length - 1) * W;
   html += `<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`;
   svg.innerHTML = html;
+  // Burilish nuqtalari: raqamli belgini bossangiz, o'sha yurish ochiladi
+  const w = runDone ? evals.map((e) => winChance(e.cp)) : [];
+  $('turns').replaceChildren(...(runDone ? turning(w) : []).map((i, k) => {
+    const b = document.createElement('button'); b.className = 'tp' + (ply === i + 1 ? ' on' : ''); const d = document.createElement('i'); d.textContent = k + 1; b.append(d);
+    b.style.left = `clamp(12px, ${((i + 1) / Math.max(1, fens.length - 1) * 100).toFixed(2)}%, calc(100% - 12px))`; b.style.top = `${Math.max(12, Math.min(60, H - w[i + 1] / 100 * H))}px`;
+    const kind = verdict[i]?.kind; if (kind === 'inaccuracy') d.style.background = 'var(--inacc)'; else if (['mistake', 'blunder'].includes(kind)) d.style.background = `var(--${kind})`;
+    b.setAttribute('aria-label', `${k + 1}-burilish nuqtasi: ${moveNo(i)} ${moves[i].san}`); b.onclick = () => showPly(i + 1); return b;
+  }));
 };
 $('tgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); showPly(Math.min(moves.length, Math.floor((e.clientX - r.left) / r.width * moves.length) + 1)); };
 $('graph').onclick = (e) => {

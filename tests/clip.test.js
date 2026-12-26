@@ -36,3 +36,8 @@ test('davomiyligi: uzun partiya ham bir daqiqadan oshmaydi, xatoda to\'xtab tura
   const P = (n) => Array.from({ length: n }, (_, i) => ({ cls: i % 20 === 7 ? 'blunder' : 'good' })); const sec = (n) => clip.plan(P(n)).reduce((a, x) => a + x.frames, 0) / clip.FPS;
   expect(sec(40)).toBeGreaterThan(20); expect(sec(160)).toBeLessThan(60); const pl = clip.plan(P(40)); expect(pl[7].frames).toBeGreaterThan(pl[8].frames * 2);
 });
+test('limit tugaganda ham quruq matn emas: belgisiz partiya animatsiyasi', async () => {
+  const an = { gameId: 'dddd1111', evals: [20, 30, -400], names: { w: { name: 'A' }, b: { name: 'B' } }, plies: [['e4', 'e2', 'e4', 'w', 'good'], ['f6', 'f7', 'f6', 'b', 'blunder']].map(([san, from, to, color, cls]) => ({ san, from, to, color, cls, uci: from + to, best: 'e7e5', bestSan: 'e5' })) };
+  const dir = path.join(process.env.TAHLIL_DIR, 'p'); const a = await clip.render(an, { outDir: dir, name: 'a' }); const b = await clip.render(an, { outDir: dir, name: 'b', plain: true });
+  expect(b.duration).toBeLessThan(a.duration); expect(fs.statSync(b.mp4).size).toBeGreaterThan(3000); expect(an.plies[1].cls).toBe('blunder');
+}, 30000);
