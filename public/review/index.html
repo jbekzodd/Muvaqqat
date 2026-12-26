@@ -235,6 +235,7 @@
 </div>
 
 <script src="/review/explain.js"></script>
+<script src="/review/accuracy.js"></script>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
@@ -291,8 +292,7 @@ $('meta').textContent = [input.opening || header.Opening, input.url].filter(Bool
 
 // ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
-const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
-const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+const { winPct: winChance, sideAccuracy, kindOf } = window.LivoAcc; // Telegram'dagi tahlil bilan bitta formula
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
 const SYMBOL = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 const fmtScore = (e) => {
@@ -314,7 +314,10 @@ const terminal = (fen) => {
 };
 
 // cap: ikki tomoni har xil chuqurlikda baholangan bo'lsa, farq birinchi (bir xil chuqurlikdagi) hisobdan oshirilmaydi
-const classify = (i, cap = null) => {
+// checked: ikki tomoni ham chuqur tekshirilgan
+let BOOK = {}; fetch('/board/openings.json').then((r) => r.json()).then((b) => { BOOK = b; }).catch(() => {});
+const named = (fen) => { const k = fen.split(' ').slice(0, 4).join(' '); return !!(BOOK[k] || BOOK[k.replace(/ [a-h][36]$/, ' -')]); };
+const classify = (i, cap = null, checked = false) => {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return;
   const white = moves[i].color === 'w';
@@ -322,11 +325,8 @@ const classify = (i, cap = null) => {
   const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
   const loss = Math.min(cap ?? 100, Math.max(0, before - after));
   const uci = moves[i].from + moves[i].to + (moves[i].promotion || '');
-  let kind = 'good';
-  if (a.best && uci === a.best) kind = 'best';
-  else if (loss >= 30) kind = 'blunder';
-  else if (loss >= 20) kind = 'mistake';
-  else if (loss >= 10) kind = 'inaccuracy';
+  let kind = a.best && uci === a.best ? 'best' : kindOf(loss, checked);
+  if (loss < 15 && kind !== 'best' && i < 30 && named(fens[i + 1])) kind = 'good'; // nomlangan nazariya yurishi (masalan gambit) xato emas
   verdict[i] = { kind, loss };
 };
 
@@ -381,6 +381,7 @@ const run = async () => {
   }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`;
   $('progBox').classList.add('done');
+  for (let i = 0; i < Math.min(30, moves.length); i++) classify(i); // nazariya ro'yxati endi yuklangan
   renderSummary(); renderMoments();
   runDone = true; startLines();
   $('vBar').hidden = false;
@@ -397,7 +398,7 @@ const deepPass = async () => {
     for (let k = 0; k < todo.length; k++) {
       $('status').textContent = `Tahlil tayyor. Muhim yurishlar chuqur tekshirilyapti: ${k + 1}/${todo.length}`;
       const i = todo[k]; const e = await analysePosition(fens[i], w, DEEP.depth, DEEP.movetime);
-      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null); }
+      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null, deep.has(q) && deep.has(q + 1)); }
     }
   } finally { w.terminate(); }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}, muhim yurishlar ${DEEP.depth}`;
@@ -604,7 +605,8 @@ $('graph').onclick = (e) => {
 
 const sideStats = (color) => {
   const list = verdict.filter((v, i) => v && moves[i].color === color);
-  const acc = list.length ? list.reduce((s, v) => s + moveAccuracy(v.loss), 0) / list.length : null;
+  const n = evals.findIndex((e) => !e); const cps = evals.slice(0, n < 0 ? evals.length : n).map((e) => e.cp); // baholangan qismigacha
+  const acc = sideAccuracy(cps, color, (i) => moves[i].color);
   const count = (k) => list.filter((v) => v.kind === k).length;
   return { acc, inaccuracy: count('inaccuracy'), mistake: count('mistake'), blunder: count('blunder') };
 };

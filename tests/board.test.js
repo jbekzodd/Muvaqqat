@@ -3,6 +3,7 @@ const path = require('path');
 const { Chess } = require('chess.js');
 
 // public/board/tree.js brauzer moduli — testda "export"larni olib tashlab yuklaymiz
+globalThis.LivoAcc = require('../public/review/accuracy');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'board', 'tree.js'), 'utf8');
 const names = [...src.matchAll(/export (?:const|function) (\w+)/g)].map((m) => m[1]);
 // eslint-disable-next-line no-new-func
