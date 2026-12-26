@@ -21,7 +21,7 @@ let current = null; // hozir ishlayotgan dvigatel ({ major, version })
 // Nechta Stockfish birdan ishlasin. Render → Environment → STOCKFISH_COUNT (1-8); server kuchayganda shu raqam oshiriladi.
 const COUNT = Math.max(1, Math.min(8, Math.floor(Number(process.env.STOCKFISH_COUNT)) || 1));
 // Bitta dvigatel band qiladigan xotira (o'lchangan) va serverning o'ziga qoldiriladigan zaxira, MB
-const ENGINE_MB = Number(process.env.STOCKFISH_MB) || 110;
+const ENGINE_MB = Number(process.env.STOCKFISH_MB) || 95;
 const SPARE_MB = 60;
 
 const files = new Map(); // fayl nomi -> Promise: bir nechta dvigatel birdan ochilsa ham bir marta yuklanadi
@@ -88,12 +88,18 @@ const launch = async (onLine, onExit) => {
 
 // Xotira yetmasa yangi dvigatel ochilmaydi: butun server o'chib qolgandan ko'ra navbat uzunroq bo'lgani yaxshi
 const fits = (engines, rss = process.memoryUsage().rss, limit = process.constrainedMemory?.() || 0) => {
-  const max = Number(process.env.SERVER_MEMORY_MB) || limit / 1048576;
-  if (!max || limit > os.totalmem()) return true; // chegara noma'lum
+  // Chegara: sozlama → tizim aytgani → Render'ning kichik tariflari (512 MB)
+  const seen = limit > 0 && limit <= os.totalmem() ? limit / 1048576 : 0;
+  const max = Number(process.env.SERVER_MEMORY_MB) || seen || (process.env.RENDER ? 512 : 0);
+  if (!max) return true;
   return rss / 1048576 + (engines + 1) * ENGINE_MB + SPARE_MB <= max;
 };
 
-const pool = createPool({ size: COUNT, launch, canGrow: (n) => fits(n), log: logger });
+// Video tayyorlanayotganda (ffmpeg ko'p xotira oladi) qo'shimcha dvigatellar yopiq turadi
+let tight = false;
+const setTight = (v) => { tight = !!v; if (tight) pool.trim(); };
+
+const pool = createPool({ size: COUNT, launch, idleMs: 60000, canGrow: (n) => !tight && fits(n), log: logger });
 const start = () => pool.start();
 
 // ---------------- Botning kuchi ----------------
@@ -159,7 +165,7 @@ const bestMove = (fen, elo) => {
   }
   return pool.run({
     pri: PRI.LIVE,
-    softMs: 9000,
+    softMs: 5000,
     begin: () => {
       const lines = new Map(); // multipv -> { depth, cp, move }
       return (line) => {
@@ -207,7 +213,7 @@ const bestMove = (fen, elo) => {
 const analyse = (fen, { movetime = 1200, depth = null, fresh = true, key = null, low = false } = {}) => pool.run({
   pri: low ? PRI.LOW : PRI.ASK,
   key,
-  softMs: movetime + 6000,
+  softMs: movetime + 4000,
   begin: () => {
     let score = null; let pv = null;
     return (line) => {
@@ -232,4 +238,4 @@ const analyse = (fen, { movetime = 1200, depth = null, fresh = true, key = null,
   ]
 });
 
-module.exports = { bestMove, analyse, start, fits, COUNT, LOW_MAX: pool.lowMax, stats: pool.stats, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };
+module.exports = { bestMove, analyse, start, fits, setTight, COUNT, LOW_MAX: pool.lowMax, stats: pool.stats, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };

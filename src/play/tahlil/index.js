@@ -252,9 +252,9 @@ const queueVideo = (job) => {
 const pumpVideo = () => {
   // Tahlil navbati bo'sh bo'lmasa video kutadi: sekin serverda ular bir-birini to'xtatib qo'ymasin
   if (videoRunning || !videoQueue.length || active.size || queue.length) return;
-  videoRunning = true;
+  videoRunning = true; require('../engine').setTight(true);
   const job = videoQueue.shift();
-  sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; setImmediate(pumpVideo); });
+  sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; require('../engine').setTight(false); setImmediate(pumpVideo); });
 };
 const VIDEO_TIMEOUT = Number(process.env.TAHLIL_VIDEO_TIMEOUT_MS) || 10 * 60 * 1000;
 const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {

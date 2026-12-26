@@ -97,3 +97,18 @@ test('bitta partiya o\'z dvigatelida qoladi; bekor turganlari yopiladi, bittasi 
   await wait(200);
   expect(p.stats().live).toBe(1);
 });
+
+test('trim bo\'sh dvigatellarni yopadi, ishlayotganiga tegmaydi', async () => {
+  const f = farm(); const p = make({ size: 3, launch: f.launch });
+  await Promise.all([1, 2, 3].map(() => p.run(job(10))));
+  const busy = p.run(job(60)); p.trim();
+  expect(p.stats().live).toBe(1);
+  expect(await busy).toBe('e2e4');
+});
+
+test('xotira hisobi: 512 MB serverda 3 ta dvigatel sig\'adi, 4-si ochilmaydi', () => {
+  const { fits } = require('../src/play/engine');
+  const MB = 1048576; const lim = 512 * MB; const rss = 130 * MB;
+  expect(fits(2, rss, lim)).toBe(true);
+  expect(fits(3, rss, lim)).toBe(false);
+});

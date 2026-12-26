@@ -13,7 +13,7 @@
  */
 const PRI = { LIVE: 0, ASK: 1, LOW: 2 };
 
-const createPool = ({ size = 1, lowMax = Math.max(1, size - 1), launch, idleMs = 5 * 60000, stopGraceMs = 5000, coolMs = 60000, canGrow = () => true, log = {} }) => {
+const createPool = ({ size = 1, lowMax = Math.max(1, size - 1), launch, idleMs = 5 * 60000, stopGraceMs = 3000, coolMs = 60000, canGrow = () => true, log = {} }) => {
   const workers = new Set(); // { send, kill, job, key, starting, idleTimer }
   const waiting = [];        // muhimlik, keyin kelish tartibida
   let restarts = 0; let coolUntil = 0; let seq = 0;
@@ -118,13 +118,16 @@ const createPool = ({ size = 1, lowMax = Math.max(1, size - 1), launch, idleMs =
     pump();
   });
 
+  // Ortiqcha bo'sh dvigatellarni darrov yopadi (xotira boshqa ishga kerak bo'lganda)
+  const trim = () => { for (const w of [...workers]) if (workers.size > 1 && !w.job && !w.starting) drop(w, 'bekor'); };
+
   const start = () => {
     const w = [...workers][0] || grow();
     return w.ready;
   };
 
   return {
-    run, start, size, lowMax,
+    run, start, trim, size, lowMax,
     stats: () => ({ size, live: [...workers].filter((w) => !w.starting).length, busy: [...workers].filter((w) => w.job).length, waiting: waiting.length, restarts }),
     close: () => { for (const w of [...workers]) { workers.delete(w); clearTimeout(w.idleTimer); if (w.job) { clearTimeout(w.job.stopT); clearTimeout(w.job.killT); } try { w.kill?.(); } catch (_) { /* e'tiborsiz */ } } }
   };
