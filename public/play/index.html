@@ -3007,7 +3007,7 @@ $('rAnalyse').onclick = () => {
   const st = game.state;
   if (!st?.moves?.length) { toast("Tahlil uchun yurishlar yo'q"); return; }
   const side = (p) => ({ name: p?.name || '?', rating: p?.rating || null });
-  try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, clocks: st.lefts ? { base: st.timeBase, inc: st.inc, left: st.lefts.map((x) => (x == null ? null : x / 1000)) } : null, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
+  try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, site: 'LIVO Chess Play', tc: st.timeBase ? `${Math.round(st.timeBase / 60 * 10) / 10}+${st.inc || 0}` : null, at: st.finishedAt || null, clocks: st.lefts ? { base: st.timeBase, inc: st.inc, left: st.lefts.map((x) => (x == null ? null : x / 1000)) } : null, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
   // Jonli ovozli tahlil uchun kirish ma'lumoti (faqat shu brauzer sessiyasida)
   try { sessionStorage.setItem('livo_auth', JSON.stringify({ initData: tg?.initData || '', gt: tg?.initData ? '' : (gameToken || '') })); } catch (_) {}
   location.href = '/review/';

@@ -109,10 +109,10 @@
   .avatar { flex: none; width: 50px; height: 50px; border-radius: 50%; background: var(--violet) center / cover; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; }
   .me h3 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .me p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  .rate { flex: none; width: 108px; border-radius: var(--radius); background: var(--green); color: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: center; }
-  .rate small { font-size: 11px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
-  .rate b { font-size: 30px; line-height: 1.05; font-weight: 800; }
-  .rate span { font-size: 12px; opacity: .9; }
+  .rates { flex: none; width: 118px; display: grid; gap: 6px; }
+  .rate { min-width: 0; border: 0; text-align: left; font-family: inherit; border-radius: 12px; background: var(--green); color: #fff; padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; }
+  .rate small { font-size: 10px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
+  .rate b { font-size: 15px; line-height: 1.25; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---------- Kartochkalar ---------- */
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
@@ -596,10 +596,9 @@
           <p>Masala reytingi: <b id="homePz">1500</b></p>
         </div>
       </div>
-      <div class="rate" id="rateBox" title="Lichess profilim">
-        <small>LICHESS</small>
-        <b id="lichessRating">—</b>
-        <span id="lichessName">ulanmagan</span>
+      <div class="rates">
+        <button class="rate" data-acct="lichess"><small>LICHESS</small><b id="hLichess">ulash →</b></button>
+        <button class="rate" data-acct="chesscom"><small>CHESS.COM</small><b id="hChess">ulash →</b></button>
       </div>
     </div>
 
@@ -607,7 +606,7 @@
       <div style="display:flex;gap:12px;align-items:center">
         <div style="min-width:0;flex:1">
           <h4 style="margin:0 0 2px;font-size:16px;font-weight:800">Partiyalarim tahlili</h4>
-          <p class="muted" style="margin:0;font-size:13px" id="reviewMeta">Lichess yoki LIVO Play'dagi istalgan o'yin · kuniga 2 ta</p>
+          <p class="muted" style="margin:0;font-size:13px" id="reviewMeta">Chess.com, Lichess yoki LIVO Play'dagi istalgan o'yin · kuniga 2 ta</p>
         </div>
         <button class="btn primary" id="reviewGo"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
       </div>
@@ -1932,8 +1931,7 @@ const loadMe = async () => {
   if (s.staff) { $('staffNote').hidden = false; $('staffTitle').textContent = `${s.staff.roleName} ko'rinishi`; }
   $('uname').textContent = s.name; $('pName').textContent = s.name;
   if (!$('avatar').style.backgroundImage) $('avatar').textContent = s.name.trim()[0]?.toUpperCase() || 'L';
-  $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
-  $('lichessName').textContent = s.lichess || 'ulanmagan';
+  paintLichess();
   $('pLichess').textContent = s.lichess ? `${s.lichess} · ${s.rating}` : 'ulanmagan';
   renderTier(s.tier, s);
   $('donateCard').hidden = !me.donate;
@@ -2056,17 +2054,19 @@ const openReview = async (source, id, btn) => {
     location.href = '/review/';
   } catch (e) { toast(e.message); haptic('error'); if (btn) { btn.disabled = false; btn.textContent = 'Tahlil'; } }
 };
-const pickGame = async () => {
+const pickGame = async (first) => {
   const body = el('div'); body.append(el('p', 'muted', "O'yinlar yuklanmoqda…"));
   openSheet(el('h3', '', "Qaysi o'yinni tahlil qilamiz?"), body);
   let r;
   try { r = await api('GET', '/games/list'); } catch (e) { body.replaceChildren(el('p', 'muted', e.message)); return; }
-  if (r.chesscomError && me?.student?.chesscom) try { r.chesscom = await ccLoad(me.student.chesscom); r.chesscomError = null; } catch (e) { r.chesscomError = e.message; }
+  const nick = r.accounts || me?.student || {};
+  if (r.chesscomError && nick.chesscom) try { r.chesscom = await ccLoad(nick.chesscom); r.chesscomError = null; } catch (e) { r.chesscomError = e.message; }
   const tabs = el('div', 'row-btns'); const list = el('div');
-  const groups = [['livo', 'LIVO Play', r.livo], ['chesscom', 'Chess.com', r.chesscom || []], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || me?.student?.[k]);
+  const groups = [['livo', 'LIVO Play', r.livo], ['chesscom', 'Chess.com', r.chesscom || []], ['lichess', 'Lichess', r.lichess]];
   const draw = (k) => {
     tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.k === k));
-    const g = groups.find((x) => x[0] === k); const a = g ? g[2] : [];
+    const g = groups.find((x) => x[0] === k); const a = g[2];
+    if (k !== 'livo' && !a.length && !nick[k]) { list.replaceChildren(el('p', 'muted', `${g[1]} hisobingiz ulanmagan. Nikingizni ulasangiz, oxirgi partiyalaringiz shu yerda chiqadi.`), btnEl(`${g[1]}ni ulash`, 'primary block', () => openAcct(k))); return; }
     if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : k === 'chesscom' ? (r.chesscomError || "Chess.com'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
     list.replaceChildren(...a.map((x) => {
       const row = el('div', 'row-item');
@@ -2076,12 +2076,11 @@ const pickGame = async () => {
       row.append(t, b); return row;
     }));
   };
-  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Profilda Chess.com yoki Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
   groups.forEach(([k, label, a]) => { const b = btnEl(`${label} · ${a.length}`, '', () => draw(k)); b.dataset.k = k; tabs.append(b); });
   body.replaceChildren(tabs, el('p', 'muted', `Kuniga ${r.perDay} ta partiya chuqur tahlil qilinadi. Ro'yxatni ko'rish limitni kamaytirmaydi.`), list);
-  draw(groups[0][0]);
+  draw((groups.find((x) => x[0] === first) || groups.find((x) => x[2].length) || groups[0])[0]);
 };
-$('reviewGo').onclick = pickGame;
+$('reviewGo').onclick = () => pickGame();
 
 
 // ---------------- Pastdan chiqadigan oyna ----------------
@@ -2136,7 +2135,7 @@ const fillProfile = () => {
   $('pChess').textContent = s.chesscom || 'ulanmagan';
   $('pLichess').textContent = s.lichess || 'ulanmagan';
   $('pLichessR').textContent = s.lichess && s.rating ? s.rating : '';
-  if (s.chesscom) api('GET', '/ext/chesscom').then((r) => { $('pChessR').textContent = mainOf(r.profile) || ''; }).catch(() => {});
+  if (s.chesscom) api('GET', '/ext/chesscom').then((r) => { $('pChessR').textContent = mainOf(r.profile) || ''; paintLichess(); }).catch(() => {});
   else $('pChessR').textContent = '';
   fillLevel();
 };
@@ -2240,16 +2239,15 @@ const openAcct = async (site) => {
     const sub = el('p', 'sub', `${SITE[site]} · ${g.all} ta o'yin${p.seenAt ? ' · oxirgi marta ' + fmtDate(p.seenAt) : ''}`);
     const change = btnEl("Boshqa akkaunt", '', () => openSheet(el('h3', '', `${SITE[site]} akkaunti`), ...linkForm(site, linked),
       btnEl('Uzish', 'block', async () => { try { await api('POST', '/link', { site, username: '' }); me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = null; toast('Uzildi'); closeSheet(); fillProfile(); paintLichess(); } catch (e) { toast(e.message); } })));
-    const row = el('div', 'row-btns'); row.append(btnEl('Saytda ochish', 'primary', () => openUrl(p.url)), change);
+    const row = el('div', 'row-btns'); row.append(btnEl('Partiyalarimni tahlil qilish', 'primary', () => pickGame(site)), change, btnEl(`${SITE[site]} saytini ochish`, '', () => openUrl(p.url)));
     openSheet(head, sub, perfs, el('div', 'label', 'Natijalar'), bar, leg, row);
   } catch (e) { openSheet(el('h3', '', SITE[site]), el('p', 'sub', e.message), ...linkForm(site, linked)); }
 };
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-acct]'); if (a) openAcct(a.dataset.acct); });
-$('rateBox').onclick = () => openAcct('lichess');
 const paintLichess = () => {
   const s = me?.student; if (!s) return;
-  $('lichessRating').textContent = s.lichess ? (s.rating || '—') : '—';
-  $('lichessName').textContent = s.lichess || 'ulash →';
+  $('hLichess').textContent = s.lichess ? s.rating || s.lichess : 'ulash →';
+  $('hChess').textContent = s.chesscom ? $('pChessR').textContent || s.chesscom : 'ulash →';
   $('reviewCard').hidden = s.status && s.status !== 'approved' ? true : false;
 };
 

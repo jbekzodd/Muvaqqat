@@ -197,7 +197,7 @@
       return `<div class="pl"><div style="flex:1;min-width:0"><div class="n">${c === 'w' ? '⚪' : '⚫'} ${esc(n.name)}<small>${n.rating || ''}</small></div><div class="ch">${chips(s.counts)}</div></div><div class="acc">${s.acc != null ? s.acc + '%' : '—'}</div></div>`;
     };
     const top = S.flip ? 'w' : 'b'; const bot = S.flip ? 'b' : 'w';
-    let body = `<div class="hd"><b>📊 LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}</small></b><button class="x" aria-label="Yopish">✕</button></div>`;
+    let body = `<div class="hd"><b>📊 LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}${T.at ? `<br>${esc(SITE[T.source] || 'LIVO Chess Play')} · ${esc(when(T.at))}` : ''}</small></b><button class="x" aria-label="Yopish">✕</button></div>`;
     if (T.locked) {
       body += pl('w') + pl('b') +
         `<div class="lock">🔒 Bugungi bepul to'liq tahlil ishlatilgan. Yurishlar belgilari va yaxshiroq yurishlar LIVO Pro'da cheksiz ochiq.</div>` +
@@ -232,6 +232,8 @@
     paint();
   };
 
+  const SITE = { lichess: 'Lichess', chesscom: 'Chess.com' };
+  const when = (at) => { const d = new Date(at + 5 * 36e5); return `${d.getUTCDate()}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; }; // Toshkent vaqti
   const go = (i) => { if (!S) return; S.i = Math.max(-1, Math.min(S.T.plies.length - 1, i)); paint(); };
 
   const pos = (sq) => {

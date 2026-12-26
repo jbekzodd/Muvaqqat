@@ -167,9 +167,13 @@ const ccRow = (g, user) => {
   return { source: 'chesscom', id: ccGameId(g), at: g.end_time ? new Date(g.end_time * 1000).toISOString() : null, color: white ? 'oq' : 'qora', opponent: opp?.username || '?',
     result: mine?.result === 'win' ? "g'alaba" : CC_DRAW.includes(mine?.result) ? 'durang' : "mag'lubiyat", speed: Number.isFinite(b) ? `${Math.round(b / 60 * 10) / 10}+${i || 0}` : g.time_class || null };
 };
+// Telefon yuborgan yozuvda faqat PGN bo'lishi mumkin: vaqt nazorati va tugagan payti sarlavhadan olinadi
+const ccHead = (pgn, k) => (String(pgn || '').match(new RegExp(`^\\[${k} "([^"]*)"\\]`, 'm')) || [])[1] || '';
+const ccEnd = (pgn) => Date.parse(`${ccHead(pgn, 'EndDate').replace(/\./g, '-')}T${ccHead(pgn, 'EndTime')}Z`) || null;
+const ccTc = (g) => { const m = /^(\d+)(?:\+(\d+))?$/.exec(g.time_control || ccHead(g.pgn, 'TimeControl')); return m ? `${Math.round(m[1] / 60 * 10) / 10}+${m[2] || 0}` : null; };
 // Tahlil sahifasi uchun partiya. g — Chess.com javobidagi yozuv
 const ccReview = (g, user) => ({ id: ccGameId(g), pgn: g.pgn, white: { name: g.white?.username || '?', rating: g.white?.rating || null }, black: { name: g.black?.username || '?', rating: g.black?.rating || null },
-  orientation: String(g.black?.username).toLowerCase() === String(user).toLowerCase() ? 'black' : 'white', opening: null, speed: g.time_class || null, url: g.url });
+  orientation: String(g.black?.username).toLowerCase() === String(user).toLowerCase() ? 'black' : 'white', opening: null, speed: g.time_class || null, tc: ccTc(g), site: 'Chess.com', at: g.end_time ? g.end_time * 1000 : ccEnd(g.pgn), url: g.url });
 
 // Profildagi asosiy reyting (Lichess: rapid > blitz > classical > bullet)
 const mainRating = (p) => {

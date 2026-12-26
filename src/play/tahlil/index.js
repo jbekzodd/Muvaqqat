@@ -232,7 +232,7 @@ const sendReport = async (chatId, record, { viewer, head, kb }) => {
 const sendExternal = async (me, record, g, { video = true } = {}) => {
   if (!telegram || !me.telegram_id) return;
   const viewer = g.me;
-  const kb = { inline_keyboard: [[openBtn(record.gameId)], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
+  const kb = { inline_keyboard: [[openBtn(record.gameId)]] }; // tahlil faqat LIVO ichida ochiladi, boshqa saytga havola qo'yilmaydi
   const sent = await sendReport(me.telegram_id, record, { viewer, head: extHead(g, viewer), kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
   if (video && sent) queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent.message_id, kb });
 };
@@ -401,7 +401,7 @@ const viewFor = async (gameId, player) => {
   let full = !!player && ((r.full || []).includes(player.id) || P.isPro(player));
   if (player && !full) full = await isAdminTg(player.telegram_id);
   const base = {
-    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
+    gameId: r.gameId, at: r.at || null, source: r.source || 'livo', result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };

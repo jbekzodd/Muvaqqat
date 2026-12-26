@@ -105,10 +105,25 @@ const tierView = (s) => {
 const liveFor = (req) => (req.staffView || !school.isApproved(req.student) ? [] : require('../class/rooms').openFor(req.student));
 router.get('/live', (req, res) => res.json({ success: true, live: liveFor(req) }));
 
+const myPlayer = async (student) => {
+  if (!student?.telegram_id) return null;
+  const { data } = await supabase.from('players').select('id, name').eq('telegram_id', student.telegram_id).maybeSingle();
+  return data || null;
+};
+// Ulangan niklar: Maktab profilidan, u yerda bo'lmasa LIVO Play botida (/ulash) ulangani
+const linkedNicks = async (student) => {
+  const out = { lichess: student.lichess_id || null, chesscom: student.chess_com_id || null };
+  if (out.lichess && out.chesscom) return out;
+  const p = await myPlayer(student).catch(() => null); if (!p) return out;
+  const L = require('../play/tahlil/external').linksOf(p.id);
+  return { lichess: out.lichess || L.lichess?.user || null, chesscom: out.chesscom || L.chesscom?.user || null };
+};
+
 router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
-  const [lessons, hws, videos, league] = await Promise.all([
+  const [nicks, lessons, hws, videos, league] = await Promise.all([
+    linkedNicks(s),
     req.staffView ? Lesson.findCurrent() : approved ? school.lessonsForStudent(s) : [],
     approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
     school.videosForStudent(s), school.league(10)
@@ -116,12 +131,12 @@ router.get('/me', async (req, res) => {
   res.json({
     success: true,
     student: {
-      id: s.id, name: s.name, lichess: s.lichess_id, rating: s.current_rating || 0,
+      id: s.id, name: s.name, lichess: nicks.lichess, rating: s.lichess_id ? s.current_rating || 0 : 0,
       premium: school.isPremium(s), premiumUntil: s.premium_until,
       tier: tierView(s),
       status: s.status || 'approved',
       staff: req.staffView ? { role: s.staffRole, roleName: staffSvc.ROLES[s.staffRole] || 'Ustoz' } : null,
-      chesscom: s.chess_com_id || null,
+      chesscom: nicks.chesscom,
       startLevel: s.start_level || null,
       levelLocked: (s.puzzles_solved || 0) >= 20,
       openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1']
@@ -231,7 +246,7 @@ router.get('/profile', async (req, res) => {
 // Ulangan Lichess / Chess.com profili (reyting va statistika)
 router.get('/ext/:site', async (req, res) => {
   const site = req.params.site;
-  const user = site === 'lichess' ? req.student.lichess_id : site === 'chesscom' ? req.student.chess_com_id : null;
+  const user = ['lichess', 'chesscom'].includes(site) ? (await linkedNicks(req.student))[site] : null;
   if (!user) return fail(res, 404, 'Akkaunt ulanmagan', 'not_linked');
   try {
     const p = await external.profile(site, user);
@@ -242,9 +257,9 @@ router.get('/ext/:site', async (req, res) => {
   }
 });
 
-const syncPlay = (req, site, username) => {
+const syncPlay = async (req, site, username) => {
   const tgId = req.student.telegram_id;
-  const old = req.student[site === 'lichess' ? 'lichess_id' : 'chess_com_id'];
+  const old = (await linkedNicks(req.student))[site];
   if (tgId) require('../play/tahlil').adoptLink(tgId, site, username, old).catch((e) => logger.warn(`Play'ga ulash: ${e.message}`));
 };
 
@@ -256,7 +271,7 @@ router.post('/link', async (req, res) => {
   const field = site === 'lichess' ? 'lichessId' : 'chessComId';
   const col = site === 'lichess' ? 'lichess_id' : 'chess_com_id';
   if (!name) {
-    syncPlay(req, site, null);
+    await syncPlay(req, site, null);
     if (req.staffView) {
       req.student[col] = null;
       await staffSvc.saveProfile(req.student.staffId, { [col]: null });
@@ -280,7 +295,7 @@ router.post('/link', async (req, res) => {
   if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi. Nikni saytdagidek yozing`, 'none');
   const p = { ...(v.profile || {}), username: v.username, perfs: v.profile?.perfs || [] };
   // Shu nik LIVO Chess Play'ga ham ulanadi: Max'da u yerdagi partiyalar tahlili botga o'zi keladi
-  syncPlay(req, site, p.username);
+  await syncPlay(req, site, p.username);
   if (req.staffView) {
     req.student[col] = p.username;
     if (site === 'lichess' && v.profile) req.student.current_rating = external.mainRating(p) || 0;
@@ -364,12 +379,13 @@ const lichessJson = async (url, ndjson) => {
   const text = await r.text();
   return ndjson ? text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : JSON.parse(text);
 };
+const liTc = (g) => (g.clock ? `${Math.round(g.clock.initial / 60 * 10) / 10}+${g.clock.increment || 0}` : null);
 const lichessGameOut = (game, account) => {
   const key = account.toLowerCase();
   const side = (c) => ({ name: game.players?.[c]?.user?.name || game.players?.[c]?.aiLevel && `Stockfish ${game.players[c].aiLevel}` || '?', rating: game.players?.[c]?.rating || null });
   const mine = game.players?.white?.user?.name?.toLowerCase() === key ? 'white' : 'black';
   return { id: game.id, pgn: game.pgn, white: side('white'), black: side('black'), orientation: mine,
-    opening: game.opening?.name || null, speed: game.speed, url: `https://lichess.org/${game.id}` };
+    opening: game.opening?.name || null, speed: game.speed, tc: liTc(game), site: 'Lichess', at: game.lastMoveAt || game.createdAt || null, url: `https://lichess.org/${game.id}` };
 };
 
 router.post('/lichess/last', approvedOnly, async (req, res) => {
@@ -391,11 +407,6 @@ router.post('/lichess/last', approvedOnly, async (req, res) => {
 
 // ---------------- Istalgan o'yinni tanlab tahlil qilish ----------------
 // Ro'yxatni ko'rish limitni kamaytirmaydi; faqat partiya tahlilga ochilganda sanaladi.
-const myPlayer = async (student) => {
-  if (!student?.telegram_id) return null;
-  const { data } = await supabase.from('players').select('id, name').eq('telegram_id', student.telegram_id).maybeSingle();
-  return data || null;
-};
 const RES_UZ = (g, white) => {
   if (!g.result || g.result === '*') return g.status === 'active' ? 'davom etmoqda' : 'tugamagan';
   if (g.result === '1/2-1/2') return 'durang';
@@ -404,7 +415,7 @@ const RES_UZ = (g, white) => {
 
 router.get('/games/list', approvedOnly, async (req, res) => {
   const out = { lichess: [], chesscom: [], livo: [], lichessError: null, chesscomError: null };
-  const account = req.student.lichess_id; const cc = req.student.chess_com_id;
+  const accounts = await linkedNicks(req.student); const { lichess: account, chesscom: cc } = accounts;
   const jobs = [];
   if (account) {
     jobs.push(lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=20&moves=false&opening=true`, true)
@@ -414,8 +425,8 @@ router.get('/games/list', approvedOnly, async (req, res) => {
           const white = g.players?.white?.user?.name?.toLowerCase() === key;
           const opp = g.players?.[white ? 'black' : 'white'];
           const res = g.winner ? (g.winner === (white ? 'white' : 'black') ? "g'alaba" : "mag'lubiyat") : (g.status === 'draw' || g.status === 'stalemate' ? 'durang' : g.status === 'started' ? 'davom etmoqda' : 'durang');
-          return { source: 'lichess', id: g.id, at: g.createdAt ? new Date(g.createdAt).toISOString() : null, color: white ? 'oq' : 'qora',
-            opponent: opp?.user?.name || (opp?.aiLevel ? `Stockfish ${opp.aiLevel}` : '?'), result: res, speed: g.speed || null, opening: g.opening?.name || null };
+          return { source: 'lichess', id: g.id, at: g.lastMoveAt || g.createdAt ? new Date(g.lastMoveAt || g.createdAt).toISOString() : null, color: white ? 'oq' : 'qora',
+            opponent: opp?.user?.name || (opp?.aiLevel ? `Stockfish ${opp.aiLevel}` : '?'), result: res, speed: liTc(g) || g.speed || null, opening: g.opening?.name || null };
         });
       }).catch(() => { out.lichessError = "Lichess bilan bog'lanib bo'lmadi"; }));
   }
@@ -424,7 +435,7 @@ router.get('/games/list', approvedOnly, async (req, res) => {
   jobs.push((async () => {
     const me = await myPlayer(req.student);
     if (!me) return;
-    const { data } = await supabase.from('games').select('id, white_id, black_id, status, result, created_at, time_base, increment, moves')
+    const { data } = await supabase.from('games').select('id, white_id, black_id, status, result, created_at, finished_at, time_base, increment, moves')
       .or(`white_id.eq.${me.id},black_id.eq.${me.id}`).in('status', ['finished', 'active']).order('created_at', { ascending: false }).limit(40);
     const games = (data || []).filter((g) => Array.isArray(g.moves) && g.moves.length >= 2).slice(0, 30);
     const ids = [...new Set(games.map((g) => (String(g.white_id) === String(me.id) ? g.black_id : g.white_id)).filter(Boolean))];
@@ -432,12 +443,12 @@ router.get('/games/list', approvedOnly, async (req, res) => {
     const nm = new Map((ps || []).map((p) => [String(p.id), p.is_bot ? "LIVO o'yinchisi" : p.name || p.username || '?']));
     out.livo = games.map((g) => {
       const white = String(g.white_id) === String(me.id);
-      return { source: 'livo', id: g.id, at: g.created_at, color: white ? 'oq' : 'qora', opponent: nm.get(String(white ? g.black_id : g.white_id)) || '?',
+      return { source: 'livo', id: g.id, at: g.finished_at || g.created_at, color: white ? 'oq' : 'qora', opponent: nm.get(String(white ? g.black_id : g.white_id)) || '?',
         result: RES_UZ(g, white), speed: g.time_base ? `${Math.round(g.time_base / 60)}+${g.increment || 0}` : null, moves: g.moves.length };
     });
   })().catch(() => {}));
   await Promise.all(jobs);
-  res.json({ success: true, ...out, perDay: REVIEWS_PER_DAY });
+  res.json({ success: true, ...out, accounts, perDay: REVIEWS_PER_DAY });
 });
 
 router.post('/games/review', approvedOnly, async (req, res) => {
@@ -445,7 +456,7 @@ router.post('/games/review', approvedOnly, async (req, res) => {
   const id = String(req.body?.id || '').slice(0, 64);
   if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) return fail(res, 400, "O'yin topilmadi");
   if (source === 'lichess') {
-    const account = req.student.lichess_id;
+    const account = (await linkedNicks(req.student)).lichess;
     if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
     let game;
     try { game = await lichessJson(`https://lichess.org/game/export/${id}?moves=true&opening=true&clocks=true&pgnInJson=true`, false); }
@@ -458,7 +469,7 @@ router.post('/games/review', approvedOnly, async (req, res) => {
     return res.json({ success: true, left, game: lichessGameOut(game, account) });
   }
   if (source === 'chesscom') {
-    const cc = req.student.chess_com_id;
+    const cc = (await linkedNicks(req.student)).chesscom;
     if (!cc) return fail(res, 400, "Avval Chess.com akkauntingizni ulang", 'no_chesscom');
     let game = await external.chesscomGames(cc).then((l) => l.find((g) => external.ccGameId(g) === id || (g.uuid && id.endsWith(`-${g.uuid}`)))).catch(() => null);
     // Server Chess.com'ga yetolmasa, ilova partiyani telefonning o'zidan olib yuboradi. O'yinchi ismi ulangan nikka mos bo'lishi shart
@@ -476,7 +487,7 @@ router.post('/games/review', approvedOnly, async (req, res) => {
   if (source === 'livo') {
     const me = await myPlayer(req.student);
     if (!me) return fail(res, 404, "LIVO Play'da hisobingiz topilmadi");
-    const { data: g } = await supabase.from('games').select('id, white_id, black_id').eq('id', id).maybeSingle();
+    const { data: g } = await supabase.from('games').select('id, white_id, black_id, created_at, finished_at, time_base, increment').eq('id', id).maybeSingle();
     if (!g || ![String(g.white_id), String(g.black_id)].includes(String(me.id))) return fail(res, 404, "O'yin topilmadi");
     // Yurish vaqtlari partiya tahlilida saqlangan bo'lsa, qo'shib beramiz
     const an = await require('../play/tahlil/store').getAnalysis(id).catch(() => null);
@@ -486,7 +497,8 @@ router.post('/games/review', approvedOnly, async (req, res) => {
     const left = await useReview(`livo:${me.id}`, id);
     if (left === null) return fail(res, 429, limitMsg, 'limit');
     const white = String(g.white_id) === String(me.id);
-    return res.json({ success: true, left, game: { id, pgn: x.pgn, white: { name: x.white, rating: null }, black: { name: x.black, rating: null }, orientation: white ? 'white' : 'black', opening: null, speed: null, url: null } });
+    return res.json({ success: true, left, game: { id, pgn: x.pgn, white: { name: x.white, rating: null }, black: { name: x.black, rating: null }, orientation: white ? 'white' : 'black', opening: null, speed: null, url: null,
+      tc: g.time_base ? `${Math.round(g.time_base / 60 * 10) / 10}+${g.increment || 0}` : null, site: 'LIVO Chess Play', at: g.finished_at || g.created_at || null } });
   }
   fail(res, 400, "O'yin topilmadi");
 });
