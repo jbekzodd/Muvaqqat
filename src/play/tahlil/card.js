@@ -17,11 +17,12 @@ const ROWS = ['brilliant', 'best', 'good', 'book', 'inaccuracy', 'mistake', 'blu
 const PHASES = [['opening', 'Ochilish'], ['middlegame', "O'rta o'yin"], ['endgame', 'Endshpil']];
 
 // Bosqichlar bo'yicha o'rtacha aniqlik (3 tadan kam yurish bo'lsa — ko'rsatilmaydi)
-const phaseAcc = (plies, c) => {
-  const out = {};
+// Umumiy aniqlik bilan bitta formula: aks holda bosqichlar foizi umumiy foizdan katta chiqib qoladi
+const phaseAcc = (plies, c, evals = null) => {
+  const out = {}; const wps = evals?.map(M.winPct);
   for (const [ph] of PHASES) {
-    const xs = plies.filter((m) => m.color === c && m.phase === ph).map((m) => m.acc);
-    if (xs.length >= 3) out[ph] = Math.round(xs.reduce((a, x) => a + x, 0) / xs.length);
+    const xs = plies.filter((m) => m.color === c && m.phase === ph);
+    if (xs.length >= 3) out[ph] = Math.round(wps ? M.gameAccuracy(wps, xs) : xs.reduce((a, x) => a + x.acc, 0) / xs.length);
   }
   return out;
 };
@@ -154,7 +155,7 @@ const render = async (record, { viewer = 'w' } = {}) => {
     }
   } else text("Katta xatosiz partiya", rx, by + 30, '800 30px LivoX', COL.lime);
   // Bosqichlar
-  const pa = { w: phaseAcc(record.plies, 'w'), b: phaseAcc(record.plies, 'b') };
+  const pa = { w: phaseAcc(record.plies, 'w', record.evals), b: phaseAcc(record.plies, 'b', record.evals) };
   const ph = PHASES.filter(([k]) => pa.w[k] != null || pa.b[k] != null);
   const step = 52; let yy = by + bs - ph.length * step + 14;
   text('Aniqlik', rx, yy - 40, '700 21px LivoB', COL.muted); text('siz', rx + rw - 118, yy - 40, '700 21px LivoB', COL.muted, 'right'); text('raqib', rx + rw, yy - 40, '700 21px LivoB', COL.muted, 'right');

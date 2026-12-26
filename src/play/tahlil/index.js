@@ -212,19 +212,37 @@ const extHead = (g, viewer) => {
   return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}.`;
 };
 
-// Asosiy xabar: rasmli karta + qisqa matn. Rasm chizilmasa yoki ketmasa — to'liq matnli xabar (tahlil baribir yetib boradi).
+// Asosiy xabar: butun partiya animatsiyasi (oxirida tahlil kartasi), tagida qisqa xulosa va tugmalar.
+// Animatsiya tayyor bo'lmasa yoki ketmasa: kartaning rasmi (ikki marta urinamiz). Quruq matn faqat Telegram rasmni ham qabul qilmasa ketadi.
 const PHOTO_TIMEOUT = Number(process.env.TAHLIL_PHOTO_TIMEOUT_MS) || 20000;
+const CLIP_TIMEOUT = Number(process.env.TAHLIL_CLIP_TIMEOUT_MS) || 90000;
+// Fayl yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan), uzoq kutmay keyingi yo'lga o'tamiz
+const within = (promise, ms, what) => {
+  promise.catch?.(() => {});
+  let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} osilib qoldi`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(t));
+};
 const sendReport = async (chatId, record, { viewer, head, kb }) => {
   const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
-  if (telegram.sendPhoto && process.env.TAHLIL_CARD !== 'off') {
+  const extra = { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb };
+  const warn = (what) => (e) => { logger.warn(`${what} (${record.gameId}): ${e.message}`); return null; };
+  const img = process.env.TAHLIL_CARD === 'off' ? null : await require('./card').render(record, { viewer }).catch(warn('Tahlil kartasi'));
+  if (telegram.sendAnimation && process.env.TAHLIL_CLIP !== 'off') {
+    const E = require('../engine'); let clip = null;
     try {
-      const img = await require('./card').render(record, { viewer });
-      // Rasm yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan: 1 daqiqa kutib, rasmsiz kelardi), uzoq kutmay matnni yuboramiz
-      const sent = telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
-      sent.catch?.(() => {});
-      let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('rasm yuborish osilib qoldi')), PHOTO_TIMEOUT); });
-      return await Promise.race([sent, late]).finally(() => clearTimeout(t));
-    } catch (e) { logger.warn(`Tahlil kartasi (${record.gameId}): ${e.message}`); }
+      E.setTight?.(true); const t0 = Date.now();
+      clip = await require('./clip').render(record, { viewer, card: img, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT });
+      const sent = await within(telegram.sendAnimation(chatId, { source: clip.mp4, filename: 'livo-partiya.mp4' }, { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }), PHOTO_TIMEOUT * 2, 'animatsiya yuborish');
+      logger.info(`🎬 Partiya animatsiyasi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
+      return sent;
+    } catch (e) { warn('Partiya animatsiyasi')(e); } finally {
+      E.setTight?.(false);
+      for (const f of [clip?.mp4, clip?.thumb]) if (f) fs.unlink(f, () => {});
+    }
+  }
+  if (img && telegram.sendPhoto) for (let k = 0; k < 2; k++) {
+    const sent = await within(telegram.sendPhoto(chatId, { source: img }, extra), PHOTO_TIMEOUT, 'rasm yuborish').catch(warn('Tahlil rasmi'));
+    if (sent) return sent;
   }
   return telegram.sendMessage(chatId, CAP.fullCaption({ ...base, tc: record.tc }), { parse_mode: 'HTML', reply_markup: kb });
 };
@@ -244,7 +262,7 @@ const videoQueue = [];
 let videoRunning = false;
 const VIDEO_MAX = 20;
 const queueVideo = (job) => {
-  if (process.env.TAHLIL_VIDEO === 'off') return;
+  if (process.env.TAHLIL_VIDEO !== 'full') return; // partiya animatsiyasi asosiy xabarning o'zida; alohida uzun video faqat shu sozlama bilan
   if (videoQueue.length >= VIDEO_MAX) { logger.warn(`Video navbati to'la — ${job.record.gameId} videosiz qoldi`); return; }
   videoQueue.push(job);
   pumpVideo();
@@ -275,7 +293,7 @@ const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
   }
 };
 
-const phaseAcc = (an, c) => require('./card').phaseAcc(an.plies, c);
+const phaseAcc = (an, c) => require('./card').phaseAcc(an.plies, c, an.evals);
 
 // ---------------- G'irrom bahosi ----------------
 const review = async (player) => {

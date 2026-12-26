@@ -1,0 +1,38 @@
+// O'yindan keyingi xabar: butun partiya animatsiyasi, tagida xulosa va tugma. Ketmasa rasm, quruq matn faqat eng oxirida.
+const os = require('os'); const fs = require('fs'); const path = require('path');
+process.env.TAHLIL_DIR = path.join(os.tmpdir(), `livo-clip-${process.pid}`);
+process.env.EXT_POLL = 'off';
+jest.mock('../src/config/database', () => ({ supabase: { from: () => ({ select: () => ({ limit: async () => ({ error: { message: "yo'q" } }) }) }) } }));
+jest.mock('../src/services/staff', () => ({ byTelegramId: async () => null, list: async () => [] }));
+const mockMe = { id: 'M', name: 'Max', rating: 1500, telegram_id: 7 };
+jest.mock('../src/play/players', () => ({ getPlayers: async () => new Map([['M', mockMe]]), isPro: () => true, hasPro: () => true, isMax: () => true }));
+const { Chess } = require('chess.js');
+const T = require('../src/play/tahlil'); const store = require('../src/play/tahlil/store'); const clip = require('../src/play/tahlil/clip');
+
+const moves = 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6'.split(' ');
+const engine = async (fen) => { const c = new Chess(fen); const n = (c.moveNumber() - 1) * 2 + (c.turn() === 'b' ? 1 : 0); const w = n >= 7 ? -500 : 20; const m = c.moves({ verbose: true })[0]; return { move: m.from + m.to, score: c.turn() === 'w' ? w : -w }; };
+const game = (id) => ({ source: 'chesscom', extId: id, url: 'https://www.chess.com/game/live/1', startFen: null, moves, times: null, lefts: null, clock: { base: 60, inc: 0 }, tc: '1+0', white: { name: 'Ali', rating: 1500 }, black: { name: 'Vali', rating: 1600 }, me: 'w', result: '0-1', reason: 'resign', rated: true, at: Date.now() });
+let sent; let fail;
+const put = (k) => async (chat, src, extra) => {
+  if (fail.includes(k)) throw new Error('ketmadi');
+  sent.push({ k, chat, extra: k === 'msg' ? {} : extra, size: k === 'clip' ? fs.statSync(src.source).size : 0, head: k === 'clip' ? fs.readFileSync(src.source).slice(4, 8).toString() : '', file: src.source });
+  return { message_id: 1 };
+};
+beforeAll(() => T.init({ username: 'TestBot', telegram: { sendAnimation: put('clip'), sendPhoto: put('photo'), sendMessage: put('msg') } }));
+beforeEach(() => { sent = []; fail = []; store._reset(); });
+const run = (id) => T.processExternal({ id: `cc-${id}`, playerId: 'M', g: game(id), at: Date.now() }, { engine });
+
+test('bitta xabar: animatsiya + xulosa + tugma; boshqa saytga havola yo\'q; vaqtinchalik fayl o\'chiriladi', async () => {
+  await run('aaaa1111');
+  expect(sent.map((s) => s.k)).toEqual(['clip']);
+  expect(sent[0].head).toBe('ftyp'); expect(sent[0].size).toBeGreaterThan(10000);
+  expect(sent[0].extra.caption).toMatch(/Aniqligingiz/);
+  const kb = JSON.stringify(sent[0].extra.reply_markup); expect(kb).toMatch(/Tahlilni ochish/); expect(kb).not.toMatch(/chess\.com|lichess/);
+  await new Promise((r) => setTimeout(r, 50)); expect(fs.existsSync(sent[0].file)).toBe(false);
+}, 30000);
+test('animatsiya ketmasa rasm keladi, matn emas', async () => { fail = ['clip']; await run('bbbb1111'); expect(sent.map((s) => s.k)).toEqual(['photo']); expect(sent[0].extra.caption).toMatch(/Aniqligingiz/); }, 30000);
+test('ikkalasi ham ketmasa, tahlil baribir yo\'qolmaydi', async () => { fail = ['clip', 'photo']; await run('cccc1111'); expect(sent.map((s) => s.k)).toEqual(['msg']); }, 30000);
+test('davomiyligi: uzun partiya ham bir daqiqadan oshmaydi, xatoda to\'xtab turadi', () => {
+  const P = (n) => Array.from({ length: n }, (_, i) => ({ cls: i % 20 === 7 ? 'blunder' : 'good' })); const sec = (n) => clip.plan(P(n)).reduce((a, x) => a + x.frames, 0) / clip.FPS;
+  expect(sec(40)).toBeGreaterThan(20); expect(sec(160)).toBeLessThan(60); const pl = clip.plan(P(40)); expect(pl[7].frames).toBeGreaterThan(pl[8].frames * 2);
+});
