@@ -18,6 +18,11 @@
 document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
 document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
 </script>
+<script>
+// Telegram o'yin kartasidan ochilgan bo'lsa: to'liq ilova bir lahza ko'rinib qolmasin, darrov yengil o'yin chiqadi
+(() => { let gt = null; try { gt = /[?&]gt=/.test(location.search) || sessionStorage.getItem('livo_gt'); } catch (_) {}
+  if (gt && !window.Telegram?.WebApp?.initData) document.documentElement.classList.add('game-mode', 'lt-boot'); })();
+</script>
 <script src="/play/ot3d.js" defer></script>
 <script src="/play/play-kit.js"></script>
 <script src="/play/analysis.js" defer></script>
@@ -900,6 +905,8 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 .botav img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .botav i { position: absolute; left: 0; right: 0; bottom: 0; font: 800 7px/11px "Manrope", sans-serif; font-style: normal; letter-spacing: .6px; text-align: center; color: #fff; background: rgba(8, 20, 12, .72); }
 </style>
+<link href="/brand/livo-look.css" rel="stylesheet">
+<link href="/play/light.css" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -936,7 +943,20 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
   <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.5 8V7a3.5 3.5 0 0 1 7 0v1"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 18h16M4.5 15 3 7l5 3.500L12 5l4 5.500L21 7l-1.5 8z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.800v3M12 18.200v3M2.8 12h3M18.2 12h3M5.5 5.500l2.1 2.100M16.4 16.400l2.1 2.100M18.5 5.500l-2.1 2.100M7.6 16.400l-2.1 2.1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.300a2.8 2.8 0 1 1 4 2.600c-.9.4-1.3 1-1.3 1.900M12 17h.01"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.500v17M3.5 12h17"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.300a8 8 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-fast" viewBox="0 0 24 24"><path d="m4 6 7 6-7 6zM13 6l7 6-7 6z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7.5" y="4" width="9" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 
@@ -957,7 +977,6 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <!-- O'YNASH -->
     <div class="pane on" id="p-play">
       <h1 class="big">Salom, <span id="hiName">do'stim</span>! <em>O'ynaymizmi?</em></h1>
-      <p class="sub">Raqib toping, do'stingizni chaqiring yoki botga qarshi mashq qiling.</p>
 
       <div class="news" id="news" hidden></div>
       <!-- Reklama joyi: /api/play/config banner bersa ko'rinadi (hozircha o'chiq) -->
@@ -965,7 +984,6 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
       <div class="playcard" style="margin-top:14px">
         <h2>O'ynash</h2>
-        <p>Vaqtni tanlang, sizga darajangizga yaqin raqib topamiz.</p>
         <div class="tcs" id="tcs"></div>
         <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg><span>Raqib topish<small id="goTc"></small></span></button>
       </div>
@@ -1137,7 +1155,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <!-- MASALA: Lichess masalalari -->
     <div class="pane" id="p-puzzle">
       <h1 class="big"><em>Masalalar</em></h1>
-      <div class="pzmode" id="pzMode"><button data-v="next" class="on">Darajamga mos</button><button data-v="daily">Kunning masalasi</button><button data-v="storm">⚡ Shturm</button></div>
+      <div class="pzmode" id="pzMode"><button data-v="next" class="on">Darajamga mos</button><button data-v="daily">Kunning masalasi</button><button data-v="storm">Shturm</button></div>
       <div class="stormbar" id="stormBar" hidden></div>
       <div class="pzwrap">
         <div class="pztest" id="pzTest" hidden></div>
@@ -1150,7 +1168,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
           <button class="btn green" id="pzNext"><svg class="i"><use href="#i-right"/></svg>Keyingisi</button>
         </div>
         <div class="pzlvl"><span id="pzLvl"></span><button id="pzRetest">Darajani qayta aniqlash</button></div>
-        <div class="pzstats"><div><b id="pzSolved">0</b>Yechildi</div><div><b id="pzStreak">0</b>Ketma-ket</div><div><b id="pzToday">0</b>Bugun</div><div><b id="pzDays">0</b>🔥 Kun</div></div>
+        <div class="pzstats"><div><b id="pzSolved">0</b>Yechildi</div><div><b id="pzStreak">0</b>Ketma-ket</div><div><b id="pzToday">0</b>Bugun</div><div><b id="pzDays">0</b>Kun</div></div>
         <p class="sub" style="margin-top:12px">Masalalar Lichess bazasidan olinadi. Maktab o'quvchilari masalani LIVO Chess Maktab ilovasida yechsa, tanga ham oladi.</p>
       </div>
     </div>
@@ -1205,22 +1223,22 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
       <div class="label">Sozlamalar</div>
       <div class="card">
-        <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
+        <div class="setrow"><span class="si" style="background:var(--g-green)"><svg><use href="#i-board"/></svg></span><div class="tx">Taxta rangi</div>
           <div class="boards" id="boards">
-            <button data-b="green" style="background:#75975a"></button><button data-b="blue" style="background:#7c9bb3"></button>
+            <button data-b="green" style="background:#648f5c"></button><button data-b="blue" style="background:#7c9bb3"></button>
             <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
           </div></div>
-        <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
-        <button class="switch" id="setVoice" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🎙</span><div><b>Ovozli yordamchi</b><small>Bo'limlarda va tahlilda o'zbekcha ovoz</small></div><span class="tg"></span></button>
-        <button class="switch" id="setPre" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">⏩</span><div><b>Bir nechta oldindan yurish</b><small>Raqib o'ylayotganda ketma-ket bir necha yurishni qo'yib qo'yasiz</small></div><span class="tg"></span></button>
-        <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)">📳</span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
+        <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)"><svg><use href="#i-sound"/></svg></span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
+        <button class="switch" id="setVoice" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)"><svg><use href="#i-mic"/></svg></span><div><b>Ovozli yordamchi</b><small>Bo'limlarda va tahlilda o'zbekcha ovoz</small></div><span class="tg"></span></button>
+        <button class="switch" id="setPre" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)"><svg><use href="#i-fast"/></svg></span><div><b>Bir nechta oldindan yurish</b><small>Raqib o'ylayotganda ketma-ket bir necha yurishni qo'yib qo'yasiz</small></div><span class="tg"></span></button>
+        <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)"><svg><use href="#i-phone"/></svg></span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
       </div>
 
       <div class="label">Qo'shimcha</div>
       <div class="card menu">
-        <a href="/board/"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🔍</span><div>Tahlil doskasi<small class="muted" style="display:block;font-size:12px">Variantlar, PGN/FEN, Stockfish 18</small></div></a>
-        <button id="mRules"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-teal)">📘</span><div>Qoidalar va reyting<small class="muted" style="display:block;font-size:12px">Reyting qanday hisoblanadi</small></div></button>
-        <button id="mGroup"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-pink)">👥</span><div>Botni guruhga qo'shish<small class="muted" style="display:block;font-size:12px">Guruhda turnir o'tkazish</small></div></button>
+        <a href="/board/"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)"><svg><use href="#i-search"/></svg></span><div>Tahlil doskasi<small class="muted" style="display:block;font-size:12px">Variantlar, PGN/FEN, Stockfish 19</small></div></a>
+        <button id="mRules"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-teal)"><svg><use href="#i-info"/></svg></span><div>Qoidalar va reyting<small class="muted" style="display:block;font-size:12px">Reyting qanday hisoblanadi</small></div></button>
+        <button id="mGroup"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-pink)"><svg><use href="#i-users"/></svg></span><div>Botni guruhga qo'shish<small class="muted" style="display:block;font-size:12px">Guruhda turnir o'tkazish</small></div></button>
       </div>
     </div>
   </section>
@@ -1230,14 +1248,14 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <div class="top">
       <button class="back" id="gBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
       <div style="font-weight:800" id="gTitle">O'yin</div>
-      <img class="ghorse" id="gHorse" src="/brand/livo-ot.png" alt="">
+      <img class="ghorse" id="gHorse" src="/brand/livo-ot-katta.png" alt="">
       <div class="pill" id="gTc" style="font-size:13px">—</div>
     </div>
 
     <div id="gWait" class="card wait" hidden>
       <div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>
       <h3>O'yin ochildi</h3>
-      <div class="muted">O'yiningiz «Ochiq o'yinlar» ro'yxatida turibdi. Kimdir kirishi bilan doska ochiladi. Do'stingizni o'zingiz ham chaqirishingiz mumkin.</div>
+      <div class="muted">Havolani do'stingizga yuboring, u bosishi bilan o'yin boshlanadi. Ochiq o'yinlar ro'yxatidan boshqa o'yinchi ham kirishi mumkin.</div>
       <div class="codebox" id="gCode" hidden>—</div>
       <div class="btns">
         <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-send"/></svg>Telegram'da do'stga yuborish</button>
@@ -1313,7 +1331,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
       <div class="go-stats" id="goStats"></div>
       <div class="go-time" id="goTime" hidden></div>
       <div class="go-slot" id="goSlot" hidden></div><!-- kelajakdagi qisqa e'lon joyi: hozir bo'sh va ko'rinmaydi -->
-      <div class="go-btns"><button class="btn" id="goRematch">Revansh</button><button class="btn" id="goNew">Yangi raqib</button></div>
+            <div class="go-btns"><button class="btn" id="goRematch">Revansh</button><button class="btn" id="goNew">Yangi raqib</button></div>
       <small class="go-note" id="goNote"></small>
     </div>
   </div>
@@ -1362,26 +1380,26 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Kundalik pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
   <div class="mg-h">O'ynash</div>
   <div class="mg">
-    <button class="mt" data-m="bots"><span class="ic">🤖</span>Botlar</button>
-    <button class="mt" data-m="tour"><span class="ic">🏆</span>Musobaqalar</button>
-    <button class="mt" data-m="live"><span class="ic">📡</span>Jonli o'yinlar</button>
-    <button class="mt" data-m="feed"><span class="ic">🔥</span>Zo'r partiyalar</button>
+    <button class="mt" data-m="bots"><span class="ic"><svg><use href="#i-bot"/></svg></span>Botlar</button>
+    <button class="mt" data-m="tour"><span class="ic"><svg><use href="#i-trophy"/></svg></span>Musobaqalar</button>
+    <button class="mt" data-m="live"><span class="ic"><svg><use href="#i-live"/></svg></span>Jonli o'yinlar</button>
+    <button class="mt" data-m="feed"><span class="ic"><svg><use href="#i-star"/></svg></span>Zo'r partiyalar</button>
   </div>
   <div class="mg-h">O'rganish</div>
   <div class="mg">
-    <button class="mt" data-m="learn"><span class="ic">🎓</span>O'rganish yo'li</button>
-    <button class="mt" data-m="coords"><span class="ic">🎯</span>Katakni top</button>
-    <button class="mt" data-m="prep"><span class="ic">📋</span>Musobaqa repertuari<span class="mt-pro">MAX</span></button>
+    <button class="mt" data-m="learn"><span class="ic"><svg><use href="#i-road"/></svg></span>O'rganish yo'li</button>
+    <button class="mt" data-m="coords"><span class="ic"><svg><use href="#i-target"/></svg></span>Katakni top</button>
+    <button class="mt" data-m="prep"><span class="ic"><svg><use href="#i-info"/></svg></span>Musobaqa repertuari<span class="mt-pro">MAX</span></button>
   </div>
   <div class="mg-h">Men</div>
   <div class="mg">
-    <button class="mt" data-m="games"><span class="ic">📜</span>O'yinlarim</button>
-    <button class="mt" data-m="friends"><span class="ic">💬</span>Do'stlar</button>
-    <button class="mt" data-m="shop"><span class="ic">🪙</span>Do'kon</button>
-    <button class="mt" data-m="kolleksiya"><span class="ic">🎁</span>Kolleksiya<span class="soonb newb">Yangi</span></button>
+    <button class="mt" data-m="games"><span class="ic"><svg><use href="#i-history"/></svg></span>O'yinlarim</button>
+    <button class="mt" data-m="friends"><span class="ic"><svg><use href="#i-chat"/></svg></span>Do'stlar</button>
+    <button class="mt" data-m="shop"><span class="ic"><svg><use href="#i-shop"/></svg></span>Do'kon</button>
+    <button class="mt" data-m="kolleksiya"><span class="ic"><svg><use href="#i-crown"/></svg></span>Kolleksiya<span class="soonb newb">Yangi</span></button>
   </div>
-  <button class="mi" data-m="profile"><span class="ic">⚙️</span>Profil va sozlamalar</button>
-  <button class="mi" data-m="help"><span class="ic">❓</span>Yordam</button>
+  <button class="mi" data-m="profile"><span class="ic"><svg><use href="#i-gear"/></svg></span>Profil va sozlamalar</button>
+  <button class="mi" data-m="help"><span class="ic"><svg><use href="#i-help"/></svg></span>Yordam</button>
 </aside>
 <div class="toast" id="toast"></div>
 <script type="module">
@@ -1394,7 +1412,8 @@ const tg = window.Telegram?.WebApp;
 // Telegram Game (o'yin kartasi) rejimi: BotFather qoidalariga ko'ra reklama, tashqi havola va pullik xizmatga chaqiriq bo'lmasligi kerak.
 // Mini App va oddiy brauzerda hech narsa o'zgarmaydi.
 const GAME_MODE = !tg?.initData && !!(new URLSearchParams(location.search).get('gt') || (() => { try { return sessionStorage.getItem('livo_gt'); } catch (_) { return null; } })());
-if (GAME_MODE) document.documentElement.classList.add('game-mode');
+document.documentElement.classList.toggle('game-mode', GAME_MODE);
+let light = null; // Telegram ichidagi yengil o'yin ekranlari (/play/light.js), faqat GAME_MODE'da yuklanadi
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2400); };
 
@@ -1484,7 +1503,7 @@ const otQil = (cls, ms) => {
   }, 6000 + Math.random() * 7000);
 })();
 
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0d1c12'); tg.setBackgroundColor('#0d1c12'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 
 const REASONS = {
   mate: 'Mat', resign: "Taslim bo'ldi", timeout: 'Vaqt tugadi', stalemate: 'Pat', repetition: 'Uch marta takror',
@@ -1654,7 +1673,7 @@ const renderShop = () => {
 const openShop = () => {
   if (!me) { toast('Avval Telegram orqali oching'); return; }
   shopConfirm = null; shopGift = null; giftTo = null;
-  shopSheet = openSheet(`<h3>🛍 LIVO do'koni</h3>
+  shopSheet = openSheet(`<h3>LIVO do'koni</h3>
     <form class="promo-form" id="promoForm" style="display:flex;gap:8px;margin:4px 0 12px"><input id="promoCode" maxlength="32" placeholder="Promo kod" autocomplete="off" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;text-transform:uppercase"><button class="btn primary" style="padding:0 16px">Kiritish</button></form>
     <div class="shop-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { shopSheet = null; });
   shopSheet.querySelector('#promoForm').onsubmit = (e) => { e.preventDefault(); const v = shopSheet.querySelector('#promoCode').value.trim(); if (v) send({ t: 'promo', code: v }); };
@@ -1722,7 +1741,7 @@ const renderKol = (m) => {
   kolSheet.querySelectorAll('[data-kol]').forEach((b) => { b.onclick = () => { b.disabled = true; send({ t: 'kolwear', id: b.dataset.kol, ...kolLocal() }); }; });
 };
 const openKolleksiya = () => {
-  kolSheet = openSheet(`<h3>🎁 Kolleksiya</h3><p class="sub">Sovg'a bezaklar: masala yechib va partiya yutib oching. Pulga sotilmaydi.</p><div class="kol-body"></div>`, () => { kolSheet = null; });
+  kolSheet = openSheet(`<h3>Kolleksiya</h3><p class="sub">Sovg'a bezaklar: masala yechib va partiya yutib oching. Pulga sotilmaydi.</p><div class="kol-body"></div>`, () => { kolSheet = null; });
   renderKol(null);
   send({ t: 'kolleksiya', ...kolLocal() });
 };
@@ -1763,6 +1782,7 @@ handlers.me = (m) => {
   send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' }); send({ t: 'feed' }); send({ t: 'league' });
   renderToday(); loadTodayTour();
   if (game.id) send({ t: 'open', id: game.id });
+  light?.home();
 };
 handlers.toast = (m) => toast(m.text);
 
@@ -1867,6 +1887,7 @@ const route = () => {
   if (h.get('t')) return openTournament(h.get('t'));
   if (h.get('dm')) return openDm(h.get('dm'));
   if (game.id) { send({ t: 'close', id: game.id }); game.id = null; game.state = null; }
+  light?.leave(); document.body.classList.remove('lt-play');
   dm.with = null;
   show('home');
   if (me) { send({ t: 'mine' }); send({ t: 'top' }); }
@@ -1947,9 +1968,10 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
     <p class="sv-info" id="seekInfo">Darajangizga yaqin o'yinchi qidirilyapti</p>
     <div class="sv-row"><button class="btn" id="seekCancel">Bekor qilish</button>
       ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO boti · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
+  if (light) { seekView.className = ''; seekView.innerHTML = light.seekHtml(buddy, base, inc); }
   document.body.appendChild(seekView);
   try { const ot = seekView.querySelector('#svOt'); if (ot) window.livoOt3D(ot, { size: 110, medal: true, src: '/brand/ot-asl-512.png' }); } catch (_) {}
-  try { Chessground(seekView.querySelector('#svBoard'), { viewOnly: true, coordinates: false, orientation: Math.random() < .5 ? 'white' : 'black' }); } catch (_) {}
+  if (!light) try { Chessground(seekView.querySelector('#svBoard'), { viewOnly: true, coordinates: false, orientation: Math.random() < .5 ? 'white' : 'black' }); } catch (_) {}
   seekStart = Date.now();
   const tick = () => {
     const s = Math.floor((Date.now() - seekStart) / 1000);
@@ -2149,6 +2171,7 @@ handlers.mine = (m) => {
   }));
 };
 handlers.top = (m) => {
+  light?.top(m.players);
   renderTopInto($('rkTopList'), m);
   const box = $('topList');
   if (!m.players.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
@@ -2794,7 +2817,7 @@ function applyState(st, keepView = false) {
     mv.appendChild(s);
   });
   markMove(game.view == null ? st.moves.length - 1 : game.view - 1);
-  mv.scrollLeft = mv.scrollWidth;
+  mv.scrollLeft = mv.scrollWidth; mv.scrollTop = mv.scrollHeight;
 
   // O'quv o'yini: maslahat va qaytarish
   const casual = st.vsBot && st.hints != null && !st.rated;
@@ -2820,6 +2843,7 @@ function applyState(st, keepView = false) {
   $('aChat').hidden = (!mineColor && !watcherChat) || st.vsBot;
 
   // Boshlash oynasi
+  light?.state(st, mineColor);
   renderReady(st, mineColor);
 
   // Natija
@@ -2829,11 +2853,11 @@ function applyState(st, keepView = false) {
   if (over) {
     let title, cls = '';
     if (st.status === 'aborted') title = st.noReady ? "Raqib tayyor bo'lmadi" : "O'yin bekor qilindi";
-    else if (st.result === '1/2-1/2') title = 'Durang 🤝';
+    else if (st.result === '1/2-1/2') title = 'Durang';
     else if (st.result === '0-0') title = 'Ikkalasiga mag\'lubiyat';
     else {
       const winner = st.result === '1-0' ? 'white' : 'black';
-      if (mineColor) { const won = winner === mineColor; title = won ? "G'alaba! 🎉" : "Mag'lubiyat"; cls = won ? 'win' : 'loss'; }
+      if (mineColor) { const won = winner === mineColor; title = won ? "G'alaba!" : "Mag'lubiyat"; cls = won ? 'win' : 'loss'; }
       else title = winner === 'white' ? 'Oqlar yutdi' : 'Qoralar yutdi';
     }
     $('result').className = 'card result ' + cls;
@@ -2872,6 +2896,7 @@ function applyState(st, keepView = false) {
 // "Boshlash" oynasi: ikkala o'yinchi bosmaguncha taxta yopiq
 let readyTimer = null;
 function renderReady(st, mineColor) {
+  if (light) return; // yengil o'yinda buning o'rnida "Raqib topildi 3, 2, 1" oynasi
   let box = $('readyBox');
   const need = st.status === 'active' && st.ready && mineColor;
   if (!need) { box?.remove(); clearInterval(readyTimer); readyTimer = null; return; }
@@ -2992,10 +3017,11 @@ const renderOver = (st, mine, cls, first) => {
   $('goRt').innerHTML = !st.rated ? "<span>Reytingsiz o'yin — reyting o'zgarmaydi</span>"
     : d == null ? '<span>Reyting hisoblanmoqda…</span>'
     : `<span>Reyting</span><b>${myR}</b><em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d}</em>`;
-  $('goNote').textContent = long ? "📨 To'liq tahlil va video Telegram'dagi botga ham yuboriladi" : "Partiya juda qisqa bo'lgani uchun tahlil qilinmaydi";
+  $('goNote').textContent = long ? "To'liq tahlil va video Telegram'dagi botga ham yuboriladi" : "Partiya juda qisqa bo'lgani uchun tahlil qilinmaydi";
   $('goTahlil').hidden = !long;
   $('goRematch').hidden = $('rRematch').hidden; $('goRematch').disabled = $('rRematch').disabled;
   const rt = $('rRematch').querySelector('span').textContent; $('goRematch').textContent = rt === "Qayta o'ynash" ? 'Revansh' : rt;
+  light?.over(st, mine, kind);
 };
 $('goClose').onclick = () => { $('gOver').hidden = true; };
 $('gOver').onclick = (e) => { if (e.target === $('gOver')) $('gOver').hidden = true; };
@@ -3040,7 +3066,7 @@ $('stickers').replaceChildren(...KIT.STICKERS.map((st) => {
 }));
 $('stkBtn').onclick = () => { const on = $('stickers').hidden; $('stickers').hidden = !on; $('quick').hidden = on; if (on) $('chatInput').blur(); gameLayout(); };
 function setChat(open) {
-  game.chatOpen = open; $('chat').hidden = !open; $('chatCompose').hidden = !open;
+  game.chatOpen = open; $('chat').hidden = !open; $('chatCompose').hidden = !open; document.body.classList.toggle('lt-chat', open);
   if (open) { game.unread = 0; $('unread').hidden = true; gameLayout(); $('msgs').scrollTop = 1e6; }
   else { $('chatInput').blur(); $('stickers').hidden = true; $('quick').hidden = false; gameLayout(); }
 }
@@ -3117,10 +3143,12 @@ function gameLayout() {
   // Doska o'lchami: kenglik yoki (balandlik - tepa qism - ikki o'yinchi - pastda kamida 150px)
   const cs = getComputedStyle(s);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-  const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight + $('pTop').offsetHeight + $('pBottom').offsetHeight;
+  const used = parseFloat(cs.paddingTop) + s.querySelector('.top').offsetHeight
+    + (document.body.classList.contains('lt-play') && !game.chatOpen && !wideOn ? 128 : $('pTop').offsetHeight + $('pBottom').offsetHeight); // yengil o'yinda qatorlar bo'sh joyni to'ldiradi
   // Chat ochiq bo'lsa doska ostida xabarlar uchun kamida ~110 px joy qolsin (kichik ekranlar)
   const below = wideOn ? 16 : game.chatOpen ? 44 + 110 + ($('chatCompose').offsetHeight || 110) : 92;
-  const bsz = Math.floor(Math.max(game.chatOpen && !wideOn ? 200 : 220, Math.min(wideOn ? (w - padX) * 0.6 : w, H - used - below)));
+  // 8 ga karrali: kataklar butun pikselga tushadi va doska chetida yo'lak qolmaydi
+  const bsz = Math.floor(Math.max(game.chatOpen && !wideOn ? 200 : 220, Math.min(wideOn ? (w - padX) * 0.6 : w, H - used - below)) / 8) * 8;
   if (wideOn) s.style.setProperty('--side-w', Math.max(260, Math.floor(w - padX - bsz - 16)) + 'px');
   // Telefonda doska ekran o'rtasiga yaqin turadi: pastda bo'sh joy qolsa, yarmini tepaga beramiz
   let ofs = 0;
@@ -3253,7 +3281,7 @@ document.addEventListener('touchend', (e) => { if (swX != null && e.changedTouch
 let leagueSheet = null;
 const openLeague = () => {
   if (!me) { toast('Avval Telegram orqali oching'); return; }
-  leagueSheet = openSheet(`<h3>🏅 Haftalik liga</h3><div class="lg-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { leagueSheet = null; });
+  leagueSheet = openSheet(`<h3>Haftalik liga</h3><div class="lg-body"><p class="sub">Yuklanmoqda…</p></div>`, () => { leagueSheet = null; });
   send({ t: 'league' });
 };
 handlers.league = (m) => {
@@ -3581,7 +3609,7 @@ const openCoins = () => {
     <p class="sub" style="margin-top:10px">Odam bilan o'yinlardan kuniga ko'pi bilan 15 tanga. Bot bilan o'yin va 20 yurishdan qisqa o'yinlar tanga bermaydi.</p>
     <div class="label">Nimaga ishlatiladi</div>
     <div class="card list">${spend.map(([e, a, d]) => `<div class="item"><span style="font-size:20px">${e}</span><b>${a}<small style="display:block;color:var(--muted);font-size:11.5px">${d}</small></b></div>`).join('')}</div>
-    <button class="btn green block" id="coinShop" style="margin-top:14px">🛍 Do'konga o'tish</button>`);
+    <button class="btn green block" id="coinShop" style="margin-top:14px">Do'konga o'tish</button>`);
   sh.querySelector('#coinShop').onclick = () => { closeSheet(); setTimeout(openShop, 120); };
 };
 
@@ -4015,7 +4043,21 @@ fetch('/api/play/config').then((r) => r.json()).then((c) => {
 
 connect();
 route();
+
+// ================= Telegram ichidagi yengil o'yin =================
+if (GAME_MODE) {
+  const boot = () => document.documentElement.classList.remove('lt-boot');
+  import('/play/light.js').then((m) => {
+    light = m.initLight({
+      esc, tcName, robotAv, setAva, haptic, send, startSeek, unlock: unlockAudio, me: () => me, tc: () => pickedTc,
+      setTc: (tc) => { pickedTc = tc; store.set('tc', tc); },
+      shareNew: () => { if (!me) { toast('Ulanmoqda, bir soniya'); return; } shareOnCreate = Date.now(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); },
+      botGame: () => { if (!me) { toast('Ulanmoqda, bir soniya'); return; } unlockAudio(); send({ t: 'botgame', botId: 'auto', base: pickedTc[0], inc: pickedTc[1], color: 'random', casual: false }); }
+    });
+    if (game.state) applyState(game.state, true);
+  }).catch(() => {}).finally(boot);
+}
 </script>
-<script>window.livoStart && window.livoStart();</script>
+<script>if (!document.documentElement.classList.contains('game-mode')) window.livoStart && window.livoStart();</script>
 </body>
 </html>

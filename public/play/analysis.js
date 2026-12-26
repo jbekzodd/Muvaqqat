@@ -77,10 +77,12 @@
 
   // ---------------- 2. Tahlil oynasi ----------------
   const CLS = {
-    brilliant: ['!!', 'Ajoyib', '#22d3ee'], best: ['★', 'Eng yaxshi', '#5bea3a'], good: ['✓', 'Yaxshi', '#9ccc65'],
-    book: ['📖', 'Nazariya', '#c8a27a'], inaccuracy: ['?!', 'Noaniq', '#f5b301'], mistake: ['?', 'Xato', '#f08a24'], blunder: ['??', "Qo'pol xato", '#ef4444']
+    brilliant: ['!!', 'Ajoyib', '#4fd6e8'], best: ['★', 'Eng yaxshi', '#5bea3a'], good: ['✓', 'Yaxshi', '#9ccc8a'],
+    book: ['≡', 'Nazariya', '#c9a878'], inaccuracy: ['?!', 'Noaniq', '#f2c14b'], mistake: ['?', 'Xato', '#f2933a'], blunder: ['??', "Qo'pol xato", '#ff5f45']
   };
   const ROLE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const ICP = { x: 'M18 6 6 18M6 6l12 12', first: 'm17 18-6-6 6-6M7 6v12', prev: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6', last: 'm7 18 6-6-6-6M17 6v12' };
+  const IC = (k) => `<svg class="ic" viewBox="0 0 24 24"><path d="${ICP[k]}"/></svg>`;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const secs = (ms) => { if (ms == null) return ''; const s = ms / 1000; const t = Math.round(s); return s < 9.95 ? `${String(Math.round(s * 10) / 10).replace('.', ',')} s` : t < 60 ? `${t} s` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   // Baho grafigi: och qism — oqning yutish ehtimoli, nuqtalar — jiddiy xatolar. Bosilsa, o'sha yurishga o'tadi
@@ -93,31 +95,41 @@
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
 
   const css = `
-  #lvT{position:fixed;inset:0;z-index:9999;background:#07110a;color:#eef3ef;overflow:auto;font-family:Manrope,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
-  #lvT .w{max-width:520px;margin:0 auto;padding:14px 14px 28px}
-  #lvT .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  #lvT .hd b{font-size:18px;flex:1}#lvT .hd small{color:#8fa596;font-weight:700}
-  #lvT .x{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;width:40px;height:40px;font-size:18px}
-  #lvT .pl{display:flex;align-items:center;gap:10px;background:#0e1a12;border:1px solid #213426;border-radius:14px;padding:8px 12px;margin:6px 0}
-  #lvT .pl .n{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:#8fa596;font-weight:700;margin-left:6px}
-  #lvT .acc{font-weight:800;color:#5bea3a;font-size:18px}
-  #lvT .ch{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}#lvT .ch span{font:800 11px/1 inherit;padding:4px 6px;border-radius:8px;color:#06210d}
-  #lvT .bw{display:flex;gap:6px;margin:8px 0}
-  #lvT .ev{width:12px;border-radius:6px;background:#1c1f1d;position:relative;overflow:hidden}#lvT .ev i{position:absolute;left:0;right:0;background:#f2f4ef;transition:height .25s,top .25s}
-  #lvT .cg-wrap{flex:1;aspect-ratio:1;position:relative;border-radius:10px;overflow:hidden;background:conic-gradient(#4a8a58 0 25%,#e4eedb 0 50%,#4a8a58 0 75%,#e4eedb 0) 0 0/25% 25%}
-  #lvT .cg-wrap piece{position:absolute;width:12.5%;height:12.5%;background-size:cover;transition:transform .18s ease;pointer-events:none}
-  #lvT .hl{position:absolute;width:12.5%;height:12.5%;background:rgba(243,240,138,.55)}
-  #lvT .bdg{position:absolute;width:6.4%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;font:800 11px/1 inherit;display:grid;place-items:center;color:#06210d;z-index:3;box-sizing:border-box}
+  #lvT{position:fixed;inset:0;z-index:9999;background:var(--bg,#0d1c12);color:var(--text,#f2f4e6);overflow:auto;font-family:Manrope,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
+  #lvT .w{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 28px}
+  #lvT .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  #lvT .hd b{font-size:20px;font-weight:800;flex:1;line-height:1.25}#lvT .hd small{color:var(--muted,#a3b8a7);font-weight:600;font-size:14px}
+  #lvT .x{background:var(--surface,#14291b);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+  #lvT svg.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #lvT .pl{display:flex;align-items:center;gap:10px;padding:7px 0}
+  #lvT .pl .sd{width:14px;height:14px;border-radius:4px;flex:none}#lvT .pl .sd.w0{background:#fbfcf2}#lvT .pl .sd.b0{background:#1b3a26;box-shadow:0 0 0 1.5px #a3b8a7}
+  #lvT .pl .n{flex:1;min-width:0;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:var(--muted,#a3b8a7);font-weight:600;margin-left:6px}
+  #lvT .acc{font-weight:800;color:var(--text,#f2f4e6);font-size:20px;font-variant-numeric:tabular-nums}
+  #lvT .ch{display:flex;gap:4px}#lvT .ch span{font:800 12px/1 inherit;padding:5px 7px;border-radius:7px;color:#06210b;font-variant-numeric:tabular-nums}
+  #lvT .bw{display:flex;margin:0 -14px}
+  #lvT .ev{width:14px;background:#07140b;position:relative;overflow:hidden;flex:none}#lvT .ev i{position:absolute;left:0;right:0;background:var(--text,#f2f4e6);transition:height .25s,top .25s}
+  #lvT .cg-wrap{flex:1;aspect-ratio:1;position:relative;overflow:hidden;background:conic-gradient(var(--sq-dark,#648f5c) 0 25%,var(--sq-light,#e9ecd0) 0 50%,var(--sq-dark,#648f5c) 0 75%,var(--sq-light,#e9ecd0) 0) 0 0/25% 25%}
+  #lvT .cg-wrap piece{position:absolute;width:12.5%;height:12.5%;background-size:cover;pointer-events:none}
+  #lvT .hl{position:absolute;width:12.5%;height:12.5%;background:rgba(242,193,75,.47)}
+  #lvT .bdg{position:absolute;width:7.4%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;font:800 13px/1 inherit;display:grid;place-items:center;color:#06210b;z-index:3;box-sizing:border-box}
   #lvT svg.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-  #lvT .info{background:#0e1a12;border:1px solid #213426;border-radius:14px;padding:10px 12px;min-height:58px}
-  #lvT .info .t{font-weight:800;font-size:18px}#lvT .info .l{font-weight:800;font-size:14px;margin-top:3px}#lvT .info .b{color:#5bea3a;font-weight:800;margin-left:8px}
-  #lvT .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-  #lvT .nav button,#lvT .jp button{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;padding:11px 0;font:800 15px/1 inherit}
-  #lvT .jp{display:flex;gap:6px;margin-bottom:8px}#lvT .jp button{flex:1;font-size:13px}
-  #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border:0;border-radius:8px;padding:6px 7px;font:700 13px/1 inherit;background:#15241a;color:#eef3ef}
-  #lvT .ml button.on{outline:2px solid #5bea3a}#lvT .ml b{font-weight:800;margin-left:2px}#lvT .ml i{font:600 11px/1 inherit;font-style:normal;color:#9fb5a6;margin-left:5px}#lvT .why{margin-top:6px;font-size:14px;line-height:1.4;color:#dfe9e1}#lvT .gr{display:block;width:100%;height:64px;margin:8px 0;border-radius:10px;background:#16211a;cursor:pointer}#lvT .tm{margin-top:4px;font-size:13px;color:#9fb5a6}
-  #lvT .lock{background:#15241a;border:1px dashed #f5b301;border-radius:14px;padding:12px;margin:10px 0;font-weight:700;line-height:1.4}
-  #lvT .msg{color:#8fa596;font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}`;
+  #lvT .info{background:var(--text,#f2f4e6);color:#13271a;border-radius:14px;padding:12px 14px;min-height:64px;margin-top:6px}
+  #lvT .info .t{font-weight:800;font-size:19px}#lvT .info .t small{color:#4c6150;font-weight:700}#lvT .info .l{font-weight:700;font-size:15px;margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+  #lvT .info .k{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;font-weight:800;font-size:13px;color:#06210b}#lvT .info .b{font-weight:800;color:#0b5c1d}
+  #lvT .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 8px}
+  #lvT .nav button,#lvT .jp button{background:var(--surface-2,#1d3826);border-radius:12px;min-height:46px;font:700 15px/1.2 inherit;display:grid;place-items:center}
+  #lvT .jp{display:flex;gap:8px;margin-bottom:12px}#lvT .jp button{flex:1}#lvT .jp button[data-j="bad"]{background:var(--go,#5bea3a);color:#06210b;font-weight:800}
+  #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border-radius:8px;padding:9px 9px;font:700 14px/1 inherit;background:var(--surface,#14291b)}
+  #lvT .ml button.on{background:var(--go,#5bea3a);color:#06210b}#lvT .ml button.on b{color:#06210b!important}#lvT .ml b{font-weight:800;margin-left:4px;font-size:15px;letter-spacing:1px}
+  #lvT .ml i{font:600 12px/1 inherit;font-style:normal;color:var(--muted,#a3b8a7);margin-left:6px}#lvT .why{margin-top:6px;font-size:15px;line-height:1.45}#lvT .gr{display:block;width:100%;height:64px;margin:10px 0;border-radius:12px;background:var(--surface,#14291b);cursor:pointer}#lvT .tm{margin-top:4px;font-size:14px;color:var(--muted,#a3b8a7)}
+  #lvT .lock{background:var(--surface,#14291b);border-left:4px solid #f2c14b;border-radius:12px;padding:14px;margin:12px 0;font-weight:700;line-height:1.45}
+  #lvT .msg{color:var(--muted,#a3b8a7);font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}
+  @media (min-width:900px){
+    #lvT .w{max-width:1120px;padding:18px 24px}
+    #lvT .g2{display:grid;grid-template-columns:min(620px,calc(100vh - 180px)) minmax(300px,1fr);gap:28px;align-items:start}
+    #lvT .bw{margin:0;border-radius:4px;overflow:hidden}
+    #lvT .ml{max-height:calc(100vh - 380px);overflow:auto;align-content:start}
+  }`;
 
   const auth = () => {
     const h = {};
@@ -162,7 +174,7 @@
   const open = async (id, tries = 0) => {
     if (!document.getElementById('lvTcss')) { const st = document.createElement('style'); st.id = 'lvTcss'; st.textContent = css; document.head.append(st); }
     if (!root) { root = document.createElement('div'); root.id = 'lvT'; document.body.append(root); }
-    root.innerHTML = `<div class="w"><div class="hd"><b>📊 LIVO tahlil</b><button class="x" aria-label="Yopish">✕</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
+    root.innerHTML = `<div class="w"><div class="hd"><b>LIVO tahlil</b><button class="x" aria-label="Yopish">${IC('x')}</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
     root.querySelector('.x').onclick = close;
     let r;
     try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: auth() })).json(); } catch (_) { r = null; }
@@ -186,7 +198,7 @@
     draw();
   };
 
-  const chips = (c) => ['brilliant', 'best', 'inaccuracy', 'mistake', 'blunder']
+  const chips = (c) => ['inaccuracy', 'mistake', 'blunder']
     .map((k) => `<span style="background:${CLS[k][2]}">${CLS[k][0]} ${c?.[k] || 0}</span>`).join('');
 
   const draw = () => {
@@ -194,23 +206,23 @@
     const { T } = S;
     const pl = (c) => {
       const n = T.names[c] || {}; const s = c === 'w' ? T.white : T.black;
-      return `<div class="pl"><div style="flex:1;min-width:0"><div class="n">${c === 'w' ? '⚪' : '⚫'} ${esc(n.name)}<small>${n.rating || ''}</small></div><div class="ch">${chips(s.counts)}</div></div><div class="acc">${s.acc != null ? s.acc + '%' : '—'}</div></div>`;
+      return `<div class="pl"><span class="sd ${c}0"></span><div class="n">${esc(n.name)}<small>${n.rating || ''}</small></div><div class="ch">${chips(s.counts)}</div><div class="acc">${s.acc != null ? s.acc + '%' : '—'}</div></div>`;
     };
     const top = S.flip ? 'w' : 'b'; const bot = S.flip ? 'b' : 'w';
-    let body = `<div class="hd"><b>📊 LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}</small></b><button class="x" aria-label="Yopish">✕</button></div>`;
+    let body = `<div class="hd"><b>LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}</small></b><button class="x" aria-label="Yopish">${IC('x')}</button></div>`;
     if (T.locked) {
       body += pl('w') + pl('b') +
-        `<div class="lock">🔒 Bugungi bepul to'liq tahlil ishlatilgan. Yurishlar belgilari va yaxshiroq yurishlar LIVO Pro'da cheksiz ochiq.</div>` +
+        `<div class="lock">Bugungi bepul to'liq tahlil ishlatilgan. Yurishlar belgilari va yaxshiroq yurishlar LIVO Pro'da cheksiz ochiq.</div>` +
         `<div class="ml">${T.plies.map((m, i) => `<button disabled>${esc(moveNo(i, m.san))}</button>`).join('')}</div>`;
       root.innerHTML = `<div class="w">${body}</div>`;
       root.querySelector('.x').onclick = close;
       return;
     }
-    body += pl(top) + `<div class="bw"><div class="ev"><i></i></div><div class="cg-wrap" id="lvB"></div></div>` + pl(bot) +
-      `<div class="info" id="lvI"></div>${graph()}
-       <div class="nav"><button data-n="first">⏮</button><button data-n="prev">◀</button><button data-n="next">▶</button><button data-n="last">⏭</button></div>
-       <div class="jp"><button data-j="bad">⚠️ Keyingi xato</button><button data-j="key">✨ Asosiy lahzalar</button></div>
-       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mark = c && !['good', 'book', 'best'].includes(m.cls) ? `<b style="color:${c[2]}">${c[0]}</b>` : ''; return `<button data-i="${i}">${esc(moveNo(i, m.san))}${mark}${m.ms != null ? `<i>${secs(m.ms)}</i>` : ''}</button>`; }).join('')}</div>`;
+    body += '<div class="g2"><div>' + pl(top) + `<div class="bw"><div class="ev"><i></i></div><div class="cg-wrap" id="lvB"></div></div>` + pl(bot) +
+      `</div><div><div class="info" id="lvI"></div>${graph()}
+       <div class="nav"><button data-n="first" aria-label="Boshiga">${IC('first')}</button><button data-n="prev" aria-label="Orqaga">${IC('prev')}</button><button data-n="next" aria-label="Oldinga">${IC('next')}</button><button data-n="last" aria-label="Oxiriga">${IC('last')}</button></div>
+       <div class="jp"><button data-j="bad">Keyingi xato</button><button data-j="key">Asosiy lahzalar</button></div>
+       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mark = c && !['good', 'book', 'best'].includes(m.cls) ? `<b style="color:${c[2]}">${c[0]}</b>` : ''; return `<button data-i="${i}">${esc(moveNo(i, m.san))}${mark}${m.ms != null ? `<i>${secs(m.ms)}</i>` : ''}</button>`; }).join('')}</div></div></div>`;
     root.innerHTML = `<div class="w">${body}</div>`;
     root.querySelector('.x').onclick = close;
     root.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => go({ first: -1, prev: S.i - 1, next: S.i + 1, last: T.plies.length - 1 }[b.dataset.n]); });
@@ -265,18 +277,20 @@
     if (S.flip) { bar.style.top = '0'; bar.style.height = v + '%'; } else { bar.style.top = (100 - v) + '%'; bar.style.height = v + '%'; }
     // Ma'lumot
     const info = root.querySelector('#lvI');
-    if (!m) info.innerHTML = `<div class="t">Boshlang'ich holat</div><div class="l" style="color:#8fa596">${esc((T.opening || '').replace(/^[A-E]\d\d /, ''))}</div>`;
+    if (!m) info.innerHTML = `<div class="t">Boshlang'ich holat</div><div class="l">${esc((T.opening || '').replace(/^[A-E]\d\d /, ''))}</div>`;
     else {
       const label = S.i === T.km?.decisive ? 'Hal qiluvchi xato' : S.i === T.km?.finest ? 'Eng chiroyli yurish' : c ? c[1] : '';
       const pawns = Math.abs(cp) >= 9000 ? 'mat' : (cp / 100 > 0 ? '+' : '') + (cp / 100).toFixed(1);
-      info.innerHTML = `<div class="t">${esc(moveNo(S.i, m.san))} <small style="color:#8fa596;font-weight:700">· ${pawns}</small></div>` +
-        `<div class="l" style="color:${c ? c[2] : '#8fa596'}">${c ? c[0] + ' ' : ''}${esc(label)}${bad && m.bestSan ? `<span class="b">Yaxshisi: ${esc(m.bestSan)}</span>` : ''}</div>` +
+      info.innerHTML = `<div class="t">${esc(moveNo(S.i, m.san))} <small>${pawns}</small></div>` +
+        `<div class="l">${c ? `<span class="k" style="background:${c[2]}">${c[0]}</span>` : ''}${esc(label)}${bad && m.bestSan ? `<span class="b">Yaxshisi: ${esc(m.bestSan)}</span>` : ''}</div>` +
         (m.why ? `<div class="why">${esc(m.why)}</div>` : '') +
-        (m.ms != null ? `<div class="tm">⏱ O'ylagan vaqti: ${secs(m.ms)}</div>` : '');
+        (m.ms != null ? `<div class="tm">O'ylagan vaqti: ${secs(m.ms)}</div>` : '');
     }
     const cur = root.querySelector('#lvC'); if (cur) { const cx = (S.i + 1) / T.plies.length * 300; cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); }
     root.querySelectorAll('#lvM button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === S.i));
-    root.querySelector('#lvM button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Faqat ro'yxatning o'zi aylanadi: telefonda butun oyna sakrab ketmasin
+    const ml = root.querySelector('#lvM'); const on = ml.querySelector('button.on');
+    if (on && ml.scrollHeight > ml.clientHeight + 4) ml.scrollTop = Math.max(0, on.offsetTop - ml.offsetTop - ml.clientHeight / 2);
   };
 
   document.addEventListener('keydown', (e) => {
@@ -293,7 +307,7 @@
     const btns = document.querySelector('#result .btns');
     if (!btns || document.getElementById('rLivoTahlil')) return;
     const b = document.createElement('button');
-    b.className = 'btn'; b.id = 'rLivoTahlil'; b.type = 'button'; b.textContent = '📊 LIVO tahlil';
+    b.className = 'btn'; b.id = 'rLivoTahlil'; b.type = 'button'; b.textContent = 'LIVO tahlil';
     b.onclick = () => { const g = /(?:^|[#&])g=([\w-]+)/.exec(location.hash); if (g) open(g[1]); };
     btns.append(b);
   };

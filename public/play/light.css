@@ -1,0 +1,95 @@
+/* Telegram ichidagi yengil o'yin (o'yin kartasidan ochilganda: html.game-mode).
+ * To'liq ilovaga ta'sir qilmaydi: hamma qoida .game-mode ichida. */
+.lt { position: fixed; inset: 0; z-index: 25; background: #12882c; color: #fff; display: flex; flex-direction: column; font-weight: 700; }
+.lt[hidden] { display: none; }
+.lt-in { width: 100%; max-width: 460px; height: 100%; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.lt-me { display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.3; }
+.lt-me .av { width: 50px; height: 50px; border-radius: 14px; background: #fff; color: #0b5c1d; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex: none; overflow: hidden; }
+.lt-me b { display: block; font-size: 25px; font-weight: 800; line-height: 1.1; }
+.lt-me span span { opacity: .92; font-size: 15px; }
+.lt-ot { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px 0; }
+.lt-ot img { max-width: 100%; max-height: 100%; height: 340px; min-height: 0; object-fit: contain; filter: drop-shadow(0 12px 0 #0a4f19); }
+.lt-tm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.lt-tm button { min-height: 48px; border-radius: 14px; background: #0b5c1d; color: #fff; font-size: 17px; font-weight: 800; }
+.lt-tm button[aria-pressed="true"] { background: #fff; color: #07300f; }
+.lt-pb { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 72px; border-radius: 20px; background: #fff; color: #07300f; font-size: 26px; font-weight: 800; box-shadow: 0 7px 0 #0a4f19; }
+.lt-pb:active { transform: translateY(5px); box-shadow: 0 2px 0 #0a4f19; }
+.lt-pb svg { width: 25px; height: 25px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.lt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.lt-pb.s { min-height: 56px; font-size: 18px; background: #0b5c1d; color: #fff; border-radius: 16px; }
+.lt-pb.s svg { fill: none; width: 22px; height: 22px; }
+
+/* Kerakmas qismlar */
+.lt-boot body { background: #12882c; } .lt-boot .app, .lt-boot nav.tabbar { visibility: hidden; }
+.lt-on nav.tabbar, .lt-on #menuBtn, .lt-on #drawer { display: none; }
+.game-mode .sheet { background: #14291b; }
+
+/* Raqib qidirish va "topildi" oynasi: tepada raqib, pastda siz */
+.lt-vs { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 1fr 1fr; color: #fff; text-align: center; }
+.lt-vs > .o, .lt-vs > .men { display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; }
+.lt-vs > .o { background: #0d1c12; } .lt-vs > .men { background: #12882c; }
+.lt-vs .av { width: 104px; height: 104px; border-radius: 30px; font-size: 46px; font-weight: 800; display: grid; place-items: center; background: #1d3826; color: #f2f4e6; overflow: hidden; }
+.lt-vs .men .av { background: #fff; color: #0b5c1d; }
+.lt-vs b { font-size: 25px; font-weight: 800; line-height: 1.15; } .lt-vs small { font-size: 17px; font-weight: 600; opacity: .88; font-variant-numeric: tabular-nums; }
+.lt-vs .c { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px; border-radius: 26px; background: #fff; color: #07300f; display: grid; place-items: center; font-size: 42px; font-weight: 800; transform: rotate(-6deg); }
+.lt-vs .c.pop { animation: ltPop .28s ease-out; }
+.lt-vs .lt-pb.s { width: auto; padding: 0 24px; margin-top: 10px; }
+.lt-vs .av.wait svg { width: 66px; height: 66px; animation: ltHop 1.1s ease-in-out infinite; }
+.lt-bot { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; background: #1d3826; color: #f2f4e6; text-align: left; opacity: 0; transition: opacity .3s; }
+.lt-bot.on { opacity: 1; } .lt-bot .bv { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex: none; }
+.lt-bot b { font-size: 16px; display: block; } .lt-bot small { font-size: 13.5px; }
+@keyframes ltPop { from { transform: rotate(-6deg) scale(.6); } }
+@keyframes ltHop { 50% { transform: translateY(-12px) rotate(-6deg); } }
+
+/* O'yin: doska chetdan chetgacha, katta soat, uchta tugma */
+.game-mode #s-game.on { background: #0d1c12; }
+.game-mode .lt-play #s-game .top { display: none; }
+.game-mode .lt-play #s-game:not(.wide) :is(.moves, .nav) { display: none !important; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) #gPlay .gpin { flex: 1; margin-top: 0; display: flex; flex-direction: column; background: none; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) .gpin .player { flex: 1; min-height: 62px; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) .gpin .boardwrap { flex: none; }
+.game-mode .lt-play #s-game:not(.wide) .glow { flex: none; overflow: visible; }
+.game-mode .gpin .player .av { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; }
+.game-mode .gpin .player .nm b { font-size: 17px; }
+.game-mode .gpin .clock { font-size: 34px; min-width: 116px; padding: 4px 14px; border-radius: 14px; }
+.game-mode .actions { padding-bottom: 6px; }
+.game-mode .actions .btn { min-height: 52px; font-size: 15px; flex-direction: row; gap: 8px; }
+.game-mode .gpin .player .caps { height: 16px; }
+.game-mode #gWait { background: none; display: grid; align-content: center; }
+.game-mode #gWait[hidden] { display: none !important; }
+
+/* Yakun: butun ekran, natija va reyting katta */
+.game-mode .gover { padding: 0; background: #0d1c12; place-items: stretch; animation: none; }
+.game-mode .gover[data-k="win"] { background: #5bea3a; }
+.game-mode .go-card { width: 100%; max-width: 460px; height: 100%; max-height: none; margin: 0 auto; border-radius: 0; background: none; box-shadow: none; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); }
+.game-mode .go-head, .game-mode .gover[data-k="win"] .go-head, .game-mode .gover[data-k="loss"] .go-head, .game-mode .gover[data-k="draw"] .go-head { background: none; padding: 26px 0 0; }
+.game-mode .go-head h2 { font-size: 54px; line-height: 1; letter-spacing: -.035em; margin: 8px 0 8px; color: #f2f4e6; }
+.game-mode .gover[data-k="loss"] .go-head h2 { font-size: 44px; }
+.game-mode .go-head p { font-size: 17px; color: #a3b8a7; }
+.game-mode .go-x { top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; background: #1d3826; font-size: 17px; }
+.game-mode .gover[data-k="win"] .go-x { background: #06210b; }
+.game-mode .go-vs, .game-mode .go-note, .game-mode .go-stats { display: none; }
+.game-mode .go-rt { background: none; margin: 10px 0 0; padding: 0; justify-content: center; gap: 10px; }
+.game-mode .go-rt b { margin: 0; font-size: 46px; font-weight: 800; line-height: 1.1; color: #f2f4e6; }
+.game-mode .go-rt em, .game-mode .go-rt em.up, .game-mode .go-rt em.dn { background: none; padding: 0; font-size: 24px; color: inherit; }
+.game-mode .go-rt em.up { color: #5bea3a; } .game-mode .go-rt em.dn { color: #ff7a5c; }
+.game-mode .gover[data-k="win"] :is(.go-head h2, .go-head p, .go-rt, .go-rt b, .go-rt span, .go-rt em) { color: #06210b; }
+.lt-tb { margin: 20px 0 auto; padding: 4px 16px; border-radius: 20px; background: #14291b; color: #f2f4e6; }
+.game-mode .gover[data-k="win"] .lt-tb { background: #fff; color: #07300f; }
+.lt-tb div { display: flex; align-items: center; gap: 14px; min-height: 46px; border-bottom: 1px solid #2a4934; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.game-mode .gover[data-k="win"] .lt-tb div { border-color: #dfe6d0; } .lt-tb div:last-child { border: 0; }
+.lt-tb i { font-style: normal; width: 16px; opacity: .7; } .lt-tb b { margin-left: auto; font-weight: 800; } .lt-tb .me { font-weight: 800; }
+.game-mode .go-btns { padding: 14px 0 0; gap: 10px; margin-top: auto; }
+.lt-tb + .go-btns { margin-top: 0; }
+.game-mode .go-btns .btn { min-height: 56px; font-size: 17px; border-radius: 16px; background: #1d3826; color: #f2f4e6; }
+.game-mode #goRematch { grid-column: span 2; order: -1; min-height: 72px; font-size: 24px; font-weight: 800; border-radius: 20px; background: #5bea3a; color: #06210b; }
+.game-mode #goTahlil { grid-column: auto; order: 2; } .game-mode #goNew { order: 1; }
+.game-mode .gover[data-k="win"] .go-btns .btn { background: rgba(255, 255, 255, .5); color: #06210b; }
+.game-mode .gover[data-k="win"] #goRematch { background: #06210b; color: #fff; }
+.game-mode .result { margin: 6px 0 0; padding: 12px; }
+@media (max-height: 620px) { .lt-ot img { height: 180px; } .game-mode .go-head { padding-top: 6px; } .game-mode .go-head h2 { font-size: 40px; } .lt-tb div { min-height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .lt-vs *, .lt-ot * { animation: none !important; } }
+
+.lt-vs #seekInfo { max-width: 300px; min-height: 20px; font-size: 14px; }
+.game-mode #goTahlil[hidden] ~ #goNew { grid-column: span 2; }
+.game-mode .duel { display: none; }

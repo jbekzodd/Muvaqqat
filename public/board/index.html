@@ -271,6 +271,7 @@
   .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
   .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
+<link href="/brand/livo-look.css" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -410,7 +411,7 @@ const OPT_KEY = 'livo_board_opts';
 const opts = { lines: 3, arrows: true, badges: true, bar: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (_) {}
 const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (_) {} };
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0d1c12'); tg.setBackgroundColor('#0d1c12'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 const haptic = (t) => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (_) {} };
 let toastT;
