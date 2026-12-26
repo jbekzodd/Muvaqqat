@@ -4,9 +4,9 @@
  */
 
 const UPDATES = [
-  { date: '2026-12-26', title: "Xatolarim va partiya animatsiyasi", items: [
+  { date: '2026-12-26', title: "Xatolarim va partiya videosi", items: [
     "Yangi bo'lim \"Xatolarim\": o'z partiyalaringizdagi xatolar masala bo'lib chiqadi. Uch urinish, yordam va o'zbekcha izoh bor. Har kim faqat o'zinikini ko'radi.",
-    "O'yindan keyin Telegram'ga butun partiya animatsiyasi keladi: tagida xulosa va \"Tahlilni ochish\" tugmasi.",
+    "O'yindan keyin Telegram'ga butun partiya ovozli video bo'lib keladi: yurish tovushlari, xato va ajoyib yurishga effekt, oxirida natija kuyi. Tagida xulosa va \"Tahlilni ochish\" tugmasi.",
     "Aniqlik foizi Lichess formulasi bilan hisoblanadi: Telegram'da, tahlil sahifasida va doskada bir xil.",
     "Baho grafigida eng muhim burilish nuqtalari raqam bilan belgilangan, bossangiz o'sha yurish ochiladi.",
     "Tahlil ro'yxatida Chess.com, Lichess va LIVO partiyalari o'ynalgan vaqti bilan. Hammasi LIVO ichida ochiladi.",

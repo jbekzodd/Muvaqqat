@@ -217,8 +217,8 @@ const extHead = (g, viewer) => {
   return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}.`;
 };
 
-// Asosiy xabar: butun partiya animatsiyasi (oxirida tahlil kartasi), tagida qisqa xulosa va tugmalar.
-// Animatsiya tayyor bo'lmasa yoki ketmasa: kartaning rasmi (ikki marta urinamiz). Quruq matn faqat Telegram rasmni ham qabul qilmasa ketadi.
+// Asosiy xabar: butun partiya videosi (oxirida tahlil kartasi), tagida qisqa xulosa va tugmalar.
+// Video tayyor bo'lmasa yoki ketmasa: kartaning rasmi (ikki marta urinamiz). Quruq matn faqat Telegram rasmni ham qabul qilmasa ketadi.
 const PHOTO_TIMEOUT = Number(process.env.TAHLIL_PHOTO_TIMEOUT_MS) || 20000;
 const CLIP_TIMEOUT = Number(process.env.TAHLIL_CLIP_TIMEOUT_MS) || 90000;
 // Fayl yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan), uzoq kutmay keyingi yo'lga o'tamiz
@@ -227,17 +227,19 @@ const within = (promise, ms, what) => {
   let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} osilib qoldi`)), ms); });
   return Promise.race([promise, late]).finally(() => clearTimeout(t));
 };
-// Partiya animatsiyasi. Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
+// Partiya videosi (ovozli). Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
 const sendClip = async (chatId, record, { viewer, card = null, plain = false, extra }) => {
-  if (!telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
+  if (!telegram.sendVideo || !telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
   const E = require('../engine'); let clip = null;
   try {
     E.setTight?.(true); const t0 = Date.now();
     clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT });
-    const sent = await within(telegram.sendAnimation(chatId, { source: clip.mp4, filename: 'livo-partiya.mp4' }, { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }), PHOTO_TIMEOUT * 2, 'animatsiya yuborish');
-    logger.info(`🎬 Partiya animatsiyasi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
+    const opt = { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }; const file = { source: clip.mp4, filename: 'livo-partiya.mp4' };
+    // Ovozli bo'lsa oddiy video, ovozsiz qolsa GIF kabi animatsiya bo'lib ketadi
+    const sent = await within(clip.sound ? telegram.sendVideo(chatId, file, { ...opt, supports_streaming: true }) : telegram.sendAnimation(chatId, file, opt), PHOTO_TIMEOUT * 3, 'video yuborish');
+    logger.info(`🎬 Partiya videosi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
     return sent;
-  } catch (e) { logger.warn(`Partiya animatsiyasi (${record.gameId}): ${e.message}`); return null; } finally {
+  } catch (e) { logger.warn(`Partiya videosi (${record.gameId}): ${e.message}`); return null; } finally {
     E.setTight?.(false);
     for (const f of [clip?.mp4, clip?.thumb]) if (f) fs.unlink(f, () => {});
   }

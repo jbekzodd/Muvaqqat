@@ -18,7 +18,7 @@ const put = (k) => async (chat, src, extra) => {
   sent.push({ k, chat, extra: k === 'msg' ? {} : extra, size: k === 'clip' ? fs.statSync(src.source).size : 0, head: k === 'clip' ? fs.readFileSync(src.source).slice(4, 8).toString() : '', file: src.source });
   return { message_id: 1 };
 };
-beforeAll(() => T.init({ username: 'TestBot', telegram: { sendAnimation: put('clip'), sendPhoto: put('photo'), sendMessage: put('msg') } }));
+beforeAll(() => T.init({ username: 'TestBot', telegram: { sendVideo: put('clip'), sendAnimation: put('gif'), sendPhoto: put('photo'), sendMessage: put('msg') } }));
 beforeEach(() => { sent = []; fail = []; store._reset(); });
 const run = (id) => T.processExternal({ id: `cc-${id}`, playerId: 'M', g: game(id), at: Date.now() }, { engine });
 
@@ -30,12 +30,24 @@ test('bitta xabar: animatsiya + xulosa + tugma; boshqa saytga havola yo\'q; vaqt
   const kb = JSON.stringify(sent[0].extra.reply_markup); expect(kb).toMatch(/Tahlilni ochish/); expect(kb).not.toMatch(/chess\.com|lichess/);
   await new Promise((r) => setTimeout(r, 50)); expect(fs.existsSync(sent[0].file)).toBe(false);
 }, 30000);
-test('animatsiya ketmasa rasm keladi, matn emas', async () => { fail = ['clip']; await run('bbbb1111'); expect(sent.map((s) => s.k)).toEqual(['photo']); expect(sent[0].extra.caption).toMatch(/Aniqligingiz/); }, 30000);
-test('ikkalasi ham ketmasa, tahlil baribir yo\'qolmaydi', async () => { fail = ['clip', 'photo']; await run('cccc1111'); expect(sent.map((s) => s.k)).toEqual(['msg']); }, 30000);
+test('animatsiya ketmasa rasm keladi, matn emas', async () => { fail = ['clip', 'gif']; await run('bbbb1111'); expect(sent.map((s) => s.k)).toEqual(['photo']); expect(sent[0].extra.caption).toMatch(/Aniqligingiz/); }, 30000);
+test('ikkalasi ham ketmasa, tahlil baribir yo\'qolmaydi', async () => { fail = ['clip', 'gif', 'photo']; await run('cccc1111'); expect(sent.map((s) => s.k)).toEqual(['msg']); }, 30000);
 test('davomiyligi: uzun partiya ham bir daqiqadan oshmaydi, xatoda to\'xtab turadi', () => {
-  const P = (n) => Array.from({ length: n }, (_, i) => ({ cls: i % 20 === 7 ? 'blunder' : 'good' })); const sec = (n) => clip.plan(P(n)).reduce((a, x) => a + x.frames, 0) / clip.FPS;
-  expect(sec(40)).toBeGreaterThan(20); expect(sec(160)).toBeLessThan(60); const pl = clip.plan(P(40)); expect(pl[7].frames).toBeGreaterThan(pl[8].frames * 2);
+  const P = (n) => Array.from({ length: n }, (_, i) => ({ san: 'e4', cls: i % 20 === 7 ? 'blunder' : 'good' })); const sec = (n) => clip.plan(P(n)).reduce((a, x) => a + x.sec, 0);
+  expect(sec(40)).toBeGreaterThan(20); expect(sec(160)).toBeLessThan(60); const pl = clip.plan(P(40)); expect(pl[7].sec).toBeGreaterThan(pl[8].sec * 2);
 });
+test('ovoz: har yurishga o\'z tovushi, taslim va natija kuyi; hammasi o\'z vaqtida', () => {
+  const plies = [['e4', 'good'], ['e5', 'good'], ['Nf3', 'good'], ['f6', 'blunder'], ['Nxe5', 'brilliant'], ['fxe5', 'mistake'], ['Qh5+', 'best'], ['O-O', 'good']].map(([san, cls]) => ({ san, cls }));
+  const k = (o, v = 'w') => { const t = clip.timeline({ plies, evals: [], ...o }, { viewer: v, card: true }); expect(t.events.every((e, i, l) => e.t < t.total && (!i || e.t >= l[i - 1].t))).toBe(true); return t.events.map((e) => e.kind); };
+  expect(k({ result: '1-0', reason: 'resign' })).toEqual(['move', 'move', 'move', 'move', 'blunder', 'capture', 'brilliant', 'capture', 'mistake', 'move', 'check', 'castle', 'resign', 'win']);
+  expect(k({ result: '1-0', reason: 'timeout' }, 'b').slice(-2)).toEqual(['castle', 'loss']); expect(k({ result: '1/2-1/2', reason: 'agreement' }).pop()).toBe('draw'); expect(k({ result: '*' }).pop()).toBe('castle');
+});
+test('ovozli video chiqadi: rasm ham, tovush ham bor', async () => {
+  const S = require('../src/play/tahlil/sound'); const V = require('../src/play/tahlil/video');
+  const wav = await S.mix(6, ['move', 'capture', 'castle', 'check', 'mistake', 'blunder', 'brilliant', 'resign'].map((kind, i) => ({ kind, t: 0.1 + i * 0.25 })).concat({ kind: 'win', t: 2.4 }), V.ffmpegPath());
+  expect(wav.length).toBe(44 + 6 * 44100 * 4); const at = (t) => { let m = 0; for (let i = 0; i < 4000; i++) m = Math.max(m, Math.abs(wav.readInt16LE(44 + (Math.round(t * 44100) + i) * 4))); return m; };
+  for (let i = 0; i < 8; i++) expect(at(0.1 + i * 0.25)).toBeGreaterThan(1500); expect(at(3.5)).toBeGreaterThan(3000); expect(at(0)).toBeLessThan(400);
+}, 30000);
 test('limit tugaganda ham quruq matn emas: belgisiz partiya animatsiyasi', async () => {
   const an = { gameId: 'dddd1111', evals: [20, 30, -400], names: { w: { name: 'A' }, b: { name: 'B' } }, plies: [['e4', 'e2', 'e4', 'w', 'good'], ['f6', 'f7', 'f6', 'b', 'blunder']].map(([san, from, to, color, cls]) => ({ san, from, to, color, cls, uci: from + to, best: 'e7e5', bestSan: 'e5' })) };
   const dir = path.join(process.env.TAHLIL_DIR, 'p'); const a = await clip.render(an, { outDir: dir, name: 'a' }); const b = await clip.render(an, { outDir: dir, name: 'b', plain: true });
