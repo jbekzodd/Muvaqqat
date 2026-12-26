@@ -242,12 +242,12 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1b1d1c; color: #fff; padding: 10px 15px; border-radius: 10px; z-index: 30; max-width: 90vw; }
 
 @media (max-width: 1080px) { .left { width: 226px; } .side { width: 296px; } .center { padding-inline: 20px 12px; } }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .main { flex-direction: column; overflow-y: auto; }
   .left { display: none; }
   .center { flex: none; overflow: visible; padding: 6px 12px 10px; }
   .side { width: auto; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 auto; }
-  .boardbox, .editing .boardbox { width: 100%; min-width: 0; }
+  .boardbox { width: min(100%, 100dvh - 260px); min-width: min(100%, 300px); } .editing .boardbox { width: min(100%, 560px); min-width: 0; }
   .chead { margin-bottom: 4px; } .chead h2 { font-size: 17px; }
   .idea { padding: 10px 12px 12px; }
   .top { flex-wrap: nowrap; padding: 6px 12px; gap: 6px; } .ttl { flex-direction: column; gap: 0; align-items: stretch; } .top h1 { font-size: 15px; line-height: 1.25; } .top .code { font-size: 12px; }

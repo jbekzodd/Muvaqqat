@@ -208,7 +208,7 @@ describe('devor real vaqtda', () => {
     // Alining doskasini hammaga ko'rsatish: devor yopiladi, umumiy doskada shu pozitsiya
     host.go({ t: 'wshow', pid: 's:s1' });
     expect((await vali.next('mywall', (m) => m.wall === null)).wall).toBeNull();
-    const board = await vali.next('board');
+    const { board } = await vali.next('study', (m) => m.board.fen.includes('Qpp')); // erkin doska ochiladi: bob va doska birga keladi
     expect(board.fen.startsWith('r1bqkbnr/pppp1Qpp/')).toBe(true);
     expect(W.log(room)[0].events.length).toBeGreaterThan(3);
 

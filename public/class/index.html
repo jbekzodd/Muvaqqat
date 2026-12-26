@@ -402,7 +402,7 @@ const renderMine = () => {
   $('tRetry').classList.toggle('hidden', !(b.status === 'wrong' || (b.moves?.length && b.status !== 'correct')));
 };
 // Telefonda devor paytida pastdagi panel yig'iladi, tugagach o'zi qaytadi
-const foldSide = (on) => { if (innerWidth <= 760 && $('side').classList.contains('closed') !== on) $('bSide').click(); };
+const foldSide = (on) => { if (innerWidth <= 900 && $('side').classList.contains('closed') !== on) $('bSide').click(); };
 const setStudentWall = (w) => {
   const prev = myWall;
   myWall = w;

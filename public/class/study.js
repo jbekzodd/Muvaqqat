@@ -274,8 +274,8 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     return '';
   };
   const editDone = (go) => { const fen = editFen(); const e = editError(fen); $('edErr').textContent = e; if (e) return; const o = cg.state.orientation; leaveEdit(); go(fen, o); };
-  $('edStart').onclick = () => cg.set({ fen: START.split(' ')[0] });
-  $('edClear').onclick = () => cg.set({ fen: EMPTY });
+  $('edStart').onclick = () => { cg.set({ fen: START.split(' ')[0] }); $('edTurn').value = 'w'; };
+  $('edClear').onclick = () => { cg.set({ fen: EMPTY }); $('edTurn').value = 'w'; };
   $('edFlip').onclick = () => cg.toggleOrientation();
   $('edCancel').onclick = () => leaveEdit();
   $('edNew').onclick = () => editDone((fen, orientation) => chapterForm(null, { fen, orientation }));
@@ -339,6 +339,9 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     }
     if (moves.length === parts.length && !/,/.test(text)) return { moves };
     if (parts.every((p) => /^[a-h][1-8]$/.test(p))) return { text, squares: parts };
+    // Yurishga o'xshaydi, lekin yurib bo'lmaydi: jim o'tkazilsa, mashq noto'g'ri tekshirilardi
+    const odd = parts.find((p) => /^([KQRBN][a-h1-8x]*[a-h][1-8]|[a-h]x[a-h][1-8]|[0O]-[0O](-[0O])?)(=?[QRBN])?[+#]?$/.test(p));
+    if (odd && parts.length <= 6) throw new Error(`Javobdagi "${parts[moves.length] || odd}" yurishini bu pozitsiyada qilib bo'lmaydi. Navbat: ${at.split(' ')[1] === 'w' ? 'oq' : 'qora'} yuradi.`);
     return text.length <= 20 ? { text, keys: [text] } : { text };
   };
   // PGN yoki FEN -> bob
@@ -505,7 +508,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   // ---------------- Panellar va telefon ----------------
   const showPanel = (p) => { panel = p; document.querySelectorAll('.ptabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.p === p)); document.querySelectorAll('.pn').forEach((x) => x.classList.toggle('on', x.dataset.p === p)); };
   document.querySelectorAll('.ptabs button').forEach((b) => { b.onclick = () => showPanel(b.dataset.p); });
-  const mq = matchMedia('(max-width: 760px)');
+  const mq = matchMedia('(max-width: 900px)');
   const place = () => { const n = $('stPane'); if (mq.matches) $('pnChaps').append(n); else { $('stLeft').append(n); if (panel === 'mavzu') showPanel('yurish'); } $('tabChaps').classList.toggle('hidden', !mq.matches || !isStaffView()); };
   mq.addEventListener('change', place);
   $('stNav').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => nav(b.dataset.d); });
