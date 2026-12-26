@@ -327,4 +327,4 @@ const start = (opts) => {
   timers = [every(w.tickLichess, LICHESS_MS, false), every(w.tickChesscom, CHESSCOM_MS, true)];
 };
 
-module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, linkUnchecked, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };
+module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, linkUnchecked, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes, http };

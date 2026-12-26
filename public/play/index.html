@@ -579,6 +579,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .toast { position: fixed; left: 50%; top: 14px; z-index: 60; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
   .toast.show { transform: translate(-50%, 0); }
   .conn a { display: inline-block; margin-left: 6px; padding: 5px 12px; border-radius: 99px; background: #111; color: #fff; text-decoration: none; }
+  body.watch { padding-top: 38px; }
   .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 35; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
   .empty { text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
   .empty .e { font-size: 34px; display: block; margin-bottom: 6px; }
@@ -1589,7 +1590,7 @@ const gameToken = (() => {
 
 // Telegram'siz oddiy brauzer: "Ulanmoqda…" o'rniga nima qilish kerakligi aytiladi
 const NO_TG = !tg?.initData && !gameToken && !devName;
-const connOpenTg = () => { spectator = true; const c = $('conn'); c.hidden = false; c.innerHTML = '<span>Tomosha qilyapsiz. O\'ynash uchun:</span> <a href="https://t.me/LivoChessPlay_bot" target="_blank" rel="noopener">Telegram\'da ochish</a>'; };
+const connOpenTg = () => { spectator = true; document.body.classList.add('watch'); const c = $('conn'); c.hidden = false; c.innerHTML = '<span>Tomosha qilyapsiz. O\'ynash uchun:</span> <a href="https://t.me/LivoChessPlay_bot" target="_blank" rel="noopener">Telegram\'da ochish</a>'; };
 if (NO_TG) connOpenTg();
 const connect = () => {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
@@ -1748,7 +1749,7 @@ handlers.onlinelist = (m) => {
 let CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
 let pickedTc = window.LivoKit.normalizeTc(store.get('tc', [300, 0]));
 handlers.me = (m) => {
-  me = m.player; $('conn').hidden = true;
+  me = m.player; $('conn').hidden = true; document.body.classList.remove('watch');
   $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
   $('coinN').textContent = me.coins ?? 0;
   if (me.equip?.board) document.body.dataset.board = me.equip.board.replace('board-', '');

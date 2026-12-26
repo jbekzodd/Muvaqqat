@@ -25,24 +25,24 @@ const MARKED = ['brilliant', 'inaccuracy', 'mistake', 'blunder']; const POP = ['
 const fmtLeft = (ms) => { if (ms == null) return ''; const s = Math.max(0, ms / 1000); return s < 20 ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 
 // Har yurishga necha soniya: oddiy yurish, xato (to'xtab turadi)
-const plan = (plies) => {
+const plan = (plies, notes = false) => {
   const key = (p) => POP.includes(p.cls);
   const n = plies.length; const k = plies.filter(key).length;
-  const hold = Math.min(1.5, 14 / Math.max(1, k)); // xatolarda qo'shimcha to'xtash, hammasi 14 soniyadan oshmasin
+  const hold = Math.min(notes ? 2.6 : 1.5, (notes ? 22 : 14) / Math.max(1, k)); // xatolarda qo'shimcha to'xtash (izoh bo'lsa, o'qib ulgursin), hammasi cheklangan
   const each = Math.min(0.7, Math.max(0.2, (MAX_S - 7 - k * hold) / Math.max(1, n)));
   return plies.map((p) => ({ sec: each + (key(p) ? hold : 0), slide: each >= 0.45 ? 6 : each >= 0.3 ? 4 : 3 }));
 };
 // Kadrlar jadvali va ovoz hodisalari. { i, t: siljish 0..1, e: effekt 0..1 (yo'q bo'lsa null), d: necha soniya }
-const timeline = (record, { viewer = 'w', card = false } = {}) => {
+const timeline = (record, { viewer = 'w', card = false, neutral = false } = {}) => {
   const fr = []; const ev = []; let T = 0; const add = (f) => { fr.push(f); T += f.d; };
   add({ i: -1, t: 1, d: 0.6 });
-  plan(record.plies).forEach(({ sec, slide }, i) => {
+  plan(record.plies, !!record.notes).forEach(({ sec, slide }, i) => {
     const m = record.plies[i]; for (let k = 1; k <= slide; k++) { const x = k / (slide + 1); add({ i, t: x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, d: F }); }
     ev.push({ t: T, kind: /^O-O/.test(m.san) ? 'castle' : m.san.includes('x') ? 'capture' : 'move' }); if (/[+#]/.test(m.san)) ev.push({ t: T, kind: 'check' }); if (POP.includes(m.cls)) ev.push({ t: T, kind: m.cls });
     let rest = sec - slide * F; if (POP.includes(m.cls)) for (let k = 0; k < 10; k++) { add({ i, t: 1, e: k / 10, d: F }); rest -= F; }
     add({ i, t: 1, d: Math.max(F, rest) });
   });
-  const mine = record.result === '1/2-1/2' ? 'draw' : (record.result === '1-0') === (viewer === 'w') ? 'win' : 'loss'; const over = /^(1-0|0-1|1\/2-1\/2)$/.test(record.result || '');
+  const mine = record.result === '1/2-1/2' ? 'draw' : neutral || (record.result === '1-0') === (viewer === 'w') ? 'win' : 'loss'; const over = /^(1-0|0-1|1\/2-1\/2)$/.test(record.result || '');
   const resign = over && record.reason === 'resign'; if (resign) ev.push({ t: T + 0.25, kind: 'resign' }); add({ i: record.plies.length - 1, t: 1, d: 1.2 });
   if (over) ev.push({ t: T, kind: mine });
   if (card) { const c = over && mine === 'win' ? 60 : 0; for (let k = 0; k < c; k++) add({ card: true, c: k / c, d: 1 / 24 }); add({ card: true, d: CARD_S - c / 24 }); } else if (over) add({ i: record.plies.length - 1, t: 1, d: 3.6 });
@@ -73,7 +73,7 @@ const makePainter = async (record, viewer) => {
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { b.fillStyle = (r + f) % 2 ? COL.dark : COL.light; b.fillRect(BX + f * SQ, BY + r * SQ, SQ, SQ); }
   b.save(); V.roundRect(b, 20, 20, 30, 30, 8); b.clip(); b.drawImage(A.logo, 20, 20, 30, 30); b.restore();
   b.textBaseline = 'middle'; b.font = '800 20px LivoX'; b.fillStyle = COL.text; b.fillText('LIVO', 58, 36); b.fillStyle = COL.lime; b.fillText('Chess', 58 + b.measureText('LIVO ').width, 36);
-  const src = record.source === 'lichess' ? 'Lichess' : record.source === 'chesscom' ? 'Chess.com' : 'LIVO Chess Play';
+  const src = record.source === 'lichess' ? 'Lichess' : record.source === 'chesscom' ? 'Chess.com' : record.source === 'pgn' ? 'Partiya tahlili' : 'LIVO Chess Play';
   b.textAlign = 'right'; b.font = '700 16px LivoB'; b.fillStyle = COL.muted; b.fillText([src, record.tc].filter(Boolean).join(' · '), W - 18, 36);
   const piece = (p, px, py) => x.drawImage(A.pieces[p.color + p.type], px, py, SQ, SQ);
   const arrow = (from, to, col) => {
@@ -120,6 +120,7 @@ const makePainter = async (record, viewer) => {
       text(`${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${m.san}${landed ? M.SIGN[m.cls] || '' : ''}`, BX, y, '800 28px LivoX', landed && mark ? CLS_COL[m.cls] : COL.text);
       if (landed && mark) text(M.LABEL[m.cls], BX + BS, y, '700 20px LivoB', CLS_COL[m.cls], 'right');
       if (bad && m.bestSan) { text("Yaxshirog'i: ", BX, y + 38, '700 19px LivoB', COL.muted); text(m.bestSan, BX + x.measureText("Yaxshirog'i: ").width, y + 38, '800 21px LivoX', COL.lime); }
+      const note = landed && mark && record.notes?.[i]; if (note) { x.font = '700 17px LivoB'; text(V.fit(x, note, W - BX - 16), BX, y + (bad && m.bestSan ? 66 : 38), '700 17px LivoB', COL.text); }
     }
     x.restore(); x.fillStyle = 'rgba(255,255,255,0.1)'; x.fillRect(0, H - 6, W, 6); x.fillStyle = COL.lime; x.fillRect(0, H - 6, W * ((i + 1) / record.plies.length), 6);
     return cv.data();
@@ -143,15 +144,15 @@ const write = (s, buf) => new Promise((resolve, reject) => {
 });
 
 /** record: saqlangan tahlil; card: tahlil kartasi (JPEG). Qaytadi: { mp4, thumb, duration, width, height, sound } */
-const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000 } = {}) => {
+const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000, neutral = false, notes = null } = {}) => {
   // plain: kunlik limit tugagan, faqat partiyaning o'zi ko'rinadi (belgi, strelka va baho yo'q)
-  const record = plain ? { ...full, plies: full.plies.map((p) => ({ ...p, cls: 'good', best: null })), evals: full.evals.map(() => 0) } : full;
+  const record = plain ? { ...full, plies: full.plies.map((p) => ({ ...p, cls: 'good', best: null })), evals: full.evals.map(() => 0) } : notes ? { ...full, notes } : full;
   const bin = V.ffmpegPath(); if (!bin) throw new Error('ffmpeg topilmadi');
   if (!record.plies?.length) throw new Error("yurish yo'q");
   fs.mkdirSync(outDir, { recursive: true });
   const t0 = Date.now(); const base = path.join(outDir, name.replace(/[^\w-]/g, '_')); const mp4 = `${base}.mp4`; const wav = `${base}.wav`;
   const P = await makePainter(record, viewer); if (card) await P.setCard(card);
-  const tl = timeline(record, { viewer, card: !!card });
+  const tl = timeline(record, { viewer, card: !!card, neutral });
   if (sound) try { fs.writeFileSync(wav, await S.mix(tl.total, tl.events, bin)); } catch (e) { sound = false; logger.warn(`Partiya videosi ovozsiz: ${e.message}`); }
   const ff = spawn(bin, ['-y', '-loglevel', 'error', '-f', 'matroska', '-i', '-', ...(sound ? ['-i', wav, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '112k'] : ['-an']), '-vsync', 'vfr',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',

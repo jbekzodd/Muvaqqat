@@ -128,7 +128,8 @@ const GROUP_HELLO =
   `♞ <b>LIVO Chess guruhda!</b>\n\n` +
   `⚡ <code>/oyin 3+2</code> — tezkor o'yin: kim birinchi bossa, o'sha o'ynaydi.\n` +
   `🏆 <code>/top</code> — guruhdagi va butun LIVO'dagi eng kuchlilar.\n` +
-  `🎮 <code>/game</code> — o'yin kartasi va guruh rekordlari.`;
+  `🎮 <code>/game</code> — o'yin kartasi va guruh rekordlari.\n` +
+  `🎬 <code>/livo</code> — partiya PGN'i yoki Lichess havolasiga javob qilib yozing, video tahlil keladi.`;
 
 const startHandler = async (ctx) => {
   if (isGroup(ctx)) return ctx.reply(GROUP_HELLO, { parse_mode: 'HTML' });
@@ -159,6 +160,9 @@ const startHandler = async (ctx) => {
     await ctx.reply('📊 Turnir jadvali');
     return sendCard(ctx, `#t=${payload.slice(2)}`);
   }
+
+  // Guruhdagi video ostidagi tugma: tahlil oynasi shaxsiy chatda ochiladi
+  if (/^x_[\w-]{4,40}$/.test(payload)) return sendCard(ctx, `#tahlil=${payload.slice(2)}`);
 
   if (payload.startsWith('m_')) {
     const m = await M.get(payload.slice(2));
@@ -547,7 +551,7 @@ if (bot) {
 
   bot.action('pg', safe(async (ctx) => { await answer(ctx); return sendCard(ctx); }));
 
-  bot.command(['game', 'livo'], safe(async (ctx) => {
+  bot.command('game', safe(async (ctx) => {
     try {
       await ctx.replyWithGame(gamecard.SHORT_NAME);
     } catch (e) {
@@ -653,6 +657,7 @@ const startPlayBot = async () => {
     { command: 'oyin', description: "⚡ Tezkor o'yin: /oyin 3+2" },
     { command: 'top', description: "🏆 Guruh va LIVO reytingi" },
     { command: 'game', description: "🎮 O'yin kartasi va guruh rekordlari" },
+    { command: 'livo', description: "🎬 Partiyaga javob qilib yozing: video tahlil" },
     { command: 'vaqt', description: "⏰ Kelishilgan vaqtga o'yin: /vaqt 13:00 5+0" }
   ], { scope: { type: 'all_group_chats' } }).catch(() => {});
   await bot.telegram.callApi('setMyName', { name: 'LIVO Chess Play' }).catch(() => {});

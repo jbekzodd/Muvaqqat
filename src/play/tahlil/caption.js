@@ -156,4 +156,4 @@ const alertText = ({ player, sus, games }) => {
   return lines.join('\n').slice(0, 4000);
 };
 
-module.exports = { paceBlock, fullCaption, cardCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc };
+module.exports = { paceBlock, fullCaption, cardCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc, fmtAcc };

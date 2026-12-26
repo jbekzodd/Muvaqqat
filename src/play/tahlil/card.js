@@ -28,8 +28,9 @@ const phaseAcc = (plies, c, evals = null) => {
 };
 
 // Doskada ko'rsatiladigan lahza: avval tomoshabinning eng katta xatosi, bo'lmasa — hal qiluvchi, bo'lmasa — eng chiroyli yurish
-const focusPly = (record, viewer) => {
+const focusPly = (record, viewer, neutral = false) => {
   const P = record.plies;
+  if (neutral) return record.km.decisive ?? record.km.finest ?? null;
   const mine = P.filter((m) => m.color === viewer && ['mistake', 'blunder'].includes(m.cls) && m.bestSan)
     .sort((a, b) => (b.wpBefore - b.wpAfter) - (a.wpBefore - a.wpAfter))[0];
   return mine?.ply ?? record.km.decisive ?? record.km.finest ?? null;
@@ -38,7 +39,8 @@ const focusPly = (record, viewer) => {
 let cached = null;
 const assets = async () => (cached = cached || (await V.assets()));
 
-const render = async (record, { viewer = 'w' } = {}) => {
+// neutral: guruhga yuboriladi, "siz" va "raqib" o'rniga "oq" va "qora"
+const render = async (record, { viewer = 'w', neutral = false } = {}) => {
   const A = await assets();
   const { createCanvas } = V.canvasLib();
   const cv = createCanvas(W, H); const x = cv.getContext('2d');
@@ -59,14 +61,14 @@ const render = async (record, { viewer = 'w' } = {}) => {
   const src = record.source === 'lichess' ? 'Lichess partiyasi' : record.source === 'chesscom' ? 'Chess.com partiyasi' : 'Partiya tahlili';
   text(src + (record.tc ? ` · ${record.tc}` : ''), PAD + 97, 105, '700 24px LivoB', COL.muted);
   const sc = record.result === '1/2-1/2' ? 0.5 : (record.result === '1-0') === (viewer === 'w') ? 1 : 0;
-  const res = sc === 1 ? "G'alaba" : sc === 0 ? "Mag'lubiyat" : 'Durang';
-  const rc = sc === 1 ? COL.lime : sc === 0 ? CLS_COL.mistake : COL.gold;
+  const res = neutral ? CAP.resultText(record.result) : sc === 1 ? "G'alaba" : sc === 0 ? "Mag'lubiyat" : 'Durang';
+  const rc = neutral ? COL.gold : sc === 1 ? COL.lime : sc === 0 ? CLS_COL.mistake : COL.gold;
   text(res, W - PAD, 68, '800 40px LivoX', rc, 'right');
-  text(`${CAP.reasonText(record.reason).toLowerCase()} · ${Math.ceil(record.plies.length / 2)} yurish`, W - PAD, 106, '700 24px LivoB', COL.muted, 'right');
+  text(`${record.reason || !neutral ? `${CAP.reasonText(record.reason).toLowerCase()} · ` : ''}${Math.ceil(record.plies.length / 2)} yurish`, W - PAD, 106, '700 24px LivoB', COL.muted, 'right');
 
   // Ikki o'yinchi: chapda siz, o'ngda raqib
   const sides = viewer === 'b' ? ['b', 'w'] : ['w', 'b'];
-  const S = { w: record.white, b: record.black };
+  const S = { w: record.white, b: record.black }; const who = neutral ? sides.map((c) => (c === 'w' ? 'oq' : 'qora')) : ['siz', 'raqib'];
   const colW = (IN - 24) / 2;
   sides.forEach((c, i) => {
     const px = PAD + i * (colW + 24); const py = 148; const p = record.names[c] || {};
@@ -78,7 +80,7 @@ const render = async (record, { viewer = 'w' } = {}) => {
     const acc = S[c].acc;
     text(acc == null ? '—' : `${acc.toFixed(1)}%`, px + 28, py + 122, '800 66px LivoX', i ? COL.text : COL.lime);
     text('aniqlik', px + colW - 28, py + 106, '700 23px LivoB', COL.muted, 'right');
-    text([i ? 'raqib' : 'siz', p.rating].filter(Boolean).join(' · '), px + colW - 28, py + 138, '700 23px LivoB', COL.muted, 'right');
+    text([who[i], p.rating].filter(Boolean).join(' · '), px + colW - 28, py + 138, '700 23px LivoB', COL.muted, 'right');
   });
 
   // Partiya borishi: oqning yutish ehtimoli
@@ -120,7 +122,7 @@ const render = async (record, { viewer = 'w' } = {}) => {
 
   // Hal qiluvchi lahza: chapda doska, o'ngda izoh va bosqichlar
   const by = ty + th + 24; const bh = H - by - 74; const sq = Math.floor((bh - 8) / 8); const bs = sq * 8;
-  const fp = focusPly(record, viewer);
+  const fp = focusPly(record, viewer, neutral);
   const ch = new Chess(record.startFen || undefined);
   const upTo = fp == null ? record.plies.length : fp;
   for (const m of record.plies.slice(0, upTo)) { try { ch.move(m.san); } catch (_) { break; } }
@@ -145,20 +147,20 @@ const render = async (record, { viewer = 'w' } = {}) => {
   const rx = PAD + bs + 32; const rw = W - PAD - rx;
   if (m) {
     const own = m.color === viewer;
-    text(bad ? (own ? 'Sizning eng katta xatoyingiz' : 'Raqibning hal qiluvchi xatosi') : (own ? 'Eng chiroyli yurishingiz' : 'Raqibning eng yaxshi yurishi'), rx, by + 20, '700 23px LivoB', COL.muted);
+    text(neutral ? (bad ? 'Hal qiluvchi xato' : 'Eng chiroyli yurish') : bad ? (own ? 'Sizning eng katta xatoyingiz' : 'Raqibning hal qiluvchi xatosi') : (own ? 'Eng chiroyli yurishingiz' : 'Raqibning eng yaxshi yurishi'), rx, by + 20, '700 23px LivoB', COL.muted);
     text(moveNo(m.ply, m.san) + M.SIGN[m.cls], rx, by + 66, '800 46px LivoX', CLS_COL[m.cls]);
     if (bad && m.bestSan) {
       text("Yaxshirog'i:", rx, by + 116, '700 25px LivoB', COL.text);
       x.font = '700 25px LivoB'; const wb = x.measureText("Yaxshirog'i: ").width;
       text(m.bestSan, rx + wb + 2, by + 116, '800 29px LivoX', COL.lime);
-      text(`Qizil: ${m.color === viewer ? 'siz yurgan' : 'raqib yurgan'}, yashil: yaxshirog'i`, rx, by + 156, '700 20px LivoB', COL.muted);
+      text(`Qizil: ${neutral ? 'yurilgan' : m.color === viewer ? 'siz yurgan' : 'raqib yurgan'}, yashil: yaxshirog'i`, rx, by + 156, '700 20px LivoB', COL.muted);
     }
   } else text("Katta xatosiz partiya", rx, by + 30, '800 30px LivoX', COL.lime);
   // Bosqichlar
   const pa = { w: phaseAcc(record.plies, 'w', record.evals), b: phaseAcc(record.plies, 'b', record.evals) };
   const ph = PHASES.filter(([k]) => pa.w[k] != null || pa.b[k] != null);
   const step = 52; let yy = by + bs - ph.length * step + 14;
-  text('Aniqlik', rx, yy - 40, '700 21px LivoB', COL.muted); text('siz', rx + rw - 118, yy - 40, '700 21px LivoB', COL.muted, 'right'); text('raqib', rx + rw, yy - 40, '700 21px LivoB', COL.muted, 'right');
+  text('Aniqlik', rx, yy - 40, '700 21px LivoB', COL.muted); text(who[0], rx + rw - 118, yy - 40, '700 21px LivoB', COL.muted, 'right'); text(who[1], rx + rw, yy - 40, '700 21px LivoB', COL.muted, 'right');
   for (const [k, lab] of ph) {
     text(lab, rx, yy, '700 26px LivoB', COL.text);
     const v = sides.map((c) => pa[c][k]);

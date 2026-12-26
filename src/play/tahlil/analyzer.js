@@ -77,6 +77,9 @@ const analyse = async (game, engine, opts = {}) => {
     evals.push(r && r.score != null ? r : { move: null, score: null });
     opts.onProgress?.(i + 1, fens.length);
   }
+  // Dvigatel ishlamay qolgan bo'lsa, "100% aniq, xatosiz" degan yolg'on xulosa chiqmasin
+  const missed = evals.filter((e) => e.score == null).length;
+  if (missed > 2 && missed > evals.length / 4) throw new Error(`dvigatel javob bermadi (${missed}/${evals.length} pozitsiya)`);
   // Oq uchun baho
   const white = evals.map((e, i) => {
     if (e.score == null) return null;

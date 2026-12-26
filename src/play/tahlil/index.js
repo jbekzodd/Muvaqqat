@@ -90,12 +90,12 @@ const pump = () => {
     if (i < 0) return;
     const [job] = queue.splice(i, 1);
     active.add(job);
-    (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { active.delete(job); setImmediate(pump); setImmediate(pumpVideo); });
+    (job.run ? job.run() : job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { active.delete(job); setImmediate(pump); setImmediate(pumpVideo); });
   }
 };
 // Foydalanuvchiga aytiladigan son: hali boshlanmagan bo'lsa, oldindagi partiyalar
 const waitingFor = (id) => (queue.some((j) => j.id === id) ? aheadOf(id) : 0);
-const peopleOf = (j) => (j.ext ? [j.playerId] : [j.whiteId, j.blackId]).filter(Boolean);
+const peopleOf = (j) => (j.ext || j.run ? [j.playerId] : [j.whiteId, j.blackId]).filter(Boolean);
 
 // Partiya navbatdami: oldinda nechta partiya bor (0 — hozir tahlil qilinyapti). Navbatda bo'lmasa null
 const aheadOf = (id) => {
@@ -228,12 +228,12 @@ const within = (promise, ms, what) => {
   return Promise.race([promise, late]).finally(() => clearTimeout(t));
 };
 // Partiya videosi (ovozli). Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
-const sendClip = async (chatId, record, { viewer, card = null, plain = false, extra }) => {
+const sendClip = async (chatId, record, { viewer, card = null, plain = false, extra, ...more }) => {
   if (!telegram.sendVideo || !telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
   const E = require('../engine'); let clip = null;
   try {
     E.setTight?.(true); const t0 = Date.now();
-    clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT });
+    clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT, ...more });
     const opt = { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }; const file = { source: clip.mp4, filename: 'livo-partiya.mp4' };
     // Ovozli bo'lsa oddiy video, ovozsiz qolsa GIF kabi animatsiya bo'lib ketadi
     const sent = await within(clip.sound ? telegram.sendVideo(chatId, file, { ...opt, supports_streaming: true }) : telegram.sendAnimation(chatId, file, opt), PHOTO_TIMEOUT * 3, 'video yuborish');
@@ -428,7 +428,7 @@ const LA = require('../../../public/review/accuracy');
 const viewFor = async (gameId, player) => {
   const r = await store.getAnalysis(gameId);
   if (!r) return null;
-  let full = !!player && ((r.full || []).includes(player.id) || P.isPro(player));
+  let full = !!r.open || !!player && ((r.full || []).includes(player.id) || P.isPro(player));
   if (player && !full) full = await isAdminTg(player.telegram_id);
   const base = {
     gameId: r.gameId, at: r.at || null, source: r.source || 'livo', result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
@@ -596,9 +596,11 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   bot.on('text', async (ctx, next) => {
     const w = ctx.chat?.type === 'private' && waitingNick.get(ctx.from.id);
     const t = String(ctx.message.text || '').trim();
-    if (!w || t.startsWith('/') || Date.now() - w.at > NICK_TTL) return next();
+    if (!w || t.startsWith('/') || Date.now() - w.at > NICK_TTL || G.isGame(ctx.message)) return next();
     return safe(async () => linkNick(ctx, await P.ensurePlayer(ctx.from), w.site, t))(ctx);
   });
+  // Guruhda /livo (partiyaga javob qilib) va shaxsiy chatga tashlangan PGN
+  G.registerBot(bot, { safe });
   bot.action(/^tz:([\w-]{4,40})$/, safe(async (ctx) => {
     await answer(ctx);
     await sendCard(ctx, '#tahlil=' + ctx.match[1]);
@@ -613,6 +615,14 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   }));
 };
 
+// ---------------- /livo: istalgan partiya (PGN yoki havola) ----------------
+const G = require('./guruh');
+G.setup({
+  tg: () => telegram, bot: () => botUsername, engine: (id) => engineFn(id), opts: engineOpts, sendClip, within, entitled,
+  isMax: async (p) => P.isMax(p) || (await isAdminTg(p.telegram_id)),
+  push: (job) => { if (!enabled || queue.length >= QUEUE_MAX) return false; queue.push(job); pump(); return true; }, ahead: waitingFor
+});
+
 const init = ({ telegram: tg, username, url }) => {
   webUrl = /^https:\/\//.test(url || '') ? url : '';
   telegram = tg; botUsername = username || null;
@@ -626,6 +636,6 @@ const init = ({ telegram: tg, username, url }) => {
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
-  init, registerBot, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
+  init, registerBot, openBtn, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
   isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };
