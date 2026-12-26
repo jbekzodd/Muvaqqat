@@ -5,7 +5,7 @@
   const root = document.documentElement;
   const get = (k, d) => { try { const v = localStorage.getItem('livo_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
   const set = (k, v) => { try { localStorage.setItem('livo_' + k, JSON.stringify(v)); } catch (_) { /* xotira yopiq */ } };
-  const PS = [['', 'Klassik'], ['y', "Yog'och"], ['o', 'Sodda']];
+  const PS = [['', 'Staunton'], ['y', "Yog'och"], ['o', 'Sodda']];
   const BOARDS = [['green', 'Yashil', '#e7e0cb', '#5d7b67'], ['brown', "Yog'och", '#ecd5ae', '#a06f48'], ['blue', "Ko'k", '#e3e9ee', '#5e7f9f'], ['gray', 'Kulrang', '#dededa', '#7b827f']];
   const okPs = (v) => (PS.some((p) => p[0] === v) ? v : '');
   root.dataset.ps = okPs(get('dona', ''));
