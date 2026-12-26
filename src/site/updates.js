@@ -4,6 +4,11 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-26', title: "Yangi dars xonasi", items: [
+    "Jonli darsda studiya: boblar, variantlar, izohlar, doska tahriri, tahlil taxtasi va debyutlar bazasi.",
+    "Hammaga bitta savol: har o'quvchi o'z doskasida javob beradi, keyin javoblar birga ko'riladi.",
+    "Tahlil navbati qotib qolmaydi: osilgan dvigatel o'zi almashadi, bot yurishi tahlilni kutmaydi.",
+  ] },
   { date: '2026-12-26', title: "O'rganish natijalari va tez ochilish", items: [
     "O'rganish testlari natijasi saqlanadi: ustoz ko'radi, o'quvchi boshqa telefondan kirsa ham o'rni yo'qolmaydi.",
     "Tugagan o'yin ochilganda doska darrov ko'rinadi.",
