@@ -44,19 +44,19 @@ describe('PGN o\'qish', () => {
 describe('/livo', () => {
   let out; let fail; const deleted = [];
   const rec = (k) => async (chat, src, extra) => { if (fail.includes(k)) throw new Error('yo\'q'); const r = { k, chat, src: src?.source || src, extra: extra || {}, text: k === 'msg' ? src : extra?.caption }; out.push(r); return { message_id: 100 + out.length, ...(k === 'video' ? { video: { file_id: 'V1' } } : { animation: { file_id: `A${out.length}` } }) }; };
-  const tg = { sendVideo: rec('video'), sendAnimation: rec('gif'), sendPhoto: rec('photo'), sendMessage: rec('msg'), deleteMessage: async (c, id) => { deleted.push(id); }, editMessageCaption: async (c, id, _, t) => { out.push({ k: 'edit', text: t }); }, editMessageText: async (c, id, _, t) => { out.push({ k: 'edit', text: t }); }, getFileLink: async () => 'http://x/y.pgn' };
+  const tg = { sendVideo: rec('video'), sendAnimation: rec('gif'), sendPhoto: rec('photo'), sendMessage: rec('msg'), sendSticker: rec('sticker'), deleteMessage: async (c, id) => { deleted.push(id); }, editMessageCaption: async (c, id, _, t) => { out.push({ k: 'edit', text: t }); }, editMessageText: async (c, id, _, t) => { out.push({ k: 'edit', text: t }); }, getFileLink: async () => 'http://x/y.pgn' };
   beforeAll(() => T.init({ username: 'TestBot', telegram: tg }));
   beforeEach(() => { out = []; fail = []; mockTier = 'free'; global.__gate = null; global.__engineFail = false; store._reset(); G._reset(); fs.rmSync(process.env.TAHLIL_DIR, { recursive: true, force: true }); });
   const ctx = (id, extra = {}) => ({ chat: { id: -5, type: 'supergroup' }, from: { id }, message: { message_id: 50, text: '/livo', ...extra }, reply: async (t) => { out.push({ k: 'reply', text: t }); return { message_id: 1 }; } });
   const idle = async () => { for (let i = 0; i < 600 && T.queueSize(); i++) await new Promise((r) => setTimeout(r, 25)); await new Promise((r) => setTimeout(r, 30)); };
   const msg = (text = full, more = {}) => ({ message_id: 40, text, from: { id: 9 }, ...more });
 
-  test('qum soat keladi, keyin ovozsiz izohli video, qum soat o\'chadi', async () => {
+  test('harakatli stiker keladi, keyin ovozsiz izohli video, stiker va yozuv o\'chadi', async () => {
     await G.handle(ctx(1), msg()); await idle();
-    const sent = out.filter((o) => ['gif', 'video'].includes(o.k)); expect(sent).toHaveLength(2);
-    expect(sent[0].src).toMatch(/kutish\.mp4$/); expect(sent[0].text).toMatch(/Nazoratga olindi/); expect(sent[1].k).toBe('gif');
+    const sent = out.filter((o) => ['sticker', 'gif', 'video'].includes(o.k)); expect(sent).toHaveLength(2);
+    expect(sent[0].src).toMatch(/ot-stiker\.webm$/); expect(out[1].text).toMatch(/Nazoratga olindi/); expect(sent[1].k).toBe('gif');
     expect(sent[1].extra.reply_parameters.message_id).toBe(40); expect(sent[1].text).toMatch(/Ali/); expect(sent[1].text).toMatch(/Hal qiluvchi lahzalar/); expect(sent[1].text).not.toMatch(/[Ss]iz(ning)?\b/); expect(sent[1].text.length).toBeLessThanOrEqual(1024);
-    expect(JSON.stringify(sent[1].extra.reply_markup)).toMatch(/t\.me\/TestBot\?start=x_pg-/); expect(deleted).toContain(101);
+    expect(JSON.stringify(sent[1].extra.reply_markup)).toMatch(/t\.me\/TestBot\?start=x_pg-/); expect(deleted).toEqual(expect.arrayContaining([101, 102]));
   }, 40000);
   test('Pro: ovozli video; xuddi shu partiya qayta so\'ralsa darhol, limit ketmaydi', async () => {
     mockTier = 'pro'; await G.handle(ctx(2), msg()); await idle(); expect(out.some((o) => o.k === 'video')).toBe(true); expect((await G.quota({ id: 'P2' })).left).toBe(2);
@@ -87,6 +87,6 @@ describe('/livo', () => {
     const h = {}; const bot = { command: (c, f) => { h.cmd = f; }, on: (k, f) => { h[k] = f; } }; G.registerBot(bot, { safe: (f) => f });
     const next = jest.fn(); const c = (text, type = 'private') => ({ ...ctx(6), chat: { id: 6, type }, message: { message_id: 7, text } });
     for (const t of ['salom', '1. Non', '/start', '🎮 O\'ynash']) await h.text(c(t), next); await h.text(c(full, 'group'), next); expect(next).toHaveBeenCalledTimes(5);
-    await h.text(c(full), next); expect(next).toHaveBeenCalledTimes(5); expect(out[0].src).toMatch(/kutish/); await idle(); expect(JSON.stringify(out.filter((o) => o.k === 'gif').pop().extra.reply_markup)).toMatch(/tz:pg-|tahlil/);
+    await h.text(c(full), next); expect(next).toHaveBeenCalledTimes(5); expect(out[0].src).toMatch(/ot-stiker/); await idle(); expect(JSON.stringify(out.filter((o) => o.k === 'gif').pop().extra.reply_markup)).toMatch(/tz:pg-|tahlil/);
   }, 40000);
 });

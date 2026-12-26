@@ -18,7 +18,7 @@ const LIMIT = { free: () => n('LIVO_CMD_FREE', 1), pro: () => n('LIVO_CMD_PRO', 
 const CHAT_MAX = () => n('LIVO_CMD_CHAT', 30); // bitta guruhga kuniga
 const WAIT_MAX = 6;                            // /livo navbati: bepul server band bo'lib qolmasin
 const FILE_MAX = 200 * 1024;
-const HOURGLASS = path.join(__dirname, '../../../public/play/kutish.mp4');
+const STICKER = path.join(__dirname, '../../../public/play/ot-stiker.webm'); // o'sib chempion bo'ladigan ot (scripts/stiker/chiz.js)
 
 let D = null; const setup = (deps) => { D = deps; };
 const pending = new Map(); // playerId -> { id, chatId } (bir odam bir vaqtda bitta partiya)
@@ -102,23 +102,19 @@ const quota = async (me) => {
 
 // ---------------- Ish ----------------
 const waitText = (ahead) => (ahead > 0 ? `⏳ <b>Navbatga qo'yildi.</b> Oldinda ${ahead} ta partiya bor.` : "⏳ <b>Nazoratga olindi.</b> Partiya tahlil qilinyapti…");
+// Kutish: harakatli stiker va tagida holat yozuvi. Natija kelgach ikkalasi ham o'chadi. Stiker ketmasa, yozuvning o'zi qoladi.
 const showGlass = async (chatId, replyTo, text) => {
-  const tg = D.tg(); const extra = { caption: text, parse_mode: 'HTML', reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } };
+  const tg = D.tg(); const reply_parameters = { message_id: replyTo, allow_sending_without_reply: true }; let st = null;
   try {
-    const m = await D.within(tg.sendAnimation(chatId, glassFile || { source: HOURGLASS, filename: 'livo-kutish.mp4' }, { ...extra, width: 320, height: 320 }), 15000, 'qum soat');
-    glassFile = m.animation?.file_id || glassFile;
-    return { id: m.message_id, media: true };
-  } catch (e) {
-    glassFile = null; logger.warn(`Qum soat: ${e.message}`);
-    const m = await tg.sendMessage(chatId, text, { parse_mode: 'HTML', reply_parameters: extra.reply_parameters }).catch(() => null);
-    return m && { id: m.message_id, media: false };
-  }
+    st = await D.within(tg.sendSticker(chatId, glassFile || { source: STICKER, filename: 'livo-ot.webm' }, { reply_parameters }), 15000, 'stiker');
+    glassFile = st.sticker?.file_id || glassFile;
+  } catch (e) { glassFile = null; logger.warn(`Kutish stikeri: ${e.message}`); }
+  const m = await tg.sendMessage(chatId, text, { parse_mode: 'HTML', ...(st ? {} : { reply_parameters }) }).catch(() => null);
+  return (st || m) && { id: m?.message_id, sticker: st?.message_id };
 };
-const setGlass = async (chatId, w, text) => {
-  if (!w) return;
-  const tg = D.tg(); const o = { parse_mode: 'HTML' };
-  await (w.media ? tg.editMessageCaption(chatId, w.id, undefined, text, o) : tg.editMessageText(chatId, w.id, undefined, text, o)).catch(() => {});
-};
+const setGlass = async (chatId, w, text) => { if (w?.id) await D.tg().editMessageText(chatId, w.id, undefined, text, { parse_mode: 'HTML' }).catch(() => {}); };
+const dropSticker = async (chatId, w) => { if (w?.sticker) await D.tg().deleteMessage(chatId, w.sticker).catch(() => {}); };
+const dropGlass = async (chatId, w) => { await dropSticker(chatId, w); if (w?.id) await D.tg().deleteMessage(chatId, w.id).catch(() => {}); };
 
 const recordOf = async (g, me) => {
   const old = await store.getAnalysis(g.id).catch(() => null);
@@ -150,11 +146,12 @@ const work = async ({ g, me, chatId, group, replyTo, wait, q }) => {
     if (!sent && card) sent = await D.within(tg.sendPhoto(chatId, { source: card }, extra), 20000, 'rasm').catch(() => null);
     if (!sent) sent = await tg.sendMessage(chatId, extra.caption, { ...extra, caption: undefined });
     store.useOne(key(me.id)); if (group) store.useOne(key(chatId));
-    if (wait) await tg.deleteMessage(chatId, wait.id).catch(() => {});
+    await dropGlass(chatId, wait);
     logger.info(`🎬 /livo: ${g.id} (${Math.round((Date.now() - t0) / 1000)} s, ${q.voiced ? 'ovozli' : 'ovozsiz'}, bugun yana ${left})`);
     return record;
   } catch (e) {
     logger.warn(`/livo (${g.id}): ${e.message}`);
+    await dropSticker(chatId, wait);
     await setGlass(chatId, wait, "😕 Bu safar tahlil chiqmadi. Birozdan keyin qayta yozib ko'ring, limitingiz kamaymadi.");
     return null;
   } finally { pending.delete(me.id); }
@@ -190,7 +187,7 @@ const handle = async (ctx, msg, extraText = '') => {
     const wait = await showGlass(chatId, replyTo, waitText(0));
     const id = `${g.id}-${me.id}`.slice(0, 80);
     kept = D.push({ id, playerId: me.id, queuedAt: Date.now(), run: () => work({ g, me, chatId, group, replyTo, wait, q }) });
-    if (!kept) return await setGlass(chatId, wait, "⏳ Hozir navbat to'la. Bir necha daqiqadan keyin qayta yozing.");
+    if (!kept) { await dropSticker(chatId, wait); return await setGlass(chatId, wait, "⏳ Hozir navbat to'la. Bir necha daqiqadan keyin qayta yozing."); }
     const ahead = D.ahead(id); if (ahead) await setGlass(chatId, wait, waitText(ahead));
     return wait;
   } finally { if (!kept) pending.delete(me.id); }
