@@ -12,7 +12,7 @@ const CAP = require('./caption');
  * O'yin tahlili xizmati.
  *
  * O'yin tugagach (kamida 10 yarim yurish, kamida bitta odam) partiya navbatga qo'yiladi.
- * Navbat bittalab ishlaydi (Render bepul tarifi uchun): dvigatel tahlili → saqlash →
+ * Bir vaqtda nechta partiya tahlil qilinishi Stockfish soniga bog'liq (STOCKFISH_COUNT; bittasi jonli o'yinlarga qoladi): dvigatel tahlili → saqlash →
  * g'irrom bahosi → o'yinchilarga rasmli xabar (kunlik limit bo'yicha; video keyinroq) → kerak bo'lsa adminga ogohlantirish.
  */
 
@@ -37,7 +37,7 @@ let webUrl = '';
 const openBtn = (id) => ({ text: '🔍 Tahlilni ochish', style: 'primary', ...(webUrl ? { web_app: { url: `${webUrl}/play/?go=${encodeURIComponent(`tahlil=${id}`)}` } } : { callback_data: `tz:${id}` }) });
 let botUsername = null;
 const queue = [];
-let running = false;
+const active = new Set(); // hozir tahlil qilinayotgan partiyalar
 let enabled = process.env.TAHLIL !== 'off';
 
 // ---------------- Fokus (ilovadan chiqib ketish) ----------------
@@ -84,21 +84,35 @@ const onFinished = async (g) => {
 };
 
 const pump = () => {
-  if (running || !queue.length) return;
-  running = true;
-  const job = queue.shift();
-  (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { running = false; setImmediate(pump); setImmediate(pumpVideo); });
+  while (queue.length && active.size < require('../engine').LOW_MAX) {
+    // Bitta o'yinchining ikki partiyasi birga olinmaydi: kunlik limit va profil hisobi adashmasin
+    const i = queue.findIndex((j) => ![...active].some((a) => a.id === j.id || peopleOf(a).some((p) => peopleOf(j).includes(p))));
+    if (i < 0) return;
+    const [job] = queue.splice(i, 1);
+    active.add(job);
+    (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { active.delete(job); setImmediate(pump); setImmediate(pumpVideo); });
+  }
+};
+// Foydalanuvchiga aytiladigan son: hali boshlanmagan bo'lsa, oldindagi partiyalar
+const waitingFor = (id) => (queue.some((j) => j.id === id) ? aheadOf(id) : 0);
+const peopleOf = (j) => (j.ext ? [j.playerId] : [j.whiteId, j.blackId]).filter(Boolean);
+
+// Partiya navbatdami: oldinda nechta partiya bor (0 — hozir tahlil qilinyapti). Navbatda bo'lmasa null
+const aheadOf = (id) => {
+  if ([...active].some((j) => j.id === id)) return 0;
+  const i = queue.findIndex((j) => j.id === id);
+  return i < 0 ? null : active.size + i;
 };
 
-const engineFn = () => {
+const engineFn = (key) => {
   const E = require('../engine');
-  return (fen, o) => E.analyse(fen, o);
+  return (fen, o) => E.analyse(fen, { ...o, key, low: true });
 };
 
 const tcText = (j) => (j.timeBase ? `${Math.round(j.timeBase / 60)}+${j.inc || 0}` : null);
 
 // Bitta partiya: tahlil + saqlash + profil + g'irrom + xabarlar
-const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
+const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) => {
   const ps = await P.getPlayers([job.whiteId, job.blackId]);
   const humans = humanIds(job, ps);
   if (!humans.length) return null;
@@ -158,7 +172,7 @@ const isMaxId = async (playerId) => {
   return !!p && (P.isMax(p) || (await isAdminTg(p.telegram_id)));
 };
 
-const processExternal = async (job, { engine = engineFn(), notify = true } = {}) => {
+const processExternal = async (job, { engine = engineFn(job.id), notify = true } = {}) => {
   const { g } = job;
   const me = (await P.getPlayers([job.playerId])).get(job.playerId);
   if (!me) return null;
@@ -237,10 +251,10 @@ const queueVideo = (job) => {
 };
 const pumpVideo = () => {
   // Tahlil navbati bo'sh bo'lmasa video kutadi: sekin serverda ular bir-birini to'xtatib qo'ymasin
-  if (videoRunning || !videoQueue.length || running || queue.length) return;
-  videoRunning = true;
+  if (videoRunning || !videoQueue.length || active.size || queue.length) return;
+  videoRunning = true; require('../engine').setTight(true);
   const job = videoQueue.shift();
-  sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; setImmediate(pumpVideo); });
+  sendVideoFor(job).catch((e) => logger.warn(`Tahlil videosi (${job.record.gameId}): ${e.message}`)).finally(() => { videoRunning = false; require('../engine').setTight(false); setImmediate(pumpVideo); });
 };
 const VIDEO_TIMEOUT = Number(process.env.TAHLIL_VIDEO_TIMEOUT_MS) || 10 * 60 * 1000;
 const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
@@ -343,7 +357,7 @@ const renderFor = async (record, viewer) => {
     resultText: CAP.resultText(record.result), reasonText: CAP.reasonText(record.reason),
     botUsername, moveNo: A.moveNo
   };
-  return V.render(spec, { outDir, name: `${record.gameId}-${viewer}`, busy: () => running || queue.length > 0 });
+  return V.render(spec, { outDir, name: `${record.gameId}-${viewer}`, busy: () => active.size > 0 || queue.length > 0 });
 };
 
 const shareUrl = () => {
@@ -402,7 +416,7 @@ const deepRecheck = async (playerId) => {
   for (const e of prof) {
     const r = await store.getAnalysis(e.gameId);
     if (!r) continue;
-    const an = await A.analyse({ startFen: r.startFen, moves: r.plies.map((m) => m.san), times: r.plies.map((m) => m.ms), lefts: r.plies.map((m) => m.left) }, engineFn(), DEEP);
+    const an = await A.analyse({ startFen: r.startFen, moves: r.plies.map((m) => m.san), times: r.plies.map((m) => m.ms), lefts: r.plies.map((m) => m.left) }, engineFn(e.gameId), DEEP);
     const s = e.color === 'w' ? an.white : an.black;
     out.push({ gameId: e.gameId, acc: s.acc, top1: s.top1, acpl: s.acpl, depth: DEEP.depth });
   }
@@ -479,9 +493,12 @@ const sendLast = async (ctx, me, site, { free = false, user = X.linksOf(me.id)[s
   if (!free) {
     const ent = await entitled(me); const old = await store.getAnalysis(extGameId(g)).catch(() => null);
     if (!ent.full && !(old?.full || []).includes(me.id)) return ctx.reply(`⏳ Bugungi ${ent.cap} ta tahlil limiti tugadi. Ertaga yana tahlil qilinadi.`);
-    await ctx.reply(`🔎 ${S.name}'dagi oxirgi partiyangizni tahlil qilyapman.`);
   }
-  if (!enqueueExternal(me.id, g, { free })) return ctx.reply("⚠️ Hozir navbat to'la. Birozdan keyin qayta urinib ko'ring.");
+  const queued = enqueueExternal(me.id, g, { free });
+  const ahead = queued ? waitingFor(extGameId(g)) : 0;
+  if (queued && ahead) await ctx.reply(`⏳ Partiyangiz navbatga qo'yildi, oldingizda <b>${ahead} ta</b> partiya bor. Tahlil tayyor bo'lishi bilan shu yerga o'zi keladi.`, { parse_mode: 'HTML' });
+  else if (queued && !free) await ctx.reply(`🔎 ${S.name}'dagi oxirgi partiyangizni tahlil qilyapman.`);
+  if (!queued) return ctx.reply("⚠️ Hozir navbat to'la. Birozdan keyin qayta urinib ko'ring.");
 };
 
 // Maktab ilovasida ulangan (yoki uzilgan) nikni Play'dagi avtomatik tahlilga ham ulaydi.
@@ -580,5 +597,5 @@ const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
   init, registerBot, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
-  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + (running ? 1 : 0), FREE_PER_DAY, PAID_PER_DAY, ENGINE
+  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

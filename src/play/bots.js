@@ -98,11 +98,14 @@ const maybeMove = (g) => {
       const uci = await engine.bestMove(g.chess.fen(), elo);
       const rest = think - (Date.now() - t0);
       if (rest > 0) await new Promise((r) => setTimeout(r, rest));
-      if (!uci || g.status !== 'active' || g.moves.length !== ply) return;
+      if (g.status !== 'active' || g.moves.length !== ply) return;
+      // Dvigatel javob bermadi: o'yin qotib qolmasin, birozdan keyin qayta so'raymiz
+      if (!uci) { g.botPly = null; setTimeout(() => maybeMove(g), 1500); return; }
       await games.move(g, botId, uci);
     } catch (e) {
       logger.warn(`Bot yurishi (${g.id}): ${e.message}`);
       g.botPly = null;
+      setTimeout(() => maybeMove(g), 5000);
     }
   }, 60);
   // Durang taklifiga bot javob bermaydi — taklifni rad etadi

@@ -3,13 +3,14 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const logger = require('../utils/logger');
+const { createPool, PRI } = require('./enginePool');
 
 /**
  * Botlar va partiya tahlili uchun serverdagi Stockfish 19 (lite, bitta oqim).
  * Fayllar birinchi kerak bo'lganda unpkg'dan vaqtinchalik papkaga yuklanadi va
  * alohida jarayonda ishga tushadi; UCI buyruqlari stdin/stdout orqali.
  * 19 yuklanmasa yoki ishga tushmasa — avvalgi 18 bilan ishlayveradi (botlar to'xtab qolmasin).
- * So'rovlar navbat bilan bajariladi — bitta jarayon hamma botlarga yetadi.
+ * Bir vaqtda nechta Stockfish ishlashi — STOCKFISH_COUNT; navbat va muhimlik — enginePool.js.
  */
 
 const ENGINES = [{ major: 19, version: '19.0.2' }, { major: 18, version: '18.0.8' }];
@@ -17,12 +18,14 @@ const srcOf = (e) => `https://unpkg.com/stockfish@${e.version}/bin/stockfish-${e
 const dirOf = (e) => path.join(os.tmpdir(), `livo-sf-${e.version}`);
 let current = null; // hozir ishlayotgan dvigatel ({ major, version })
 
-let proc = null;
-let ready = null;     // Promise — dvigatel tayyor
-let listener = null;  // joriy so'rovning qatorlarni qabul qiluvchisi
-let queue = Promise.resolve();
+// Nechta Stockfish birdan ishlasin. Render → Environment → STOCKFISH_COUNT (1-8); server kuchayganda shu raqam oshiriladi.
+const COUNT = Math.max(1, Math.min(8, Math.floor(Number(process.env.STOCKFISH_COUNT)) || 1));
+// Bitta dvigatel band qiladigan xotira (o'lchangan) va serverning o'ziga qoldiriladigan zaxira, MB
+const ENGINE_MB = Number(process.env.STOCKFISH_MB) || 95;
+const SPARE_MB = 60;
 
-const download = async (e, ext) => {
+const files = new Map(); // fayl nomi -> Promise: bir nechta dvigatel birdan ochilsa ham bir marta yuklanadi
+const fetchFile = async (e, ext) => {
   const file = path.join(dirOf(e), `sf${e.major}${ext}`);
   if (fs.existsSync(file) && fs.statSync(file).size > 0) return file;
   const r = await fetch(srcOf(e) + ext, { signal: AbortSignal.timeout(60000) });
@@ -32,59 +35,72 @@ const download = async (e, ext) => {
   fs.renameSync(file + '.tmp', file);
   return file;
 };
+const download = (e, ext) => {
+  const k = e.version + ext;
+  if (!files.has(k)) files.set(k, fetchFile(e, ext).finally(() => files.delete(k)));
+  return files.get(k);
+};
 
-const send = (cmd) => proc.stdin.write(cmd + '\n');
-
-const launch = async (e) => {
+const launchOne = async (e, onLine, onExit) => {
   fs.mkdirSync(dirOf(e), { recursive: true });
   await download(e, '.wasm');
   const js = await download(e, '.js');
   const me = spawn(process.execPath, [js], { stdio: ['pipe', 'pipe', 'ignore'] });
-  proc = me;
   me.stdin.on('error', () => {}); // jarayon o'chgan paytda yozilsa server yiqilmasin
-  let buf = '';
+  const send = (cmd) => me.stdin.write(cmd + '\n');
+  const kill = () => me.kill('SIGKILL');
+  let booting = null; let buf = '';
   me.stdout.on('data', (d) => {
     buf += d.toString();
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-      if (line && listener && proc === me) listener(line);
+      if (!line) continue;
+      if (booting) { if (line === 'readyok') booting(); } else onLine(line);
     }
   });
-  const gone = (why) => {
-    if (proc !== me) return;
-    proc = null;
-    if (current) { logger.warn(`Bot dvigateli to'xtadi (${why}) — keyingi so'rovda qayta ishga tushadi`); current = null; ready = null; }
-    if (listener) listener('bestmove (none)');
-  };
+  const gone = (why) => { if (booting) booting(new Error(`Stockfish ${e.major} ishga tushmadi (${why})`)); else onExit(why); };
   me.on('error', (err) => gone(err.message));
   me.on('exit', (code) => gone(code));
   try {
     await new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error(`Stockfish ${e.major} javob bermadi`)), 60000);
-      listener = (line) => {
-        if (line === 'readyok') { clearTimeout(t); listener = null; resolve(); }
-        else if (line.startsWith('bestmove')) { clearTimeout(t); listener = null; reject(new Error(`Stockfish ${e.major} ishga tushmadi`)); }
-      };
+      const t = setTimeout(() => booting(new Error(`Stockfish ${e.major} javob bermadi`)), 60000);
+      booting = (err) => { clearTimeout(t); booting = null; if (err) reject(err); else resolve(); };
       send('uci'); send('setoption name Hash value 16'); send('isready');
     });
-  } catch (err) { proc = null; listener = null; me.kill(); throw err; }
-  current = e;
-  logger.success(`♟ Bot dvigateli (Stockfish ${e.major}) tayyor`);
+  } catch (err) { kill(); throw err; }
+  return { send, kill };
 };
 
-const start = () => {
-  if (ready) return ready;
-  ready = (async () => {
-    let err;
-    for (const e of ENGINES) {
-      try { await launch(e); return; } catch (x) { err = x; logger.warn(`Bot dvigateli: ${x.message}`); }
-    }
-    throw err;
-  })();
-  ready.catch((e) => { logger.error(`Bot dvigateli: ${e.message}`); ready = null; });
-  return ready;
+// 19 yuklanmasa yoki ishga tushmasa — avvalgi 18
+const launch = async (onLine, onExit) => {
+  let err;
+  for (const e of ENGINES) {
+    try {
+      const h = await launchOne(e, onLine, onExit);
+      current = e;
+      logger.success(`♟ Stockfish ${e.major} tayyor (${pool.stats().live + 1}/${COUNT})`);
+      return h;
+    } catch (x) { err = x; logger.warn(`Bot dvigateli: ${x.message}`); }
+  }
+  throw err;
 };
+
+// Xotira yetmasa yangi dvigatel ochilmaydi: butun server o'chib qolgandan ko'ra navbat uzunroq bo'lgani yaxshi
+const fits = (engines, rss = process.memoryUsage().rss, limit = process.constrainedMemory?.() || 0) => {
+  // Chegara: sozlama → tizim aytgani → Render'ning kichik tariflari (512 MB)
+  const seen = limit > 0 && limit <= os.totalmem() ? limit / 1048576 : 0;
+  const max = Number(process.env.SERVER_MEMORY_MB) || seen || (process.env.RENDER ? 512 : 0);
+  if (!max) return true;
+  return rss / 1048576 + (engines + 1) * ENGINE_MB + SPARE_MB <= max;
+};
+
+// Video tayyorlanayotganda (ffmpeg ko'p xotira oladi) qo'shimcha dvigatellar yopiq turadi
+let tight = false;
+const setTight = (v) => { tight = !!v; if (tight) pool.trim(); };
+
+const pool = createPool({ size: COUNT, launch, idleMs: 60000, canGrow: (n) => !tight && fits(n), log: logger });
+const start = () => pool.start();
 
 // ---------------- Botning kuchi ----------------
 // 2200+ botlar: Stockfish'ning o'z Elo cheklovi.
@@ -147,45 +163,43 @@ const bestMove = (fen, elo) => {
   if (human) {
     try { legal = new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')); } catch (_) {}
   }
-  const run = queue.then(async () => {
-    await start();
-    if (!proc) return null;
-    return new Promise((resolve) => {
-      const t = setTimeout(() => { send('stop'); }, 9000);
+  return pool.run({
+    pri: PRI.LIVE,
+    softMs: 5000,
+    begin: () => {
       const lines = new Map(); // multipv -> { depth, cp, move }
-      listener = (line) => {
+      return (line) => {
         if (human && line.startsWith('info ') && line.includes(' multipv ') && line.includes(' pv ')) {
           const k = Number(/ multipv (\d+)/.exec(line)[1]);
           const d = Number(/ depth (\d+)/.exec(line)?.[1] || 0);
           const cp = scoreOf(line);
           const move = line.split(' pv ')[1].split(' ')[0];
           if (cp != null && move) lines.set(k, { depth: d, cp, move });
-          return;
+          return undefined;
         }
-        if (!line.startsWith('bestmove')) return;
-        clearTimeout(t); listener = null;
+        if (!line.startsWith('bestmove')) return undefined;
         const bm = line.split(' ')[1];
-        if (!human) return resolve(bm && bm !== '(none)' ? bm : null);
+        if (!human) return bm && bm !== '(none)' ? bm : null;
         const cands = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v).sort((a, b) => b.cp - a.cp);
-        resolve(choose(cands, elo, legal) || (bm && bm !== '(none)' ? bm : null));
+        return choose(cands, elo, legal) || (bm && bm !== '(none)' ? bm : null);
       };
-      if (human) {
-        send('setoption name UCI_LimitStrength value false');
-        send('setoption name Skill Level value 20');
-        send(`setoption name MultiPV value ${Math.min(8, Math.max(1, legal.length))}`);
-      } else {
-        send('setoption name MultiPV value 1');
-        send('setoption name Skill Level value 20');
-        send('setoption name UCI_LimitStrength value true');
-        send(`setoption name UCI_Elo value ${Math.max(1320, Math.min(3190, elo - EASE))}`);
-      }
-      send('ucinewgame');
-      send('position fen ' + fen);
-      send(human ? `go depth ${depthFor(elo - EASE)} movetime 700` : 'go movetime 900');
-    });
+    },
+    commands: () => [
+      ...(human ? [
+        'setoption name UCI_LimitStrength value false',
+        'setoption name Skill Level value 20',
+        `setoption name MultiPV value ${Math.min(8, Math.max(1, legal.length))}`
+      ] : [
+        'setoption name MultiPV value 1',
+        'setoption name Skill Level value 20',
+        'setoption name UCI_LimitStrength value true',
+        `setoption name UCI_Elo value ${Math.max(1320, Math.min(3190, elo - EASE))}`
+      ]),
+      'ucinewgame',
+      'position fen ' + fen,
+      human ? `go depth ${depthFor(elo - EASE)} movetime 700` : 'go movetime 900'
+    ]
   });
-  queue = run.catch(() => null);
-  return run;
 };
 
 /**
@@ -193,36 +207,35 @@ const bestMove = (fen, elo) => {
  * Qaytaradi: { move: UCI, score } — score navbatdagi tomon nuqtai nazaridan
  * (santipeshka; mat bo'lsa ±10000 atrofida), yoki null.
  * fresh: false — bitta partiyaning ketma-ket pozitsiyalari: oldingi hisob xotirada qoladi (tezroq va aniqroq).
+ * key — partiya belgisi: uning pozitsiyalari imkon bo'lsa bitta dvigatelga boradi.
+ * low: true — fondagi partiya tahlili: jonli o'yin va javob kutayotgan o'quvchidan keyin turadi.
  */
-const analyse = (fen, { movetime = 1200, depth = null, fresh = true } = {}) => {
-  const run = queue.then(async () => {
-    await start();
-    if (!proc) return null;
-    return new Promise((resolve) => {
-      const t = setTimeout(() => { send('stop'); }, movetime + 6000);
-      let score = null; let pv = null;
-      listener = (line) => {
-        if (line.startsWith('info ') && line.includes(' score ') && !line.includes(' multipv 2')) {
-          const s = scoreOf(line);
-          if (s != null) { score = s; const v = line.split(' pv ')[1]; if (v) pv = v.trim().split(/\s+/).slice(0, 7); }
-          return;
-        }
-        if (!line.startsWith('bestmove')) return;
-        clearTimeout(t); listener = null;
-        const bm = line.split(' ')[1];
-        resolve({ move: bm && bm !== '(none)' ? bm : null, score, pv: pv && pv[0] === bm ? pv : null });
-      };
-      send('setoption name UCI_LimitStrength value false');
-      send('setoption name Skill Level value 20');
-      send('setoption name MultiPV value 1');
-      if (fresh) send('ucinewgame');
-      send('position fen ' + fen);
-      // depth berilsa — qaysi chegara oldin yetsa, o'sha to'xtatadi (o'yin tahlili uchun)
-      send(depth ? `go depth ${depth} movetime ${movetime}` : `go movetime ${movetime}`);
-    });
-  });
-  queue = run.catch(() => null);
-  return run;
-};
+const analyse = (fen, { movetime = 1200, depth = null, fresh = true, key = null, low = false } = {}) => pool.run({
+  pri: low ? PRI.LOW : PRI.ASK,
+  key,
+  softMs: movetime + 4000,
+  begin: () => {
+    let score = null; let pv = null;
+    return (line) => {
+      if (line.startsWith('info ') && line.includes(' score ') && !line.includes(' multipv 2')) {
+        const s = scoreOf(line);
+        if (s != null) { score = s; const v = line.split(' pv ')[1]; if (v) pv = v.trim().split(/\s+/).slice(0, 7); }
+        return undefined;
+      }
+      if (!line.startsWith('bestmove')) return undefined;
+      const bm = line.split(' ')[1];
+      return { move: bm && bm !== '(none)' ? bm : null, score, pv: pv && pv[0] === bm ? pv : null };
+    };
+  },
+  commands: ({ fresh: other }) => [
+    'setoption name UCI_LimitStrength value false',
+    'setoption name Skill Level value 20',
+    'setoption name MultiPV value 1',
+    ...(fresh || other ? ['ucinewgame'] : []),
+    'position fen ' + fen,
+    // depth berilsa — qaysi chegara oldin yetsa, o'sha to'xtatadi (o'yin tahlili uchun)
+    depth ? `go depth ${depth} movetime ${movetime}` : `go movetime ${movetime}`
+  ]
+});
 
-module.exports = { bestMove, analyse, start, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };
+module.exports = { bestMove, analyse, start, fits, setTight, COUNT, LOW_MAX: pool.lowMax, stats: pool.stats, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };

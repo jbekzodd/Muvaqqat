@@ -168,9 +168,9 @@
     try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: auth() })).json(); } catch (_) { r = null; }
     if (!root) return;
     if (!r?.success) {
-      const wait = r?.code === 'none' && tries < 12;
+      const wait = r?.code === 'none' && (r.ahead != null || tries < 12); // navbatda tursa, kutib turaveramiz
       root.querySelector('.msg').innerHTML = wait
-        ? "⏳ Tahlil tayyorlanmoqda. Odatda 1–2 daqiqa ketadi — sahifa o'zi yangilanadi."
+        ? (r.ahead > 0 ? `⏳ Navbatdasiz: oldingizda ${Number(r.ahead)} ta partiya bor. Sahifa o'zi yangilanadi.` : "⏳ Tahlil tayyorlanmoqda. Odatda 1–2 daqiqa ketadi — sahifa o'zi yangilanadi.")
         : '❗ ' + esc(r?.message || "Tahlil ochilmadi. Birozdan keyin qayta urinib ko'ring.");
       if (wait) setTimeout(() => { if (root) open(id, tries + 1); }, 10000);
       return;

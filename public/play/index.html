@@ -2961,7 +2961,9 @@ const goPoll = async (id, mine) => {
   try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: evHead() })).json(); } catch (_) {}
   if (gov.id !== id) return;
   if (r?.success && r.tahlil) { $('goStats').innerHTML = goStats(r.tahlil, mine); return; }
-  if (++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), 6000);
+  if (r?.ahead > 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil navbatda: oldingizda ${Number(r.ahead)} ta partiya</div>`;
+  else if (r?.ahead === 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>`;
+  if (r?.ahead != null || ++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), 6000);
   else $('goStats').innerHTML = `<div class="go-wait">Tahlil hali tayyor emas — u Telegram'dagi botga yuboriladi.</div>`;
 };
 const renderOver = (st, mine, cls, first) => {
