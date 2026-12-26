@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link href="/brand/doska.css?v=1" rel="stylesheet">
+<script src="/brand/livo-uslub.js?v=1"></script>
 <script src="/brand/doska.js?v=1" defer></script>
 <meta name="robots" content="noindex">
 <title>Tahlil doskasi — LIVO Chess</title>
@@ -12,7 +13,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,450..850&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
@@ -26,7 +27,7 @@
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
-  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
   svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .app { max-width: 480px; margin: 0 auto; padding: 14px 16px 40px; }
@@ -58,7 +59,7 @@
 
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
-  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords { font-family: Archivo, sans-serif; font-weight: 800; font-size: 10px; }
   .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
   .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
   .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
@@ -154,7 +155,7 @@
   .vbar.off { opacity: .35; }
   .bbox { flex: 1; min-width: 0; position: relative; }
   .badge-sq { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 3; }
-  .badge-sq i { position: absolute; right: -6%; top: -6%; width: 46%; height: 46%; max-width: 26px; max-height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 11px/1 "Manrope", sans-serif; font-style: normal; color: #fff; box-shadow: 0 1px 4px #0008; border: 1.5px solid #fff; }
+  .badge-sq i { position: absolute; right: -12%; top: -14%; width: 50%; height: 50%; max-width: 30px; max-height: 30px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); } .badge-sq .bm { width: 100%; height: 100%; display: block; }
   .k-best { background: var(--best); } .k-good { background: var(--goodc); } .k-book { background: var(--book); }
   .k-inaccuracy { background: var(--inacc); color: #111 !important; } .k-mistake { background: var(--mistake); } .k-blunder { background: var(--blunder); }
   .c-book { color: var(--book); } .c-good { color: var(--goodc); }
@@ -271,7 +272,8 @@
   .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
   .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
-<link href="/brand/livo-look.css" rel="stylesheet">
+<link href="/brand/livo-look.css?v=2" rel="stylesheet">
+<link href="/brand/livo-dona.css?v=1" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -382,7 +384,7 @@
       <div class="opt"><span>Dvigatel<small>Stockfish baholaydi va variant ko'rsatadi</small></span><button class="sw" id="oEng" aria-label="Dvigatel"></button></div>
       <div class="opt"><span>Variantlar soni</span><span class="seg" id="oLines"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></span></div>
       <div class="opt"><span>Strelkalar<small>Dvigatelning eng yaxshi yurishlari doskada</small></span><button class="sw" id="oArrows" aria-label="Strelkalar"></button></div>
-      <div class="opt"><span>Yurish belgilari<small>★ ✓ ?! ? ?? katakda</small></span><button class="sw" id="oBadges" aria-label="Yurish belgilari"></button></div>
+      <div class="opt"><span>Yurish belgilari<small>Yaxshi va xato yurish belgisi katakda</small></span><button class="sw" id="oBadges" aria-label="Yurish belgilari"></button></div>
       <div class="opt"><span>Baho chizig'i<small>Doska yonidagi oq-qora ustun</small></span><button class="sw" id="oBar" aria-label="Baho chizig'i"></button></div>
       <div class="opt"><span>Pozitsiya tuzish<small>Donalarni o'zingiz terib chiqing</small></span><button class="btn" id="oEdit" style="margin-left:auto">Ochish</button></div>
     </div>
@@ -422,7 +424,8 @@ $('back').onclick = goBack;
 tg?.BackButton?.show(); tg?.BackButton?.onClick(goBack);
 
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', book: 'Debyut', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
-const SYMBOL = { best: '★', good: '✓', book: '', inaccuracy: '?!', mistake: '?', blunder: '??' };
+const U = window.LivoUslub; // donali yozuv va belgilar (brand/livo-uslub.js)
+const SYMBOL = { best: U.mark('best'), good: U.mark('good'), book: '', inaccuracy: U.mark('inaccuracy'), mistake: U.mark('mistake'), blunder: U.mark('blunder') };
 const BOOK_SVG = '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/></svg>';
 
 // ---------------- Debyut nomlari (Lichess ochiq bazasi) ----------------
@@ -526,7 +529,7 @@ const drawBadge = () => {
   if (!opts.badges || !cur.kind || !cur.to) return;
   const f = cur.to.charCodeAt(0) - 97, r = Number(cur.to[1]) - 1;
   const x = orientation === 'white' ? f : 7 - f, y = orientation === 'white' ? 7 - r : r;
-  box.innerHTML = `<div class="badge-sq" style="left:${x * 12.5}%;top:${y * 12.5}%"><i class="k-${cur.kind}" title="${LABEL[cur.kind]}">${cur.kind === 'book' ? BOOK_SVG : SYMBOL[cur.kind]}</i></div>`;
+  box.innerHTML = `<div class="badge-sq" style="left:${x * 12.5}%;top:${y * 12.5}%"><i title="${LABEL[cur.kind]}">${U.mark(cur.kind)}</i></div>`;
 };
 
 // ---------------- Yurish qilish ----------------
@@ -719,7 +722,7 @@ const numOf = (n) => Math.floor((n.ply - 1) / 2) + 1;
 const glyph = (n) => (n.kind && SYMBOL[n.kind] && n.kind !== 'best' && n.kind !== 'good' ? ` <i class="c-${n.kind}">${SYMBOL[n.kind]}</i>` : '');
 const mvSpan = (n, num) => {
   const no = n.color === 'w' ? `${numOf(n)}. ` : (num ? `${numOf(n)}… ` : '');
-  return `<span class="mv${n === cur ? ' cur' : ''}" data-id="${n.id}">${no}${esc(n.san)}${glyph(n)}</span>`;
+  return `<span class="mv${n === cur ? ' cur' : ''}" data-id="${n.id}">${no}${U.fig(n.san)}${glyph(n)}</span>`;
 };
 // Variant qatori: first — variant boshlanadigan yurish
 const lineHtml = (first) => {
@@ -744,7 +747,7 @@ function renderTree() {
     return;
   }
   const parts = []; let half = false; // half: oq yurishi qo'yilib, qatorda qora uchun joy bor
-  const cell = (n) => `<div class="m${n === cur ? ' cur' : ''}${n.kind ? '' : ''}" data-id="${n.id}">${esc(n.san)}${glyph(n)}</div>`;
+  const cell = (n) => `<div class="m${n === cur ? ' cur' : ''}${n.kind ? '' : ''}" data-id="${n.id}">${U.fig(n.san)}${glyph(n)}</div>`;
   for (const n of main) {
     if (n.color === 'w') { parts.push(`<div class="n">${numOf(n)}.</div>`, cell(n)); half = true; }
     else {
@@ -821,7 +824,7 @@ function renderGraph() {
   const box = $('sum');
   box.hidden = !(w && b) || !fullDone;
   if (!box.hidden) {
-    const card = (s, c, name) => `<div class="card"><div class="nm"><span class="dot ${c}"></span>${esc(name)}</div><div class="acc">${Math.round(s.acc)}%<small>aniqlik</small></div><div class="cnt"><span class="c-inaccuracy">?! ${s.inaccuracy}</span><span class="c-mistake">? ${s.mistake}</span><span class="c-blunder">?? ${s.blunder}</span></div></div>`;
+    const card = (s, c, name) => `<div class="card"><div class="nm"><span class="dot ${c}"></span>${esc(name)}</div><div class="acc">${Math.round(s.acc)}%<small>aniqlik</small></div><div class="cnt"><span class="c-inaccuracy">${U.mark('inaccuracy')} ${s.inaccuracy}</span><span class="c-mistake">${U.mark('mistake')} ${s.mistake}</span><span class="c-blunder">${U.mark('blunder')} ${s.blunder}</span></div></div>`;
     box.innerHTML = card(w, 'w', headers.White || 'Oqlar') + card(b, 'b', headers.Black || 'Qoralar');
   }
 }

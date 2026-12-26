@@ -76,10 +76,10 @@
   window.addEventListener('pagehide', () => report(true));
 
   // ---------------- 2. Tahlil oynasi ----------------
-  const CLS = {
-    brilliant: ['!!', 'Ajoyib', '#4fd6e8'], best: ['★', 'Eng yaxshi', '#5bea3a'], good: ['✓', 'Yaxshi', '#9ccc8a'],
-    book: ['≡', 'Nazariya', '#c9a878'], inaccuracy: ['?!', 'Noaniq', '#f2c14b'], mistake: ['?', 'Xato', '#f2933a'], blunder: ['??', "Qo'pol xato", '#ff5f45']
-  };
+  // Belgilar va donali yozuv: brand/livo-uslub.js. U yuklanmagan bo'lsa, oddiy yozuv qoladi
+  const U = window.LivoUslub || { MARKS: {}, mark: () => '', fig: (x) => esc(x) };
+  const CLS = Object.fromEntries([['brilliant', '!!', 'Ajoyib', '#5bea3a'], ['best', '★', 'Eng yaxshi', '#5bea3a'], ['good', '✓', 'Yaxshi', '#c9d3c6'], ['book', '≡', 'Nazariya', '#c9d3c6'],
+    ['inaccuracy', '?!', 'Noaniq', '#f2c23e'], ['mistake', '?', 'Xato', '#f58a2b'], ['blunder', '??', "Qo'pol xato", '#ff8f6b']].map(([k, m, l, c]) => [k, [U.mark(k) || m, l, c]]));
   const ROLE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const ICP = { x: 'M18 6 6 18M6 6l12 12', first: 'm17 18-6-6 6-6M7 6v12', prev: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6', last: 'm7 18 6-6-6-6M17 6v12' };
   const IC = (k) => `<svg class="ic" viewBox="0 0 24 24"><path d="${ICP[k]}"/></svg>`;
@@ -89,46 +89,55 @@
   const graph = () => {
     const P = S.T.plies; const n = P.length; if (n < 4) return '';
     const x = (i) => ((i + 1) / n * 300).toFixed(1); const y = (cp) => (60 - wp(cp) * 0.6).toFixed(1);
-    return `<svg class="gr" id="lvG" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Baho grafigi"><path d="M0 60 L0 ${y(20)} ${P.map((m, i) => `L${x(i)} ${y(m.evalAfter)}`).join(' ')} L300 60 Z" fill="#dfe9d8"/><line x1="0" x2="300" y1="30" y2="30" stroke="#6f8a77" stroke-width=".5"/>${P.map((m, i) => (['mistake', 'blunder'].includes(m.cls) ? `<ellipse cx="${x(i)}" cy="${y(m.evalAfter)}" rx="2" ry="2.4" fill="${CLS[m.cls][2]}"/>` : '')).join('')}<line id="lvC" y1="0" y2="60" stroke="#5bea3a" stroke-width="1.5"/></svg>`;
+    const area = `<svg class="gr" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 L0 ${y(20)} ${P.map((m, i) => `L${x(i)} ${y(m.evalAfter)}`).join(' ')} L300 60 Z" fill="#e7e0cb"/><path d="M0 30H300" stroke="#7d9185" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/></svg>`;
+    const dots = P.map((m, i) => (['blunder', 'brilliant'].includes(m.cls) ? `<span class="gd" style="left:${((i + 1) / n * 100).toFixed(2)}%;top:${Math.min(84, Math.max(16, y(m.evalAfter) / 0.6)).toFixed(1)}%">${U.mark(m.cls)}</span>` : '')).join('');
+    const mx = Math.max(1, ...P.map((m) => m.ms || 0)); const has = P.filter((m) => m.ms != null).length > 5;
+    const bars = has ? `<div class="gt">${P.map((m, i) => `<i data-t="${i}" class="${i % 2 ? '' : 'w'}" style="--h:${Math.max(4, Math.sqrt((m.ms || 0) / mx) * 100).toFixed(0)}%"></i>`).join('')}</div>` : '';
+    return `<div class="gw" id="lvG" role="img" aria-label="Baho va o'ylash vaqti grafigi"><div class="ga">${area}${dots}</div>${bars}<b id="lvC"></b></div>`;
   };
   const moveNo = (ply, san) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}${san}`;
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
 
   const css = `
-  #lvT{position:fixed;inset:0;z-index:9999;background:var(--bg,#0d1c12);color:var(--text,#f2f4e6);overflow:auto;font-family:Manrope,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
-  #lvT .w{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 28px}
-  #lvT .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  #lvT .hd b{font-size:20px;font-weight:800;flex:1;line-height:1.25}#lvT .hd small{color:var(--muted,#a3b8a7);font-weight:600;font-size:14px}
-  #lvT .x{background:var(--surface,#14291b);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
-  #lvT svg.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  #lvT .pl{display:flex;align-items:center;gap:10px;padding:7px 0}
-  #lvT .pl .sd{width:14px;height:14px;border-radius:4px;flex:none}#lvT .pl .sd.w0{background:#fbfcf2}#lvT .pl .sd.b0{background:#1b3a26;box-shadow:0 0 0 1.5px #a3b8a7}
-  #lvT .pl .n{flex:1;min-width:0;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:var(--muted,#a3b8a7);font-weight:600;margin-left:6px}
-  #lvT .acc{font-weight:800;color:var(--text,#f2f4e6);font-size:20px;font-variant-numeric:tabular-nums}
-  #lvT .ch{display:flex;gap:4px}#lvT .ch span{font:800 12px/1 inherit;padding:5px 7px;border-radius:7px;color:#06210b;font-variant-numeric:tabular-nums}
-  #lvT .bw{display:flex;margin:0 -14px}
-  #lvT .ev{width:14px;background:#07140b;position:relative;overflow:hidden;flex:none}#lvT .ev i{position:absolute;left:0;right:0;background:var(--text,#f2f4e6);transition:height .25s,top .25s}
-  #lvT .cg-wrap{flex:1;aspect-ratio:1;position:relative;overflow:hidden;background:conic-gradient(var(--sq-dark,#648f5c) 0 25%,var(--sq-light,#e9ecd0) 0 50%,var(--sq-dark,#648f5c) 0 75%,var(--sq-light,#e9ecd0) 0) 0 0/25% 25%}
-  #lvT .cg-wrap piece{position:absolute;width:12.5%;height:12.5%;background-size:cover;pointer-events:none}
-  #lvT .hl{position:absolute;width:12.5%;height:12.5%;background:rgba(242,193,75,.47)}
-  #lvT .bdg{position:absolute;width:7.4%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;font:800 13px/1 inherit;display:grid;place-items:center;color:#06210b;z-index:3;box-sizing:border-box}
+  #lvT{position:fixed;inset:0;z-index:9999;background:var(--bg,#0a100d);color:var(--text,#f5efdf);overflow:auto;font-family:Archivo,system-ui,sans-serif;font-size:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #lvT .w{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+  #lvT .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  #lvT .hd b{font-size:18px;font-weight:700;flex:1;line-height:1.25;order:2}#lvT .hd small{color:var(--muted,#a3b0a6);font-weight:600;font-size:14px}
+  #lvT .x{background:var(--surface-2,#1e2922);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;order:1}
+  #lvT svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #lvT .pl{display:flex;align-items:center;gap:10px;padding:6px 0;min-height:44px}
+  #lvT .pl .sd{width:16px;height:16px;border-radius:5px;flex:none}#lvT .pl .sd.w0{background:#f5efdf}#lvT .pl .sd.b0{background:#2a332d;box-shadow:0 0 0 1.5px #a3b0a6}
+  #lvT .pl .n{flex:1;min-width:0;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:var(--muted,#a3b0a6);font-weight:600;margin-left:6px;font-size:14px}
+  #lvT .acc{font-weight:800;font-stretch:84%;font-size:26px;font-variant-numeric:tabular-nums}
+  #lvT .ch{display:flex;gap:9px}#lvT .ch span{display:flex;align-items:center;gap:4px;font:700 15px/1 inherit;font-variant-numeric:tabular-nums}#lvT .ch .bm{width:19px;height:19px}
+  #lvT .bw{display:flex;margin:0 -16px}
+  #lvT .ev{width:12px;background:#050a07;position:relative;overflow:hidden;flex:none}#lvT .ev i{position:absolute;left:0;right:0;background:var(--text,#f5efdf);transition:height .25s,top .25s}
+  #lvT .cg-wrap{flex:1;aspect-ratio:1;position:relative;overflow:hidden;background:var(--sq-tx,none),conic-gradient(var(--sq-dark,#5d7b67) 0 25%,var(--sq-light,#e7e0cb) 0 50%,var(--sq-dark,#5d7b67) 0 75%,var(--sq-light,#e7e0cb) 0) 0 0/25% 25%}
+  #lvT .cg-wrap piece{position:absolute;width:12.5%;height:12.5%;pointer-events:none}
+  #lvT .hl{position:absolute;width:12.5%;height:12.5%;background:var(--sq-last,rgba(197,191,54,.5))}#lvT .hl.xx{background:rgba(240,110,70,.62)}
+  #lvT .bdg{position:absolute;width:6.6%;aspect-ratio:1;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}#lvT .bdg .bm{width:100%;height:100%;display:block}
   #lvT svg.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-  #lvT .info{background:var(--text,#f2f4e6);color:#13271a;border-radius:14px;padding:12px 14px;min-height:64px;margin-top:6px}
-  #lvT .info .t{font-weight:800;font-size:19px}#lvT .info .t small{color:#4c6150;font-weight:700}#lvT .info .l{font-weight:700;font-size:15px;margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
-  #lvT .info .k{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;font-weight:800;font-size:13px;color:#06210b}#lvT .info .b{font-weight:800;color:#0b5c1d}
-  #lvT .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 8px}
-  #lvT .nav button,#lvT .jp button{background:var(--surface-2,#1d3826);border-radius:12px;min-height:46px;font:700 15px/1.2 inherit;display:grid;place-items:center}
-  #lvT .jp{display:flex;gap:8px;margin-bottom:12px}#lvT .jp button{flex:1}#lvT .jp button[data-j="bad"]{background:var(--go,#5bea3a);color:#06210b;font-weight:800}
-  #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border-radius:8px;padding:9px 9px;font:700 14px/1 inherit;background:var(--surface,#14291b)}
-  #lvT .ml button.on{background:var(--go,#5bea3a);color:#06210b}#lvT .ml button.on b{color:#06210b!important}#lvT .ml b{font-weight:800;margin-left:4px;font-size:15px;letter-spacing:1px}
-  #lvT .ml i{font:600 12px/1 inherit;font-style:normal;color:var(--muted,#a3b8a7);margin-left:6px}#lvT .why{margin-top:6px;font-size:15px;line-height:1.45}#lvT .gr{display:block;width:100%;height:64px;margin:10px 0;border-radius:12px;background:var(--surface,#14291b);cursor:pointer}#lvT .tm{margin-top:4px;font-size:14px;color:var(--muted,#a3b8a7)}
-  #lvT .lock{background:var(--surface,#14291b);border-left:4px solid #f2c14b;border-radius:12px;padding:14px;margin:12px 0;font-weight:700;line-height:1.45}
-  #lvT .msg{color:var(--muted,#a3b8a7);font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}
+  #lvT .info{padding:14px 0 4px;min-height:92px}
+  #lvT .info .t{font-weight:800;font-stretch:84%;font-size:30px;line-height:1.05;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}#lvT .info .t small{color:var(--muted,#a3b0a6);font-weight:600;font-size:16px;font-stretch:100%;margin-left:auto}
+  #lvT .info .k{display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:700;font-stretch:100%}#lvT .info .k .bm{width:28px;height:28px}#lvT .info .b{font-weight:700;margin-top:8px}#lvT .info .b span{color:var(--go,#5bea3a)}
+  #lvT .nav{display:grid;grid-template-columns:repeat(2,min(56px,12.5vw)) 1fr repeat(2,min(56px,12.5vw));gap:6px;position:sticky;bottom:0;background:var(--bg,#0a100d);margin:8px -16px 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));z-index:5;border-top:1px solid var(--line,#26322b)}
+  #lvT .nav button{background:var(--surface-2,#1e2922);border-radius:16px;min-height:56px;font:700 17px/1.2 inherit;display:grid;place-items:center}
+  #lvT .nav button[data-j="bad"]{background:var(--go,#5bea3a);color:var(--go-ink,#07210c);font-weight:800;font-size:17px;white-space:nowrap}
+  #lvT .jp button{color:var(--muted,#a3b0a6);font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+  #lvT .ml{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:8px}#lvT .ml button{border-radius:10px;padding:0 9px;min-height:42px;font:650 16px/1 inherit;display:inline-flex;align-items:center}
+  #lvT .ml button.on{background:var(--ivory,#f5efdf);color:var(--ivory-ink,#14201a)}#lvT .ml .bm{width:20px;height:20px;margin-left:5px}#lvT .ml em{font-style:normal;color:var(--muted,#a3b0a6);margin-right:4px}#lvT .ml .on em,#lvT .ml .on i{color:#3c4a41}
+  #lvT .ml i{font:600 13px/1 inherit;font-style:normal;color:var(--muted,#a3b0a6);margin-left:6px}#lvT .why{margin-top:8px;font-size:16px;line-height:1.45}#lvT .tm{margin-top:6px;font-size:14px;color:var(--muted,#a3b0a6)}
+  #lvT .gw{position:relative;margin:10px 0 6px;cursor:pointer}#lvT .ga{position:relative;height:78px}#lvT .gr{display:block;width:100%;height:78px;border-radius:12px 12px 4px 4px;background:var(--surface,#131b16)}#lvT .gd{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px}#lvT .gd .bm{width:22px;height:22px;display:block}
+  #lvT .gt{display:flex;height:48px;margin-top:3px;background:var(--surface,#131b16);border-radius:4px 4px 12px 12px;overflow:hidden;padding:6px 0 0}#lvT .gt i{flex:1;display:flex;align-items:flex-end;padding:0 min(3px,12%)}#lvT .gt i::before{content:"";width:100%;height:var(--h);background:#6f8276;border-radius:3px 3px 0 0}#lvT .gt .w::before{background:#e7e0cb}#lvT .gt .on::before{background:var(--go,#5bea3a)}
+  #lvC{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--go,#5bea3a);pointer-events:none}
+  #lvT .lock{background:var(--surface,#131b16);border-radius:20px;padding:16px;margin:12px 0;font-weight:600;line-height:1.45}
+  #lvT .msg{color:var(--muted,#a3b0a6);font-weight:600;text-align:center;padding:40px 10px;line-height:1.5}
   @media (min-width:900px){
-    #lvT .w{max-width:1120px;padding:18px 24px}
-    #lvT .g2{display:grid;grid-template-columns:min(620px,calc(100vh - 180px)) minmax(300px,1fr);gap:28px;align-items:start}
-    #lvT .bw{margin:0;border-radius:4px;overflow:hidden}
-    #lvT .ml{max-height:calc(100vh - 380px);overflow:auto;align-content:start}
+    #lvT .w{max-width:1180px;padding:18px 28px}
+    #lvT .g2{display:grid;grid-template-columns:min(620px,calc(100vh - 190px)) minmax(320px,1fr);gap:28px;align-items:start}
+    #lvT .bw{margin:0;border-radius:14px;overflow:hidden}
+    #lvT .g2>div:last-child{display:flex;flex-direction:column;height:min(720px,calc(100vh - 100px))}
+    #lvT .ml{flex:1;min-height:60px;overflow:auto;align-content:start;scrollbar-width:thin}#lvT .nav{margin:0;padding:12px 0 0;border:0;position:static}
   }`;
 
   const auth = () => {
@@ -199,7 +208,7 @@
   };
 
   const chips = (c) => ['inaccuracy', 'mistake', 'blunder']
-    .map((k) => `<span style="background:${CLS[k][2]}">${CLS[k][0]} ${c?.[k] || 0}</span>`).join('');
+    .map((k) => `<span title="${CLS[k][1]}">${CLS[k][0]}${c?.[k] || 0}</span>`).join('');
 
   const draw = () => {
     if (!root || !S) return;
@@ -213,16 +222,16 @@
     if (T.locked) {
       body += pl('w') + pl('b') +
         `<div class="lock">Bugungi bepul to'liq tahlil ishlatilgan. Yurishlar belgilari va yaxshiroq yurishlar LIVO Pro'da cheksiz ochiq.</div>` +
-        `<div class="ml">${T.plies.map((m, i) => `<button disabled>${esc(moveNo(i, m.san))}</button>`).join('')}</div>`;
+        `<div class="ml">${T.plies.map((m, i) => `<button disabled>${U.fig(moveNo(i, m.san))}</button>`).join('')}</div>`;
       root.innerHTML = `<div class="w">${body}</div>`;
       root.querySelector('.x').onclick = close;
       return;
     }
     body += '<div class="g2"><div>' + pl(top) + `<div class="bw"><div class="ev"><i></i></div><div class="cg-wrap" id="lvB"></div></div>` + pl(bot) +
       `</div><div><div class="info" id="lvI"></div>${graph()}
-       <div class="nav"><button data-n="first" aria-label="Boshiga">${IC('first')}</button><button data-n="prev" aria-label="Orqaga">${IC('prev')}</button><button data-n="next" aria-label="Oldinga">${IC('next')}</button><button data-n="last" aria-label="Oxiriga">${IC('last')}</button></div>
-       <div class="jp"><button data-j="bad">Keyingi xato</button><button data-j="key">Asosiy lahzalar</button></div>
-       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mark = c && !['good', 'book', 'best'].includes(m.cls) ? `<b style="color:${c[2]}">${c[0]}</b>` : ''; return `<button data-i="${i}">${esc(moveNo(i, m.san))}${mark}${m.ms != null ? `<i>${secs(m.ms)}</i>` : ''}</button>`; }).join('')}</div></div></div>`;
+       <div class="ml" id="lvM">${T.plies.map((m, i) => { const c = CLS[m.cls]; const mk = c && !['good', 'book', 'best'].includes(m.cls) ? c[0] : ''; return `<button data-i="${i}">${i % 2 ? '' : `<em>${i / 2 + 1}.</em>`}${U.fig(m.san)}${mk}</button>`; }).join('')}</div>
+       ${(T.km?.moments || []).length ? '<div class="jp"><button data-j="key">Asosiy lahzalar</button></div>' : ''}
+       <div class="nav"><button data-n="first" aria-label="Boshiga">${IC('first')}</button><button data-n="prev" aria-label="Orqaga">${IC('prev')}</button><button data-j="bad">Keyingi xato</button><button data-n="next" aria-label="Oldinga">${IC('next')}</button><button data-n="last" aria-label="Oxiriga">${IC('last')}</button></div></div></div>`;
     root.innerHTML = `<div class="w">${body}</div>`;
     root.querySelector('.x').onclick = close;
     root.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => go({ first: -1, prev: S.i - 1, next: S.i + 1, last: T.plies.length - 1 }[b.dataset.n]); });
@@ -233,7 +242,7 @@
       for (let i = S.i + 1; i < T.plies.length; i++) if (bad(i)) return go(i);
       for (let i = 0; i <= S.i; i++) if (bad(i)) return go(i);
     };
-    root.querySelector('[data-j="key"]').onclick = () => {
+    const key = root.querySelector('[data-j="key"]'); if (key) key.onclick = () => {
       const ks = (T.km?.moments || []).slice().sort((a, b) => a - b);
       if (ks.length) go(ks.find((k) => k > S.i) ?? ks[0]);
     };
@@ -256,14 +265,14 @@
     const { T } = S; const b = S.boards[S.i + 1]; const m = T.plies[S.i];
     const el = root.querySelector('#lvB');
     let h = '';
-    if (m) for (const sq of [m.from, m.to]) { const [x, y] = pos(sq); h += `<div class="hl" style="left:${x}%;top:${y}%"></div>`; }
+    if (m) for (const sq of [m.from, m.to]) { const [x, y] = pos(sq); h += `<div class="hl${m.cls === 'blunder' ? ' xx' : ''}" style="left:${x}%;top:${y}%"></div>`; }
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
       const p = b[r][f]; if (!p) continue;
       const sq = String.fromCharCode(97 + f) + (8 - r); const [x, y] = pos(sq);
       h += `<piece class="${ROLE[p.t]} ${p.c === 'w' ? 'white' : 'black'}" style="left:${x}%;top:${y}%"></piece>`;
     }
     const c = m && CLS[m.cls];
-    if (m && c && m.cls !== 'good') { const [x, y] = pos(m.to); h += `<div class="bdg" style="left:${x + 12.5 - 6.6}%;top:${y + 0.3}%;background:${c[2]}">${c[0]}</div>`; }
+    if (m && c && m.cls !== 'good') { const [x, y] = pos(m.to); h += `<div class="bdg" style="left:${Math.min(93, x + 8.6)}%;top:${Math.max(0.4, y - 2.4)}%">${c[0]}</div>`; }
     const bad = m && ['inaccuracy', 'mistake', 'blunder'].includes(m.cls);
     if (bad && m.best) {
       const [x1, y1] = pos(m.best.slice(0, 2)); const [x2, y2] = pos(m.best.slice(2, 4));
@@ -281,12 +290,12 @@
     else {
       const label = S.i === T.km?.decisive ? 'Hal qiluvchi xato' : S.i === T.km?.finest ? 'Eng chiroyli yurish' : c ? c[1] : '';
       const pawns = Math.abs(cp) >= 9000 ? 'mat' : (cp / 100 > 0 ? '+' : '') + (cp / 100).toFixed(1);
-      info.innerHTML = `<div class="t">${esc(moveNo(S.i, m.san))} <small>${pawns}</small></div>` +
-        `<div class="l">${c ? `<span class="k" style="background:${c[2]}">${c[0]}</span>` : ''}${esc(label)}${bad && m.bestSan ? `<span class="b">Yaxshisi: ${esc(m.bestSan)}</span>` : ''}</div>` +
+      info.innerHTML = `<div class="t"><span>${U.fig(moveNo(S.i, m.san))}</span>${label ? `<span class="k" style="color:${c ? c[2] : 'inherit'}">${c ? c[0] : ''}${esc(label)}</span>` : ''}<small>${pawns}</small></div>` +
         (m.why ? `<div class="why">${esc(m.why)}</div>` : '') +
+        (bad && m.bestSan ? `<div class="b">Yaxshisi: <span>${U.fig(m.bestSan)}</span></div>` : '') +
         (m.ms != null ? `<div class="tm">O'ylagan vaqti: ${secs(m.ms)}</div>` : '');
     }
-    const cur = root.querySelector('#lvC'); if (cur) { const cx = (S.i + 1) / T.plies.length * 300; cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); }
+    const cur = root.querySelector('#lvC'); if (cur) { cur.style.left = (S.i + 1) / T.plies.length * 100 + '%'; root.querySelectorAll('.gt i').forEach((x) => x.classList.toggle('on', Number(x.dataset.t) === S.i)); }
     root.querySelectorAll('#lvM button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === S.i));
     // Faqat ro'yxatning o'zi aylanadi: telefonda butun oyna sakrab ketmasin
     const ml = root.querySelector('#lvM'); const on = ml.querySelector('button.on');
@@ -312,5 +321,5 @@
     btns.append(b);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
-  window.LivoTahlil = { open, close };
+  window.LivoTahlil = { open, close, isOpen: () => !!root };
 })();

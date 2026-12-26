@@ -6,7 +6,7 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>',
   users: '<svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.500a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>',
   bot: '<svg viewBox="0 0 24 24" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 4h6M9 14h.01M15 14h.01"/></svg>',
-  ot: '<svg viewBox="0 0 45 45"><g fill="#5bea3a" stroke="#0d1c12" stroke-width="1.7" stroke-linejoin="round"><path d="M13.5 34c0-7.5 6-9.5 6.8-14.5-2.5.8-4.3 3.6-6.8 4.3-2.2.6-4.8-1-4.2-3.5.7-3 4.3-5 5.7-8.5.5-1.3 1.5-2.7 3-3.600L18.5 4l4.3 3c7.5.5 12.7 7.5 12.7 16.5 0 4.5-1.5 7-2 10.500z"/><path d="M10 34h25l1.5 6h-28z"/></g></svg>'
+  ot: '<i class="dn wK"></i>'
 };
 const initial = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
 
@@ -21,7 +21,7 @@ export const initLight = (x) => {
     const me = x.me(); const tc = near(x.tc());
     home.innerHTML = `<div class="lt-in">
       <div class="lt-me"><span class="av">${esc(initial(me?.name))}</span><span><b>${me ? me.rating : '—'}</b><span>${esc(winStreak > 1 ? `${winStreak} g'alaba ketma-ket` : me?.name || 'Ulanmoqda')}</span></span></div>
-      <div class="lt-ot"><img src="/brand/livo-ot-katta.png" alt=""></div>
+      <div class="lt-ot"><i class="dn wQ"></i><i class="dn wK"></i><i class="dn bK"></i></div>
       <div class="lt-tm" role="group" aria-label="O'yin vaqti">${TIMES.map((t) => `<button data-tc="${t}" aria-pressed="${t === tc}">${tcName(...t)}</button>`).join('')}</div>
       <button class="lt-pb" id="ltGo">${ICON.play}O'ynash</button>
       <div class="lt-row"><button class="lt-pb s" id="ltFriend">${ICON.users}Do'st bilan</button><button class="lt-pb s" id="ltBot">${ICON.bot}Bot bilan</button></div>
@@ -47,7 +47,7 @@ export const initLight = (x) => {
   const seekHtml = (buddy, base, inc) => {
     const me = x.me();
     return `<div class="lt-vs"><div class="o"><span class="av wait">${ICON.ot}</span><b>Raqib qidirilyapti</b><small id="seekSec">0:00</small><small id="seekInfo"></small>
-      ${buddy ? `<button class="lt-bot" id="seekBuddy"><span class="bv">${robotAv(buddy.name)}</span><span><b>${esc(buddy.name)} bilan boshlash</b><small>LIVO boti, reyting ${buddy.strength}</small></span></button>` : ''}</div>
+      ${buddy ? `<button class="lt-bot" id="seekBuddy"><span class="bv">${robotAv(buddy.name)}</span><span><b>${esc(buddy.name)} bilan boshlash</b><small>LIVO boti, reytingi ${buddy.rating ?? buddy.strength}</small></span></button>` : ''}</div>
       <div class="men"><span class="av">${esc(initial(me?.name))}</span><b>Siz</b><small>${me?.rating ?? ''}, ${tcName(base, inc)}</small><button class="lt-pb s" id="seekCancel">Bekor qilish</button></div></div>`;
   };
 
@@ -95,9 +95,9 @@ export const initLight = (x) => {
     document.getElementById('goTitle').textContent = kind === 'win' ? "G'alaba" : kind === 'draw' ? 'Durang' : "Mag'lubiyat";
     document.getElementById('goRematch').textContent = document.getElementById('goRematch').textContent.replace("Qayta o'ynash", kind === 'loss' ? 'Revansh' : 'Yana bir marta');
     document.getElementById('goTahlil').textContent = 'Tahlil';
-    const rt = document.querySelector('#goRt b'); if (rt) { rt.textContent = st[mine].rating; document.querySelector('#goRt span')?.remove(); }
+    const rt = document.querySelector('#goRt b'); if (rt) document.querySelector('#goRt span')?.remove();
     let tb = document.getElementById('ltTb');
-    if (!tb) { tb = document.createElement('div'); tb.id = 'ltTb'; tb.className = 'lt-tb'; document.querySelector('#gOver .go-btns').before(tb); }
+    if (!tb) { tb = document.createElement('div'); tb.id = 'ltTb'; tb.className = 'lt-tb'; document.querySelector('#gOver .go-m').append(tb); }
     const me = x.me(); const r = st[mine].rating;
     const rows = top.filter((p) => p.id !== me?.id).map((p) => ({ n: p.name, r: p.rating }));
     const full = [...rows, { n: 'Siz', r, me: true }].sort((a, b) => b.r - a.r);

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link href="/brand/doska.css?v=1" rel="stylesheet">
+<script src="/brand/livo-uslub.js?v=1"></script>
 <script src="/brand/doska.js?v=1" defer></script>
 <meta name="robots" content="noindex">
 <title>Partiya tahlili</title>
@@ -12,7 +13,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,450..850&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
@@ -26,7 +27,7 @@
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
-  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
   svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .app { max-width: 480px; margin: 0 auto; padding: 14px 16px 40px; }
@@ -58,7 +59,7 @@
 
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
-  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords { font-family: Archivo, sans-serif; font-weight: 800; font-size: 10px; }
   .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
   .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
   .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
@@ -170,7 +171,8 @@
   .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
   .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
-<link href="/brand/livo-look.css" rel="stylesheet">
+<link href="/brand/livo-look.css?v=2" rel="stylesheet">
+<link href="/brand/livo-dona.css?v=1" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -289,7 +291,8 @@ $('meta').textContent = [input.opening || header.Opening, input.url].filter(Bool
 const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
 const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
-const SYMBOL = { inaccuracy: '?!', mistake: '?', blunder: '??' };
+const U = window.LivoUslub; // donali yozuv va belgilar (brand/livo-uslub.js)
+const SYMBOL = { inaccuracy: U.mark('inaccuracy'), mistake: U.mark('mistake'), blunder: U.mark('blunder') };
 const fmtScore = (e) => {
   if (!e) return '';
   if (e.mate !== null && e.mate !== undefined) return `#${e.mate}`;
@@ -525,14 +528,14 @@ const showPly = (p, animate = true) => {
     shapes.push({ orig: prevBest.slice(0, 2), dest: prevBest.slice(2, 4), brush: 'green' });
   }
   // Doskaning o'zida belgi: xato yurgan dona burchagida ?!, ? yoki ??, eng yaxshi yurishda yulduzcha
-  const MARK = { best: ['★', '#5bea3a'], inaccuracy: ['?!', '#f2c14b'], mistake: ['?', '#f2933a'], blunder: ['??', '#ff5f45'] }[v?.kind];
-  if (last && MARK) shapes.push({ orig: last.to, customSvg: { html: `<circle cx="84" cy="16" r="21" fill="${MARK[1]}" stroke="#fff" stroke-width="4"/><text x="84" y="26" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="27" fill="#06210b">${MARK[0]}</text>` } });
+  const MARK = ['best', 'inaccuracy', 'mistake', 'blunder'].includes(v?.kind) && U.mark(v.kind);
+  if (last && MARK) shapes.push({ orig: last.to, customSvg: { html: MARK.replace('<svg ', '<svg x="60" y="-8" width="46" height="46" style="width:46px;height:46px" ') } });
   cg.setAutoShapes(shapes);
 
   // Murabbiy izohi
   const box = $('coach');
   if (!last) { box.innerHTML = `<h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang. Istalgan joyda figurani o'zingiz surib, "bunday yursam nima bo'lardi" deb sinab ko'rishingiz mumkin.</p>`; }
-  else if (!v) { box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}</h3><p>Bu yurish hali tahlil qilinmoqda…</p>`; }
+  else if (!v) { box.innerHTML = `<h3>${moveNo(ply - 1)} ${U.fig(last.san)}</h3><p>Bu yurish hali tahlil qilinmoqda…</p>`; }
   else {
     const who = last.color === 'w' ? names.white.name : names.black.name;
     let text;
@@ -550,7 +553,7 @@ const showPly = (p, animate = true) => {
         (bestSan ? `Eng yaxshisi <b>${esc(bestSan)}</b> edi (doskada yashil o'q)` + (pvSan.length > 1 ? `: ${esc(pvSan.join(' '))}` : '') + '.' : '') +
         ` Baho: ${fmtScore(evals[ply - 1])} → ${fmtScore(evals[ply])}.`;
     }
-    box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>${timeLine(ply - 1)}`;
+    box.innerHTML = `<h3>${moveNo(ply - 1)} ${U.fig(last.san)} ${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>${timeLine(ply - 1)}`;
   }
   document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', Number(el.dataset.i) === ply - 1));
   const cur = document.querySelector('#moves .m.cur');
@@ -567,7 +570,7 @@ const renderMoves = () => {
     if (i < 0 || i >= moves.length) { d.className = 'm'; return d; }
     const v = verdict[i];
     d.className = 'm' + (i === ply - 1 ? ' cur' : ''); d.dataset.i = i;
-    d.innerHTML = esc(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '') + (clocks?.used[i] != null ? `<small class="t">${fmtTime(clocks.used[i])}</small>` : '');
+    d.innerHTML = U.fig(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '') + (clocks?.used[i] != null ? `<small class="t">${fmtTime(clocks.used[i])}</small>` : '');
     d.onclick = () => showPly(i + 1);
     return d;
   };
@@ -612,7 +615,7 @@ const renderPlayer = (el, color) => {
   const p = names[color]; const s = sideStats(color === 'white' ? 'w' : 'b');
   el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span>${esc(p.name)}${p.rating ? ` <span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
     `<div class="acc">${s.acc === null ? '—' : Math.round(s.acc) + '%'}<small>aniqlik</small></div>` +
-    `<div class="cnt"><span class="c-inacc">?! ${s.inaccuracy}</span><span class="c-mistake">? ${s.mistake}</span><span class="c-blunder">?? ${s.blunder}</span></div>`;
+    `<div class="cnt"><span class="c-inacc">${U.mark('inaccuracy')} ${s.inaccuracy}</span><span class="c-mistake">${U.mark('mistake')} ${s.mistake}</span><span class="c-blunder">${U.mark('blunder')} ${s.blunder}</span></div>`;
 };
 const renderSummary = () => { renderPace(); renderPlayer($('plW'), 'white'); renderPlayer($('plB'), 'black'); };
 
@@ -624,7 +627,7 @@ const renderMoments = () => {
     const row = document.createElement('div'); row.className = 'moment';
     const who = moves[i].color === 'w' ? names.white.name : names.black.name;
     const best = evals[i]?.best ? sanOf(fens[i], evals[i].best) : null;
-    row.innerHTML = `<b class="c-${v.kind}">${moveNo(i)} ${esc(moves[i].san)}${SYMBOL[v.kind]}</b><span class="muted">${esc(who)} · ${LABEL[v.kind]}${best ? ` · yaxshisi ${esc(best)}` : ''}</span>`;
+    row.innerHTML = `<b class="c-${v.kind}">${moveNo(i)} ${U.fig(moves[i].san)} ${SYMBOL[v.kind]}</b><span class="muted">${esc(who)} · ${LABEL[v.kind]}${best ? ` · yaxshisi ${U.fig(best)}` : ''}</span>`;
     row.onclick = () => { showPly(i + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     box.append(row);
   }

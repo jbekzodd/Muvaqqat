@@ -113,7 +113,7 @@
     { p: 'k', from: 'e1', to: 'e8', enemies: [['p', 'b4'], ['r', 'g4']], hint: false, par: 8 },
     { p: 'q', from: 'a1', to: 'h7', enemies: [['b', 'b7'], ['b', 'h4'], ['n', 'c3']], hint: false, par: 3 }
   ];
-  const PIECE_NAMES = { r: 'Rux', b: 'Fil', q: 'Ferz', n: 'Ot', k: 'Shoh', p: 'Piyoda' };
+  const PIECE_NAMES = { r: 'Rux', b: 'Fil', q: 'Farzin', n: 'Ot', k: 'Shoh', p: 'Piyoda' };
   const FILES = 'abcdefgh';
   const xy = (sq) => [FILES.indexOf(sq[0]), Number(sq[1]) - 1];
   const name = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8 ? FILES[x] + (y + 1) : null);
