@@ -26,9 +26,15 @@ const ENGINE = {
   depth: Number(process.env.TAHLIL_DEPTH) || 14,
   maxPlies: 160
 };
+// Xatolarni chuqur qayta tekshirish: ko'pi bilan 12 pozitsiya, 1 soniyadan. Navbat uzun bo'lsa o'tkazib yuboriladi: hech kim kutib qolmasin
+const REFINE = { max: Number(process.env.TAHLIL_REFINE ?? 16), movetime: 1000, depth: 18 };
+const engineOpts = () => (REFINE.max > 0 && queue.length < 3 ? { ...ENGINE, refine: REFINE } : ENGINE);
 const DEEP = { movetime: Number(process.env.TAHLIL_DEEP_MOVETIME) || 1500, depth: 20, maxPlies: 200 };
 
 let telegram = null;
+// Tugma tahlilni darrov ochadi (bir bosishda). Havola https bo'lmasa (sinov) eski yo'l: o'yin kartasi orqali
+let webUrl = '';
+const openBtn = (id) => ({ text: '🔍 Tahlilni ochish', style: 'primary', ...(webUrl ? { web_app: { url: `${webUrl}/play/?go=${encodeURIComponent(`tahlil=${id}`)}` } } : { callback_data: `tz:${id}` }) });
 let botUsername = null;
 const queue = [];
 let running = false;
@@ -97,7 +103,7 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
   const humans = humanIds(job, ps);
   if (!humans.length) return null;
   const t0 = Date.now();
-  const an = await A.analyse(job, engine, ENGINE);
+  const an = await A.analyse(job, engine, engineOpts());
   const km = A.keyMoments(an);
   const w = ps.get(job.whiteId) || {}; const b = ps.get(job.blackId) || {};
   const names = {
@@ -105,7 +111,7 @@ const process_ = async (job, { engine = engineFn(), notify = true } = {}) => {
     b: { id: b.id, name: b.name, rating: b.rating, bot: !!b.is_bot, delta: job.blackDelta }
   };
   const record = {
-    v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), rated: !!job.rated,
+    v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), clock: job.timeBase ? { base: job.timeBase, inc: job.inc || 0 } : null, rated: !!job.rated,
     startFen: job.startFen || null, names, km, focus: job.focus, full: [], ...an
   };
   store.saveAnalysis(job.id, record);
@@ -173,11 +179,11 @@ const processExternal = async (job, { engine = engineFn(), notify = true } = {})
   }
   if (!ent.unlimited && !job.free) store.useOne(me.id);
   const t0 = Date.now();
-  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, ENGINE);
+  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, engineOpts());
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
   const record = {
-    v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, rated: g.rated,
+    v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, clock: g.clock || null, rated: g.rated,
     startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
   };
   store.saveAnalysis(job.id, record);
@@ -193,12 +199,17 @@ const extHead = (g, viewer) => {
 };
 
 // Asosiy xabar: rasmli karta + qisqa matn. Rasm chizilmasa yoki ketmasa — to'liq matnli xabar (tahlil baribir yetib boradi).
+const PHOTO_TIMEOUT = Number(process.env.TAHLIL_PHOTO_TIMEOUT_MS) || 20000;
 const sendReport = async (chatId, record, { viewer, head, kb }) => {
   const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
   if (telegram.sendPhoto && process.env.TAHLIL_CARD !== 'off') {
     try {
       const img = await require('./card').render(record, { viewer });
-      return await telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
+      // Rasm yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan: 1 daqiqa kutib, rasmsiz kelardi), uzoq kutmay matnni yuboramiz
+      const sent = telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
+      sent.catch?.(() => {});
+      let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('rasm yuborish osilib qoldi')), PHOTO_TIMEOUT); });
+      return await Promise.race([sent, late]).finally(() => clearTimeout(t));
     } catch (e) { logger.warn(`Tahlil kartasi (${record.gameId}): ${e.message}`); }
   }
   return telegram.sendMessage(chatId, CAP.fullCaption({ ...base, tc: record.tc }), { parse_mode: 'HTML', reply_markup: kb });
@@ -207,7 +218,7 @@ const sendReport = async (chatId, record, { viewer, head, kb }) => {
 const sendExternal = async (me, record, g, { video = true } = {}) => {
   if (!telegram || !me.telegram_id) return;
   const viewer = g.me;
-  const kb = { inline_keyboard: [[{ text: '🔍 Tahlilni ochish', callback_data: `tz:${record.gameId}`, style: 'primary' }], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
+  const kb = { inline_keyboard: [[openBtn(record.gameId)], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
   const sent = await sendReport(me.telegram_id, record, { viewer, head: extHead(g, viewer), kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
   if (video && sent) queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent.message_id, kb });
 };
@@ -342,7 +353,7 @@ const shareUrl = () => {
 
 const buttons = (gameId) => ({
   inline_keyboard: [
-    [{ text: '🔍 Tahlilni ochish', callback_data: `tz:${gameId}`, style: 'primary' }],
+    [openBtn(gameId)],
     ...(botUsername ? [[{ text: "👥 Do'stlarga yuborish", url: shareUrl() }]] : [])
   ]
 });
@@ -376,11 +387,12 @@ const viewFor = async (gameId, player) => {
   let full = !!player && ((r.full || []).includes(player.id) || P.isPro(player));
   if (player && !full) full = await isAdminTg(player.telegram_id);
   const base = {
-    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, opening: r.opening, names: r.names,
+    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
-  return { ...base, locked: false, plies: r.plies.map((m) => ({ san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms })), evals: r.evals };
+  const words = require('./words').wordsOf(r);
+  return { ...base, locked: false, plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 
 // Admin: chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel bilan) — navbat bo'sh paytda
@@ -434,8 +446,13 @@ const linkNick = async (ctx, me, site, nick) => {
   await ctx.sendChatAction('typing').catch(() => {});
   let r;
   try { r = await X.link(me.id, site, nick); } catch (e) {
-    logger.warn(`${S.name} ulash: ${e.message}`);
-    return ctx.reply(`⚠️ ${S.name} bilan hozir bog'lanib bo'lmadi. Birozdan keyin qayta urinib ko'ring.`);
+    // Sayt serverimizga javob bermadi: nikni rad etmaymiz, saqlab qo'yamiz. Sayt javob bergach partiyalari o'zi topiladi.
+    logger.warn(`${S.name} ulash (${nick}): ${e.message}`);
+    r = X.linkUnchecked(me.id, site, nick);
+    if (r.ok) {
+      waitingNick.delete(ctx.from.id);
+      return ctx.reply(`✅ Nikingiz saqlandi: <b>${CAP.esc(r.user)}</b>\n${S.name} hozir tekshirishga javob bermadi. Nik saytdagidek yozilganini ko'rib chiqing; xato bo'lsa, /ulash orqali o'zgartirasiz. Keyingi partiyangiz tahlili o'zi keladi.`, { parse_mode: 'HTML' });
+    }
   }
   if (!r.ok) {
     waitingNick.set(ctx.from.id, { site, at: Date.now() });
@@ -549,7 +566,8 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   }));
 };
 
-const init = ({ telegram: tg, username }) => {
+const init = ({ telegram: tg, username, url }) => {
+  webUrl = /^https:\/\//.test(url || '') ? url : '';
   telegram = tg; botUsername = username || null;
   store.init().catch(() => {});
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Tahlil navbati: ${e.message}`)); });

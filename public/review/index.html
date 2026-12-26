@@ -155,6 +155,10 @@
   #splash .play { position: absolute; left: 50%; top: 40px; width: 0; height: 0; transform: translateX(-50%) scale(0); border-left: 26px solid #5bea3a; border-top: 16px solid transparent; border-bottom: 16px solid transparent; animation: pop .45s 1.7s cubic-bezier(.3,1.6,.5,1) forwards; filter: drop-shadow(0 0 14px #5bea3a88); }
   @keyframes pop { to { transform: translateX(-40%) scale(1) } }
   #splash .sub { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 13px; color: #9fb8a8; opacity: 0; animation: letter .5s 2.3s forwards; }
+  .tgraph { width: 100%; height: 80px; display: block; cursor: pointer; } .tends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 4px 0 2px; }
+  .pace { padding: 10px 0 0; margin-top: 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; } .pace b { font-size: 15px; } .pace p { margin: 3px 0 0; }
+  .pace .pt { float: right; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); } .pt.fast { color: #f5c542; } .pt.slow { color: #60a5fa; } .pt.ok { color: #5bea3a; }
+  .m small.t { float: right; color: var(--muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; } .m.cur small.t { color: rgba(255,255,255,.9); } .ctime { color: var(--muted); font-size: 13px; }
   .err { text-align: center; padding: 40px 10px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
 
@@ -211,6 +215,8 @@
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
     <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
 
+    <div id="timeBox" hidden><div class="label">Vaqt sarfi</div><div class="card"><svg class="tgraph" id="tgraph" viewBox="0 0 300 80" preserveAspectRatio="none"></svg><div class="tends"><span id="tTop"></span><span>har yurishga ketgan vaqt</span></div><div id="paces"></div></div></div>
+
     <div class="label">Muhim lahzalar</div>
     <div class="card" id="moments"><div class="muted">Tahlil tugagach shu yerda chiqadi.</div></div>
 
@@ -227,10 +233,12 @@
   </div>
 </div>
 
+<script src="/review/explain.js"></script>
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { voice, openingKey } from '/play/voice.js';
+import { readClocks, fromLeft, paceOf, paceText, fmtTime } from '/review/clock.js';
 
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
@@ -287,6 +295,7 @@ const fmtScore = (e) => {
   return (e.cp >= 0 ? '+' : '') + (e.cp / 100).toFixed(1);
 };
 
+const clocks = input.clocks?.left?.some((x) => x != null) ? fromLeft(input.clocks.base, input.clocks.inc, input.clocks.left) : readClocks(input.pgn, moves.length); // soat ma'lumoti bo'lmasa null
 const evals = new Array(fens.length).fill(null); // { cp, mate, best, pv }
 const verdict = new Array(moves.length).fill(null); // { kind, loss }
 
@@ -298,13 +307,14 @@ const terminal = (fen) => {
   return null;
 };
 
-const classify = (i) => {
+// cap: ikki tomoni har xil chuqurlikda baholangan bo'lsa, farq birinchi (bir xil chuqurlikdagi) hisobdan oshirilmaydi
+const classify = (i, cap = null) => {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return;
   const white = moves[i].color === 'w';
   const before = white ? winChance(a.cp) : 100 - winChance(a.cp);
   const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
-  const loss = Math.max(0, before - after);
+  const loss = Math.min(cap ?? 100, Math.max(0, before - after));
   const uci = moves[i].from + moves[i].to + (moves[i].promotion || '');
   let kind = 'good';
   if (a.best && uci === a.best) kind = 'best';
@@ -320,10 +330,12 @@ const MOVETIME = 2500; // telefon sekin bo'lsa ham bitta pozitsiyaga 2.5 soniyad
 let engine;
 try { engine = new Worker('/engine/sf19.js'); } catch (_) { engine = null; }
 
-const analysePosition = (fen) => new Promise((resolve) => {
+// Eng kuchli tekshiruv: birinchi o'tishda xato bo'lib chiqqan yurishlar alohida oqimda ancha chuqur qayta hisoblanadi
+const DEEP = { depth: 22, movetime: 6000, moves: 12 };
+const analysePosition = (fen, eng = engine, depth = DEPTH, movetime = MOVETIME) => new Promise((resolve) => {
   let last = null;
   const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
-  engine.onmessage = (e) => {
+  eng.onmessage = (e) => {
     const line = String(e.data);
     if (line.startsWith('info') && line.includes(' pv ') && !/ multipv [2-9]/.test(line)) {
       const cp = line.match(/ score cp (-?\d+)/); const mate = line.match(/ score mate (-?\d+)/);
@@ -335,17 +347,17 @@ const analysePosition = (fen) => new Promise((resolve) => {
       resolve({ ...(last || { cp: 0, mate: null, pv: [] }), best: best && best !== '(none)' ? best : null });
     }
   };
-  engine.postMessage('position fen ' + fen);
-  engine.postMessage(`go depth ${DEPTH} movetime ${MOVETIME}`);
+  eng.postMessage('position fen ' + fen);
+  eng.postMessage(`go depth ${depth} movetime ${movetime}`);
 });
 
-const waitReady = () => new Promise((resolve, reject) => {
+const waitReady = (eng = engine) => new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error('timeout')), 45000);
-  engine.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); resolve(); } };
-  engine.onerror = () => { clearTimeout(t); reject(new Error('worker')); };
-  engine.postMessage('uci');
-  engine.postMessage('setoption name Hash value 32');
-  engine.postMessage('isready');
+  eng.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); resolve(); } };
+  eng.onerror = () => { clearTimeout(t); reject(new Error('worker')); };
+  eng.postMessage('uci');
+  eng.postMessage('setoption name Hash value 32');
+  eng.postMessage('isready');
 });
 
 const run = async () => {
@@ -367,6 +379,23 @@ const run = async () => {
   runDone = true; startLines();
   $('vBar').hidden = false;
   showPly(ply, false);
+  deepPass().catch(() => { $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`; });
+};
+const deepPass = async () => {
+  const bad = verdict.map((v, i) => ({ i, l: v?.loss || 0 })).filter((x) => x.l >= 7).sort((a, b) => b.l - a.l).slice(0, DEEP.moves);
+  if (!bad.length) return;
+  const todo = [...new Set(bad.flatMap((x) => [x.i, x.i + 1]))].filter((i) => !terminal(fens[i]));
+  const w = new Worker('/engine/sf19.js'); const was = verdict.map((v) => v?.loss ?? null); const deep = new Set(todo);
+  try {
+    await waitReady(w);
+    for (let k = 0; k < todo.length; k++) {
+      $('status').textContent = `Tahlil tayyor. Muhim yurishlar chuqur tekshirilyapti: ${k + 1}/${todo.length}`;
+      const i = todo[k]; const e = await analysePosition(fens[i], w, DEEP.depth, DEEP.movetime);
+      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null); }
+    }
+  } finally { w.terminate(); }
+  $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}, muhim yurishlar ${DEEP.depth}`;
+  renderSummary(); renderMoments(); renderMoves(); if (!variant) showPly(ply, false);
 };
 
 // ---------------- Doska va ko'rinish ----------------
@@ -458,6 +487,26 @@ const setBar = (e) => {
   $('evalL').textContent = e.cp >= 0 ? label : ''; $('evalR').textContent = e.cp < 0 ? label : '';
 };
 
+const timeLine = (i) => (clocks?.used[i] == null ? '' : `<p class="ctime">⏱ O'ylagan vaqti: <b>${fmtTime(clocks.used[i])}</b> · soatida ${fmtTime(clocks.left[i])} qolgan</p>`);
+// Vaqt grafigi: ustun balandligi — o'ylangan vaqt; yuqorida oqlar, pastda qoralar; xatolar o'z rangida
+const renderTime = () => {
+  if (!clocks) return; $('timeBox').hidden = false;
+  const W = 300, H = 80, max = Math.max(5, ...clocks.used.filter((x) => x != null)); const w = W / Math.max(1, moves.length);
+  $('tgraph').innerHTML = `<line x1="0" y1="40" x2="${W}" y2="40" stroke="#456" stroke-width=".5"/>` + clocks.used.map((s, i) => {
+    if (s == null) return ''; const h = Math.max(1, Math.sqrt(s / max) * 38); const white = moves[i].color === 'w'; const k = verdict[i]?.kind; const c = ['mistake', 'blunder'].includes(k) ? `var(--${k})` : white ? '#e9e9e9' : '#7d8b84';
+    return `<rect x="${(i * w + w * .1).toFixed(2)}" y="${(white ? 40 - h : 40).toFixed(1)}" width="${(w * .8).toFixed(2)}" height="${h.toFixed(1)}" fill="${c}"${i === ply - 1 ? ' stroke="var(--accent)" stroke-width="1.2"' : ''}/>`;
+  }).join('');
+  $('tTop').textContent = `eng uzuni ${fmtTime(max)}`;
+};
+const PACE = { fast: 'Tez', ok: "Me'yorida", slow: 'Sekin' };
+const renderPace = () => {
+  if (!clocks) return; const kinds = verdict.map((v) => v?.kind);
+  $('paces').innerHTML = ['white', 'black'].map((c) => {
+    const p = paceOf(clocks, moves[0].color === c[0] ? 0 : 1, kinds); if (!p) return '';
+    return `<div class="pace"><span class="pt ${p.pace}">${PACE[p.pace]}</span><b>${esc(names[c].name)}</b>${paceText(p, Math.round(clocks.base / 60 * 10) / 10).map((t) => `<p>${esc(t)}</p>`).join('')}<p class="muted">Eng ko'p o'ylagani: ${moveNo(p.long.i)} ${esc(moves[p.long.i].san)}, ${fmtTime(p.long.s)}. Oxirida soatida ${fmtTime(p.left)} qolgan.</p></div>`;
+  }).join('');
+};
+
 const showPly = (p, animate = true) => {
   ply = Math.max(0, Math.min(p, moves.length));
   const last = moves[ply - 1];
@@ -483,25 +532,28 @@ const showPly = (p, animate = true) => {
   else {
     const who = last.color === 'w' ? names.white.name : names.black.name;
     let text;
-    if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
+    // So'z bilan izoh: nima yutqazildi yoki nima o'tkazib yuborildi
+    let words = ''; try { words = window.LivoExplain?.explain(Chess, { fen: fens[ply - 1], move: last.from + last.to + (last.promotion || ''), prev: moves[ply - 2], kind: v.kind, best: prevBest, reply: evals[ply]?.best, pv: evals[ply - 1]?.pv, pvR: evals[ply]?.pv, before: evals[ply - 1]?.cp || 0, after: evals[ply]?.cp || 0 }).text || ''; } catch (_) {}
+    if (words && !['inaccuracy', 'mistake', 'blunder'].includes(v.kind)) text = esc(words);
+    else if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
     else if (v.kind === 'good') text = 'Yaxshi yurish — vaziyat deyarli o\'zgarmadi.' + (prevBest ? ` Dvigatel varianti: ${esc(sanOf(fens[ply - 1], prevBest))}.` : '');
     else {
       const bestSan = prevBest ? sanOf(fens[ply - 1], prevBest) : null;
       const line = (evals[ply - 1]?.pv || []).slice(0, 5);
       const pvSan = []; const tmp = new Chess(fens[ply - 1]);
       for (const u of line) { try { pvSan.push(tmp.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san); } catch (_) { break; } }
-      text = `G'alaba ehtimoli ${Math.round(v.loss)}% ga tushdi. ` +
+      text = (words ? `<b>${esc(words)}</b><br>` : '') + `G'alaba ehtimoli ${Math.round(v.loss)}% ga tushdi. ` +
         (bestSan ? `Eng yaxshisi <b>${esc(bestSan)}</b> edi (doskada yashil o'q)` + (pvSan.length > 1 ? `: ${esc(pvSan.join(' '))}` : '') + '.' : '') +
         ` Baho: ${fmtScore(evals[ply - 1])} → ${fmtScore(evals[ply])}.`;
     }
-    box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>`;
+    box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>${timeLine(ply - 1)}`;
   }
   document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', Number(el.dataset.i) === ply - 1));
   const cur = document.querySelector('#moves .m.cur');
   // Faqat yurishlar ro'yxati ichida suramiz — sahifa (va doska) joyidan qimirlamaydi
   if (cur) { const box = $('moves'); const top = cur.offsetTop - box.clientHeight / 2 + cur.offsetHeight / 2; box.scrollTo({ top: Math.max(0, top), behavior: animate ? 'smooth' : 'auto' }); }
   requestLines();
-  renderGraph();
+  renderGraph(); renderTime();
 };
 
 const renderMoves = () => {
@@ -511,7 +563,7 @@ const renderMoves = () => {
     if (i < 0 || i >= moves.length) { d.className = 'm'; return d; }
     const v = verdict[i];
     d.className = 'm' + (i === ply - 1 ? ' cur' : ''); d.dataset.i = i;
-    d.innerHTML = esc(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '');
+    d.innerHTML = esc(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '') + (clocks?.used[i] != null ? `<small class="t">${fmtTime(clocks.used[i])}</small>` : '');
     d.onclick = () => showPly(i + 1);
     return d;
   };
@@ -538,6 +590,7 @@ const renderGraph = () => {
   html += `<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`;
   svg.innerHTML = html;
 };
+$('tgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); showPly(Math.min(moves.length, Math.floor((e.clientX - r.left) / r.width * moves.length) + 1)); };
 $('graph').onclick = (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showPly(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
@@ -557,7 +610,7 @@ const renderPlayer = (el, color) => {
     `<div class="acc">${s.acc === null ? '—' : Math.round(s.acc) + '%'}<small>aniqlik</small></div>` +
     `<div class="cnt"><span class="c-inacc">?! ${s.inaccuracy}</span><span class="c-mistake">? ${s.mistake}</span><span class="c-blunder">?? ${s.blunder}</span></div>`;
 };
-const renderSummary = () => { renderPlayer($('plW'), 'white'); renderPlayer($('plB'), 'black'); };
+const renderSummary = () => { renderPace(); renderPlayer($('plW'), 'white'); renderPlayer($('plB'), 'black'); };
 
 const renderMoments = () => {
   const box = $('moments'); box.replaceChildren();
@@ -641,7 +694,7 @@ function requestLines() {
 function startLive() {
   livePending = false; liveBusy = true;
   engine.postMessage('position fen ' + liveFen);
-  engine.postMessage('go depth 18 movetime 3000');
+  engine.postMessage('go depth 24 movetime 8000');
 }
 function startLines() {
   engine.onmessage = (e) => {

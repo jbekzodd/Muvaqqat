@@ -1,4 +1,6 @@
 const { moveNo } = require('./analyzer');
+const PACE = require('./pace');
+const { whyOf } = require('./words');
 
 /**
  * Telegram xabari matnlari (HTML). Sof funksiyalar — test qilinadi.
@@ -28,7 +30,7 @@ const countsLine = (s) => {
  * Tushunarli maslahat (1-2 gap) — shu o'yinchining partiyasiga qarab.
  * an — tahlil, color — 'w' | 'b'
  */
-const advice = (an, color) => {
+const advice = (an, color, { time = true } = {}) => {
   const mine = an.plies.filter((m) => m.color === color);
   const s = color === 'w' ? an.white : an.black;
   if (!mine.length) return null;
@@ -40,7 +42,7 @@ const advice = (an, color) => {
   for (const m of bad) byPhase[m.phase] += 1;
   const phase = Object.entries(byPhase).sort((a, b) => b[1] - a[1])[0];
   if ((s.acc ?? 0) >= 88 && !bad.length) return "Juda toza partiya. Keyingi safar kuchliroq raqib yoki botni sinab ko'ring.";
-  if (lowTime >= 2) return "Xatolarning ko'pi vaqt kam qolganda bo'ldi. Ochilishda tezroq yuring, vaqtni murakkab joyga saqlang.";
+  if (time && lowTime >= 2) return "Xatolarning ko'pi vaqt kam qolganda bo'ldi. Ochilishda tezroq yuring, vaqtni murakkab joyga saqlang.";
   if (missed) return "Raqib qo'pol xato qilganda shoshmang: avval eng kuchli javobni — shoh, olish va hujumlarni — tekshiring.";
   if (bad.length && phase[1] > 0) {
     if (phase[0] === 'opening') return "Ochilishda donalarni markazga chiqaring va shohni rokirovka bilan yashiring — xatolar shu bosqichda bo'ldi.";
@@ -49,6 +51,15 @@ const advice = (an, color) => {
   }
   if ((s.counts?.inaccuracy || 0) >= 3) return "Katta xato yo'q, lekin noaniq yurishlar ko'p. Har yurishda bitta reja tanlab, donalarni shunga moslab joylang.";
   return "Yaxshi partiya. Tahlilni ochib, belgilangan joylarda boshqa yurishni sinab ko'ring.";
+};
+
+// Vaqt sarfi: tez, me'yorida yoki sekin. Soat ma'lumoti bo'lmasa, hech narsa yozilmaydi
+const paceBlock = (an, viewer, result, reason) => {
+  const lost = result === (viewer === 'w' ? '0-1' : '1-0');
+  const p = viewer && PACE.paceOf(an.plies, viewer, an.clock, { timeout: reason === 'timeout' && lost });
+  if (!p) return [];
+  const [a, ...rest] = PACE.paceLines(p, an.clock); const i = a.indexOf(':');
+  return [`<b>${esc(a.slice(0, i))}</b>${esc(a.slice(i))}`, ...rest.map(esc)];
 };
 
 /**
@@ -78,7 +89,8 @@ const fullCaption = ({ an, km, names, result, reason, tc, viewer, head }) => {
     const m = P[km.finest];
     lines.push(`✨ Eng chiroyli yurish: <b>${esc(moveNo(m.ply, m.san))}</b>`);
   }
-  const tip = viewer ? advice(an, viewer) : null;
+  const pace = paceBlock(an, viewer, result, reason); if (pace.length) lines.push('', ...pace);
+  const tip = viewer ? advice(an, viewer, { time: !pace.length }) : null;
   if (tip) lines.push('', `💡 ${esc(tip)}`);
   return lines.join('\n').slice(0, 1024);
 };
@@ -98,9 +110,13 @@ const cardCaption = ({ an, km, names, result, reason, viewer, head }) => {
   if (bad.length) {
     lines.push('', '<b>Qayta ko\'rib chiqing:</b>');
     for (const m of bad) lines.push(`${m.cls === 'blunder' ? '🔴' : '🟠'} ${esc(moveNo(m.ply, m.san))}${m.cls === 'blunder' ? '??' : '?'} → <b>${esc(m.bestSan)}</b>`);
+    // Eng katta xatoning sababi so'z bilan
+    const worst = [...bad].sort((a, b) => (b.wpBefore - b.wpAfter) - (a.wpBefore - a.wpAfter))[0]; const why = whyOf(an, worst.ply);
+    if (why) lines.push(`${esc(moveNo(worst.ply, worst.san))}: ${esc(why[0].toLowerCase() === why[0] || /^(Oq|Qora) /.test(why) ? why.replace(/^(Oq|Qora) /, (x) => x.toLowerCase()) : why)}.`);
   }
   if (km.finest != null && P[km.finest].color === viewer) lines.push('', `✨ Eng chiroyli yurishingiz: <b>${esc(moveNo(km.finest, P[km.finest].san))}</b>`);
-  const tip = advice(an, viewer);
+  const pace = paceBlock(an, viewer, result, reason); if (pace.length) lines.push('', ...pace);
+  const tip = advice(an, viewer, { time: !pace.length });
   if (tip) lines.push('', `💡 ${esc(tip)}`);
   return lines.join('\n').slice(0, 1024);
 };
@@ -140,4 +156,4 @@ const alertText = ({ player, sus, games }) => {
   return lines.join('\n').slice(0, 4000);
 };
 
-module.exports = { fullCaption, cardCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc };
+module.exports = { paceBlock, fullCaption, cardCaption, shortCaption, alertText, advice, resultText, reasonText, countsLine, esc };

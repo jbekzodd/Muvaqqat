@@ -45,6 +45,19 @@ router.get('/live', async (req, res) => {
   try { res.json({ success: true, list: await require('./feed').live() }); } catch (e) { res.status(500).json({ success: false, list: [] }); }
 });
 
+// Tugagan partiya: ilova doskani jonli ulanishni kutmasdan ko'rsatishi uchun (yo'qolgan ulanish yarim daqiqagacha sezilmasligi mumkin)
+router.get('/game/:id', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const games = require('./games');
+    const g = /^[\w-]{4,40}$/.test(req.params.id) ? await games.get(req.params.id) : null;
+    if (!g || g.status !== 'finished') return res.status(404).json({ success: false });
+    const v = await games.view(g); const { anon } = require('./feed');
+    const user = require('./auth').verifyInitData(req.get('x-init-data')) || require('./gamecard').verify(req.get('x-game-token'))?.u || require('./auth').devUser(req.get('x-dev'));
+    res.json({ success: true, game: user ? v : { ...v, white: anon(v.white), black: anon(v.black), chat: [] } });
+  } catch (e) { res.status(500).json({ success: false }); }
+});
+
 // O'yinchining Telegram profil rasmi (bot orqali, token brauzerga chiqmaydi)
 router.get('/ava/:id', (req, res) => require('./avatars').handler(req, res).catch(() => res.status(404).end()));
 

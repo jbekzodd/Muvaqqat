@@ -58,6 +58,14 @@ describe('kurs sahifalari va llms.txt', () => {
   beforeAll(() => { server = require('../src/app').listen(0); });
   afterAll(() => { server.closeAllConnections?.(); server.close(); });
 
+  test("bosh sahifaning eng tepasida bepul diagnostika tugmasi bor, narx yo'q", async () => {
+    const r = await get(server, '/'); const b = r.body;
+    expect(b).toContain('href="/kurs#ariza"');
+    expect(b.indexOf('Bepul diagnostika')).toBeGreaterThan(b.indexOf('</header>')); expect(b.indexOf('Bepul diagnostika')).toBeLessThan(b.indexOf('<h1>'));
+    expect(b).not.toMatch(/\d\s*(so'm|ming)/i);
+    expect((await get(server, '/kurs')).body).toContain('id="ariza"');
+  });
+
   test.each([['/kurs', 'uz', 'Onlayn shaxmat kursi'], ['/kurs/kirill', 'uz-Cyrl', 'Онлайн шахмат курси'], ['/ru/kurs', 'ru', 'Онлайн курсы шахмат'], ['/en/chess-course', 'en', 'Online chess course'], ['/de/schachkurs', 'de', 'Online-Schachkurs']])('%s serverda HTML bo\'lib chiqadi', async (p, lang, h) => {
     const r = await get(server, p);
     expect(r.status).toBe(200);

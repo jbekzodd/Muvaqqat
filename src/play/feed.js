@@ -39,6 +39,9 @@ const likeCounts = async (ids) => {
 };
 
 // ---------------- Eng zo'r partiyalar ----------------
+const first = (n) => String(n || '').trim().split(/\s+/)[0] || "O'yinchi";
+const anon = (p) => (p && !p.bot ? { ...p, name: first(p.name), username: null, ava: false } : p);
+const anonText = (t, ...ps) => ps.reduce((a, p) => (p && !p.bot && p.name ? a.split(p.name).join(first(p.name)) : a), t);
 let bestCache = { at: 0, list: [] };
 const BEST_TTL = 5 * 60 * 1000;
 
@@ -81,7 +84,9 @@ const best = async (meId) => {
   }
   const ids = bestCache.list.map((x) => x.id);
   const [likes, coms] = await Promise.all([likeCounts(ids), commentCounts(ids)]);
-  return bestCache.list.map((x) => ({ ...x, likes: likes.get(x.id)?.n || 0, liked: !!(meId && likes.get(x.id)?.by.has(meId)), comments: coms.get(x.id) || 0 }));
+  // Kirmagan odamga (oddiy brauzer, qidiruv botlari) familiya, username va rasm berilmaydi: faqat ismning birinchi so'zi
+  const list = meId ? bestCache.list : bestCache.list.map((x) => ({ ...x, white: anon(x.white), black: anon(x.black), why: anonText(x.why, x.white, x.black) }));
+  return list.map((x) => ({ ...x, likes: likes.get(x.id)?.n || 0, liked: !!(meId && likes.get(x.id)?.by.has(meId)), comments: coms.get(x.id) || 0 }));
 };
 
 // ---------------- Izohlar (komment) ----------------
@@ -159,13 +164,13 @@ const notifyMilestone = async (owners, gameId, count) => {
 };
 
 // ---------------- Jonli o'yinlar ----------------
-const live = async () => {
+const live = async (meId) => {
   const list = games.activeGames();
   const out = [];
   for (const g of list) {
     const v = await games.view(g);
     if (!v.white || !v.black || !(v.moves || []).length) continue; // hali yurish qilinmagan o'yinlarni ko'rsatmaymiz
-    out.push({ id: v.id, white: v.white, black: v.black, fen: v.fen, lastMove: v.lastMove, plies: (v.moves || []).length,
+    out.push({ id: v.id, white: meId ? v.white : anon(v.white), black: meId ? v.black : anon(v.black), fen: v.fen, lastMove: v.lastMove, plies: (v.moves || []).length,
       base: v.timeBase, inc: v.inc, bot: !!(v.white.bot || v.black.bot) });
   }
   // Odam bilan odam va kuchlilar yuqorida
@@ -200,4 +205,4 @@ const ladder = async (playerId) => {
   });
 };
 
-module.exports = { init, best, like, comments, comment, live, ladder, LADDER, _LINK_RE: LINK_RE };
+module.exports = { anon, anonText, init, best, like, comments, comment, live, ladder, LADDER, _LINK_RE: LINK_RE };

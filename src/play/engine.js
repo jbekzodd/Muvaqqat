@@ -200,17 +200,17 @@ const analyse = (fen, { movetime = 1200, depth = null, fresh = true } = {}) => {
     if (!proc) return null;
     return new Promise((resolve) => {
       const t = setTimeout(() => { send('stop'); }, movetime + 6000);
-      let score = null;
+      let score = null; let pv = null;
       listener = (line) => {
         if (line.startsWith('info ') && line.includes(' score ') && !line.includes(' multipv 2')) {
           const s = scoreOf(line);
-          if (s != null) score = s;
+          if (s != null) { score = s; const v = line.split(' pv ')[1]; if (v) pv = v.trim().split(/\s+/).slice(0, 7); }
           return;
         }
         if (!line.startsWith('bestmove')) return;
         clearTimeout(t); listener = null;
         const bm = line.split(' ')[1];
-        resolve({ move: bm && bm !== '(none)' ? bm : null, score });
+        resolve({ move: bm && bm !== '(none)' ? bm : null, score, pv: pv && pv[0] === bm ? pv : null });
       };
       send('setoption name UCI_LimitStrength value false');
       send('setoption name Skill Level value 20');

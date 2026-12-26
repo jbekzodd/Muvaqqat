@@ -949,7 +949,7 @@ const go = (name) => {
   window.scrollTo(0, 0);
   if (name === 'puzzles') puzzles.open();
   if (name === 'analysis') analysis.open();
-  if (name === 'lessons') course.render();
+  if (name === 'lessons') { course.render(); course.sync?.(); }
   if (name === 'group') groupBoard.open();
   if (name === 'profile') { try { renderMyThemes(); } catch (_) {} }
   if (name !== 'learn') course.stop();
@@ -1789,7 +1789,7 @@ const openLink = (url) => { if (tg?.openLink) tg.openLink(url); else window.open
 
 const renderVideos = (videos) => {
   topicVideos = (videos || []).filter((v) => v.topic);
-  try { course.render(); } catch (_) {}
+  try { course.render(); course.sync?.(); } catch (_) {}
   const box = $('videoList'); box.replaceChildren();
   if (!videos.length) { box.append(el('div', 'muted', "Hozircha video dars yo'q.")); return; }
   const free = videos.filter((v) => v.access === 'open').length;
@@ -2030,11 +2030,27 @@ const reviewLast = async () => {
   }
   b.disabled = false;
 };
-// Istalgan o'yinni tanlash: Lichess va LIVO Play o'yinlari ro'yxati
+// Istalgan o'yinni tanlash: Chess.com, Lichess va LIVO Play o'yinlari ro'yxati
+const ccDirect = new Map(); // server Chess.com'ga yetolmaganda telefonning o'zi olgan partiyalar
+const ccLoad = async (nick) => {
+  const get = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout?.(12000) }); if (!r.ok) throw new Error("Chess.com hozir javob bermadi. Birozdan keyin qayta oching."); return r.json(); };
+  const ar = (await get(`https://api.chess.com/pub/player/${encodeURIComponent(nick.toLowerCase())}/games/archives`)).archives || []; const out = [];
+  for (const u of ar.slice(-3).reverse()) {
+    for (const g of ((await get(String(u).replace(/^http:/, 'https:'))).games || []).reverse()) {
+      const m = /\/game\/(live|daily)\/(\d+)/.exec(g.url || ''); if (!m || !g.pgn || g.rules !== 'chess' || out.length >= 20) continue;
+      const id = `${m[1]}-${m[2]}`; const white = g.white.username.toLowerCase() === nick.toLowerCase(); const mine = white ? g.white : g.black;
+      ccDirect.set(id, { url: g.url, pgn: g.pgn, white: g.white, black: g.black, time_class: g.time_class });
+      out.push({ source: 'chesscom', id, at: g.end_time * 1000, color: white ? 'oq' : 'qora', opponent: (white ? g.black : g.white).username, speed: g.time_class,
+        result: mine.result === 'win' ? "g'alaba" : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(mine.result) ? 'durang' : "mag'lubiyat" });
+    }
+    if (out.length >= 20) break;
+  }
+  return out;
+};
 const openReview = async (source, id, btn) => {
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   try {
-    const r = await api('POST', '/games/review', { source, id });
+    const r = await api('POST', '/games/review', { source, id, game: ccDirect.get(id) });
     sessionStorage.setItem('livo_review', JSON.stringify(r.game));
     $('reviewMeta').textContent = `Bugun yana ${r.left} ta tahlil qoldi`;
     location.href = '/review/';
@@ -2045,12 +2061,13 @@ const pickGame = async () => {
   openSheet(el('h3', '', "Qaysi o'yinni tahlil qilamiz?"), body);
   let r;
   try { r = await api('GET', '/games/list'); } catch (e) { body.replaceChildren(el('p', 'muted', e.message)); return; }
+  if (r.chesscomError && me?.student?.chesscom) try { r.chesscom = await ccLoad(me.student.chesscom); r.chesscomError = null; } catch (e) { r.chesscomError = e.message; }
   const tabs = el('div', 'row-btns'); const list = el('div');
-  const groups = [['livo', 'LIVO Play', r.livo], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || (k === 'lichess' && me?.student?.lichess));
+  const groups = [['livo', 'LIVO Play', r.livo], ['chesscom', 'Chess.com', r.chesscom || []], ['lichess', 'Lichess', r.lichess]].filter(([k, , a]) => a.length || me?.student?.[k]);
   const draw = (k) => {
     tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.k === k));
     const g = groups.find((x) => x[0] === k); const a = g ? g[2] : [];
-    if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
+    if (!a.length) { list.replaceChildren(el('p', 'muted', k === 'lichess' ? (r.lichessError || "Lichess'da o'yin topilmadi.") : k === 'chesscom' ? (r.chesscomError || "Chess.com'da o'yin topilmadi.") : "LIVO Play'da hali o'yin yo'q.")); return; }
     list.replaceChildren(...a.map((x) => {
       const row = el('div', 'row-item');
       const t = el('div'); t.style.minWidth = '0';
@@ -2059,7 +2076,7 @@ const pickGame = async () => {
       row.append(t, b); return row;
     }));
   };
-  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Botda Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
+  if (!groups.length) { body.replaceChildren(el('p', 'muted', "Hali o'yin yo'q. Profilda Chess.com yoki Lichess'ni ulang yoki LIVO Play'da o'ynang.")); return; }
   groups.forEach(([k, label, a]) => { const b = btnEl(`${label} · ${a.length}`, '', () => draw(k)); b.dataset.k = k; tabs.append(b); });
   body.replaceChildren(tabs, el('p', 'muted', `Kuniga ${r.perDay} ta partiya chuqur tahlil qilinadi. Ro'yxatni ko'rish limitni kamaytirmaydi.`), list);
   draw(groups[0][0]);
@@ -2164,10 +2181,10 @@ const mainOf = (p) => { const x = p && (p.perfs.find((q) => /rapid/.test(q.key))
 // Sayt LIVO serveriga javob bermasa (Lichess umumiy serverlarni cheklaydi), profilni telefonning o'zidan olamiz
 const PERF_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Klassik', puzzle: 'Masalalar' };
 const directProfile = async (site, name) => {
-  const n = String(name || '').trim().replace(/^https?:\/\/(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, '').replace(/[/?#].*$/, '');
-  if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Foydalanuvchi nomi noto'g'ri");
+  const n = String(name || '').trim().replace(/^https?:\/\//i, '').replace(/^(www\.|m\.)?(lichess\.org\/@|chess\.com\/(?:[a-z]{2}\/)?(?:member|profile))\//i, '').replace(/^@/, '').replace(/[/?#\s].*$/, '');
+  if (!/^[A-Za-z0-9_-]{2,30}$/.test(n)) throw new Error("Nik lotin harfida bo'ladi, masalan Ali_2012. Ism yoki telefon emas, saytdagi nikni yozing");
   const r = await fetch(site === 'lichess' ? `https://lichess.org/api/user/${n}` : `https://api.chess.com/pub/player/${n.toLowerCase()}`, { signal: AbortSignal.timeout?.(10000) });
-  if (r.status === 404) throw new Error(`${SITE[site]}'da "${n}" topilmadi`);
+  if (r.status === 404) throw Object.assign(new Error(`${SITE[site]}'da "${n}" topilmadi`), { code: 'none' });
   if (!r.ok) throw new Error(`${SITE[site]} hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.`);
   const u = await r.json(); const c = u.count || {};
   return { username: u.username || n, title: u.title || null, url: site === 'lichess' ? `https://lichess.org/@/${n}` : u.url, seenAt: site === 'lichess' ? u.seenAt : (u.last_online || 0) * 1000,
@@ -2176,10 +2193,15 @@ const directProfile = async (site, name) => {
 };
 const linkAccount = async (site, username) => {
   try { return await api('POST', '/link', { site, username }); } catch (e) {
-    if (e.code !== 'upstream') throw e;
-    const p = await directProfile(site, username);
-    const r = await api('POST', '/link', { site, username: p.username, checked: true });
-    return { ...r, profile: r.profile || p };
+    // Server topolmasa ham, telefonning o'zi yana bir tekshiradi: haqiqiy hisob rad etilib qolmasin
+    if (!['upstream', 'none', 'bad'].includes(e.code)) throw e;
+    let p = null;
+    try { p = await directProfile(site, username); } catch (e2) {
+      // Sayt "bunday nik yo'q" desa — xato. Serverga ham, telefonga ham javob bermasa — nikni rad etmay, tekshirmasdan saqlaymiz
+      if (e2.code === 'none' || e.code !== 'upstream') throw e2;
+    }
+    const r = await api('POST', '/link', { site, username: p ? p.username : username, checked: true });
+    return { ...r, profile: r.profile || p, unchecked: !p && !r.profile };
   }
 };
 
@@ -2192,7 +2214,7 @@ const linkForm = (site, current) => {
       const r = await linkAccount(site, inp.value);
       me.student[site === 'lichess' ? 'lichess' : 'chesscom'] = r.linked;
       if (site === 'lichess' && r.profile) me.student.rating = mainOf(r.profile) || me.student.rating;
-      toast(r.linked ? `${SITE[site]} ulandi ✅` : 'Uzildi'); closeSheet(); fillProfile(); paintLichess();
+      toast(!r.linked ? 'Uzildi' : r.unchecked ? `Nikingiz saqlandi. ${SITE[site]} hozir tekshirishga javob bermadi` : `${SITE[site]} ulandi ✅`); closeSheet(); fillProfile(); paintLichess();
     } catch (e) { toast(e.message); go1.disabled = false; }
   });
   return [el('p', 'sub', `${SITE[site]}dagi foydalanuvchi nomingizni yozing`), inp, go1];
@@ -2284,6 +2306,34 @@ const soloFen = (ch, sq) => { const rows = []; for (let r = 7; r >= 0; r--) { le
 course = {
   cur: null, ci: 0, cg: null, qi: 0, right: 0, marks: [], locked: false,
   res() { return store.get('organish', {}); },
+  // Serverdagi natijalar bilan birlashtirish: boshqa telefondan kirsa ham o'rni saqlanadi, telefondagi eski natija ustozga ko'chadi
+  synced: false,
+  async sync() {
+    if (this.synced || !me?.student || this.isTeacher()) return; this.synced = true;
+    const own = 'organish_' + me.student.id;
+    // Umumiy telefon: natija boshqa o'quvchiniki bo'lsa, u o'z nomi bilan chetga olib qo'yiladi va qaytib kirganda tiklanadi
+    const owner = store.get('organishOwner', null);
+    if (owner && owner !== me.student.id) { store.set('organishOld_' + owner, this.res()); store.set('organish', store.get('organishOld_' + me.student.id, {})); }
+    store.set('organishOwner', me.student.id); const local = this.res();
+    try {
+      const r = await api('GET', '/organish'); if (!r.ready) { this.synced = false; return; }
+      const merged = { ...local };
+      for (const [k, v] of Object.entries(r.results)) {
+        const l = merged[k]; const better = !l || v.best / v.n > (l.best || 0) / (l.n || 1);
+        merged[k] = { n: better ? v.n : l.n, best: better ? v.best : l.best, done: !!l?.done || v.done };
+      }
+      store.set('organish', merged); this.render();
+      for (const [k, v] of Object.entries(local)) if (!r.results[k] && v?.n && TOPICS.some((t) => t.id === k)) await api('POST', '/organish', { topic: k, score: v.best || 0, total: v.n, imported: true });
+      for (const x of store.get(own, [])) await api('POST', '/organish', x); // internet yo'qligida qolgan urinishlar
+      store.set(own, []);
+    } catch (_) { this.synced = false; /* keyingi safar */ }
+  },
+  // Urinishni serverga yuborish. Internet bo'lmasa, telefonda navbatda turadi
+  report(topic, score, total) {
+    if (!me?.student || this.isTeacher()) return;
+    const x = { topic, score, total }; const own = 'organish_' + me.student.id;
+    api('POST', '/organish', x).catch(() => { store.set(own, [...store.get(own, []), x].slice(-50)); this.synced = false; });
+  },
   isTeacher() { return !!me?.student?.staff; },
   unlocked(i) {
     if (this.isTeacher() || i === 0) return true;
@@ -2429,7 +2479,7 @@ course = {
     this.stop();
     const t = this.cur, n = t.test.length, p = this.right / n, pass = p >= PASS;
     const r = this.res(); const prev = r[t.id] || {};
-    r[t.id] = { n, best: Math.max(prev.best || 0, this.right), done: !!prev.done || pass }; store.set('organish', r);
+    r[t.id] = { n, best: Math.max(prev.best || 0, this.right), done: !!prev.done || pass }; store.set('organish', r); this.report(t.id, this.right, n);
     const stars = p >= 0.95 ? 3 : p >= 0.8 ? 2 : pass ? 1 : 0;
     this.qi = n; this.head(); $('tqQ').textContent = ''; $('tqOpts').replaceChildren(); this.status('');
     const end = el('div', 'tq-end');
@@ -2598,7 +2648,7 @@ groupBoard = {
     openSheet(el('h3', '', r.name), el('p', 'muted', g.name), grid, btnEl('Yopish', 'block', closeSheet));
   }
 };
-course.render();
+course.render(); course.sync();
 </script>
 <script>(window.maktabIntro || window.livoIntro)?.();</script>
 </body>

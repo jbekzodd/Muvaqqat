@@ -328,7 +328,7 @@ const handlers = {
     send(ws, { t: 'liked', id: r.id, liked: r.liked, likes: r.likes });
     if (r.liked) for (const o of r.owners) toPlayer(o, { t: 'toast', text: `❤ ${ws.player.name} partiyangizni yoqtirdi` });
   },
-  async live(ws) { send(ws, { t: 'live', list: await require('./feed').live() }); },
+  async live(ws) { send(ws, { t: 'live', list: await require('./feed').live(ws.player?.id) }); },
   async ladder(ws) { send(ws, { t: 'ladder', steps: await require('./feed').ladder(ws.player.id) }); },
   async bots(ws) {
     send(ws, { t: 'bots', bots: await require('./bots').list() });

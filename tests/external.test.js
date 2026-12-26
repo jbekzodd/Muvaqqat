@@ -124,6 +124,8 @@ describe('Lichess / Chess.com partiyalari', () => {
     const end = Math.floor(Date.now() / 1000);
     const real = global.fetch; const heads = [];
     global.fetch = async (url, o) => {
+      if (/\/stats$/.test(url)) return { ok: true, status: 200, json: async () => ({}) };
+      if (/\/pgn$/.test(url)) return { ok: true, status: 200, text: async () => '' };
       heads.push(o.headers['If-None-Match'] || null);
       if (o.headers['If-None-Match'] === 'e1') return { ok: false, status: 304 };
       return { ok: true, status: 200, headers: new Map([['etag', 'e1']]), json: async () => ({ games: [{ pgn, uuid: 'u', rules: 'chess', time_control: '60', end_time: end, white: { username: 'Ali', result: 'win' }, black: { username: 'Vali', result: 'resigned' } }] }) };
@@ -134,6 +136,32 @@ describe('Lichess / Chess.com partiyalari', () => {
       await X.watcher({ onGame: async (pid, g) => got.push([pid, g.extId]) }).tickChesscom();
       expect(heads).toEqual([null, 'e1']);
       expect(got).toEqual([['A', 'u'], ['B', 'u']]);
+    } finally { global.fetch = real; }
+  });
+
+  test("Chess.com JSON ro'yxati kechiksa, partiya PGN faylidan olinadi va ikkinchi marta yuborilmaydi", async () => {
+    const san = MOVES.split(' '); const end = Math.floor(Date.now() / 1000) - 5; const iso = new Date(end * 1000).toISOString();
+    const one = (o = {}) => `[Event "Live Chess"]\n[White "Ali"]\n[Black "Vali"]\n[Result "0-1"]\n${o.variant ? '[Variant "Chess960"]\n' : ''}[WhiteElo "1900"]\n[BlackElo "1950"]\n[TimeControl "60"]\n[Termination "Vali won on time"]\n[EndDate "${iso.slice(0, 10).replace(/-/g, '.')}"]\n[EndTime "${iso.slice(11, 19)}"]\n[Link "https://www.chess.com/game/live/${o.id || 'aa-bb-cc'}"]\n\n${san.map((m, i) => `${i % 2 ? `${(i + 1) / 2}...` : `${i / 2 + 1}.`} ${m} {[%clk 0:00:${58 - i}]}`).join(' ')} 0-1\n`;
+    const real = global.fetch; const urls = []; let json = []; let pgn = '';
+    global.fetch = async (url) => {
+      urls.push(url);
+      if (/\/stats$/.test(url)) return { ok: true, status: 200, json: async () => ({ chess_bullet: { last: { date: end } } }) };
+      if (/\/pgn$/.test(url)) return { ok: true, status: 200, text: async () => pgn };
+      return { ok: true, status: 200, headers: new Map(), json: async () => ({ games: json }) };
+    };
+    try {
+      store.setMeta('ext', 'Q', { chesscom: { user: 'ALI', since: end * 1000 - 60000 } });
+      const got = []; const w = X.watcher({ onGame: async (pid, g) => got.push(g) });
+      await w.tickChesscom(); expect(got).toHaveLength(0); // hali hech qayerda yo'q
+      pgn = `${one({ variant: true, id: 'x9' })}\n${one()}`;
+      await w.tickChesscom();
+      expect(got).toHaveLength(1);
+      expect(got[0]).toMatchObject({ extId: 'aa-bb-cc', me: 'w', result: '0-1', reason: 'timeout', tc: '1+0', at: end * 1000, white: { name: 'Ali', rating: 1900 } });
+      expect(got[0].times.every((x) => x != null)).toBe(true);
+      json = [{ pgn: one(), uuid: 'aa-bb-cc', rules: 'chess', time_control: '60', end_time: end, white: { username: 'Ali', result: 'timeout' }, black: { username: 'Vali', result: 'win' } }];
+      await w.tickChesscom(); expect(got).toHaveLength(1);
+      const n = urls.filter((u) => /\/pgn$/.test(u)).length; await w.tickChesscom(); await w.tickChesscom();
+      expect(urls.filter((u) => /\/pgn$/.test(u)).length).toBe(n); // yangi partiya bo'lmasa, katta fayl qayta-qayta yuklanmaydi
     } finally { global.fetch = real; }
   });
 

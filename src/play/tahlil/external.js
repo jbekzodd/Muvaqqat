@@ -1,7 +1,7 @@
 const { Chess } = require('chess.js');
 const logger = require('../../utils/logger');
 const store = require('./store');
-const { verify, authHeaders, cleanName } = require('../../services/external');
+const { verify, authHeaders, cleanName, ccFromPgn, ccMerge } = require('../../services/external');
 
 /**
  * Max: Lichess va Chess.com partiyalarini avtomatik tahlil qilish.
@@ -22,6 +22,8 @@ const PAUSE_MS = 65 * 1000;         // sayt "sekinroq" (429) desa — shuncha ku
 const RETRY = [0, 3000, 6000, 12000, 25000]; // partiya tugadi, lekin ro'yxatda hali yo'q bo'lsa
 const PER_CHECK = 3;                // birdaniga topilgan partiyalardan oxirgi 3 tasi tahlil qilinadi
 const MIN_PLIES = 7;                // 4 yurishlik mat ham tahlil qilinsin
+const PGN_MS = 2 * 60 * 1000;       // Chess.com PGN faylini reytingsiz partiyalar uchun shuncha vaqtda bir marta ko'rish
+const PGN_TRIES = 6;                // statistikada yangi partiya bor, PGN'da hali yo'q bo'lsa — shuncha marta urinamiz
 const UA = 'LIVO-Chess-Play/1.0';
 const SITES = {
   lichess: { name: 'Lichess', re: /^[A-Za-z0-9][\w-]{1,29}$/ },
@@ -54,7 +56,7 @@ const fromLichess = (j, user) => {
     white: pl('white'), black: pl('black'), me,
     result: j.winner === 'white' ? '1-0' : j.winner === 'black' ? '0-1' : '1/2-1/2',
     reason: LICHESS_REASON[j.status] || (j.winner ? 'resign' : 'draw'),
-    tc: clk ? `${Math.round(clk.base / 60)}+${clk.inc}` : null, rated: !!j.rated, at: j.lastMoveAt || j.createdAt || Date.now()
+    clock: clk, tc: clk ? `${Math.round(clk.base / 60 * 10) / 10}+${clk.inc}` : null, rated: !!j.rated, at: j.lastMoveAt || j.createdAt || Date.now()
   };
 };
 
@@ -107,7 +109,7 @@ const fromChesscom = (j, user) => {
     startFen: fen, moves: san, times, lefts,
     white: { name: j.white?.username || '?', rating: j.white?.rating || null }, black: { name: j.black?.username || '?', rating: j.black?.rating || null }, me,
     result: res === '1-0' || res === '0-1' ? res : '1/2-1/2', reason: CC_REASON[loser] || 'draw',
-    tc: clk ? `${Math.round(clk.base / 60)}+${clk.inc}` : null, rated: !!j.rated, at: (j.end_time || 0) * 1000
+    clock: clk, tc: clk ? `${Math.round(clk.base / 60 * 10) / 10}+${clk.inc}` : null, rated: !!j.rated, at: (j.end_time || 0) * 1000
   };
 };
 
@@ -126,6 +128,25 @@ const ccMonth = async (user, y, m, { fresh = false } = {}) => {
   }
   return games;
 };
+// Oylik PGN fayli: JSON ro'yxatidan oldin yangilanadi, lekin har safar to'liq yuklanadi. Shuning uchun faqat kerak bo'lganda olinadi.
+const ccPgn = async (user, y, m) => { const r = await http(`${ccBase(user)}/games/${y}/${String(m).padStart(2, '0')}/pgn`, 'application/x-chess-pgn'); return r ? ccFromPgn(await r.text()) : []; };
+const ccPeek = new Map(); // nik -> { last, tries, at }
+/**
+ * Yangi partiya bordek ko'rinsa, PGN faylidan olamiz. Belgisi: statistika (kichik javob) oxirgi reytingli partiya vaqtini darrov ko'rsatadi.
+ * Reytingsiz partiya statistikada ko'rinmaydi, shuning uchun PGN_MS da bir marta baribir qaraymiz.
+ */
+const ccQuick = async (user, since, [y, m]) => {
+  const k = user.toLowerCase(); const p = ccPeek.get(k) || { last: 0, tries: 0, at: 0 };
+  const r = await http(`${ccBase(user)}/stats`); const st = r ? await r.json() : {};
+  const last = Math.max(0, ...Object.values(st).map((x) => (x?.last?.date || 0) * 1000));
+  if (last !== p.last) { p.last = last; p.tries = 0; }
+  const hot = last > since && p.tries < PGN_TRIES; const due = Date.now() - p.at >= PGN_MS;
+  if (hot) p.tries += 1;
+  if (hot || due) p.at = Date.now();
+  if (ccPeek.size > 1000) ccPeek.clear();
+  ccPeek.set(k, p);
+  return hot || due ? ccPgn(user, y, m) : [];
+};
 const chesscomGames = async (user, since) => {
   const d = new Date();
   const months = [[d.getUTCFullYear(), d.getUTCMonth() + 1]];
@@ -135,8 +156,11 @@ const chesscomGames = async (user, since) => {
     months.unshift([p.getUTCFullYear(), p.getUTCMonth() + 1]);
   }
   const out = [];
-  for (const [y, m] of months) {
-    for (const j of await ccMonth(user, y, m)) if ((j.end_time || 0) * 1000 > since) out.push(j);
+  const isNew = (j) => (j.end_time || 0) * 1000 > since;
+  for (const [y, m] of months) out.push(...(await ccMonth(user, y, m)).filter(isNew));
+  if (!out.length) {
+    // Qo'shimcha yo'l ishlamasa, asosiysi to'xtab qolmasin (429 dan tashqari: sayt "sekinroq" desa, kutamiz)
+    try { out.push(...(await ccQuick(user, since, months[months.length - 1])).filter(isNew)); } catch (e) { if (e.status === 429) throw e; logger.warn(`Chess.com PGN (${user}): ${e.message}`); }
   }
   return out.map((j) => fromChesscom(j, user)).filter(Boolean);
 };
@@ -145,11 +169,12 @@ const chesscomGames = async (user, since) => {
 const lastGame = async (site, user) => {
   if (site === 'lichess') return (await lichessList(user, { max: '5' })).sort((a, b) => b.at - a.at)[0] || null;
   const r = await http(`${ccBase(user)}/games/archives`);
-  const { archives = [] } = r ? await r.json() : {};
+  const { archives = [] } = r ? await r.json() : {}; let out = false;
   for (const url of archives.slice(-2).reverse()) {
     const [y, m] = String(url).split('/').slice(-2).map(Number);
     if (!y || !m) continue;
-    const list = (await ccMonth(user, y, m, { fresh: true })).sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
+    const quick = out ? [] : await ccPgn(user, y, m).catch(() => []); out = true;
+    const list = ccMerge(await ccMonth(user, y, m, { fresh: true }), quick).sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
     for (const j of list.slice(0, 10)) { const g = fromChesscom(j, user); if (g) return g; }
   }
   return null;
@@ -175,13 +200,21 @@ const setLink = (playerId, site, name) => store.setMeta('ext', playerId, { ...li
 // Hisob mavjudligini tekshiradi va ulaydi. Eski partiyalar emas, faqat bundan keyingilari tahlil qilinadi.
 const link = async (playerId, site, user) => {
   if (!SITES[site]) throw new Error('site');
-  user = cleanName(String(user || '').trim().replace(/^@/, '').replace(/^(www\.)?(lichess\.org\/@|chess\.com\/member)\//i, ''));
+  user = cleanName(user);
   if (!SITES[site].re.test(user)) return { ok: false, code: 'bad' };
   const v = await verify(site, user);
   if (!v) return { ok: false, code: 'none' };
   const name = v.username;
   setLink(playerId, site, name);
   return { ok: true, user: name };
+};
+
+// Sayt tekshirishga javob bermaganda: faqat yozilishi to'g'ri nik saqlanadi
+const linkUnchecked = (playerId, site, user) => {
+  user = cleanName(user);
+  if (!SITES[site]?.re.test(user)) return { ok: false, code: 'bad' };
+  setLink(playerId, site, user);
+  return { ok: true, user };
 };
 
 const unlink = (playerId, site) => {
@@ -294,4 +327,4 @@ const start = (opts) => {
   timers = [every(w.tickLichess, LICHESS_MS, false), every(w.tickChesscom, CHESSCOM_MS, true)];
 };
 
-module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };
+module.exports = { SITES, LICHESS_MS, CHESSCOM_MS, link, linkUnchecked, setLink, unlink, linksOf, health, watcher, start, lastGame, fromLichess, fromChesscom, clockTimes };

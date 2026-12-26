@@ -462,6 +462,9 @@ const view = async (g) => {
     // O'yindan chiqib ketgan tomon: qachongacha qaytishi kutiladi (ms)
     away: require('./abandon').view(g),
     chat: g.chat.slice(-50),
+    // Yakunlangan o'yin: har yurishga ketgan vaqt va soatda qolgani (ms). Server qayta yonsa, eski o'yinlarda bo'lmaydi
+    times: g.status === 'finished' && g.times?.length ? g.times.slice(0, g.moves.length) : null,
+    lefts: g.status === 'finished' && g.lefts?.length ? g.lefts.slice(0, g.moves.length) : null,
     pgn: g.chess.pgn()
   };
 };

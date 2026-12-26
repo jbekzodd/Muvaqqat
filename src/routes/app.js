@@ -265,7 +265,7 @@ router.post('/link', async (req, res) => {
     await Student.update(req.student.id, { [field]: null });
     return res.json({ success: true, linked: null });
   }
-  if (!external.validName(name)) return fail(res, 400, "Foydalanuvchi nomi noto'g'ri");
+  if (!external.validName(name)) return fail(res, 400, "Nik noto'g'ri yozilgan. Saytdagi nikni yozing, masalan Ali_2012", 'bad');
   const siteName = site === 'lichess' ? 'Lichess' : 'Chess.com';
   let v;
   try { v = await external.verify(site, name); } catch (e) {
@@ -276,7 +276,8 @@ router.post('/link', async (req, res) => {
     }
     v = { username: name, profile: null };
   }
-  if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi`);
+  if (!v && req.body?.checked) v = { username: name, profile: null };
+  if (!v) return fail(res, 404, `${siteName}'da "${name}" topilmadi. Nikni saytdagidek yozing`, 'none');
   const p = { ...(v.profile || {}), username: v.username, perfs: v.profile?.perfs || [] };
   // Shu nik LIVO Chess Play'ga ham ulanadi: Max'da u yerdagi partiyalar tahlili botga o'zi keladi
   syncPlay(req, site, p.username);
@@ -292,6 +293,19 @@ router.post('/link', async (req, res) => {
     if (r && r !== Number(req.student.current_rating || 0)) await Student.updateRating(req.student.id, r).catch(() => {});
   }
   res.json({ success: true, linked: p.username, profile: v.profile });
+});
+
+// O'rganish testlari: natija bazaga yoziladi, ustoz ko'radi. Xodimning sinov profili yozilmaydi.
+const organish = require('../services/organish');
+router.get('/organish', async (req, res) => {
+  if (req.staffView) return res.json({ success: true, ready: false, results: {} });
+  res.json({ success: true, ...(await organish.forStudent(req.student.id)) });
+});
+router.post('/organish', async (req, res) => {
+  if (req.staffView) return res.json({ success: true, saved: false });
+  const r = await organish.save(req.student.id, req.body);
+  if (!r.ok) return fail(res, 400, "Natija noto'g'ri yuborildi");
+  res.json({ success: true, saved: r.saved });
 });
 
 router.post('/level', async (req, res) => {
@@ -364,7 +378,7 @@ router.post('/lichess/last', approvedOnly, async (req, res) => {
 
   let game;
   try {
-    game = (await lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=1&moves=true&opening=true&pgnInJson=true`, true))?.[0];
+    game = (await lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=1&moves=true&opening=true&clocks=true&pgnInJson=true`, true))?.[0];
   } catch (_) {
     return fail(res, 502, "Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring.");
   }
@@ -389,8 +403,8 @@ const RES_UZ = (g, white) => {
 };
 
 router.get('/games/list', approvedOnly, async (req, res) => {
-  const out = { lichess: [], livo: [], lichessError: null };
-  const account = req.student.lichess_id;
+  const out = { lichess: [], chesscom: [], livo: [], lichessError: null, chesscomError: null };
+  const account = req.student.lichess_id; const cc = req.student.chess_com_id;
   const jobs = [];
   if (account) {
     jobs.push(lichessJson(`https://lichess.org/api/games/user/${encodeURIComponent(account)}?max=20&moves=false&opening=true`, true)
@@ -405,6 +419,8 @@ router.get('/games/list', approvedOnly, async (req, res) => {
         });
       }).catch(() => { out.lichessError = "Lichess bilan bog'lanib bo'lmadi"; }));
   }
+  if (cc) jobs.push(external.chesscomGames(cc).then((l) => { out.chesscom = l.map((g) => external.ccRow(g, cc)); })
+    .catch((e) => { logger.warn(`Chess.com ro'yxati (${cc}): ${e.message}`); out.chesscomError = "Chess.com bilan bog'lanib bo'lmadi"; }));
   jobs.push((async () => {
     const me = await myPlayer(req.student);
     if (!me) return;
@@ -426,13 +442,13 @@ router.get('/games/list', approvedOnly, async (req, res) => {
 
 router.post('/games/review', approvedOnly, async (req, res) => {
   const source = String(req.body?.source || '');
-  const id = String(req.body?.id || '').slice(0, 32);
+  const id = String(req.body?.id || '').slice(0, 64);
   if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) return fail(res, 400, "O'yin topilmadi");
   if (source === 'lichess') {
     const account = req.student.lichess_id;
     if (!account) return fail(res, 400, "Avval botda Lichess akkauntingizni ulang", 'no_lichess');
     let game;
-    try { game = await lichessJson(`https://lichess.org/game/export/${id}?moves=true&opening=true&pgnInJson=true`, false); }
+    try { game = await lichessJson(`https://lichess.org/game/export/${id}?moves=true&opening=true&clocks=true&pgnInJson=true`, false); }
     catch (_) { return fail(res, 502, "Lichess bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko'ring."); }
     const key = account.toLowerCase();
     const mine = [game?.players?.white?.user?.name, game?.players?.black?.user?.name].some((n) => n?.toLowerCase() === key);
@@ -441,12 +457,31 @@ router.post('/games/review', approvedOnly, async (req, res) => {
     if (left === null) return fail(res, 429, limitMsg, 'limit');
     return res.json({ success: true, left, game: lichessGameOut(game, account) });
   }
+  if (source === 'chesscom') {
+    const cc = req.student.chess_com_id;
+    if (!cc) return fail(res, 400, "Avval Chess.com akkauntingizni ulang", 'no_chesscom');
+    let game = await external.chesscomGames(cc).then((l) => l.find((g) => external.ccGameId(g) === id || (g.uuid && id.endsWith(`-${g.uuid}`)))).catch(() => null);
+    // Server Chess.com'ga yetolmasa, ilova partiyani telefonning o'zidan olib yuboradi. O'yinchi ismi ulangan nikka mos bo'lishi shart
+    const p = req.body?.game;
+    if (!game && p && typeof p.pgn === 'string' && p.pgn.length < 60000 && external.ccGameId(p) === id) {
+      const side = (x) => ({ username: String(x?.username || '').slice(0, 40), rating: Number(x?.rating) || null });
+      game = { url: String(p.url).slice(0, 120), pgn: p.pgn, white: side(p.white), black: side(p.black), time_class: String(p.time_class || '').slice(0, 12) };
+    }
+    const mine = [game?.white?.username, game?.black?.username].some((n) => n?.toLowerCase() === cc.toLowerCase());
+    if (!game || !mine) return fail(res, 404, "Bu o'yin Chess.com akkauntingizda topilmadi");
+    const left = await useReview(`cc:${cc.toLowerCase()}`, id);
+    if (left === null) return fail(res, 429, limitMsg, 'limit');
+    return res.json({ success: true, left, game: external.ccReview(game, cc) });
+  }
   if (source === 'livo') {
     const me = await myPlayer(req.student);
     if (!me) return fail(res, 404, "LIVO Play'da hisobingiz topilmadi");
     const { data: g } = await supabase.from('games').select('id, white_id, black_id').eq('id', id).maybeSingle();
     if (!g || ![String(g.white_id), String(g.black_id)].includes(String(me.id))) return fail(res, 404, "O'yin topilmadi");
-    const x = await require('../services/ownerStats').gamePgn(id);
+    // Yurish vaqtlari partiya tahlilida saqlangan bo'lsa, qo'shib beramiz
+    const an = await require('../play/tahlil/store').getAnalysis(id).catch(() => null);
+    const clocks = an?.plies?.some((m) => m.left != null) ? an.plies.map((m) => m.left) : null;
+    const x = await require('../services/ownerStats').gamePgn(id, { clocks });
     if (!x?.moves) return fail(res, 404, "Bu o'yinda hali yurish yo'q");
     const left = await useReview(`livo:${me.id}`, id);
     if (left === null) return fail(res, 429, limitMsg, 'limit');
