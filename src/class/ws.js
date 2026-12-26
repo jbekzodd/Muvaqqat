@@ -2,6 +2,7 @@ const { WebSocketServer } = require('ws');
 const logger = require('../utils/logger');
 const R = require('./rooms');
 const W = require('./wall');
+const S = require('./study');
 const { verifyInitData, devUser } = require('../play/auth');
 const activity = require('../services/activity');
 
@@ -48,12 +49,32 @@ const wallAll = (room) => {
 };
 const cellOut = (room, b) => {
   if (!room.wall || !b) return;
+  if (room.wall.quiz?.phase === 'review') return wallAll(room); // hamma bitta javobga qarab turibdi
   toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
   myWall(room, b.pid);
 };
 const hostOnly = (ws) => { if (!W.isHost(ws.pid)) fail('Bu faqat ustoz uchun.'); };
 
 const boardMsg = (room) => ({ t: 'board', ...R.board(room) });
+// Doska: yangi yurishlar daraxtga qo'shib yuboriladi. O'quvchiga faqat ko'rsatilgan yurishlar boradi (study.js)
+const boardOut = (room, extra = {}) => {
+  const add = S.news(room);
+  const base = { ...boardMsg(room), ...extra };
+  for (const p of room.people.values()) {
+    const msg = { ...base, add: W.isStaff(p.pid) ? add.staff : add.students };
+    for (const s of p.sockets) send(s, msg);
+  }
+};
+// Bob almashdi yoki tahrirlandi: ochiq bob to'liq yuboriladi
+const studyOut = (room) => {
+  S.news(room);
+  const board = R.board(room);
+  const staff = S.view(room, true); const students = S.view(room, false);
+  for (const p of room.people.values()) {
+    const msg = { t: 'study', study: W.isStaff(p.pid) ? staff : students, board };
+    for (const s of p.sockets) send(s, msg);
+  }
+};
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
 // Xabarlar chegarasi. Video tanishtiruv (sig) alohida hisoblanadi: to'la guruh birdan ulanganda
@@ -146,7 +167,7 @@ const handlers = {
     const turn = room.turn;
     R.enter(room, who, ws);
     const wall = W.isStaff(who.pid) ? W.staffView(room) : W.studentView(room, who.pid);
-    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room), wall });
+    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room, W.isStaff(who.pid)), wall });
     if (room.turn !== turn) toRoom(room, boardMsg(room), ws); // uzilib qaytgan o'quvchining navbati tiklandi
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
@@ -156,11 +177,24 @@ const handlers = {
 
   move(ws, m) {
     const res = R.move(ws.room, ws.pid, m);
-    toRoom(ws.room, { ...boardMsg(ws.room), san: res.san });
+    boardOut(ws.room, { san: res.san });
   },
-  undo(ws) { if (R.undo(ws.room, ws.pid)) toRoom(ws.room, boardMsg(ws.room)); },
-  fen(ws, m) { R.setFen(ws.room, ws.pid, m.fen); toRoom(ws.room, boardMsg(ws.room)); },
+  undo(ws) { if (R.undo(ws.room, ws.pid)) boardOut(ws.room); },
+  fen(ws, m) { R.setFen(ws.room, ws.pid, m.fen); studyOut(ws.room); },
   shapes(ws, m) { R.setShapes(ws.room, ws.pid, m.shapes); toRoom(ws.room, { t: 'shapes', shapes: ws.room.shapes }, ws); },
+
+  // ---------- Studiya: mavzular va yurishlar (hammasi faqat ustoz uchun, study.js tekshiradi) ----------
+  goto(ws, m) { if (S.goto(ws.room, ws.pid, m)) studyOut(ws.room); else boardOut(ws.room); },
+  chadd(ws, m) { S.add(ws.room, ws.pid, m.chapter); studyOut(ws.room); },
+  chedit(ws, m) { S.edit(ws.room, ws.pid, m); studyOut(ws.room); },
+  chdel(ws, m) { S.remove(ws.room, ws.pid, m.id); studyOut(ws.room); },
+  chorder(ws, m) { if (S.order(ws.room, ws.pid, m.id, m.dir)) studyOut(ws.room); },
+  stname(ws, m) { S.rename(ws.room, ws.pid, m.title); studyOut(ws.room); },
+  position(ws, m) { S.setPosition(ws.room, ws.pid, m.fen); studyOut(ws.room); },
+  reveal(ws, m) { S.reveal(ws.room, ws.pid, m.on); studyOut(ws.room); },
+  ndel(ws, m) { S.removeNode(ws.room, ws.pid, m.node); studyOut(ws.room); },
+  nup(ws, m) { S.promote(ws.room, ws.pid, m.node); studyOut(ws.room); },
+  nnote(ws, m) { S.annotate(ws.room, ws.pid, m); studyOut(ws.room); },
   turn(ws, m) {
     R.giveTurn(ws.room, ws.pid, m.to);
     toRoom(ws.room, boardMsg(ws.room));
@@ -175,11 +209,25 @@ const handlers = {
     if (R.lowerHand(ws.room, ws.pid, m.pid)) toRoom(ws.room, peopleMsg(ws.room));
   },
 
+  saved(ws) { hostOnly(ws); ws.room.study.dirty = false; studyOut(ws.room); }, // brauzerda yoki faylda saqlandi
+
   // ---------- Doska devori ----------
   wstart(ws, m) {
-    W.start(ws.room, ws.pid, { fen: m.fen, solution: m.solution, title: m.title });
+    // chapter: ochiq bobning topshirig'i hamma o'quvchiga beriladi (javobi serverdan olinadi)
+    const ch = m.chapter ? ws.room.study.cur : null;
+    W.start(ws.room, ws.pid, ch
+      ? { fen: ch.root.fen, solution: (ch.answer?.moves || []).join(' '), title: ch.title, task: ch.task, solo: ch.solo, orientation: ch.orientation, also: ch.answer?.also,
+        quiz: m.quiz ? { ask: S.askOf(ch), choices: ch.choices, squares: ch.answer?.squares, keys: ch.answer?.keys, say: ch.answer?.text } : null }
+      : { fen: m.fen, solution: m.solution, title: m.title, task: m.task,
+        quiz: m.quiz && typeof m.quiz === 'object' ? { ask: m.quiz.ask, choices: [].concat(m.quiz.choices || []), squares: [].concat(m.quiz.squares || []), keys: [].concat(m.quiz.keys || []), say: m.quiz.say } : null });
     wallAll(ws.room);
   },
+  // Hammaga bitta savol: o'quvchi javobini yuboradi, ustoz javoblarni xatosidan boshlab ko'rsatadi
+  wans(ws, m) { cellOut(ws.room, W.answer(ws.room, ws.pid, m)); },
+  wreview(ws, m) { W.review(ws.room, ws.pid, m.on !== false); wallAll(ws.room); },
+  wlook(ws, m) { if (W.look(ws.room, ws.pid, m)) wallAll(ws.room); },
+  wright(ws, m) { W.showAnswer(ws.room, ws.pid, m.on); wallAll(ws.room); },
+  wnames(ws, m) { W.showNames(ws.room, ws.pid, m.on); wallAll(ws.room); },
   wstop(ws) { if (W.stop(ws.room, ws.pid)) wallAll(ws.room); },
   // O'quvchi — faqat o'z doskasida (pid ulanishdan olinadi), ustoz — tanlangan o'quvchinikida
   wmove(ws, m) {
@@ -198,7 +246,7 @@ const handlers = {
     R.setFen(ws.room, ws.pid, b.chess.fen());
     W.stop(ws.room, ws.pid);
     wallAll(ws.room);
-    toRoom(ws.room, boardMsg(ws.room));
+    studyOut(ws.room);
   },
   // Ustoz o'quvchining mikrofonini o'chirishni so'raydi (o'chirish o'quvchi qurilmasida bo'ladi)
   mute(ws, m) {
@@ -308,4 +356,4 @@ const attach = (server) => {
   return wss;
 };
 
-module.exports = { attach, closeRoom, announceFile, handlers, PATH };
+module.exports = { attach, closeRoom, announceFile, studyOut, handlers, PATH };

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
-const { Chess } = require('chess.js');
 const W = require('./wall');
+const S = require('./study');
+const F = require('./fen');
 
 /**
  * Onlayn dars xonasi: doska, navbat, fayllar va chat holati.
@@ -67,7 +68,7 @@ const verify = (key) => {
 // Ustoz kalitida darsning o'zi ham yozilgan: server dars o'rtasida qayta yonsa, xona shu kalitdan tiklanadi (revive)
 const hostKey = (room) => sign({
   c: room.code, p: 'host', n: room.nonce, exp: now() + KEY_TTL,
-  r: { t: room.title, h: room.hostId, hn: room.hostName, g: room.groupId, gn: room.groupName }
+  r: { t: room.title, h: room.hostId, hn: room.hostName, g: room.groupId, gn: room.groupName, ...(room.prep ? { pr: 1 } : {}) }
 });
 const studentKey = (room, student) => sign({ c: room.code, p: `s:${student.id}`, name: student.name, t: student.telegram_id || null, n: room.nonce, exp: now() + KEY_TTL });
 const watchKey = (room, staff) => sign({ c: room.code, p: `w:${staff.id}`, name: staff.name, n: room.nonce, exp: now() + KEY_TTL });
@@ -88,10 +89,11 @@ const newCode = () => {
 
 const filesTotal = () => [...rooms.values()].reduce((s, r) => s + r.filesSize, 0);
 
-const create = ({ staff, title, group = null, code = null, nonce = null }) => {
+// prep: darsga tayyorgarlik xonasi. Taklif yuborilmaydi, o'quvchi kira olmaydi va ochiq darsni yopib qo'ymaydi
+const create = ({ staff, title, group = null, code = null, nonce = null, prep = false }) => {
   sweep();
-  const mine = [...rooms.values()].filter((r) => r.hostId === staff.id);
-  for (const r of mine) close(r, 'new'); // bitta ustozda bitta faol dars
+  const mine = [...rooms.values()].filter((r) => r.hostId === staff.id && r.prep === !!prep);
+  for (const r of mine) close(r, 'new'); // bitta ustozda bitta faol dars (va bitta tayyorgarlik)
   if (rooms.size >= MAX_ROOMS) fail("Hozir juda ko'p dars ochiq. Birozdan keyin urinib ko'ring.", 429);
   const room = {
     code: code || newCode(),
@@ -104,10 +106,8 @@ const create = ({ staff, title, group = null, code = null, nonce = null }) => {
     memberIds: group ? new Set((group.memberIds || []).map(String)) : null,
     createdAt: now(),
     touched: now(),
-    chess: new Chess(),
-    lastMove: null,
-    history: [],
-    shapes: [],
+    prep: !!prep,
+    study: S.create(), // doska: mavzular va yurishlar daraxti (study.js)
     turn: 'host',
     people: new Map(), // pid -> { pid, name, role, sockets: Set, hand, cam, mic, telegramId }
     away: new Map(),   // pid -> { hand, turn, at }: aloqasi uzilgan o'quvchining holati
@@ -116,7 +116,12 @@ const create = ({ staff, title, group = null, code = null, nonce = null }) => {
     chat: [],
     wall: null,      // doska devori: joriy vazifa (wall.js)
     wallTasks: [],   // tugagan vazifalar va ularning voqealari
-    closed: false
+    closed: false,
+    // Doskaning joriy holati har doim daraxtdagi ochiq nuqtadan olinadi
+    get chess() { return F.load(this.study.node.fen); },
+    get history() { return S.pathOf(this.study.node).slice(1).map((n) => ({ san: n.san, by: n.by || 'host' })); },
+    get lastMove() { const u = this.study.node.uci; return u ? [u.slice(0, 2), u.slice(2, 4)] : null; },
+    get shapes() { return S.shapesOf(this.study.node); }
   };
   rooms.set(room.code, room);
   return room;
@@ -155,9 +160,9 @@ const sweep = () => {
 const revive = (key, state = {}) => {
   const p = verify(key);
   if (!p || p.p !== 'host' || !p.r || !p.n || ended.has(p.n) || rooms.has(p.c)) return null;
-  const { t, h, hn, g, gn } = p.r;
-  if ([...rooms.values()].some((r) => r.hostId === h)) return null; // ustoz boshqa dars ochib bo'lgan
-  const room = create({ staff: { id: h, name: hn }, title: t, group: g ? { id: g, name: gn, memberIds: [] } : null, code: p.c, nonce: p.n });
+  const { t, h, hn, g, gn, pr } = p.r;
+  if ([...rooms.values()].some((r) => r.hostId === h && r.prep === !!pr)) return null; // ustoz boshqa dars ochib bo'lgan
+  const room = create({ staff: { id: h, name: hn }, title: t, group: g ? { id: g, name: gn, memberIds: [] } : null, code: p.c, nonce: p.n, prep: !!pr });
   try { if (state?.fen) setFen(room, 'host', String(state.fen).slice(0, 100)); } catch (_) { /* doska boshidan */ }
   return room;
 };
@@ -169,6 +174,7 @@ const awaitsHost = (code, key) => {
 
 // O'quvchi shu darsga kira oladimi
 const mayJoin = (room, student) => {
+  if (room.prep) return "Bu dars hali boshlanmagan.";
   if (!student) return "Siz maktab o'quvchilari ro'yxatida topilmadingiz.";
   if (student.status && student.status !== 'approved') return "Ustoz sizni hali tasdiqlamagan.";
   if (room.memberIds && !room.memberIds.has(String(student.id))) return `Bu dars ${room.groupName || 'boshqa'} guruh uchun.`;
@@ -215,7 +221,9 @@ const isHost = (pid) => pid === 'host';
 const canMove = (room, pid) => isHost(pid) || room.turn === pid;
 
 const board = (room) => ({
-  fen: room.chess.fen(),
+  fen: room.study.node.fen,
+  ch: room.study.cur.id,
+  node: room.study.node.id,
   lastMove: room.lastMove,
   history: room.history.slice(-200),
   turn: room.turn,
@@ -227,45 +235,29 @@ const move = (room, pid, m) => {
   const sq = /^[a-h][1-8]$/;
   if (!sq.test(m?.from) || !sq.test(m?.to)) fail("Yurish noto'g'ri.");
   const promotion = ['q', 'r', 'b', 'n'].includes(m.promotion) ? m.promotion : undefined;
-  let res;
-  try { res = room.chess.move({ from: m.from, to: m.to, promotion }); } catch (_) { fail("Bu yurish qoidaga to'g'ri kelmaydi."); }
-  room.lastMove = [res.from, res.to];
-  room.history.push({ san: res.san, by: pid });
-  room.shapes = [];
+  const res = S.move(room, pid, { from: m.from, to: m.to, promotion });
+  if (!res) fail("Bu yurish qoidaga to'g'ri kelmaydi.");
   room.touched = now();
   return res;
 };
 
 const undo = (room, pid) => {
   if (!isHost(pid)) fail('Faqat ustoz orqaga qaytara oladi.');
-  if (!room.chess.undo()) return false;
-  room.history.pop();
-  const prev = room.chess.history({ verbose: true }).pop();
-  room.lastMove = prev ? [prev.from, prev.to] : null;
+  if (!S.back(room)) return false;
   room.touched = now();
   return true;
 };
 
 const setFen = (room, pid, fen) => {
   if (!isHost(pid)) fail("Faqat ustoz holatni o'zgartira oladi.");
-  const f = String(fen || '').trim();
-  let c;
-  try { c = f ? new Chess(f) : new Chess(); } catch (_) { fail("FEN noto'g'ri yozilgan."); }
-  room.chess = c;
-  room.lastMove = null;
-  room.history = [];
-  room.shapes = [];
+  S.freeBoard(room, fen); // tayyor boblar joyida qoladi
   room.touched = now();
 };
 
-// Ustoz chizgan strelka va doiralar (faqat ustoz)
-const COLORS = ['green', 'red', 'blue', 'yellow'];
+// Strelka va belgilar: ustoz har doim, o'quvchi faqat navbati kelganda ("katakni belgilang" mashqlari uchun)
 const setShapes = (room, pid, shapes) => {
-  if (!isHost(pid)) fail('Faqat ustoz chiza oladi.');
-  const sq = /^[a-h][1-8]$/;
-  room.shapes = (Array.isArray(shapes) ? shapes : []).slice(0, 40)
-    .filter((s) => sq.test(s?.orig) && (!s.dest || sq.test(s.dest)))
-    .map((s) => ({ orig: s.orig, ...(s.dest ? { dest: s.dest } : {}), brush: COLORS.includes(s.brush) ? s.brush : 'green' }));
+  if (!canMove(room, pid)) fail('Faqat ustoz chiza oladi.');
+  S.setShapes(room, pid, shapes);
 };
 
 // "Qani Ali, nima yuramiz?" — doskani o'quvchiga berish yoki qaytarib olish
@@ -339,11 +331,13 @@ const addFile = (room, pid, { name, buf }) => {
 
 const publicFile = ({ id, name, ext, size, at }) => ({ id, name, ext, size, at });
 
-const snapshot = (room) => ({
+const snapshot = (room, staff = false) => ({
   code: room.code,
   title: room.title,
   hostName: room.hostName,
   groupName: room.groupName,
+  prep: room.prep,
+  study: S.view(room, staff),
   board: board(room),
   people: people(room),
   files: room.files.map(publicFile),
@@ -359,6 +353,8 @@ const summary = (room) => ({
   createdAt: new Date(room.createdAt).toISOString(),
   students: [...room.people.keys()].filter(W.isStudent).length,
   wall: !!room.wall,
+  prep: room.prep,
+  study: room.study.title,
   files: room.files.length
 });
 

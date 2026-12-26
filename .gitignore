@@ -62,3 +62,6 @@ id_rsa*
 service-account*.json
 *credentials*.json
 secrets/
+
+# Kitob mashqlari va javoblari: ombor ochiq turganda GitHub ga yuklanmaydi
+src/class/books/*.json
