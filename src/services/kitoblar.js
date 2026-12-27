@@ -254,4 +254,4 @@ const resolve = async (s) => {
 const readPayload = (s) => { const m = String(s || '').match(/^bet_([a-z0-9-]{2,20})_(\d{1,3})$/); return m ? { id: m[1], bet: Number(m[2]) } : null; };
 const _reset = () => { cache = null; at = 0; mem.clear(); locks.clear(); };
 
-module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, judge, candidates, results, payload, readPayload, resolve, STAFF, SHOW_AFTER, _reset };
+module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, judge, candidates, results, payload, readPayload, resolve, valid, STAFF, SHOW_AFTER, _reset };
