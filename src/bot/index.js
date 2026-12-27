@@ -125,6 +125,19 @@ bot.action('admin_add_lesson', m.safe(m.addLessonStart));
 bot.action('admin_add_student', m.safe(m.addStudentStart));
 bot.action(/^appr:(.+)$/, m.safe(m.approveStudentHandler));   // yangi o'quvchini tasdiqlash
 bot.action(/^rejs:(.+)$/, m.safe(m.rejectStudentHandler));
+// Dars yozuvi: ustoz ko'rib chiqib, o'quvchilarga yuboradi yoki yubormaydi
+bot.action(/^yz:([yn]):([a-f0-9]{12})$/, m.safe(async (ctx) => {
+  const yes = ctx.match[1] === 'y';
+  await ctx.answerCbQuery(yes ? 'Yuborilyapti…' : '').catch(() => {});
+  const say = (t) => ctx.editMessageText(t, { parse_mode: 'HTML' }).catch(() => ctx.reply(t, { parse_mode: 'HTML' }));
+  try {
+    const r = await require('../class/yozuv').decide(ctx.staff, ctx.match[2], yes);
+    if (r.no) return say("Dars yozuvi o'quvchilarga yuborilmadi. U shu chatda va saytdagi “Video darslar”da qoralama bo'lib turadi.");
+    if (r.again) return say(`Bu yozuv allaqachon ${r.sent} o'quvchiga yuborilgan.`);
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    return say(`📤 Dars yozuvi ${r.sent} o'quvchiga ketdi.${r.missed.length ? `\n\nKetmadi: ${esc(r.missed.join(', '))}. Ular botni ochmagan bo'lishi mumkin, videoni ilovadagi “Video darslar”dan ko'radi.` : ''}`);
+  } catch (e) { if (!e.expose) throw e; return ctx.reply(e.message); }
+}));
 bot.action(/^admin_pro(?::(\d+))?$/, m.safe(m.proStart));
 bot.action(/^pro_s:(.+)$/, m.safe(m.proPickDays));
 bot.action(/^pro_d:(.+):(\d+)$/, m.safe(m.proGive));

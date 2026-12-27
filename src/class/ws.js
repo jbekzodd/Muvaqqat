@@ -75,6 +75,19 @@ const studyOut = (room) => {
     for (const s of p.sockets) send(s, msg);
   }
 };
+// Kim dars yozuviga rozi: faqat ustozga boradi. Bilib bo'lmasa (baza javob bermasa) rozi emas deb olinadi
+const roziOut = (room) => toPid(room, 'host', { t: 'rozi', list: [...room.people.values()].filter((p) => p.rozi).map((p) => p.pid) });
+const askRozi = async (room, pid) => {
+  let ok = false;
+  try { ok = await require('../services/rozilik').allows(pid.slice(2)); } catch (e) { logger.warn(`Rozilik o'qilmadi: ${e.message}`); }
+  const p = room.people.get(pid);
+  if (p) { p.rozi = ok; roziOut(room); }
+};
+// O'quvchi ilovada rozilik bersa yoki qaytarib olsa, ochiq darsda ham darrov o'zgaradi
+const roziChanged = (studentId, ok) => {
+  for (const room of R._rooms.values()) { const p = room.people.get(`s:${studentId}`); if (p) { p.rozi = !!ok; roziOut(room); } }
+};
+const recOut = (room) => toRoom(room, { t: 'rec', on: !!room.rec });
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
 // Xabarlar chegarasi. Video tanishtiruv (sig) alohida hisoblanadi: to'la guruh birdan ulanganda
@@ -172,7 +185,8 @@ const handlers = {
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
     if (room.wall && W.isStudent(who.pid)) toStaff(room, { t: 'wcell', cell: W.cell(room.wall.boards.get(who.pid), room.wall) });
-    if (who.pid === 'host') toRoom(room, { t: 'host', on: true }, ws);
+    if (who.pid === 'host') { toRoom(room, { t: 'host', on: true }, ws); roziOut(room); }
+    else if (W.isStudent(who.pid)) askRozi(room, who.pid);
   },
 
   move(ws, m) {
@@ -248,6 +262,13 @@ const handlers = {
     wallAll(ws.room);
     studyOut(ws.room);
   },
+  // Dars yozuvi boshlandi yoki to'xtadi: hammaning ekranida belgi turadi
+  rec(ws, m) {
+    hostOnly(ws);
+    if (ws.room.prep && m.on) fail("Tayyorgarlik yozib olinmaydi.");
+    ws.room.rec = m.on ? { id: String(m.id || ''), at: Date.now() } : null;
+    recOut(ws.room);
+  },
   // Ustoz o'quvchining mikrofonini o'chirishni so'raydi (o'chirish o'quvchi qurilmasida bo'ladi)
   mute(ws, m) {
     if (ws.pid !== 'host') return;
@@ -286,7 +307,7 @@ const onClose = (ws) => {
     const b = room.wall?.boards.get(ws.pid);
     if (b) toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
     toRoom(room, boardMsg(room));
-    if (ws.pid === 'host') toRoom(room, { t: 'host', on: false });
+    if (ws.pid === 'host') { toRoom(room, { t: 'host', on: false }); if (room.rec) { room.rec = null; recOut(room); } } // sahifa yopilsa yozuv ham to'xtaydi
   }
 };
 
@@ -356,4 +377,4 @@ const attach = (server) => {
   return wss;
 };
 
-module.exports = { attach, closeRoom, announceFile, studyOut, handlers, PATH };
+module.exports = { attach, closeRoom, announceFile, studyOut, roziChanged, handlers, PATH };

@@ -4,6 +4,7 @@ const R = require('../class/rooms');
 const C = require('../class/ws');
 const S = require('../class/study');
 const L = require('../class/library');
+const Y = require('../class/yozuv');
 
 /**
  * Dars xonasidagi fayllar: /api/class/:code/files
@@ -160,6 +161,30 @@ router.post('/:code/study', bigText, (req, res) => {
   S.replace(room, 'host', raw, { append: req.query.append === '1' });
   C.studyOut(room);
   res.json({ success: true });
+});
+
+// ---------- Dars yozuvi (faqat ustoz) ----------
+// Oxirgi bo'lak dars yopilgandan keyin ham kelishi mumkin: shuning uchun xona emas, ustoz kalitining imzosi tekshiriladi
+const recHost = (req, res) => {
+  const p = R.verify(req.get('x-class-key'));
+  if (!p || p.p !== 'host' || !p.r || p.r.pr || p.c !== req.params.code) { fail(res, 403, "Ruxsat yo'q."); return null; }
+  return p.r;
+};
+router.post('/:code/yozuv', async (req, res, next) => {
+  const h = recHost(req, res);
+  if (!h) { req.resume(); return; }
+  if (Number(req.get('content-length')) > Y.PART_MAX) { req.resume(); return fail(res, 413, "Bo'lak juda katta."); }
+  const room = R.get(req.params.code);
+  const people = room ? [...room.people.keys()].filter((x) => x.startsWith('s:')).map((x) => x.slice(2)) : [];
+  if (room) room.touched = Date.now();
+  try { res.json({ success: true, ...await Y.part(req, h, { id: String(req.query.id || ''), no: Number(req.query.no), dur: Number(req.query.dur) || 0, aac: req.query.aac === '1', people }) }); }
+  catch (e) { if (!e.expose) logger.error(`Dars yozuvi: ${e.message}`); if (!res.headersSent) fail(res, e.status || 500, e.expose ? e.message : 'Yuborilmadi. Qayta urinib ko\'ring.'); else next(e); }
+});
+router.post('/:code/yozuv/tugadi', async (req, res) => {
+  const h = recHost(req, res);
+  if (!h) return;
+  try { res.json({ success: true, ...await Y.finish(h, String(req.query.id || '')) }); }
+  catch (e) { if (!e.expose) logger.error(`Dars yozuvi: ${e.message}`); fail(res, e.status || 500, e.expose ? e.message : 'Xatolik yuz berdi.'); }
 });
 
 // Xato bo'lsa (fayl katta, turi noto'g'ri) aniq sababini qaytarish

@@ -115,6 +115,7 @@ const create = ({ staff, title, group = null, code = null, nonce = null, prep = 
     filesSize: 0,
     chat: [],
     wall: null,      // doska devori: joriy vazifa (wall.js)
+    rec: null,       // dars yozib olinyaptimi: { id, at } (yozuv.js)
     wallTasks: [],   // tugagan vazifalar va ularning voqealari
     closed: false,
     // Doskaning joriy holati har doim daraxtdagi ochiq nuqtadan olinadi
@@ -342,7 +343,8 @@ const snapshot = (room, staff = false) => ({
   people: people(room),
   files: room.files.map(publicFile),
   chat: room.chat.slice(-50),
-  hostOnline: room.people.has('host')
+  hostOnline: room.people.has('host'),
+  rec: !!room.rec
 });
 
 const summary = (room) => ({
@@ -364,7 +366,7 @@ module.exports = {
   create, get, byHost, close, sweep, revive, awaitsHost, hooks, openFor, mayJoin, enter, leave, people,
   canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, lowerHand, say,
   addFile, publicFile, snapshot, summary,
-  hostKey, studentKey, watchKey, checkKey,
+  hostKey, studentKey, watchKey, checkKey, verify,
   FILE_TYPES, FILE_MAX,
   _rooms: rooms
 };
