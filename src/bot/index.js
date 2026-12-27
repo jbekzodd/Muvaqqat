@@ -193,13 +193,7 @@ bot.catch(async (err, ctx) => {
 // ==================== BOT INITIALIZATION ====================
 
 const initializeBot = async () => {
-  // Telegram bir lahza javob bermasa, server ishga tushmay qolmasin: 5 marta uriniladi
-  for (let i = 1; ; i += 1) {
-    try { await bot.telegram.deleteWebhook({ drop_pending_updates: true }); break; } catch (e) {
-      logger.warn(`Telegram javob bermadi (${i}): ${e.message}`); if (i === 5) throw e;
-      await new Promise((r) => { setTimeout(r, i * 2000); });
-    }
-  }
+  await require('../utils/telegramReady').telegramReady(bot.telegram, 'Maktab boti');
   require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'maktab');
 
   await bot.telegram.setMyCommands([

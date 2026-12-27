@@ -650,7 +650,7 @@ if (bot) {
 
 const startPlayBot = async () => {
   if (!bot) { logger.info("PLAY_BOT_TOKEN yo'q — o'yin boti o'chiq"); return null; }
-  await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+  await require('../utils/telegramReady').telegramReady(bot.telegram, "O'yin boti", { totalMs: 60000 });
   bot.botInfo = await bot.telegram.getMe();
   // Turnir buyruqlari ishlaydi, lekin hozircha menyuda ko'rsatilmaydi
   await bot.telegram.setMyCommands([

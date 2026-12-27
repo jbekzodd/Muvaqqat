@@ -1,5 +1,7 @@
 require('dotenv').config();
 const http = require('http');
+// Node har manzilga 250 ms beradi: sekin serverdan Telegram'ga ulanish bunga ulgurmasligi mumkin (ETIMEDOUT)
+require('net').setDefaultAutoSelectFamilyAttemptTimeout?.(5000);
 const app = require('./src/app');
 const { bot, initializeBot } = require('./src/bot');
 const { startScheduler } = require('./src/scheduler');
