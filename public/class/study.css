@@ -262,3 +262,11 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
   .navrow .sq { flex: 1; max-width: 62px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Yangi studiya: doska qanday boshlansin */
+.nbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.nbs .nb { display: grid; gap: 4px; justify-items: stretch; text-align: left; padding: 10px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.nbs .nb:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.nbs .mini { width: 100%; height: auto; aspect-ratio: 1; display: block; margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
+.mini cg-board { position: relative; display: block; width: 100%; height: 100%; }
+.mini piece { position: absolute; width: 12.5%; height: 12.5%; }
+#stBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

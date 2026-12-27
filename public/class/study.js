@@ -2,6 +2,7 @@
  * Ma'lumot serverda (src/class/study.js), bu yer faqat ko'rsatadi va ustozning buyruqlarini yuboradi. */
 import { parsePgn, toPgn, createTree, parseInfo, fmtScore, winChance } from '/board/tree.js';
 import { loadOpenings, openingOf, nextOpenings } from '/class/debyut.js';
+import { kitobPanel } from '/class/kitob.js?v=1';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY = '8/8/8/8/8/8/8/8';
@@ -169,7 +170,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     $('stName').textContent = st.title || 'Mavzular';
     $('stEdit').classList.toggle('hidden', !host || !st.title);
     $('stBtns').classList.toggle('hidden', !host);
-    const real = st.chapters.length > 1;
+    const real = st.chapters.length > 1; $('stDone').classList.toggle('hidden', !host || !st.topic || isPrep);
     $('stSave').classList.toggle('hidden', !host || !real);
     $('stSaveTxt').textContent = st.dirty ? "Saqlanmagan o'zgarish bor" : st.source === 'book' ? 'Kitobdan ochilgan' : st.saved ? 'Saqlangan' : 'Hali saqlanmagan';
     const box = $('stChaps'); const top = box.scrollTop; box.replaceChildren(); let g = null; let grid = null; let i = 0;
@@ -246,13 +247,14 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     if (color === 'white') pals.hand = b;
   }
   const pick = (b, piece) => { edit.piece = piece; document.querySelectorAll('.pal button').forEach((x) => x.classList.toggle('on', x === b)); };
-  const startEdit = () => {
+  const startEdit = (opt = {}) => {
     if (!isHost() || edit) return;
-    setMarking(false); edit = { piece: null, turn: nodeNow().fen.split(' ')[1] }; pick(pals.hand, null);
+    const from = opt.fen || nodeNow().fen; const done = typeof opt.done === 'function' ? opt.done : null;
+    setMarking(false); edit = { piece: null, turn: opt.turn || nodeNow().fen.split(' ')[1], done }; pick(pals.hand, null);
     document.querySelector('.center').classList.add('editing'); $('stTitle').textContent = 'Doska tahriri'; $('stPlace').textContent = ''; $('stPrevCh').classList.add('hidden'); $('stNextCh').classList.add('hidden');
-    $('edTurn').value = edit.turn; $('edErr').textContent = ''; $('edHere').classList.toggle('hidden', cur().free);
+    $('edTurn').value = edit.turn; $('edErr').textContent = ''; $('edHere').classList.toggle('hidden', cur().free || !!done); $('edFree').classList.toggle('hidden', !!done); $('edNew').textContent = done ? 'Tayyor' : 'Yangi bob qilish';
     cg.setAutoShapes([]);
-    cg.set({ fen: nodeNow().fen.split(' ')[0], lastMove: undefined, check: false, movable: { free: true, color: 'both', dests: new Map() }, draggable: { deleteOnDropOff: true }, drawable: { enabled: false } });
+    cg.set({ fen: from.split(' ')[0], lastMove: undefined, check: false, movable: { free: true, color: 'both', dests: new Map() }, draggable: { deleteOnDropOff: true }, drawable: { enabled: false } });
     document.querySelector('.center').scrollIntoView({ block: 'start' });
   };
   const leaveEdit = () => {
@@ -278,7 +280,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   $('edClear').onclick = () => { cg.set({ fen: EMPTY }); $('edTurn').value = 'w'; };
   $('edFlip').onclick = () => cg.toggleOrientation();
   $('edCancel').onclick = () => leaveEdit();
-  $('edNew').onclick = () => editDone((fen, orientation) => chapterForm(null, { fen, orientation }));
+  $('edNew').onclick = () => { const f = edit?.done; editDone((fen, orientation) => (f ? f(fen, orientation) : chapterForm(null, { fen, orientation }))); };
   $('edHere').onclick = () => editDone((fen) => { if (!cur().root.kids.length || confirm("Bu bobning yurishlari va javobi tozalanadi. Davom etasizmi?")) send({ t: 'position', fen }); });
   $('edFree').onclick = () => editDone((fen) => send({ t: 'fen', fen }));
 
@@ -291,6 +293,28 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   const field = (box, label, input, value = '') => { const l = el('label', '', label); input.value = value; l.append(input); box.append(l); return input; };
   const btn = (text, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+
+  // Yangi studiya yoki yangi bob: doskaning o'zidan. PGN kerak emas
+  const newBoard = (fresh) => open(fresh ? 'Yangi studiya' : "Bob qo'shish", (b) => {
+    const name = field(b, fresh ? 'Studiya nomi' : 'Bob nomi', Object.assign(el('input'), { maxLength: 80, placeholder: fresh ? 'Masalan: Otning kuchi' : 'Masalan: 1-misol' }));
+    b.append(el('h3', '', 'Doska qanday boshlansin?'));
+    const make = async (fen, orientation = 'white') => {
+      const t = name.value.trim(); const ch = { title: fresh ? '1-bob' : t || `${st.chapters.length}-bob`, fen, orientation };
+      if (!fresh) { send({ t: 'chadd', chapter: ch }); toast("Bob qo'shildi. Doskada yuring, yurishlar yozib boriladi."); return; }
+      try { await api('/study', { method: 'POST', body: JSON.stringify({ title: t || 'Yangi studiya', source: 'file', chapters: [ch] }) }); toast('Studiya tayyor. Doskada yuring, yurishlar yozib boriladi.'); } catch (e) { toast(e.message); }
+    };
+    const pickEl = (t, sub, fen, fn) => { const x = el('button', 'nb'); x.type = 'button'; const w = el('span', 'cg-wrap mini'); x.append(w, el('b', '', t), el('span', 'small muted', sub)); x.onclick = () => { if (fresh && !sure()) return; dlg.close(); fn(); }; g.append(x); requestAnimationFrame(() => mini(w, fen)); };
+    const g = el('div', 'nbs'); b.append(g); const now = nodeNow().fen;
+    pickEl("Boshlang'ich holat", 'Hamma dona joyida', START, () => make(START));
+    pickEl("Donalarni o'zim qo'yaman", "Bo'sh doskadan boshlanadi", EMPTY + ' w - - 0 1', () => startEdit({ fen: EMPTY, turn: 'w', done: make }));
+    if (now !== START) pickEl('Hozirgi holat', 'Doskada turgan pozitsiya', now, () => make(now, cg.state.orientation));
+    const row = el('div', 'row'); row.append(btn('PGN yoki FEN qo\'yish', () => chapterForm(null), 'quiet')); b.append(row);
+  });
+  // Kichik doska rasmi (tanlash tugmalarida)
+  const mini = (w, fen) => { const q = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }; const bd = document.createElement('cg-board'); fen.split(' ')[0].split('/').forEach((row, y) => { let x = 0; for (const c of row) { if (/\d/.test(c)) { x += +c; continue; } const p = document.createElement('piece'); p.className = `${q[c.toLowerCase()]} ${c === c.toLowerCase() ? 'black' : 'white'}`; p.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%`; bd.append(p); x++; } }); w.append(bd); };
+
+  // Kitob mavzulari: guruh qayerda, keyingi mavzuni ochish, "o'tildi" va uyga vazifa
+  const openKitob = (start) => open('Kitob mavzulari', (b) => kitobPanel({ box: b, api, canOpen: true, live: !isPrep, toast, start: typeof start === 'string' ? start : null, onOpened: () => dlg.close() }));
 
   // Bob qo'shish yoki tahrirlash
   const chapterForm = (c, preset = {}) => open(c ? 'Bobni tahrirlash' : 'Yangi bob', (b) => {
@@ -362,7 +386,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   const openLibrary = () => open('Studiyalar', async (b) => {
     const list = el('div', '', 'Yuklanmoqda…'); b.append(list);
     try { lib = await api('/library'); } catch (e) { list.textContent = e.message; return; }
-    list.replaceChildren();
+    list.replaceChildren(btn('Yangi studiya yaratish', () => newBoard(true), 'on'));
     const item = (t, sub, go, del) => { const r = el('div', 'lib'); const d = el('div'); d.append(el('b', '', t), el('span', 'small muted', sub)); r.append(d, btn('Ochish', go, 'on')); if (del) { const x = btn('', del, 'quiet sq'); x.innerHTML = icon('trash'); x.ariaLabel = `${t}: o'chirish`; r.append(x); } return r; };
     const done = async (f) => { try { await f(); dlg.close(); } catch (e) { toast(e.message); } };
     if (lib.books.length) { list.append(el('h3', '', 'LIVO kitoblari')); for (const x of lib.books) list.append(item(x.title, `${x.about}${x.about ? ' · ' : ''}${x.chapters} ta bob`, () => sure() && done(() => api('/library/open', { method: 'POST', json: { id: x.id } })))); }
@@ -372,7 +396,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     for (const x of local) list.append(item(x.title, `${x.chapters.length} ta bob · shu brauzerda`, () => sure() && done(() => api('/study', { method: 'POST', body: JSON.stringify({ ...x, source: 'file' }) })), () => { if (confirm(`"${x.title}" o'chirilsinmi?`)) { store.set(MINE, store.get(MINE, []).filter((y) => y.sid !== x.sid)); openLibrary(); } }));
     list.append(el('h3', '', 'Fayl')); const row = el('div', 'row'); const f = el('input'); f.type = 'file'; f.accept = '.livo,.json,.pgn,.txt'; f.className = 'hidden';
     f.onchange = () => f.files[0] && done(async () => importFile(await f.files[0].text(), f.files[0].name));
-    row.append(btn('Fayldan ochish', () => f.click()), btn('Yangi studiya', () => { if (sure()) { dlg.close(); send({ t: 'goto', ch: st.chapters[0].id }); chapterForm(null); } }), f); list.append(row, el('p', 'small muted', 'Studiya fayli yoki PGN. PGN ichidagi har partiya alohida bob bo\'ladi.'));
+    row.append(btn('Fayldan ochish', () => f.click()), f); list.append(row, el('p', 'small muted', 'Studiya fayli yoki PGN. PGN ichidagi har partiya alohida bob bo\'ladi.'));
   });
   const importFile = async (text, name) => {
     if (!sure()) return;
@@ -406,7 +430,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     try { await api('/study', { method: 'POST', body: raw }); } catch (_) { /* ustoz qo'lda ochadi */ }
   };
 
-  $('stLib').onclick = openLibrary; $('stAdd').onclick = () => chapterForm(null); $('stSaveBtn').onclick = save;
+  $('stLib').onclick = openLibrary; $('stAdd').onclick = () => newBoard(false); $('stKitob').onclick = () => openKitob(); $('stDone').onclick = () => openKitob(st.topic); $('stSaveBtn').onclick = save;
   $('stEdit').onclick = () => { const t = prompt('Studiya nomi:', st.title); if (t?.trim()) send({ t: 'stname', title: t }); };
 
   // ---------------- Dvigatel (faqat ustozga ko'rinadi) ----------------
@@ -482,7 +506,7 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
     drawOpening();
   };
 
-  $('tEng').onclick = engToggle; $('tOpen').onclick = openToggle; $('tEdit').onclick = startEdit;
+  $('tEng').onclick = engToggle; $('tOpen').onclick = openToggle; $('tEdit').onclick = () => startEdit();
   $('tBoard').onclick = () => window.open(`/board/#fen=${encodeURIComponent(nodeNow().fen)}`, '_blank');
   $('tAll').onclick = () => send({ t: 'wstart', chapter: true });
   $('tQuiz').onclick = () => send({ t: 'wstart', chapter: true, quiz: true });

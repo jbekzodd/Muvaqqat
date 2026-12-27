@@ -103,7 +103,7 @@ const enabled = () => providers().length > 0;
 
 // ---------------- Gemini (REST, qo'shimcha kutubxonasiz) ----------------
 // Natija: {text} yoki {refusal: true}; xato bo'lsa keyingi AI'ga o'tamiz
-const askGemini = async ({ prompt, image, deadline }) => {
+const askGemini = async ({ prompt, image, deadline, system = SYSTEM, temperature = 0.4, max = 1500 }) => {
   const parts = [];
   if (image) parts.push({ inline_data: { mime_type: image.mediaType || 'image/jpeg', data: image.data } });
   parts.push({ text: prompt });
@@ -115,9 +115,9 @@ const askGemini = async ({ prompt, image, deadline }) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey() },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
+        systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
-        generationConfig: { maxOutputTokens: 1500, temperature: 0.4 }
+        generationConfig: { maxOutputTokens: max, temperature }
       })
       }, deadline);
     } catch (e) {
@@ -144,14 +144,14 @@ const askGemini = async ({ prompt, image, deadline }) => {
 };
 
 // ---------------- Claude ----------------
-const askClaude = async ({ prompt, image }) => {
+const askClaude = async ({ prompt, image, system = SYSTEM }) => {
   const content = [];
   if (image) content.push({ type: 'image', source: { type: 'base64', media_type: image.mediaType || 'image/jpeg', data: image.data } });
   content.push({ type: 'text', text: prompt });
   const res = await getClient().beta.messages.create({
     model: MODEL,
     max_tokens: 2000,
-    system: SYSTEM,
+    system,
     output_config: { effort: 'medium' },
     // Model rad etsa, server o'zi boshqa modelda qayta urinadi
     betas: ['server-side-fallback-2026-07-01'],
@@ -164,7 +164,7 @@ const askClaude = async ({ prompt, image }) => {
   return { text, model: MODEL };
 };
 // ---------------- Mistral va Groq (OpenAI uslubidagi API) ----------------
-const askChat = async ({ url, key, models, imageAsString }, { prompt, image, deadline }) => {
+const askChat = async ({ url, key, models, imageAsString }, { prompt, image, deadline, system = SYSTEM, temperature = 0.4, max = 1500 }) => {
   const content = [];
   if (image) {
     const dataUrl = `data:${image.mediaType || 'image/jpeg'};base64,${image.data}`;
@@ -180,9 +180,9 @@ const askChat = async ({ url, key, models, imageAsString }, { prompt, image, dea
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content }],
-        max_tokens: 1500,
-        temperature: 0.4
+        messages: [{ role: 'system', content: system }, { role: 'user', content }],
+        max_tokens: max,
+        temperature
       })
       }, deadline);
     } catch (e) {
@@ -262,6 +262,24 @@ const ask = async ({ tgId, text, context, image }) => {
   return { ok: false, reason: refused ? 'refusal' : 'error' };
 };
 
+// Rasmdagi yozuvni aniq o'qish (kitob betidagi javoblar): yordamchi uslubisiz, shu kunlik limit ichida
+const READ_SYSTEM = "Sen rasmdagi qo'lyozmani aniq o'qiydigan vositasan. Faqat ko'ringan narsani yozasan, taxmin qilmaysan. So'ralgan JSON'dan boshqa hech narsa yozmaysan.";
+const read = async ({ tgId, prompt, image }) => {
+  if (!enabled()) return { ok: false, reason: 'off' };
+  if (await usedToday(tgId).catch(() => 0) >= DAILY_LIMIT) return { ok: false, reason: 'limit' };
+  const deadline = Date.now() + 110000;
+  for (const p of providers()) {
+    if (timeLeft(deadline) < 4000) break;
+    try {
+      const r = await ASK[p]({ prompt, image, deadline, system: READ_SYSTEM, temperature: 0, max: 6000 });
+      if (r.refusal || !/\[[\s\S]*\]/.test(r.text)) continue;
+      await markUsed(tgId).catch(() => {});
+      return { ok: true, text: r.text, provider: p };
+    } catch (e) { logger.warn(`Rasm o'qish (${p}): ${e.status || ''} ${e.message}`); lastErrors.set(p, { at: Date.now(), msg: `${e.status || ''} ${e.message}`.trim() }); }
+  }
+  return { ok: false, reason: 'error' };
+};
+
 // Ega uchun tekshiruv: har bir AI'ga qisqa savol yuborib, ishlayaptimi yoki qanday xato berayotganini ko'rsatadi
 const lastErrors = new Map();
 const diagnose = async () => {
@@ -277,4 +295,4 @@ const diagnose = async () => {
   return out;
 };
 
-module.exports = { ask, diagnose, lastErrors, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };
+module.exports = { ask, read, diagnose, lastErrors, enabled, providers, DAILY_LIMIT, MODEL, GEMINI_MODELS, SYSTEM, _setClient, _setFetch };

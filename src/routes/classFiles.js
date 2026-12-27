@@ -113,6 +113,40 @@ router.delete('/:code/library/:id', async (req, res) => {
   res.json({ success: true });
 });
 
+// ---------- Kitob mavzulari: guruh yo'li, mavzuni ochish, "o'tildi" ----------
+const D = require('../services/darsYoli');
+const kitob = async (req, res) => {
+  const room = host(req, res); if (!room) return null;
+  const staff = await require('../services/staff').byId(room.hostId);
+  if (!staff) { fail(res, 403, "Ruxsat yo'q."); return null; }
+  return { room, staff, groupId: room.groupId || req.body?.groupId || req.query.groupId || null };
+};
+router.get('/:code/kitob', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, live: !x.room.prep, ...(await D.panel(x.staff, { groupId: x.groupId, fixed: !!x.room.groupId })) });
+});
+router.post('/:code/kitob/open', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  const { book, no, asl, append } = req.body || {};
+  S.replace(x.room, 'host', await D.study(x.staff, { book, no, asl: asl === true }), { append: append === true });
+  C.studyOut(x.room);
+  // Tayyorgarlikda ochish "darsda ochildi" deb hisoblanmaydi
+  if (!x.room.prep && x.groupId) await D.opened(x.staff, { groupId: x.groupId, book, no });
+  res.json({ success: true });
+});
+router.post('/:code/kitob/done', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, ...(await D.done(x.staff, { ...req.body, groupId: x.groupId })) });
+});
+router.post('/:code/kitob/undo', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  await D.undo(x.staff, { ...req.body, groupId: x.groupId }); res.json({ success: true });
+});
+router.get('/:code/kitob/results', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, ...(await D.results(x.staff, { groupId: x.groupId, book: req.query.book, no: req.query.no })) });
+});
+
 router.get('/:code/study', (req, res) => {
   const room = host(req, res);
   if (room) res.set('Cache-Control', 'no-store').json({ success: true, study: S.dump(room) });

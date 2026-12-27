@@ -119,14 +119,38 @@ const linkedNicks = async (student) => {
   return { lichess: out.lichess || L.lichess?.user || null, chesscom: out.chesscom || L.chesscom?.user || null };
 };
 
+// Uyga vazifa: kitob betlari (ustoz mavzuni "o'tildi" qilib, shu o'quvchini belgilagan bo'lsa)
+const kitob = require('../services/kitoblar');
+const groupIds = async (s) => (await require('../services/groups').groupsOfStudent(s.id)).map((g) => g.id);
+const betsOf = async (s) => {
+  try { const ids = await groupIds(s); const [pages, open] = await Promise.all([kitob.homeworkOf(s.id, ids), kitob.openTopics(ids)]); return { pages: pages.slice(0, 12), open }; }
+  catch (e) { logger.warn(`Uyga vazifa betlari: ${e.message}`); return { pages: [], open: [] }; }
+};
+const betFor = async (req, res) => {
+  const { id, bet } = req.params;
+  if (req.staffView) return { sid: null, id, bet };
+  const mine = await kitob.homeworkOf(req.student.id, await groupIds(req.student));
+  if (!mine.some((p) => p.id === id && p.bet === Number(bet))) { fail(res, 403, "Bu bet hali ochilmagan. Ustozingiz mavzuni o'tgandan keyin ochadi.", 'closed'); return null; }
+  return { sid: req.student.id, id, bet };
+};
+router.get('/bet/:id/:bet', approvedOnly, async (req, res) => {
+  const x = await betFor(req, res); if (x) res.json({ success: true, page: await kitob.pageView(x.id, x.bet, x.sid) });
+});
+router.post('/bet/:id/:bet', approvedOnly, async (req, res) => {
+  const x = await betFor(req, res); if (!x) return;
+  const list = (Array.isArray(req.body?.answers) ? req.body.answers : []).slice(0, 20).map((a) => (typeof a === 'string' && a.length <= 12 ? (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a) ? { uci: a } : { text: a }) : null));
+  const r = await kitob.grade(x.sid, x.id, x.bet, list);
+  res.json({ success: true, result: { ok: r.ok, n: r.n, total: r.total, tries: r.tries, full: r.full, left: r.left, say: r.say } });
+});
+
 router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
-  const [nicks, lessons, hws, videos, league] = await Promise.all([
+  const [nicks, lessons, hws, videos, league, bets] = await Promise.all([
     linkedNicks(s),
     req.staffView ? Lesson.findCurrent() : approved ? school.lessonsForStudent(s) : [],
     approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
-    school.videosForStudent(s), school.league(10)
+    school.videosForStudent(s), school.league(10), approved && !req.staffView ? betsOf(s) : { pages: [], open: [] }
   ]);
   res.json({
     success: true,
@@ -139,8 +163,10 @@ router.get('/me', async (req, res) => {
       chesscom: nicks.chesscom,
       startLevel: s.start_level || null,
       levelLocked: (s.puzzles_solved || 0) >= 20,
-      openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1']
+      openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1'],
+      openTopics: bets.open // darsda o'tilgan kitob mavzulari: O'rganish bo'limida ham ochiladi
     },
+    bets: bets.pages, // uyga vazifa: kitob betlari
     puzzle: school.puzzleState(s),
     // Donat: Click do'kon raqamlari Render'da bo'lsa ko'rinadi (bular maxfiy kalit emas)
     donate: process.env.CLICK_SERVICE_ID && process.env.CLICK_MERCHANT_ID

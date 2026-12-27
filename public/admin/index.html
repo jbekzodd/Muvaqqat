@@ -420,6 +420,11 @@
   </form>
 </dialog>
 
+<!-- Kitob mavzulari: guruh qayerda, "o'tildi", uyga vazifa va natijalar -->
+<dialog id="dlgKitob" style="width:min(760px, calc(100vw - 24px))">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">Kitob mavzulari</h2><button id="kitobX">Yopish</button></div>
+  <div id="kitobBox"></div>
+</dialog>
 <!-- Davomat oynasi -->
 <dialog id="aDlg" style="width:min(820px, calc(100% - 32px))">
   <h2 id="aTitle">Davomat</h2>
@@ -1265,6 +1270,15 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
   const teacherName = (id) => staffList.find((x) => x.id === id)?.name || '—';
   const loadStaffList = async () => { try { staffList = (await api('GET', '/staff')).staff; } catch (_) { staffList = me ? [me] : []; } };
 
+  // Kitob mavzulari: dars xonasidagi oynaning o'zi, studiya ochilmaydi
+  const openKitob = async (g) => {
+    const { kitobPanel } = await import('/class/kitob.js?v=1');
+    const add = (p) => `${p}${p.includes('?') ? '&' : '?'}groupId=${encodeURIComponent(g.id)}`;
+    kitobPanel({ box: $('kitobBox'), toast: alert, api: (p, o = {}) => (o.method === 'POST' ? api('POST', p, { ...o.json, groupId: g.id }) : api('GET', /groupId=/.test(p) ? p : add(p))) });
+    $('dlgKitob').showModal();
+  };
+  $('kitobX').onclick = () => $('dlgKitob').close();
+
   const loadGroups = async () => {
     const box = $('groupList');
     try {
@@ -1286,6 +1300,7 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
         const acts = el('div'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
         const b = (t, cls, fn) => { const x = el('button', cls, t); x.onclick = fn; acts.append(x); };
         b('Davomat', '', () => openAttendance(g));
+        b('Kitob mavzulari', '', () => openKitob(g));
         if (r.canEdit) {
           b('Tahrirlash', 'primary', () => openGroup(g));
           b("O'chirish", 'danger', async () => { if (!confirm(`“${g.name}” guruhi o'chirilsinmi? Davomat tarixi ham o'chadi.`)) return; try { await api('DELETE', '/groups/' + g.id); loadGroups(); } catch (e) { alert(e.message); } });

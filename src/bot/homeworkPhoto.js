@@ -40,6 +40,7 @@ const start = async (ctx) => {
     return;
   }
   try { await ctx.answerCbQuery(); } catch (_) { /* eski tugma */ }
+  require('./betHomework')._pending.delete(ctx.from.id); // oxirgi tanlangan vazifa hisob
   pending.set(ctx.from.id, { hwId: id, until: Date.now() + WAIT_MS });
   return ctx.reply(
     `📷 <b>${esc(hw.title)}</b>\n\nDaftaringiz rasmini shu yerga yuboring. Bir nechta rasm bo'lsa, ketma-ket yuboring.\n` +

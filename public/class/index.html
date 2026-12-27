@@ -72,7 +72,7 @@
     <aside class="left hidden" id="stLeft"><div id="stPane" style="display:contents">
       <div class="sthead">
         <div class="t"><h2 id="stName">Mavzular</h2><button id="stEdit" class="quiet sq hidden" aria-label="Studiya nomini o'zgartirish"><svg class="i"><use href="#i-pen"/></svg></button></div>
-        <div class="row" id="stBtns"><button id="stLib">Studiya ochish</button><button id="stAdd">Bob qo'shish</button></div>
+        <div class="row" id="stBtns"><button id="stKitob" class="on">Kitob mavzulari</button><button id="stLib">Studiyalar</button><button id="stAdd">Bob qo'shish</button><button id="stDone" class="hidden">Mavzu o'tildi</button></div>
         <div class="savebar hidden" id="stSave"><span id="stSaveTxt"></span><button id="stSaveBtn">Saqlash</button></div>
       </div>
       <div class="chaps" id="stChaps"></div>
@@ -197,7 +197,7 @@
 <script type="module">
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-import { initStudy, loadFen } from '/class/study.js?v=1';
+import { initStudy, loadFen } from '/class/study.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

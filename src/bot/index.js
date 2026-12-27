@@ -20,6 +20,8 @@ bot.use(st.relayMiddleware);
 require('./handlers/parentHandler').install(bot, m.safe);
 // Do'st taklif havolasi (/start r...) — ro'yxatdan o'tishdan oldin eslab qolinadi
 require('./handlers/referralHandler').install(bot);
+// Kitobdagi QR kod (/start bet_...): uyga vazifa beti
+const betHw = require('./betHomework'); betHw.install(bot, m.safe);
 
 // ==================== COMMANDS ====================
 
@@ -138,7 +140,7 @@ bot.on('contact', m.safe(m.contactHandler));
 
 // ==================== AI YORDAMCHI: RASM (masala / daftar) ====================
 
-bot.on('photo', m.safe(async (ctx) => { if (await groupHw.handle(ctx)) return; if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
+bot.on('photo', m.safe(async (ctx) => { if (await groupHw.handle(ctx)) return; if (await betHw.handle(ctx)) return; if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
 
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 
