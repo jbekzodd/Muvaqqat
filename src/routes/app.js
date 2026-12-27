@@ -138,7 +138,7 @@ router.get('/bet/:id/:bet', approvedOnly, async (req, res) => {
 });
 router.post('/bet/:id/:bet', approvedOnly, async (req, res) => {
   const x = await betFor(req, res); if (!x) return;
-  const list = (Array.isArray(req.body?.answers) ? req.body.answers : []).slice(0, 20).map((a) => (typeof a === 'string' && a.length <= 12 ? (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a) ? { uci: a } : { text: a }) : null));
+  const list = (Array.isArray(req.body?.answers) ? req.body.answers : []).slice(0, 20).map((a) => (typeof a === 'string' && a.length <= 24 ? (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a) ? { uci: a } : { text: a }) : null));
   const r = await kitob.grade(x.sid, x.id, x.bet, list);
   res.json({ success: true, result: { ok: r.ok, n: r.n, total: r.total, tries: r.tries, full: r.full, left: r.left, say: r.say } });
 });

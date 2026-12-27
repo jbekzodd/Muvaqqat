@@ -6,7 +6,7 @@ jest.mock('../src/services/groups', () => ({ groupsOfStudent: async () => mock.g
 jest.mock('../src/services/school', () => ({ isApproved: (s) => s.status === 'approved' }));
 jest.mock('../src/services/aiHelper', () => ({ enabled: () => mock.ai, read: async (o) => { mock.asked = o; return mock.read; } }));
 jest.mock('../src/services/kitoblar', () => { const real = jest.requireActual('../src/services/kitoblar'); const M = { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', k: 'm', ok: ['a1a8'], say: 'MAXFIY' };
-  return { readPayload: real.readPayload, get: async (id) => (id === 'b2-plus' ? { id, short: 'Plus', pages: { 4: { bet: 4, title: 'Mat', ex: [M, M] } } } : null), homeworkOf: async () => mock.hw,
+  return { resolve: async (s) => real.readPayload(s), get: async (id) => (id === 'b2-plus' ? { id, short: 'Plus', pages: { 4: { bet: 4, title: 'Mat', ex: [M, M] } } } : null), homeworkOf: async () => mock.hw,
     grade: async (sid, id, bet, a, o) => { mock.graded.push([sid, a, o]); const ok = a.map((x) => !!x && real.judge(M, x)); return { ok, now: ok, ans: a.map((x) => x?.text || null), n: ok.filter(Boolean).length, total: 2, full: ok.every(Boolean), say: null, left: 2 }; } }; });
 process.env.SERVER_URL = 'https://x.uz';
 const B = require('../src/bot/betHomework');

@@ -11,8 +11,8 @@ const M1 = { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', k: 'm', ok: ['a1a8'], say
 const PR = { fen: '8/4P1k1/8/8/8/8/8/4K3 w - - 0 1', k: 'm', ok: ['e7e8q'], say: 'e8♕', turn: 'w' };
 const KV = { fen: '8/8/8/2P4k/8/8/8/7K w - - 0 1', k: 'c', opts: ['Ha', "Yo'q"], ok: ["Yo'q"], say: "Yo'q" };
 const DB = { fen: '4k3/8/8/8/8/8/1N3N2/4K3 w - - 0 1', k: 'm', ok: ['b2d3'], say: '♘d3', turn: 'w' };
-const kitob = (id, short, topics) => ({ livo: 'kitob', id, title: short, short, stage: 'b2', about: '', topics, pages: { 4: { bet: 4, title: 'Bir', topic: 1, task: 'Mat qo\'ying. Yurishni belgilar bilan yozing. Qora doiracha bo\'lsa, qora yuradi.', note: 'N', ex: [M1, PR, KV, DB] }, 5: { bet: 5, title: 'Ikki', topic: 2, task: 'T.', note: 'N', ex: [M1] } } });
-const T = [{ no: 1, title: 'Bir yurishda mat', pages: [4], intro: { text: 'Matn', fen: M1.fen, moves: ['Ra8#'], note: 'Mat' } }, { no: 2, title: 'Ikki', pages: [5] }];
+const kitob = (id, short, topics) => ({ livo: 'kitob', id, title: short, short, stage: 'b2', about: '', topics, pages: { 4: { bet: 4, kod: 'p1', title: 'Bir', topic: 1, task: 'Mat qo\'ying. Yurishni belgilar bilan yozing. Qora doiracha bo\'lsa, qora yuradi.', note: 'N', ex: [M1, PR, KV, DB] }, 5: { bet: 5, title: 'Ikki', topic: 2, task: 'T.', note: 'N', ex: [M1] } } });
+const T = [{ no: 1, title: 'Bir yurishda mat', pages: [4], intro: [{ title: 'Bir yurishda mat', group: 'Tushuntirish', note: 'Matn', fen: M1.fen, moves: ['Ra8#'], say: 'Mat' }] }, { no: 2, title: 'Ikki', pages: [5] }];
 fs.writeFileSync(path.join(DIR, 'a.json'), JSON.stringify(kitob('b2-plus', 'Plus', T))); fs.writeFileSync(path.join(DIR, 'b.json'), JSON.stringify(kitob('b2-qoshimcha', "Qo'shimcha", [T[0]]))); fs.writeFileSync(path.join(DIR, 'c.json'), '{"livo":1}');
 const K = require('../src/services/kitoblar'); const S = require('../src/class/study'); const B = require('../src/bot/betHomework');
 beforeEach(() => { mockKv.clear(); mockFail = false; K._reset(); });
@@ -60,7 +60,15 @@ test('qo\'lda yozilgan javoblar o\'qiladi: belgi, o\'zbekcha va inglizcha harf, 
   expect(K.judge(PR, { text: 'e8♕' })).toBe(true); expect(K.judge(PR, { uci: 'e7e8' })).toBe(true); expect(K.judge(KV, { text: 'yoq' })).toBe(true); expect(K.judge(KV, { text: 'Ha' })).toBe(false);
   expect(K.judge(DB, { text: 'Od3', role: 'ot', to: 'd3' })).toBe(true); expect(K.judge(DB, { text: 'Nfd3' })).toBe(false);
 });
-test('QR havolasi va rasm natijasi xabari', () => {
+test('boshqa mashq turlari: katak, son, tahdid va himoya', () => {
+  const S1 = { fen: DB.fen, k: 's', ok: ['b2'] }; expect(K.judge(S1, { text: '♘b2' })).toBe(true); expect(K.judge(S1, { text: 'b3' })).toBe(false);
+  const N1 = { fen: DB.fen, k: 'c', opts: ['0', '1'], ok: ['1'] }; expect(K.judge(N1, { text: '1 ta: f3' })).toBe(true); expect(K.judge(N1, { text: '1' })).toBe(true); expect(K.judge(N1, { text: '0' })).toBe(false);
+  const V = { fen: DB.fen, k: 'c', opts: ['♕xg4+', '♕g4'], ok: ['♕xg4+'] }; expect(K.judge(V, { text: 'Qxg4' })).toBe(true); expect(K.judge(V, { text: 'Qg3' })).toBe(false);
+  const H = { fen: DB.fen, at: M1.fen, k: 't', ok: ['a1a8'] }; expect(K.judge(H, { uci: 'a1a8' })).toBe(true); expect(K.judge(H, { text: '♖a8#' })).toBe(true); expect(K.judge(H, { uci: 'a1a7' })).toBe(false);
+  const W = { ...M1, two: 1 }; expect(K.judge(W, { text: '♕xg7#; ♖a8' })).toBe(true); expect(K.judge(W, { text: 'Ra8; Kf2' })).toBe(false);
+});
+test('QR havolasi va rasm natijasi xabari', async () => {
+  expect(await K.resolve('hw_m2_plus_p1')).toEqual({ id: 'b2-plus', bet: 4 }); expect(await K.resolve('bet_b2-plus_4')).toEqual({ id: 'b2-plus', bet: 4 }); expect(await K.resolve('hw_m2_plus_zz')).toEqual({ id: 'b2-plus', bet: 0 }); expect(await K.resolve('hw_m2_yoq_p1')).toBeNull();
   expect(K.readPayload(K.payload('b2-plus', 12))).toEqual({ id: 'b2-plus', bet: 12 }); expect(K.readPayload('bet_../x_1')).toBeNull(); expect(K.payload('b2-qoshimcha', 27)).toMatch(/^[\w-]{1,64}$/);
   const g = B.parse('Mana: [{"n":1,"text":"♖a8"},{"n":2,"unsure":true},{"n":3,"empty":true},{"n":9,"text":"e4"}]', 4); expect(g.unsure).toEqual([2]); expect(g.out[0].text).toBe('♖a8'); expect(g.out[2]).toBeNull();
   expect(B.parse('salom', 4)).toBeNull(); expect(B.parse('[]', 4)).toBeNull();

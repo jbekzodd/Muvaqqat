@@ -7,14 +7,14 @@ const logger = require('../utils/logger');
 
 /**
  * Kitobdagi QR kod orqali uyga vazifa.
- *   /start bet_<kitob>_<bet>  — o'quvchi QR kodni skanerladi
+ *   /start bet_<kitob>_<bet>  — o'quvchi QR kodni skanerladi (hw_m2_<kitob>_<varaq kodi> ham ishlaydi)
  *   📷 rasm                   — bot rasmdan faqat O'QUVCHI YOZGANINI o'qiydi (javoblar kaliti AI'ga berilmaydi),
  *                               to'g'ri-noto'g'rini server o'zi kalit bilan solishtiradi
  *   📱 telefonda yechish      — /app/bet.html
  * Bet faqat ustoz tasdiqlagan va shu mavzu ochilgan o'quvchiga ishlaydi.
  */
 
-const START = /^\/start(?:@\w+)?\s+(bet_[a-z0-9-]{2,20}_\d{1,3})\s*$/;
+const START = /^\/start(?:@\w+)?\s+((?:bet_|hw_m\d_)[a-z0-9_-]{3,40})\s*$/;
 const WAIT_MS = 30 * 60 * 1000;
 const pending = new Map(); // telegram id -> { id, bet, until }
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -44,15 +44,16 @@ const card = async (ctx, id, bet) => {
 };
 
 const startMiddleware = async (ctx, next) => {
-  const m = ctx.message?.text && ctx.chat?.type === 'private' && ctx.message.text.match(START); const p = m && K.readPayload(m[1]);
-  if (!p) return next();
-  try { await card(ctx, p.id, p.bet); } catch (e) { logger.warn(`QR bet: ${e.message}`); await ctx.reply("Hozir ochib bo'lmadi. Bir daqiqadan keyin qayta skanerlang.").catch(() => {}); }
+  const m = ctx.message?.text && ctx.chat?.type === 'private' && ctx.message.text.match(START);
+  if (!m) return next();
+  try { const p = await K.resolve(m[1]); if (!p) return next(); await card(ctx, p.id, p.bet); } catch (e) { logger.warn(`QR bet: ${e.message}`); await ctx.reply("Hozir ochib bo'lmadi. Bir daqiqadan keyin qayta skanerlang.").catch(() => {}); }
 };
 const button = async (ctx) => { await ctx.answerCbQuery().catch(() => {}); return card(ctx, ctx.match[1], Number(ctx.match[2])); };
 
 // ---------------- Rasmdan o'qish ----------------
 const PROMPT = (p) => `Rasmda shaxmat ish daftarining bir beti: ${p.ex.length} ta raqamlangan diagramma (1 dan ${p.ex.length} gacha). Har diagramma ostida yoki yonida o'quvchi javobini QO'LDA yozgan.
 Vazifang faqat o'qish. Yechma, to'g'rilama, o'zingdan yurish taklif qilma. O'quvchi nima yozgan bo'lsa, o'shani yoz, xato bo'lsa ham.
+Ba'zi mashqda javob yurish emas: dona turgan katak (masalan ♘f6), son yoki bitta so'z bo'ladi. O'shani ham "text"ga yoz.
 Donalar belgi (♔♕♖♗♘) yoki harf bilan yozilishi mumkin: Sh = shoh, F yoki Fz = farzin, R = rux, Fl = fil, O yoki Ot = ot; inglizcha K Q R B N ham bo'ladi. Dona yozilmasa, bu piyoda.
 Ba'zi betda "Ha" yoki "Yo'q" so'zi aylana ichiga olingan bo'ladi.
 Faqat JSON qaytar, boshqa so'z yozma:

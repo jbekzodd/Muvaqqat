@@ -60,11 +60,10 @@ const sideOf = (fen) => (fen.split(' ')[1] === 'w' ? 'Oq' : 'Qora');
 const topicStudy = (b, no) => {
   const t = topicOf(b, no); if (!t) fail('Bu mavzu topilmadi.', 404);
   const chapters = [];
-  if (t.intro) {
+  for (const n of t.intro || []) {
     const kids = []; let at2 = kids;
-    const c = new Chess(t.intro.fen);
-    t.intro.moves.forEach((san, i) => { const m = c.move(san); const k = { uci: m.from + m.to + (m.promotion || ''), kids: [], ...(i === t.intro.moves.length - 1 ? { comment: t.intro.note } : {}) }; at2.push(k); at2 = k.kids; });
-    chapters.push({ title: t.title, group: 'Tushuntirish', fen: t.intro.fen, note: t.intro.text, kids });
+    if (n.moves) { const c = new Chess(n.fen); n.moves.forEach((san, i) => { const m = c.move(san); const k = { uci: uci(m), kids: [], ...(i === n.moves.length - 1 ? { comment: n.say } : {}) }; at2.push(k); at2 = k.kids; }); }
+    chapters.push({ title: n.title, group: n.group === n.title && t.intro.length > 1 ? 'Tushuntirish' : n.group, fen: n.fen, note: n.note, shapes: n.shapes || [], kids });
   }
   for (const bet of t.pages) {
     const p = b.pages[bet]; const task = shortTask(p.task);
@@ -72,9 +71,9 @@ const topicStudy = (b, no) => {
       const say = String(x.say || '').slice(0, 600);
       chapters.push({
         title: String(i + 1), group: `${bet}-bet · ${p.title}`.slice(0, 60), fen: x.fen, note: p.note,
-        task: `${sideOf(x.fen)} yuradi. ${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.slice(0, 200),
-        ...(x.last ? { shapes: [{ orig: x.last.slice(0, 2), dest: x.last.slice(2, 4), brush: 'blue' }] } : {}),
-        ...(x.k === 'c' ? { choices: x.opts, answer: { text: say || x.ok[0], keys: x.ok } } : { ask: 'move', answer: { text: say, moves: [x.ok[0]], also: x.ok.slice(1) } })
+        task: `${x.top ? `${x.top}. ` : ''}${x.k === 'm' ? `${sideOf(x.fen)} yuradi. ` : ''}${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.slice(0, 200),
+        ...(x.last || x.arrow ? { shapes: [[x.last, 'blue'], [x.arrow, 'green']].filter(([m]) => m).map(([m, brush]) => ({ orig: m.slice(0, 2), dest: m.slice(2, 4), brush })) } : {}),
+        ...(x.k === 's' ? { ask: 'mark', answer: { text: say, squares: x.ok } } : x.k === 't' ? { ask: 'text', answer: { text: say, keys: [say.split(/[\s(]/)[0]] } } : x.k === 'c' ? { choices: x.opts.slice(0, 6), ...(x.opts.length > 6 ? { choices: [], ask: 'text' } : {}), answer: { text: say || x.ok[0], keys: x.ok } } : { ask: 'move', answer: { text: say, moves: [x.ok[0]], also: x.ok.slice(1) } })
       });
     });
   }
@@ -189,7 +188,7 @@ const pageView = async (id, bet, sid) => {
   const r = sid ? (await mine(sid))[pk(id, bet)] : null;
   return {
     book: b.title, short: b.short, id: b.id, bet: p.bet, title: p.title, task: shortTask(p.task, 400), note: p.note,
-    ex: p.ex.map((x, i) => ({ fen: x.fen, k: x.k, ...(x.opts ? { opts: x.opts } : {}), ...(x.last ? { last: x.last } : {}), ...(x.first ? { first: 1 } : {}), ok: r ? !!r.ok[i] : null, a: r?.ans?.[i] || null, ...(r && reveal(r) ? { say: x.say } : {}) })),
+    ex: p.ex.map((x, i) => ({ fen: x.fen, k: x.k, ...(x.opts ? { opts: x.opts } : {}), ...(x.last ? { last: x.last } : {}), ...(x.first ? { first: 1 } : {}), ...(x.top ? { top: x.top } : {}), ...(x.arrow ? { arrow: x.arrow } : {}), ok: r ? !!r.ok[i] : null, a: r?.ans?.[i] || null, ...(r && reveal(r) ? { say: x.say } : {}) })),
     ...(r ? { best: r.best, last: r.n, tries: r.tries } : { best: null, tries: 0 })
   };
 };
@@ -201,20 +200,25 @@ const ROLE = { shoh: 'k', farzin: 'q', ferz: 'q', rux: 'r', fil: 'b', ot: 'n', p
 const SIGN = { '♔': 'K', '♚': 'K', '♕': 'Q', '♛': 'Q', '♖': 'R', '♜': 'R', '♗': 'B', '♝': 'B', '♘': 'N', '♞': 'N', '♙': '', '♟': '' };
 const uci = (m) => m.from + m.to + (m.promotion || '');
 // Yozilgan javob -> mumkin bo'lgan yurishlar (uci). Javob: {uci} yoki {text, role, from, to}
-const candidates = (fen, a) => {
+const candidates = (fen, a) => { // faqat qonuniy yurishlar
   if (!a) return [];
   const c = new Chess(fen); const all = c.moves({ verbose: true });
   if (a.uci) { const u = String(a.uci); return all.filter((m) => uci(m) === u || (u.length === 4 && m.promotion === 'q' && m.from + m.to === u)).map(uci); }
-  let s = String(a.text || '').trim().replace(/[♔-♟]/g, (x) => SIGN[x] ?? x).replace(/^\d+\s*[.)]+\s*/, '').replace(/[+#!?×:\s]/g, (x) => (/[×:]/.test(x) ? 'x' : '')).replace(/0/g, 'O').replace(/^Sh/i, 'K');
-  if (s) { const hit = all.find((m) => m.san.replace(/[+#]/g, '') === s || m.san.replace(/[+#x]/g, '') === s.replace(/x/g, '')); if (hit) return [uci(hit)]; }
+  let s = String(a.text || '').trim().replace(/[♔-♟]/g, (x) => SIGN[x] ?? x).replace(/^\d+\s*[.)]+\s*/, '').replace(/[+#=!?×:\s]/g, (x) => (/[×:]/.test(x) ? 'x' : '')).replace(/0/g, 'O').replace(/^Sh/i, 'K');
+  if (s) { const hit = all.find((m) => m.san.replace(/[+#=]/g, '') === s || m.san.replace(/[+#=x]/g, '') === s.replace(/x/g, '')); if (hit) return [uci(hit)]; }
   const role = ROLE[String(a.role || '').toLowerCase()]; const to = /^[a-h][1-8]$/.test(a.to || '') ? a.to : (s.match(/[a-h][1-8]/g) || []).pop();
   if (!to) return [];
   const from = String(a.from || '');
   s = all.filter((m) => m.to === to && (!role || m.piece === role) && (!from || m.from.includes(from)) && (!m.promotion || m.promotion === 'q'));
   return s.map(uci);
 };
+const plain = (s) => String(s ?? '').replace(/[♔-♟]/g, (c) => SIGN[c] ?? c).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(?<=.)x(?=[a-h])/, '');
 const judge = (x, a) => {
-  if (x.k === 'c') { const t = String(a?.text || a?.uci || '').toLowerCase().replace(/[^a-z]/g, ''); return !!t && x.ok.some((o) => o.toLowerCase().replace(/[^a-z]/g, '') === t); }
+  if (x.k === 't') return judge({ ...x, k: 'm', fen: x.at }, a);
+  if (x.k === 'c') { const num = x.opts.every((o) => /^\d+$/.test(o)); const t = num ? (String(a?.text || '').match(/\d+/) || [''])[0] : plain(a?.text || a?.uci); return !!t && x.ok.some((o) => plain(o) === t); }
+  if (x.k === 's') { const t = (String(a?.text || a?.uci || '').match(/[a-h][1-8]/g) || [a?.to]).pop(); return x.ok.includes(t); }
+  // "Tahdid va himoya": ikkita javob yozilgan bo'lsa, oxirgisi (himoya) hisob
+  if (x.two && a?.text && /[;,\n]|\s\S*[a-h][1-8]\S*\s+\S*[a-h][1-8]/.test(a.text)) a = { text: a.text.trim().split(/[;,\s]+/).pop() };
   const c = candidates(x.fen, a); return c.length > 0 && c.length <= 2 && c.some((u) => x.ok.includes(u));
 };
 /** answers: 12 ta javob (null — yozilmagan). keep: oldin to'g'ri bo'lganlari saqlansin */
@@ -223,7 +227,7 @@ const grade = async (sid, id, bet, answers, { via = 'telefon', save = true } = {
   const list = Array.isArray(answers) ? answers.slice(0, p.ex.length) : [];
   const now = p.ex.map((x, i) => { try { return judge(x, list[i]); } catch (_) { return false; } });
   const old = sid ? (await mine(sid))[pk(id, bet)] : null; const ok = now.map((v, i) => v || !!old?.ok[i]);
-  const ans = p.ex.map((x, i) => { if (old?.ok[i] && !now[i]) return old.ans[i]; const a = list[i]; if (!a) return old?.ans?.[i] || null; return x.k === 'c' ? String(a.text || '').slice(0, 20) : candidates(x.fen, a)[0] || String(a.text || '').slice(0, 20) || null; });
+  const ans = p.ex.map((x, i) => { if (old?.ok[i] && !now[i]) return old.ans[i]; const a = list[i]; if (!a) return old?.ans?.[i] || null; return x.k !== 'm' ? String(a.text || a.uci || '').slice(0, 20) : candidates(x.fen, a)[0] || String(a.text || '').slice(0, 20) || null; });
   const n = ok.filter(Boolean).length; const given = list.filter(Boolean).length;
   const r = { v: 1, n: now.filter(Boolean).length, best: Math.max(n, old?.best || 0), tries: (old?.tries || 0) + 1, ok, ans, at: Date.now(), via };
   if (sid && save && given) await update(HW, sid, (v) => ({ ...(v || {}), [pk(id, bet)]: r }));
@@ -240,7 +244,14 @@ const results = async (groupId, id, no, members) => {
 };
 
 const payload = (id, bet) => `bet_${id}_${bet}`;
+// Kitob ichidagi varaq kodi bo'yicha: hw_m2_plus_p1, hw_m2_daftar_t3a
+const SHORT = { plus: 'plus', qosh: 'qoshimcha', aral: 'aralash', hisob: 'hisob', daftar: 'daftar' };
+const resolve = async (s) => {
+  const p = readPayload(s); if (p) return p;
+  const m = String(s || '').match(/^hw_m(\d)_([a-z]+)_([a-z0-9_]{1,12})$/); if (!m || !SHORT[m[2]]) return null;
+  const id = `b${m[1]}-${SHORT[m[2]]}`; const page = Object.values((await get(id))?.pages || {}).find((x) => x.kod === m[3]); return { id, bet: page ? page.bet : 0 };
+};
 const readPayload = (s) => { const m = String(s || '').match(/^bet_([a-z0-9-]{2,20})_(\d{1,3})$/); return m ? { id: m[1], bet: Number(m[2]) } : null; };
 const _reset = () => { cache = null; at = 0; mem.clear(); locks.clear(); };
 
-module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, judge, candidates, results, payload, readPayload, STAFF, SHOW_AFTER, _reset };
+module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, judge, candidates, results, payload, readPayload, resolve, STAFF, SHOW_AFTER, _reset };

@@ -38,6 +38,7 @@
   .st.ok { border-color: #1f7a2e; } .st.bad { border-color: #a43a3a; }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .opts button { min-height: 48px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid var(--line); font-size: 17px; font-weight: 800; }
+  .opts.many { grid-template-columns: repeat(5, 1fr); }
   .opts [aria-pressed=true] { background: var(--lime); color: #06210d; border-color: var(--lime); }
   .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btn { min-height: 48px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid var(--line); font-weight: 800; }
@@ -69,7 +70,7 @@ const KEY = `livo_bet_${tg?.initDataUnsafe?.user?.id || dev || ''}_${id}_${bet}`
 
 if (/\/app\/(\?|#|$|index)/.test(document.referrer) && history.length > 1) { try { tg?.BackButton?.show(); tg?.BackButton?.onClick(() => history.back()); } catch (_) { /* eski Telegram */ } }
 
-let P; let ans = []; let i = 0; let cg = null; let last = null; let touched = new Set();
+let P; let ans = []; let i = 0; let cg = null; let last = null; let first = null; let touched = new Set();
 const good = (k) => P.ex[k].ok === true;
 const bad = (k) => P.ex[k].ok === false && !touched.has(k) && !!ans[k];
 const sanOf = (x, u) => { try { return new Chess(x.fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san; } catch (_) { return u; } };
@@ -80,13 +81,13 @@ const set = (u) => { ans[i] = u; touched.add(i); keep.set(ans); };
 const layout = () => {
   app.replaceChildren();
   const h = el('div'); h.append(el('h1', '', `${P.bet}-bet: ${P.title}`), el('p', 'sub', `${P.short} · ${P.task}`));
-  const nums = el('div', 'nums'); nums.id = 'nums'; P.ex.forEach((_, k) => nums.append(btn(String(k + 1), '', () => { i = k; draw(); })));
+  const nums = el('div', 'nums'); nums.id = 'nums'; P.ex.forEach((_, k) => nums.append(btn(String(k + 1), '', () => { i = k; first = null; draw(); })));
   const bar = el('div', 'bar'); bar.id = 'bar'; const b = el('div', 'cg-wrap'); b.id = 'board'; const st = el('div', 'st'); st.id = 'st'; st.setAttribute('aria-live', 'polite');
   const opts = el('div', 'opts'); opts.id = 'opts'; const nav = el('div', 'nav');
   nav.append(btn('Oldingi', 'btn', () => { i = Math.max(0, i - 1); draw(); }), Object.assign(btn('Keyingi', 'btn', () => { i = Math.min(P.ex.length - 1, i + 1); draw(); }), { id: 'next' }));
   const go = Object.assign(btn('Tekshirish', 'btn go', check), { id: 'go' }); const res = el('div'); res.id = 'res';
   const w = el('div', 'bwrap'); w.append(b); app.append(res, h, nums, bar, w, opts, st, nav, go);
-  cg = Chessground(b, { coordinates: true, animation: { duration: 180 }, drawable: { enabled: true, visible: true }, highlight: { lastMove: true, check: true }, movable: { free: false, showDests: true, events: { after: moved } } });
+  cg = Chessground(b, { coordinates: true, animation: { duration: 180 }, drawable: { enabled: false, visible: true }, highlight: { lastMove: true, check: true }, movable: { free: false, showDests: true, events: { after: moved } }, events: { select: (k) => { if (good(i)) return; if (P.ex[i].k === 's') { set(k); draw(); } if (P.ex[i].k === 't' && !ans[i]) { if (!first) first = k; else { if (first !== k) set(first + k); first = null; } draw(); } } } });
 };
 const moved = (o, d) => {
   const x = P.ex[i]; const c = new Chess(x.fen); const list = c.moves({ verbose: true }).filter((m) => m.from === o && m.to === d); if (!list.length) return draw();
@@ -99,19 +100,21 @@ const promote = (list) => { const o = document.getElementById('opts'); o.replace
 const draw = () => {
   const x = P.ex[i]; const turn = x.fen.split(' ')[1] === 'w' ? 'white' : 'black'; const done = good(i); const a = ans[i];
   document.querySelectorAll('#nums button').forEach((b, k) => { b.className = good(k) ? 'ok' : bad(k) ? 'bad' : ans[k] ? 'has' : ''; if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  const bar = document.getElementById('bar'); const t = el('span', 'turn'); t.append(el('i', turn === 'white' ? 'w' : 'b'), turn === 'white' ? 'Oq yuradi' : 'Qora yuradi'); bar.replaceChildren(t, el('span', 'hint', `${i + 1} / ${P.ex.length}${x.first ? ' · birinchi yurish' : ''}`));
+  const bar = document.getElementById('bar'); const t = el('span', 'turn'); t.append(el('i', turn === 'white' ? 'w' : 'b'), turn === 'white' ? 'Oq yuradi' : 'Qora yuradi'); bar.replaceChildren(...(x.top ? [el('b', '', x.top)] : []), ...(x.k === 'm' || (!x.top && x.k !== 's') ? [t] : []), el('span', 'hint', `${i + 1} / ${P.ex.length}${x.first ? ' · birinchi yurish' : ''}`));
   const c = new Chess(x.fen); let fen = x.fen; let lm = x.last ? [x.last.slice(0, 2), x.last.slice(2, 4)] : undefined; const dests = new Map();
   if (x.k === 'm' && a) { try { const m = c.move({ from: a.slice(0, 2), to: a.slice(2, 4), promotion: a[4] }); fen = c.fen(); lm = [m.from, m.to]; } catch (_) { ans[i] = null; } }
+  const mark = x.k === 's' && ans[i] ? [{ orig: ans[i], brush: good(i) ? 'green' : 'yellow' }] : []; if (x.k === 't' && ans[i]) mark.push({ orig: ans[i].slice(0, 2), dest: ans[i].slice(2, 4), brush: good(i) ? 'green' : 'yellow' }); else if (x.k === 't' && first) mark.push({ orig: first, brush: 'yellow' }); if (x.arrow) mark.push({ orig: x.arrow.slice(0, 2), dest: x.arrow.slice(2, 4), brush: 'green' });
   if (x.k === 'm' && !ans[i]) for (const m of c.moves({ verbose: true })) { if (!dests.has(m.from)) dests.set(m.from, []); dests.get(m.from).push(m.to); }
   const side = ans[i] && x.k === 'm' ? (turn === 'white' ? 'black' : 'white') : turn;
-  cg.set({ fen, orientation: 'white', turnColor: side, lastMove: lm, check: c.inCheck() ? side : false, movable: { color: ans[i] ? undefined : turn, dests } });
+  cg.set({ fen, orientation: 'white', turnColor: side, lastMove: lm, check: c.inCheck() ? side : false, movable: { color: ans[i] || x.k !== 'm' ? undefined : turn, dests } }); cg.setAutoShapes(mark);
   const o = document.getElementById('opts');
   if (x.k === 'c') o.replaceChildren(...x.opts.map((v) => { const b = btn(v, '', () => { if (good(i)) return; set(v); draw(); }); b.setAttribute('aria-pressed', ans[i] === v); return b; }));
-  else o.replaceChildren(...(ans[i] && !done ? [btn('Qaytarish', '', () => { set(null); draw(); })] : []));
+  else o.replaceChildren(...(ans[i] && !done && (x.k === 'm' || x.k === 't') ? [btn('Qaytarish', '', () => { set(null); draw(); })] : []));
+  o.className = `opts${x.k === 'c' && x.opts.length > 4 ? ' many' : ''}`;
   o.style.display = o.childNodes.length ? '' : 'none';
   const st = document.getElementById('st'); st.className = `st${done ? ' ok' : bad(i) ? ' bad' : ''}`;
   st.textContent = done ? `To'g'ri${x.say ? `: ${x.say}` : '.'}` : bad(i) ? (x.say ? `Noto'g'ri. To'g'ri javob: ${x.say}` : "Noto'g'ri. Qaytarib, yana o'ylab ko'ring.")
-    : ans[i] ? (x.k === 'c' ? `Javobingiz: ${ans[i]}` : `Javobingiz: ${fig(sanOf(x, ans[i]))}`) : x.k === 'c' ? "To'g'ri so'zni tanlang." : P.note || 'Donani suring.';
+    : ans[i] ? (x.k === 't' ? `Javobingiz: ${ans[i].slice(0, 2)} dan ${ans[i].slice(2, 4)} ga` : x.k !== 'm' ? `Javobingiz: ${ans[i]}` : `Javobingiz: ${fig(sanOf(x, ans[i]))}`) : x.k === 'c' ? "To'g'ri javobni tanlang." : x.k === 's' ? 'Kerakli donani bosing.' : x.k === 't' ? (first ? `${first} dan qayerga? Katakni bosing.` : "Yozilgan yurishlarni xayolda o'ynang. Keyin yuradigan dona turgan katakni va boradigan katagini bosing.") : P.note || 'Donani suring.';
   const n = P.ex.filter((_, k) => ans[k] || good(k)).length; const left = P.ex.filter((_, k) => !good(k)).length; const go = document.getElementById('go');
   go.textContent = !left ? "Hammasi to'g'ri" : n < P.ex.length ? `Tekshirish (${n} / ${P.ex.length} yechildi)` : 'Tekshirish'; go.disabled = !left || !P.ex.some((_, k) => !good(k) && ans[k] && (touched.has(k) || P.ex[k].ok === null));
 };
@@ -129,7 +132,7 @@ async function check() {
 }
 try {
   P = (await api('GET')).page; const old = keep.get();
-  ans = P.ex.map((x, k) => { const a = x.ok ? x.a : old[k] || x.a || null; return x.k === 'c' ? (x.opts.includes(a) ? a : null) : /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a || '') ? a : null; });
+  ans = P.ex.map((x, k) => { const a = x.ok ? x.a : old[k] || x.a || null; return x.k === 'c' ? (x.opts.includes(a) ? a : null) : x.k === 's' ? (/^[a-h][1-8]$/.test(a || '') ? a : null) : /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a || '') ? a : null; });
   P.ex.forEach((x, k) => { if (x.ok === false && ans[k] !== x.a) touched.add(k); if (x.ok === false && !x.a) x.ok = null; });
   const f = P.ex.findIndex((x, k) => x.ok !== true && !ans[k]); i = f < 0 ? 0 : f; layout(); draw(); if (P.tries && P.ex.every((x) => x.ok)) result({ n: P.ex.length, total: P.ex.length, full: true });
 } catch (e) { app.replaceChildren(el('div', 'msg', e.message)); }

@@ -136,6 +136,12 @@ const startHandler = async (ctx) => {
   await ensurePlayer(ctx.from);
   const payload = ctx.payload || '';
 
+  // Kitobdagi QR kod adashib shu botni ochsa: uyga vazifa va ro'yxatdan o'tish Maktab botida
+  if (/^(bet_|hw_m\d|reg_m\d)/.test(payload)) {
+    const school = require('../bot').bot; const u = school.botInfo?.username || (await school.telegram.getMe().catch(() => null))?.username;
+    if (u) return ctx.reply("📖 Kitobdagi uyga vazifa LIVO Chess Maktab botida tekshiriladi. Pastdagi tugmani bosing.", { reply_markup: { inline_keyboard: [[{ text: '📖 Maktab botini ochish', url: `https://t.me/${u}?start=${payload}` }]] } });
+  }
+
   if (payload.startsWith('g_')) {
     const g = await games.get(payload.slice(2));
     if (!g) return ctx.reply("❗ O'yin topilmadi yoki eskirgan.");
