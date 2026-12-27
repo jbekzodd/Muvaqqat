@@ -71,7 +71,7 @@ const topicStudy = (b, no) => {
       const say = String(x.say || '').slice(0, 600);
       chapters.push({
         title: String(i + 1), group: `${bet}-bet · ${p.title}`.slice(0, 60), fen: x.fen, note: p.note,
-        task: `${x.top ? `${x.top}. ` : ''}${x.k === 'm' ? `${sideOf(x.fen)} yuradi. ` : ''}${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.slice(0, 200),
+        task: `${x.top ? `${x.top}. ` : ''}${(x.k === 'm' || (x.k === 'c' && !x.top)) && !/^(Oq|Qora) yuradi/.test(task) ? `${sideOf(x.fen)} yuradi. ` : ''}${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.slice(0, 200),
         ...(x.last || x.arrow ? { shapes: [[x.last, 'blue'], [x.arrow, 'green']].filter(([m]) => m).map(([m, brush]) => ({ orig: m.slice(0, 2), dest: m.slice(2, 4), brush })) } : {}),
         ...(x.k === 's' ? { ask: 'mark', answer: { text: say, squares: x.ok } } : x.k === 't' ? { ask: 'text', answer: { text: say, keys: [say.split(/[\s(]/)[0]] } } : x.k === 'c' ? { choices: x.opts.slice(0, 6), ...(x.opts.length > 6 ? { choices: [], ask: 'text' } : {}), answer: { text: say || x.ok[0], keys: x.ok } } : { ask: 'move', answer: { text: say, moves: [x.ok[0]], also: x.ok.slice(1) } })
       });
