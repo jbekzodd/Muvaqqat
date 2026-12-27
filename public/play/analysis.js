@@ -164,17 +164,17 @@
   const open = async (id, tries = 0) => {
     if (!document.getElementById('lvTcss')) { const st = document.createElement('style'); st.id = 'lvTcss'; st.textContent = css; document.head.append(st); }
     if (!root) { root = document.createElement('div'); root.id = 'lvT'; document.body.append(root); }
-    root.innerHTML = `<div class="w"><div class="hd"><b>📊 LIVO tahlil</b><button class="x" aria-label="Yopish">✕</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
-    root.querySelector('.x').onclick = close;
+    if (!root.querySelector('.lv-wait') || root.dataset.id !== id) root.innerHTML = `<div class="w"><div class="hd"><b>📊 LIVO tahlil</b><button class="x" aria-label="Yopish">✕</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
+    root.dataset.id = id; root.querySelector('.x').onclick = close;
     let r;
     try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: auth() })).json(); } catch (_) { r = null; }
     if (!root) return;
     if (!r?.success) {
       const wait = r?.code === 'none' && (r.ahead != null || tries < 12); // navbatda tursa, kutib turaveramiz
-      root.querySelector('.msg').innerHTML = wait
-        ? (r.ahead > 0 ? `⏳ Navbatdasiz: oldingizda ${Number(r.ahead)} ta partiya bor. Sahifa o'zi yangilanadi.` : "⏳ Tahlil tayyorlanmoqda. Odatda 1–2 daqiqa ketadi — sahifa o'zi yangilanadi.")
-        : '❗ ' + esc(r?.message || "Tahlil ochilmadi. Birozdan keyin qayta urinib ko'ring.");
-      if (wait) setTimeout(() => { if (root) open(id, tries + 1); }, 10000);
+      const msg = root.querySelector('.msg');
+      if (wait && window.LivoKit?.waitView) window.LivoKit.waitView(msg, r);
+      else msg.innerHTML = wait ? "⏳ Tahlil tayyorlanmoqda, sahifa o'zi yangilanadi." : '❗ ' + esc(r?.message || "Tahlil ochilmadi. Birozdan keyin qayta urinib ko'ring.");
+      if (wait) setTimeout(() => { if (root) open(id, tries + 1); }, r.pct != null ? 2000 : 8000);
       return;
     }
     const T = r.tahlil;

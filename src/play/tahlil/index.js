@@ -104,6 +104,9 @@ const aheadOf = (id) => {
   return i < 0 ? null : active.size + i;
 };
 
+// Hozir tahlil qilinayotgan partiya necha foiz bo'ldi (0-99). Tahlil saqlangach yoki navbatda bo'lsa null
+const pctOf = (id) => { const j = [...active].find((x) => x.id === id && !x.run); return j && !j.saved ? j.pct || 0 : null; };
+
 const engineFn = (key) => {
   const E = require('../engine');
   return (fen, o) => E.analyse(fen, { ...o, key, low: true });
@@ -117,7 +120,7 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
   const humans = humanIds(job, ps);
   if (!humans.length) return null;
   const t0 = Date.now();
-  const an = await A.analyse(job, engine, engineOpts());
+  const an = await A.analyse(job, engine, { ...engineOpts(), onPct: (n) => { job.pct = n; } });
   const km = A.keyMoments(an);
   const w = ps.get(job.whiteId) || {}; const b = ps.get(job.blackId) || {};
   const names = {
@@ -128,7 +131,7 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
     v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), clock: job.timeBase ? { base: job.timeBase, inc: job.inc || 0 } : null, rated: !!job.rated,
     startFen: job.startFen || null, names, km, focus: job.focus, full: [], ...an
   };
-  store.saveAnalysis(job.id, record);
+  store.saveAnalysis(job.id, record); job.saved = true;
   logger.info(`📊 Tahlil tayyor: ${job.id} (${an.plies.length} yarim yurish, ${Math.round((Date.now() - t0) / 1000)} s)`);
 
   // Profil va g'irrom bahosi — faqat odamlar
@@ -197,14 +200,14 @@ const processExternal = async (job, { engine = engineFn(job.id), notify = true }
   }
   if (!ent.unlimited && !job.free) store.useOne(me.id);
   const t0 = Date.now();
-  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, engineOpts());
+  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, { ...engineOpts(), onPct: (n) => { job.pct = n; } });
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
   const record = {
     v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, clock: g.clock || null, rated: g.rated,
     startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
   };
-  store.saveAnalysis(job.id, record);
+  store.saveAnalysis(job.id, record); job.saved = true;
   logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name}): ${an.plies.length} yarim yurish, tahlil ${Math.round((Date.now() - t0) / 1000)} s, partiya tugaganidan beri ${Math.round((Date.now() - job.at) / 1000)} s`);
   mistakes(me, record, g.me);
   if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
@@ -641,5 +644,5 @@ const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
   init, registerBot, openBtn, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
-  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
+  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, pctOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

@@ -53,7 +53,7 @@
 <body>
 <main class="app" id="app"><div class="msg">Yuklanmoqda…</div></main>
 <script type="module">
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.(); try { tg?.setHeaderColor?.('#07110a'); tg?.disableVerticalSwipes?.(); } catch (_) { /* eski Telegram */ }
 const Q = new URLSearchParams(location.search); const id = Q.get('b') || ''; const bet = Q.get('p') || ''; const dev = Q.get('dev');

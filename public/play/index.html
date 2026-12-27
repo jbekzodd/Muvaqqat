@@ -1386,7 +1386,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 </aside>
 <div class="toast" id="toast"></div>
 <script type="module">
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { voice } from '/play/voice.js';
 
@@ -2962,9 +2962,8 @@ const goPoll = async (id, mine) => {
   try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: evHead() })).json(); } catch (_) {}
   if (gov.id !== id) return;
   if (r?.success && r.tahlil) { $('goStats').innerHTML = goStats(r.tahlil, mine); return; }
-  if (r?.ahead > 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil navbatda: oldingizda ${Number(r.ahead)} ta partiya</div>`;
-  else if (r?.ahead === 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>`;
-  if (r?.ahead != null || ++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), 6000);
+  if (r?.ahead != null) window.LivoKit.waitView($('goStats'), r);
+  if (r?.ahead != null || ++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), r?.pct != null ? 2000 : 6000);
   else $('goStats').innerHTML = `<div class="go-wait">Tahlil hali tayyor emas — u Telegram'dagi botga yuboriladi.</div>`;
 };
 const renderOver = (st, mine, cls, first) => {
@@ -2974,8 +2973,8 @@ const renderOver = (st, mine, cls, first) => {
   if (gov.id !== st.id) {
     if (first) return; // eski tugagan o'yinni qayta ochganda chiqarmaymiz
     gov.id = st.id; gov.tries = 0; box.hidden = false;
-    $('goStats').innerHTML = long ? `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>` : '';
-    if (long) gov.poll = setTimeout(() => goPoll(st.id, mine), 3000);
+    $('goStats').innerHTML = '';
+    if (long) { window.LivoKit.waitView($('goStats')); gov.poll = setTimeout(() => goPoll(st.id, mine), 1500); }
   }
   if (box.hidden) return;
   const kind = st.result === '1/2-1/2' ? 'draw' : cls === 'win' ? 'win' : 'loss';
