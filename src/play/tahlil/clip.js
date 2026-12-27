@@ -62,9 +62,9 @@ const mkvFrame = (ms, len) => { // kadr sarlavhasi; piksellar ketidan yuboriladi
   const n = Buffer.alloc(8); n.writeBigUInt64BE((1n << 56n) | BigInt(tc.length + sb.length + len)); return Buffer.concat([Buffer.from('1f43b675', 'hex'), n, tc, sb]);
 };
 
-const makePainter = async (record, viewer) => {
+const makePainter = async (record, viewer, k = K) => {
   const A = await V.assets(); const { createCanvas, loadImage } = V.canvasLib();
-  const PW = Math.round(W * K / 2) * 2; const PH = Math.round(H * K / 2) * 2; const cv = createCanvas(PW, PH); const x = cv.getContext('2d'); x.scale(PW / W, PH / H); const flip = viewer === 'b';
+  const PW = Math.round(W * k / 2) * 2; const PH = Math.round(H * k / 2) * 2; const cv = createCanvas(PW, PH); const x = cv.getContext('2d'); x.scale(PW / W, PH / H); const flip = viewer === 'b';
   const text = (t, px, py, font, col, align = 'left') => { x.font = font; x.fillStyle = col; x.textAlign = align; x.textBaseline = 'middle'; x.fillText(t, px, py); };
   const xy = (s) => { const f = s.charCodeAt(0) - 97; const r = Number(s[1]) - 1; return [BX + (flip ? 7 - f : f) * SQ, BY + (flip ? r : 7 - r) * SQ]; };
   // O'zgarmas qism bir marta chiziladi
@@ -144,19 +144,20 @@ const write = (s, buf) => new Promise((resolve, reject) => {
 });
 
 /** record: saqlangan tahlil; card: tahlil kartasi (JPEG). Qaytadi: { mp4, thumb, duration, width, height, sound } */
-const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000, neutral = false, notes = null } = {}) => {
+const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000, neutral = false, notes = null, maxScale = Infinity } = {}) => {
   // plain: kunlik limit tugagan, faqat partiyaning o'zi ko'rinadi (belgi, strelka va baho yo'q)
   const record = plain ? { ...full, plies: full.plies.map((p) => ({ ...p, cls: 'good', best: null })), evals: full.evals.map(() => 0) } : notes ? { ...full, notes } : full;
   const bin = V.ffmpegPath(); if (!bin) throw new Error('ffmpeg topilmadi');
   if (!record.plies?.length) throw new Error("yurish yo'q");
   fs.mkdirSync(outDir, { recursive: true });
   const t0 = Date.now(); const base = path.join(outDir, name.replace(/[^\w-]/g, '_')); const mp4 = `${base}.mp4`; const wav = `${base}.wav`;
-  const P = await makePainter(record, viewer); if (card) await P.setCard(card);
+  const P = await makePainter(record, viewer, Math.min(K, maxScale)); if (card) await P.setCard(card);
   const tl = timeline(record, { viewer, card: !!card, neutral });
   if (sound) try { fs.writeFileSync(wav, await S.mix(tl.total, tl.events, bin)); } catch (e) { sound = false; logger.warn(`Partiya videosi ovozsiz: ${e.message}`); }
+  // x264: oldinga qarash qisqa, tayanch kadr bitta. Yassi rasmda sifat bir xil, xotira ancha kam
   const ff = spawn(bin, ['-y', '-loglevel', 'error', '-f', 'matroska', '-i', '-', ...(sound ? ['-i', wav, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '112k'] : ['-an']), '-vsync', 'vfr',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-c:v', 'libx264', '-preset', process.env.TAHLIL_X264_PRESET || 'veryfast', '-tune', 'animation', '-crf', '22', '-g', '120', '-threads', '1', '-movflags', '+faststart', mp4], { stdio: ['pipe', 'ignore', 'pipe'] });
+    '-c:v', 'libx264', '-preset', process.env.TAHLIL_X264_PRESET || 'veryfast', '-tune', 'animation', '-crf', '22', '-g', '120', '-x264-params', 'rc-lookahead=8:ref=1:bframes=1:sync-lookahead=0', '-threads', '1', '-movflags', '+faststart', mp4], { stdio: ['pipe', 'ignore', 'pipe'] });
   let err = ''; ff.stderr.on('data', (d) => { err = (err + d).slice(-500); }); ff.stdin.on('error', () => {});
   const done = new Promise((resolve, reject) => { ff.on('error', reject); ff.on('close', (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}: ${err.trim()}`)))); }); done.catch(() => {});
   const kill = setTimeout(() => ff.kill('SIGKILL'), timeout);

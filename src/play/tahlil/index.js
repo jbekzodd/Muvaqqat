@@ -227,13 +227,17 @@ const within = (promise, ms, what) => {
   let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} osilib qoldi`)), ms); });
   return Promise.race([promise, late]).finally(() => clearTimeout(t));
 };
+// Bitta video 1080x1440 da 512 MB li serverga sig'maydi (27-dekabrda server shundan o'chib yongan).
+// Shuning uchun videolar birma-bir tayyorlanadi, kichik serverda o'lchami 720x960 bo'ladi.
+let clipChain = Promise.resolve();
+const sendClip = (...a) => { const p = clipChain.then(() => sendClipNow(...a)); clipChain = p.catch(() => {}); return p; };
 // Partiya videosi (ovozli). Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
-const sendClip = async (chatId, record, { viewer, card = null, plain = false, extra, ...more }) => {
+const sendClipNow = async (chatId, record, { viewer, card = null, plain = false, extra, ...more }) => {
   if (!telegram.sendVideo || !telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
   const E = require('../engine'); let clip = null;
   try {
     E.setTight?.(true); const t0 = Date.now();
-    clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT, ...more });
+    clip = await require('./clip').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT, ...(E.small?.() ? { maxScale: 1.2 } : {}), ...more });
     const opt = { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }; const file = { source: clip.mp4, filename: 'livo-partiya.mp4' };
     // Ovozli bo'lsa oddiy video, ovozsiz qolsa GIF kabi animatsiya bo'lib ketadi
     const sent = await within(clip.sound ? telegram.sendVideo(chatId, file, { ...opt, supports_streaming: true }) : telegram.sendAnimation(chatId, file, opt), PHOTO_TIMEOUT * 3, 'video yuborish');

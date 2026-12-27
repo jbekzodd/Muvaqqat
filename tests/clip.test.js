@@ -53,3 +53,9 @@ test('limit tugaganda ham quruq matn emas: belgisiz partiya animatsiyasi', async
   const dir = path.join(process.env.TAHLIL_DIR, 'p'); const a = await clip.render(an, { outDir: dir, name: 'a' }); const b = await clip.render(an, { outDir: dir, name: 'b', plain: true });
   expect(b.duration).toBeLessThan(a.duration); expect(fs.statSync(b.mp4).size).toBeGreaterThan(3000); expect(an.plies[1].cls).toBe('blunder');
 }, 30000);
+test('kichik serverda ikki o\'yinchining videosi birma-bir va 720x960 da tayyorlanadi', async () => {
+  process.env.SERVER_MEMORY_MB = '512'; const real = clip.render; let now = 0; let most = 0; const got = [];
+  const spy = jest.spyOn(clip, 'render').mockImplementation(async (r, o) => { now += 1; most = Math.max(most, now); try { const v = await real(r, o); got.push(`${v.width}x${v.height}`); return v; } finally { now -= 1; } });
+  try { await Promise.all([run('dddd1111'), run('dddd2222')]); } finally { spy.mockRestore(); delete process.env.SERVER_MEMORY_MB; }
+  expect(most).toBe(1); expect(got).toEqual(['720x960', '720x960']);
+}, 60000);

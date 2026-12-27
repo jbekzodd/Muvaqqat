@@ -87,17 +87,19 @@ const launch = async (onLine, onExit) => {
 };
 
 // Xotira yetmasa yangi dvigatel ochilmaydi: butun server o'chib qolgandan ko'ra navbat uzunroq bo'lgani yaxshi
+// Chegara: sozlama → tizim aytgani → Render'ning kichik tariflari (512 MB). 0: chegara yo'q
+const memoryMax = (limit = process.constrainedMemory?.() || 0) => Number(process.env.SERVER_MEMORY_MB) || (limit > 0 && limit <= os.totalmem() ? limit / 1048576 : 0) || (process.env.RENDER ? 512 : 0);
+const small = () => { const m = memoryMax(); return m > 0 && m <= 800; };
 const fits = (engines, rss = process.memoryUsage().rss, limit = process.constrainedMemory?.() || 0) => {
-  // Chegara: sozlama → tizim aytgani → Render'ning kichik tariflari (512 MB)
-  const seen = limit > 0 && limit <= os.totalmem() ? limit / 1048576 : 0;
-  const max = Number(process.env.SERVER_MEMORY_MB) || seen || (process.env.RENDER ? 512 : 0);
+  const max = memoryMax(limit);
   if (!max) return true;
   return rss / 1048576 + (engines + 1) * ENGINE_MB + SPARE_MB <= max;
 };
 
 // Video tayyorlanayotganda (ffmpeg ko'p xotira oladi) qo'shimcha dvigatellar yopiq turadi
 let tight = false;
-const setTight = (v) => { tight = !!v; if (tight) pool.trim(); };
+// Kichik serverda oxirgi bo'sh dvigatel ham yopiladi, video tugagach darrov qaytadan ochib qo'yiladi
+const setTight = (v) => { const was = tight; tight = !!v; if (tight) pool.trim(small()); else if (was && small()) Promise.resolve(pool.start()).catch(() => {}); };
 
 const pool = createPool({ size: COUNT, launch, idleMs: 60000, canGrow: (n) => !tight && fits(n), log: logger });
 const start = () => pool.start();
@@ -238,4 +240,4 @@ const analyse = (fen, { movetime = 1200, depth = null, fresh = true, key = null,
   ]
 });
 
-module.exports = { bestMove, analyse, start, fits, setTight, COUNT, LOW_MAX: pool.lowMax, stats: pool.stats, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };
+module.exports = { bestMove, analyse, start, fits, small, setTight, COUNT, LOW_MAX: pool.lowMax, stats: pool.stats, choose, curve, EASE, ENGINES, srcOf, dirOf, version: () => current?.major || null };
