@@ -6,6 +6,7 @@
 const UPDATES = [
   { date: '2026-12-27', title: "Donani bosib yurish, tahlil foizi va kitobdan uyga vazifa", items: [
     "Donani surish ham, bosib keyin katakni bosish ham birdek ishlaydi.",
+    "O'yin kartasidan kirganda Telegram'ning yuborish oynasi endi o'zi ochilmaydi.",
     "Partiya tahlil bo'layotganda ot animatsiyasi va necha foizi tayyorligi ko'rinadi.",
     "Kitobdagi QR kod orqali uyga vazifa: mashqlar ilovada ochiladi, javoblar darrov tekshiriladi.",
   ] },
