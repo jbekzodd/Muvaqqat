@@ -43,6 +43,31 @@ describe('ochiq sayt', () => {
     const r = await get(server, '/sitemap.xml');
     expect(r.type).toMatch(/xml/);
     expect(r.body).toContain('<loc>https://livo.example.com/</loc>');
+    expect(r.body.match(/<url>/g).length).toBe(7);
+    expect(r.body.match(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/g).length).toBe(7);
+  });
+
+  test('xaritadagi har sahifa ochiq: o\'z sarlavhasi, tavsifi, canonical\'i bor, narx va Step yo\'q', async () => {
+    const map = (await get(server, '/sitemap.xml')).body;
+    const paths = [...map.matchAll(/<loc>https:\/\/livo\.example\.com([^<]*)<\/loc>/g)].map((m) => m[1]);
+    const titles = new Set();
+    for (const p of paths) {
+      const r = await get(server, p);
+      expect(r.status).toBe(200);
+      const title = /<title>([^<]+)<\/title>/.exec(r.body)[1];
+      const desc = /<meta name="description" content="([^"]+)"/.exec(r.body)[1];
+      expect(desc.length).toBeGreaterThan(70);
+      titles.add(title);
+      expect(r.body).toContain(`<link rel="canonical" href="https://livo.example.com${p}">`);
+      expect(r.body).not.toMatch(/noindex/);
+      expect(r.body).not.toMatch(/\d\s*(so'm|ming so|сум|USD|\$|€)/i);
+      expect(r.body).not.toMatch(/step.?by.?step|step metod|step usul/i);
+    }
+    expect(titles.size).toBe(paths.length);
+  });
+
+  test('ilova sahifalari qidiruvga chiqmaydi', async () => {
+    for (const p of ['/play/', '/class/', '/app/', '/board/', '/review/', '/admin/']) expect((await get(server, p)).body).toContain('<meta name="robots" content="noindex">');
   });
 
   test('noto\'g\'ri tasdiq kodi sahifaga qo\'shilmaydi', () => {
