@@ -144,28 +144,17 @@ router.post('/bet/:id/:bet', approvedOnly, async (req, res) => {
   res.json({ success: true, result: { ok: r.ok, n: r.n, total: r.total, tries: r.tries, full: r.full, left: r.left, say: r.say } });
 });
 
-// ---------------- Dars yozuviga rozilik ----------------
-router.get('/rozilik', approvedOnly, async (req, res) => {
-  res.json({ success: true, title: rozilik.TITLE, text: rozilik.TEXT, mine: req.staffView ? null : await rozilik.of(req.student.id) });
-});
-router.post('/rozilik', approvedOnly, async (req, res) => {
-  if (req.staffView) return fail(res, 400, "Siz ustoz sifatida kirgansiz: rozilikni o'quvchi yoki ota-onasi beradi.");
-  try {
-    const mine = await rozilik.set(req.student.id, req.body || {});
-    require('../class/ws').roziChanged(req.student.id, mine.ok);
-    res.json({ success: true, mine });
-  } catch (e) { if (!e.expose) throw e; fail(res, e.status, e.message); }
-});
+// ---------------- Dars yozuvi shartlari ----------------
+router.get('/rozilik', (req, res) => { res.json({ success: true, title: rozilik.TITLE, text: rozilik.TEXT }); });
 
 router.get('/me', async (req, res) => {
   const s = req.student;
   const approved = school.isApproved(s);
-  const [nicks, lessons, hws, videos, league, bets, rozi] = await Promise.all([
+  const [nicks, lessons, hws, videos, league, bets] = await Promise.all([
     linkedNicks(s),
     req.staffView ? Lesson.findCurrent() : approved ? school.lessonsForStudent(s) : [],
     approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
-    school.videosForStudent(s), school.league(10), approved && !req.staffView ? betsOf(s) : { pages: [], open: [] },
-    approved && !req.staffView ? rozilik.of(s.id).catch(() => null) : null
+    school.videosForStudent(s), school.league(10), approved && !req.staffView ? betsOf(s) : { pages: [], open: [] }
   ]);
   res.json({
     success: true,
@@ -181,7 +170,6 @@ router.get('/me', async (req, res) => {
       openChapters: Array.isArray(s.open_chapters) ? s.open_chapters : ['b1'],
       openTopics: bets.open // darsda o'tilgan kitob mavzulari: O'rganish bo'limida ham ochiladi
     },
-    rozilik: rozi, // dars yozuvi shartlari: { answered, ok }
     bets: bets.pages, // uyga vazifa: kitob betlari
     puzzle: school.puzzleState(s),
     // Donat: Click do'kon raqamlari Render'da bo'lsa ko'rinadi (bular maxfiy kalit emas)

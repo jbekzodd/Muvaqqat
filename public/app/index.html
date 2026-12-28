@@ -516,10 +516,7 @@
   .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
   .sheet h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
   .sheet .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-  .sheet .rozi { margin: 0 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.5; max-height: 42vh; overflow-y: auto; } .sheet .rozi li { margin-bottom: 7px; }
-  .sheet .rozi ~ .btn + .btn { margin-top: 8px; }
-  .sheet .rozi-who label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; } .sheet .rozi-who input { width: 20px; height: 20px; flex: none; accent-color: var(--accent, #5bea3a); }
-  .sheet .rozi-who + input { width: 100%; box-sizing: border-box; min-height: 46px; margin: 8px 0 10px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line, #8884); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+  .sheet .rozi { margin: 0 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.5; max-height: 60vh; overflow-y: auto; } .sheet .rozi li { margin-bottom: 7px; }
   .perfs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
   .perfs div { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
   .perfs small { color: var(--muted); font-weight: 800; font-size: 12px; } .perfs b { display: block; font-size: 22px; font-weight: 800; } .perfs span { color: var(--muted); font-size: 12px; }
@@ -614,12 +611,6 @@
         <button class="rate" data-acct="lichess"><small>LICHESS</small><b id="hLichess">ulash →</b></button>
         <button class="rate" data-acct="chesscom"><small>CHESS.COM</small><b id="hChess">ulash →</b></button>
       </div>
-    </div>
-
-    <div class="card" id="roziCard" style="margin-top:12px" hidden>
-      <h4 style="margin:0 0 2px;font-size:16px;font-weight:800">Dars yozuvi shartlari</h4>
-      <p class="muted" style="margin:0 0 10px;font-size:13px">Jonli darslar videoga yozib olinadi. O'qib chiqing va javob bering. 18 yoshgacha bo'lsa, ota-ona javob beradi.</p>
-      <button class="btn primary block" id="roziGo">O'qish va javob berish</button>
     </div>
 
     <div class="card" id="reviewCard" style="margin-top:12px" hidden>
@@ -814,7 +805,7 @@
     <div class="label">Shaxmat akkauntlarim</div>
     <div class="card" style="padding-top:2px;padding-bottom:2px">
       <button class="acct" data-acct="lichess"><span class="lg li">♞</span><span class="tx"><b>Lichess</b><span id="pLichess">ulanmagan</span></span><span class="rt" id="pLichessR"></span><span class="chev">›</span></button>
-      <button class="acct" id="roziRow" hidden><span class="lg">⏺</span><span class="tx"><b>Dars yozuviga rozilik</b><span id="roziNow"></span></span><span class="rt"></span><span class="chev">›</span></button>
+      <button class="acct" id="roziRow"><span class="lg">⏺</span><span class="tx"><b>Dars yozuvi shartlari</b><span>Jonli dars yozuvidan kim foydalanadi</span></span><span class="rt"></span><span class="chev">›</span></button>
       <button class="acct" data-acct="chesscom"><span class="lg cc">♟</span><span class="tx"><b>Chess.com</b><span id="pChess">ulanmagan</span></span><span class="rt" id="pChessR"></span><span class="chev">›</span></button>
     </div>
 
@@ -2006,7 +1997,6 @@ const loadMe = async () => {
   course.render(); groupBoard.load();
   renderSchedule(me.lessons);
   renderHomework(me.homework, me.homeworkDone, me.bets);
-  paintRozi(me.rozilik);
   renderLeague(me.league);
 };
 
@@ -2244,24 +2234,14 @@ $('reviewGo').onclick = () => pickGame();
 
 // ---------------- Pastdan chiqadigan oyna ----------------
 let sheetKind = '';
-// ---------- Dars yozuviga rozilik ----------
-let roziState = null;
-const paintRozi = (r) => {
-  roziState = r; $('roziCard').hidden = !r || r.answered; $('roziRow').hidden = !r;
-  $('roziNow').textContent = !r?.answered ? 'javob berilmagan' : r.ok ? 'rozi' : 'rozi emas';
-};
+// ---------- Dars yozuvi shartlari (Profil) ----------
 const roziSheet = async () => {
   openSheet(el('h3', '', 'Dars yozuvi shartlari'), el('p', 'sub', 'Yuklanmoqda…'));
   let d; try { d = await api('GET', '/rozilik'); } catch (e) { return openSheet(el('h3', '', 'Dars yozuvi shartlari'), el('p', 'sub', e.message), btnEl('Yopish', 'block', closeSheet)); }
   const list = el('ol', 'rozi'); d.text.forEach((t) => list.append(el('li', '', t)));
-  const who = el('div', 'rozi-who'); let pick = null;
-  for (const [v, t] of [['ota-ona', "Men o'quvchining ota-onasi yoki vasiysiman"], ['katta', "Men o'quvchiman, 18 yoshga to'lganman"]]) { const l = el('label'); const i = document.createElement('input'); i.type = 'radio'; i.name = 'roziWho'; i.onchange = () => { pick = v; }; l.append(i, el('span', '', t)); who.append(l); }
-  const name = document.createElement('input'); name.placeholder = 'Ism-familiyangiz'; name.maxLength = 80; name.autocomplete = 'name'; name.setAttribute('aria-label', 'Ism-familiyangiz');
-  const err = el('p', 'sub'); err.setAttribute('role', 'alert');
-  const go = async (ok) => { try { const r = await api('POST', '/rozilik', { ok, who: pick, name: name.value }); paintRozi(r.mine); closeSheet(); toast(ok ? 'Rahmat, roziligingiz saqlandi.' : "Saqlandi: kamera va ovoz yozuvga kirmaydi."); } catch (e) { err.textContent = e.message; } };
-  openSheet(el('h3', '', d.title), list, who, name, err, btnEl('Roziman', 'primary block', () => go(true)), btnEl('Rozi emasman', 'block', () => go(false)));
+  openSheet(el('h3', '', d.title), list, btnEl('Yopish', 'block', closeSheet));
 };
-$('roziGo').onclick = roziSheet; $('roziRow').onclick = roziSheet;
+$('roziRow').onclick = roziSheet;
 
 const openSheet = (...nodes) => {
   sheetKind = '';

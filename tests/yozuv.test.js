@@ -1,4 +1,4 @@
-/** Dars yozuvi: rozilik sukut bo'yicha "yo'q", o'quvchilarga faqat ustoz tasdig'idan keyin ketadi, bo'lak ikki marta yuborilmaydi. */
+/** Dars yozuvi: o'quvchilarga faqat ustoz tasdig'idan keyin ketadi, bo'lak ikki marta yuborilmaydi. */
 const { Readable } = require('stream');
 const fs = require('fs');
 
@@ -31,19 +31,9 @@ beforeAll(() => { fs.writeFileSync(mockBin, '#!/bin/sh\nfor a; do o=$a; done\nec
 afterAll(() => fs.rmSync(mockBin, { force: true }));
 beforeEach(() => { mockKv.clear(); jest.clearAllMocks(); });
 
-test("rozilik: javob bermagan o'quvchi rozi emas, rozi bo'lish uchun kim va ism shart", async () => {
-  expect(await rozilik.allows('a')).toBe(false);
-  await expect(rozilik.set('a', { ok: true })).rejects.toThrow(/Kim/);
-  await expect(rozilik.set('a', { ok: true, who: 'ota-ona', name: ' ' })).rejects.toThrow(/ism/);
-  await rozilik.set('a', { ok: true, who: 'ota-ona', name: 'Dilbar Karimova' });
-  expect(await rozilik.allows('a')).toBe(true);
-  await rozilik.set('a', { ok: false });
-  expect(await rozilik.of('a')).toEqual({ answered: true, ok: false, who: null, name: null });
-});
-
-test("matn o'zgarsa eski rozilik hisobga o'tmaydi", () => {
-  expect(rozilik._test.isYes({ v: rozilik.VERSION - 1, ok: true })).toBe(false);
-  expect(rozilik._test.view({ v: rozilik.VERSION - 1, ok: true }).answered).toBe(false);
+test("ro'yxatdan o'tganda shartlar qabul qilingani yozib qo'yiladi", async () => {
+  await rozilik.accept('a');
+  expect(JSON.parse(mockKv.get('rozilik|a'))).toMatchObject({ v: rozilik.VERSION, at: expect.any(String) });
 });
 
 test("bo'lak faqat ustozga ketadi, qayta yuborilsa ikkinchi marta ketmaydi", async () => {

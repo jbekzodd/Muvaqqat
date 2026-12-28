@@ -75,18 +75,6 @@ const studyOut = (room) => {
     for (const s of p.sockets) send(s, msg);
   }
 };
-// Kim dars yozuviga rozi: faqat ustozga boradi. Bilib bo'lmasa (baza javob bermasa) rozi emas deb olinadi
-const roziOut = (room) => toPid(room, 'host', { t: 'rozi', list: [...room.people.values()].filter((p) => p.rozi).map((p) => p.pid) });
-const askRozi = async (room, pid) => {
-  let ok = false;
-  try { ok = await require('../services/rozilik').allows(pid.slice(2)); } catch (e) { logger.warn(`Rozilik o'qilmadi: ${e.message}`); }
-  const p = room.people.get(pid);
-  if (p) { p.rozi = ok; roziOut(room); }
-};
-// O'quvchi ilovada rozilik bersa yoki qaytarib olsa, ochiq darsda ham darrov o'zgaradi
-const roziChanged = (studentId, ok) => {
-  for (const room of R._rooms.values()) { const p = room.people.get(`s:${studentId}`); if (p) { p.rozi = !!ok; roziOut(room); } }
-};
 const recOut = (room) => toRoom(room, { t: 'rec', on: !!room.rec });
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
@@ -185,8 +173,7 @@ const handlers = {
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
     if (room.wall && W.isStudent(who.pid)) toStaff(room, { t: 'wcell', cell: W.cell(room.wall.boards.get(who.pid), room.wall) });
-    if (who.pid === 'host') { toRoom(room, { t: 'host', on: true }, ws); roziOut(room); }
-    else if (W.isStudent(who.pid)) askRozi(room, who.pid);
+    if (who.pid === 'host') toRoom(room, { t: 'host', on: true }, ws);
   },
 
   move(ws, m) {
@@ -377,4 +364,4 @@ const attach = (server) => {
   return wss;
 };
 
-module.exports = { attach, closeRoom, announceFile, studyOut, roziChanged, handlers, PATH };
+module.exports = { attach, closeRoom, announceFile, studyOut, handlers, PATH };

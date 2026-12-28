@@ -1,6 +1,6 @@
 /**
  * Dars yozuvi: hammasi ustozning brauzerida. Ekran emas, alohida kadr chiziladi:
- * doska, strelkalar, yurishlar va faqat ROZI bo'lgan o'quvchilarning kamerasi. Ovozga ham faqat ustoz va rozi o'quvchilar kiradi.
+ * doska, strelkalar, yurishlar va kameralar. Ovozga ustoz va hamma o'quvchi kiradi.
  * Yozuv bo'laklanadi (har biri alohida ochiladigan video) va bitta-bittadan serverga yuboriladi, server uni ustozning Telegram'iga tashlaydi.
  */
 const W = 1280; const H = 720; const FPS = 10;
@@ -28,7 +28,7 @@ const fenPieces = (fen) => {
 
 /**
  * o.scene() -> { title, sub, note, moves, board: { pieces|fen, orientation, lastMove, shapes } }
- * o.people() -> [{ pid, name, stream, video }]: ustoz ('me') va faqat rozi o'quvchilar
+ * o.people() -> [{ pid, name, stream, video }]: ustoz ('me') va o'quvchilar
  */
 export const createRecorder = (o) => {
   const mime = mimeOf(); if (!mime) return null;
@@ -75,7 +75,7 @@ export const createRecorder = (o) => {
     const X = 724; const R = W - X - 20;
     text('LIVO Chess Maktab', X, 40, 18, '#5bea3a', R, 800); const n = wrap(s.title, X, 70, 23, '#eef3ef', R, 2); let y = 70 + n * 31; if (s.sub) y += wrap(s.sub, X, y, 17, '#8fa596', R, 2) * 23;
     // Kameralar: yoqilganlari, ustoz birinchi
-    const cams = list.filter((p) => p.video && p.video.videoWidth && p.camOn).slice(0, 6); const cols = cams.length > 2 ? 2 : 1; const cw = cols === 2 ? (R - 12) / 2 : Math.min(R, cams.length > 1 ? 270 : 360); const ch = cw * 0.72; y += 4;
+    const cams = list.filter((p) => p.video && p.video.videoWidth && p.camOn).slice(0, 12); const cols = cams.length > 4 ? 3 : cams.length > 2 ? 2 : 1; const cw = cols > 1 ? (R - 12 * (cols - 1)) / cols : Math.min(R, cams.length > 1 ? 270 : 360); const ch = cw * 0.72; y += 4;
     cams.forEach((p, i) => {
       const x = X + (i % cols) * (cw + 12); const yy = y + Math.floor(i / cols) * (ch + 10); const v = p.video; const k = Math.max(cw / v.videoWidth, ch / v.videoHeight); const sw = cw / k; const sh = ch / k;
       g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, x, yy, cw, ch); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, yy + ch - 26, cw, 26); text(p.name, x + 8, yy + ch - 8, 15, '#fff', cw - 16);
