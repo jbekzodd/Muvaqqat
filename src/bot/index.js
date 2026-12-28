@@ -98,6 +98,9 @@ const staffOnly = (fn) => m.safe(async (ctx) => {
 bot.action('st_help', staffOnly(st.help));
 bot.action('st_today', staffOnly(st.today));
 bot.action('st_groups', staffOnly(st.groupsList));
+bot.action(/^gm:(.+)$/, staffOnly(st.memOpen));
+bot.action(/^gmt:(\d+)$/, staffOnly(st.memToggle));
+bot.action(/^gmp:(\d+)$/, staffOnly(st.memPage));
 bot.action(/^stg:(.+)$/, staffOnly(st.groupCard));
 bot.action('st_msg', staffOnly(st.msgStart));
 bot.action('mpick', staffOnly(st.pickStudent));

@@ -94,6 +94,14 @@ const setMembers = async (groupId, studentIds) => {
   }
 };
 
+// Bitta o'quvchini guruhga qo'shish yoki chiqarish: qolganlarining yozuvi o'zgarmaydi
+const setMember = async (groupId, studentId, on) => {
+  const { error } = on
+    ? await supabase.from('group_members').upsert({ group_id: groupId, student_id: studentId }, { onConflict: 'group_id,student_id', ignoreDuplicates: true })
+    : await supabase.from('group_members').delete().eq('group_id', groupId).eq('student_id', studentId);
+  if (error) throw error;
+};
+
 const create = async (b) => {
   const row = clean({ days: [1, 3, 5], start_time: '18:00', ...b });
   if (!row.name) fail('Guruh nomini yozing.');
@@ -227,6 +235,6 @@ const rapidPlayedSinceLesson = async (s) => {
 
 module.exports = {
   DAY_NAMES, DAY_SHORT, nowTashkent, toMinutes, atTashkent, scheduleText,
-  list, get, create, update, remove, setMembers, members, groupsOfStudent, todaysGroups, nextLesson, previousLessonDay,
+  list, get, create, update, remove, setMembers, setMember, members, groupsOfStudent, todaysGroups, nextLesson, previousLessonDay,
   attendanceOf, markAttendance, attendanceReport, rapidGamesTotal, snapshotRapid, rapidPlayedSinceLesson
 };
