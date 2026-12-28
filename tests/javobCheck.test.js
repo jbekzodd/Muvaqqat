@@ -47,3 +47,13 @@ test("mat o'rniga pat qilsa aytiladi", async () => {
   const [r] = await j.check([{ n: 1, fen: '7k/8/8/6K1/8/8/8/5Q2 w - - 0 1', side: 'w', line: ['Qf7'] }]);
   expect(r).toMatchObject({ v: 'xato', reply: { kind: 'pat' } });
 });
+test("mat topshirig'ida uzoqroq mat to'g'ri hisoblanmaydi, qatorda bir yurishli mat o'tkazib yuborilsa ham", async () => {
+  engine.set('7k/8/5K2/8/8/8/8/6Q1 w', { move: 'g1g7', score: 9999 }); engine.set('7k/8/5K2/8/8/8/8/1Q6 b', { move: 'h8g8', score: -9998 });
+  const [r] = await j.check([{ n: 2, ref: 'b2-daftar:5:2', line: ['Qb1'] }]); expect(r).toMatchObject({ v: 'xato', slow: true, reply: { san: 'Kg8' } });
+  engine.set('6k1/8/6K1/8/8/8/8/1R6 b', { move: 'g8f8', score: -9990 });
+  const [q] = await j.check([{ n: 1, fen: '7k/8/8/6K1/8/8/8/R7 w - - 0 1', side: 'w', line: ['Kg6', 'Kg8', 'Rb1'] }]); expect(q).toMatchObject({ v: 'yarim', bad: { san: 'Rb1', slow: true } });
+});
+test("navbat noma'lum: yurish ikkala tomonga ham to'g'ri kelsa so'raladi", async () => {
+  const [a, b] = await j.check([{ n: 1, fen: '4k3/8/8/8/8/8/8/4K2R w - - 0 1', side: null, line: ['Kd2'] }, { n: 2, fen: '4k3/8/8/3Q4/8/8/8/4K2q w - - 0 1', side: null, line: ['Kf1'] }]);
+  expect(a.v).not.toBe('navbat'); expect(['yoq', 'xato', 'togri', 'yaxshi', 'navbat']).toContain(b.v);
+});

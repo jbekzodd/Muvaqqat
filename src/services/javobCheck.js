@@ -60,7 +60,7 @@ const find = async ({ diagrams, bet } = {}) => {
   // Bitta diagramma: faqat deyarli aynan bir xil bo'lsa. Bir nechta bo'lsa: yarmidan ko'pi shu betdan chiqishi kerak
   if (top && top.exact && (seen.length === 1 ? true : top.hits * 2 > seen.length) && !(rank[1] && rank[1].score === top.score && seen.length === 1 && !bet)) {
     const [id, no] = top.k.split(':'); const b = await kitob.get(id); const p = b.pages[no];
-    return { page: { id, bet: p.bet, book: b.title, title: p.title }, items: p.ex.map((x, i) => item(b, p, x, i)) };
+    return { page: { id, bet: p.bet, book: b.title, title: p.title }, items: p.ex.map((x, i) => (x ? item(b, p, x, i) : { n: i + 1, fen: null, k: 'm', legal: [] })) };
   }
   // Kitobda yo'q: AI o'qigan pozitsiyaning o'zi, qoidaga to'g'ri kelsa
   return { page: null, items: list.map((d) => {
@@ -92,7 +92,12 @@ const one = async ({ ref, fen, side, line, text } = {}) => {
   const x = await exOf(ref); const list = (Array.isArray(line) ? line : []).map((s) => String(s).slice(0, 12)).filter(Boolean).slice(0, 9);
   if (x && x.k !== 'm' && x.k !== 't') { const t = String(text || list.join(' ')).slice(0, 80); return t ? { v: kitob.judge(x, { text: t }) ? 'togri' : 'xato' } : { v: 'noaniq' }; }
   if (!list.length) return { v: 'noaniq' };
-  const start = x ? (x.k === 't' ? x.at : x.fen) : mc.fullFen(fen, side); const c = start && load(start); if (!c) return { v: 'noaniq' };
+  let start = x ? (x.k === 't' ? x.at : x.fen) : mc.fullFen(fen, side);
+  if (!x && side !== 'w' && side !== 'b') { // navbat noma'lum: yurish faqat bir tomonga to'g'ri kelsa, o'sha
+    const fits = ['w', 'b'].map((s) => mc.fullFen(String(fen || '').split(' ')[0], s)).filter((f) => { const g = f && load(f); return g && play(g, list[0]); });
+    if (fits.length > 1) return { v: 'navbat' }; if (fits.length) [start] = fits;
+  }
+  const c = start && load(start); if (!c) return { v: 'noaniq' };
   const me = c.turn(); let prev = null; let first = null;
   for (let i = 0; i < list.length; i++) {
     const mine = c.turn() === me; const before = c.fen(); const m = play(c, list[i]);
@@ -102,10 +107,13 @@ const one = async ({ ref, fen, side, line, text } = {}) => {
       if (first && !first.ask) { const b = new Chess(before); if (b.moves().length > 1) { const r = await answerTo(b); if (r?.san && r.san !== m.san) first.ask = r; } }
       prev = m.san; continue;
     }
-    let v;
+    let v; let slow = false;
     if (i === 0 && x) v = x.ok.includes(uci(m)) ? 'togri' : null;
-    if (!v) { if (c.isCheckmate()) v = 'togri'; else { const r = await mc.check({ fen: before, side: me, moves: [uci(m)], movetime: MOVETIME }); if (!r.ok) return i === 0 ? { v: 'noaniq', san: m.san } : first; v = r.results[0].verdict; } if (i === 0 && x && v === 'togri') v = 'yaxshi'; }
-    if (v === 'xato') { const reply = await answerTo(c); return i === 0 ? { v, san: m.san, reply } : { ...first, ask: undefined, v: 'yarim', bad: { after: prev, san: m.san, reply } }; }
+    if (!v) { if (c.isCheckmate()) v = 'togri'; else { const r = await mc.check({ fen: before, side: me, moves: [uci(m)], movetime: MOVETIME }); if (!r.ok) return i === 0 ? { v: 'noaniq', san: m.san } : first; v = r.results[0].verdict; }
+      // Mat topshirig'ida uzoqroq mat hisob emas; qatorda bir yurishli matni o'tkazib yuborish ham xato
+      if (v !== 'xato' && !c.isCheckmate() && (i === 0 ? x && /#/.test(x.say || '') : new Chess(before).moves().some((q) => q.endsWith('#')))) { v = 'xato'; slow = true; }
+      if (i === 0 && x && v === 'togri') v = 'yaxshi'; }
+    if (v === 'xato') { const bad = { san: m.san, reply: await answerTo(c), ...(slow ? { slow } : {}) }; return i === 0 ? { v, ...bad } : { ...first, ask: undefined, v: 'yarim', bad: { after: prev, ...bad } }; }
     if (i === 0) first = { v, san: m.san, mate: c.isCheckmate() || undefined };
   }
   return first;
