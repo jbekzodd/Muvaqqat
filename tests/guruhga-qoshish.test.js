@@ -1,4 +1,5 @@
 // Botdagi guruh oynasidan o'quvchi qo'shish: ism bosilganda qo'shiladi yoki chiqariladi, darrov saqlanadi.
+process.env.SUPABASE_URL ||= 'http://localhost'; process.env.SUPABASE_KEY ||= 'x'; process.env.BOT_TOKEN ||= '1:x';
 jest.mock('../src/services/groups'); jest.mock('../src/models/Student'); jest.mock('../src/services/staff', () => ({ can: (s, p) => s.perms.includes(p) }));
 const G = require('../src/services/groups'); const Student = require('../src/models/Student'); const h = require('../src/bot/handlers/staffHandler');
 const ctx = (match, perms = ['groups']) => ({ from: { id: 1 }, staff: { id: 't', role: 'owner', perms }, match: [null, match], callbackQuery: { message: {} }, answerCbQuery: jest.fn(), editMessageText: jest.fn(), reply: jest.fn() });
