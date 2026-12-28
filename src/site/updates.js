@@ -4,6 +4,11 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-28', title: "Jonli darsni yozib olish", items: [
+    "Ustoz jonli darsni yozib oladi: doska, yurishlar, kameralar va ovoz bitta videoda.",
+    "Yozuv dars tugagach Telegram'ga keladi. Tushunmay qolgan mavzuni guruh o'quvchilari qayta ko'rib oladi.",
+    "Dars yozuvi shartlari ro'yxatdan o'tishda va ilovaning Profil bo'limida turadi.",
+  ] },
   { date: '2026-12-27', title: "Donani bosib yurish, tahlil foizi va kitobdan uyga vazifa", items: [
     "Donani surish ham, bosib keyin katakni bosish ham birdek ishlaydi.",
     "O'yin kartasidan kirganda Telegram'ning yuborish oynasi endi o'zi ochilmaydi.",
