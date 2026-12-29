@@ -23,7 +23,7 @@ test('faqat ustoz ochgan o\'quvchiga: begona, tasdiqlanmagan va ochilmagan betda
   const next = await scan({ message: { text: '/start rabc' } }); expect(next).toHaveBeenCalled(); expect(await B.handle(photo())).toBe(false);
 });
 test('QR, keyin rasm: AI kalitni ko\'rmaydi, natija va xatolar aytiladi, javob oshkor bo\'lmaydi', async () => {
-  await scan(); expect(out[0][0]).toMatch(/rasmini shu yerga yuboring/); expect(JSON.stringify(out[0][1])).toMatch(/bet\.html\?b=b2-plus&p=4/);
+  await scan(); expect(out[0][0]).toMatch(/2-bosqich, /); expect(out[0][0]).toMatch(/rasmini shu yerga yuboring/); expect(JSON.stringify(out[0][1])).toMatch(/bet\.html\?b=b2-plus&p=4/);
   mock.read = { ok: true, text: '[{"n":1,"text":"♖a8#"},{"n":2,"text":"Ra7"}]' }; expect(await B.handle(photo())).toBe(true);
   expect(mock.asked.prompt).not.toMatch(/MAXFIY|a1a8|Ra8/); expect(mock.graded[0][0]).toBe('s1'); const t = out[out.length - 1][0]; expect(t).toMatch(/1 \/ 2/); expect(t).toMatch(/Qayta o'ylab ko'ring: 2/); expect(t).not.toMatch(/MAXFIY/);
   mock.read = { ok: true, text: '[{"n":1,"text":"Ra8"},{"n":2,"text":"R a8+"}]' }; await B.handle(photo()); expect(out[out.length - 1][0]).toMatch(/Hammasi to'g'ri/); expect(await B.handle(photo())).toBe(false);
