@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link href="/brand/doska.css?v=1" rel="stylesheet">
+<script src="/brand/livo-uslub.js?v=1"></script>
 <script src="/brand/doska.js?v=1" defer></script>
 <meta name="robots" content="noindex">
 <title>Partiya tahlili</title>
@@ -12,13 +13,13 @@
 <script src="/brand/tg-oyna.js?v=1"></script>
 <script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
-<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/lib/shrift/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="/play/doska.js">
 <link rel="modulepreload" href="/lib/chessground-9.1.1.js">
 <link rel="modulepreload" href="/lib/chess-1.0.0.js">
 <link rel="modulepreload" href="/play/voice.js">
 <link rel="modulepreload" href="/review/clock.js">
-<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/shrift-2.css" rel="stylesheet">
 <link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root {
@@ -31,7 +32,7 @@
   body[data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
-  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font: 600 15px/1.4 Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
   svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .app { max-width: 480px; margin: 0 auto; padding: 14px 16px 40px; }
@@ -45,6 +46,7 @@
   .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .pl { padding: 12px; }
   .pl .nm { display: flex; align-items: center; gap: 7px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .nm .nn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pl .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid #555; }
   .pl .dot.w { background: #f2f2f2; } .pl .dot.b { background: #111; }
   .pl .acc { font-size: 26px; font-weight: 800; margin-top: 6px; line-height: 1; }
@@ -63,7 +65,7 @@
 
   .cg-wrap.board { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
   .cg-wrap cg-board { background-color: var(--sq-light); background-image: conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); background-size: 25% 25%; }
-  .cg-wrap coords { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 10px; }
+  .cg-wrap coords { font-family: Archivo, sans-serif; font-weight: 800; font-size: 10px; }
   .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(even) { color: var(--sq-light); }
   .cg-wrap coords.ranks coord:nth-child(even), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-dark); }
   .orientation-black coords.ranks coord:nth-child(odd), .orientation-black coords.files coord:nth-child(even) { color: var(--sq-dark); }
@@ -179,6 +181,8 @@
   .cg-wrap svg.cg-shapes line, .cg-wrap svg.cg-custom-svgs line { stroke-linecap: round; }
   .cg-wrap svg.cg-shapes { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 </style>
+<link href="/brand/livo-look.css?v=2" rel="stylesheet">
+<link href="/brand/livo-dona.css?v=1" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -221,7 +225,7 @@
    </div><div class="right">
     <div class="card lines" id="lines"><div class="hd">Dvigatel variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
 
-    <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">🔊 Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
+    <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
     <div class="gwrap"><svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg><div id="turns"></div></div>
 
@@ -254,7 +258,7 @@ import { readClocks, fromLeft, paceOf, paceText, fmtTime } from '/review/clock.j
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes?.(); } catch (_) {} try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes?.(); } catch (_) {} try { tg.setHeaderColor('#0d1c12'); tg.setBackgroundColor('#0d1c12'); } catch (_) {} }
 try { const b = localStorage.getItem('livo_board'); if (b) document.body.dataset.board = JSON.parse(b); } catch (_) {}
 
 const goBack = () => { if (history.length > 1) history.back(); else if (tg) tg.close(); };
@@ -303,7 +307,8 @@ $('meta').textContent = [input.opening || header.Opening, input.url].filter(Bool
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
 const { winPct: winChance, sideAccuracy, kindOf, turning } = window.LivoAcc; // Telegram'dagi tahlil bilan bitta formula
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
-const SYMBOL = { inaccuracy: '?!', mistake: '?', blunder: '??' };
+const U = window.LivoUslub; // donali yozuv va belgilar (brand/livo-uslub.js)
+const SYMBOL = { inaccuracy: U.mark('inaccuracy'), mistake: U.mark('mistake'), blunder: U.mark('blunder') };
 const fmtScore = (e) => {
   if (!e) return '';
   if (e.mate !== null && e.mate !== undefined) return `#${e.mate}`;
@@ -554,12 +559,15 @@ const showPly = (p, animate = true) => {
   if (last && v && ['inaccuracy', 'mistake', 'blunder'].includes(v.kind) && prevBest) {
     shapes.push({ orig: prevBest.slice(0, 2), dest: prevBest.slice(2, 4), brush: 'green' });
   }
+  // Doskaning o'zida belgi: xato yurgan dona burchagida ?!, ? yoki ??, eng yaxshi yurishda yulduzcha
+  const MARK = ['best', 'inaccuracy', 'mistake', 'blunder'].includes(v?.kind) && U.mark(v.kind);
+  if (last && MARK) shapes.push({ orig: last.to, customSvg: { html: MARK.replace('<svg ', '<svg x="60" y="-8" width="46" height="46" style="width:46px;height:46px" ') } });
   cg.setAutoShapes(shapes);
 
   // Murabbiy izohi
   const box = $('coach');
   if (!last) { box.innerHTML = `<h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang. Istalgan joyda figurani o'zingiz surib, "bunday yursam nima bo'lardi" deb sinab ko'rishingiz mumkin.</p>`; }
-  else if (!v) { box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}</h3><p>Bu yurish hali tahlil qilinmoqda…</p>`; }
+  else if (!v) { box.innerHTML = `<h3>${moveNo(ply - 1)} ${U.fig(last.san)}</h3><p>Bu yurish hali tahlil qilinmoqda…</p>`; }
   else {
     const who = last.color === 'w' ? names.white.name : names.black.name;
     let text;
@@ -577,7 +585,7 @@ const showPly = (p, animate = true) => {
         (bestSan ? `Eng yaxshisi <b>${esc(bestSan)}</b> edi (doskada yashil o'q)` + (pvSan.length > 1 ? `: ${esc(pvSan.join(' '))}` : '') + '.' : '') +
         ` Baho: ${fmtScore(evals[ply - 1])} → ${fmtScore(evals[ply])}.`;
     }
-    box.innerHTML = `<h3>${moveNo(ply - 1)} ${esc(last.san)}${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>${timeLine(ply - 1)}`;
+    box.innerHTML = `<h3>${moveNo(ply - 1)} ${U.fig(last.san)} ${SYMBOL[v.kind] || ''} <span class="tag ${v.kind}">${LABEL[v.kind]}</span></h3><p>${esc(who)}: ${text}</p>${timeLine(ply - 1)}`;
   }
   document.querySelectorAll('#moves .m').forEach((el) => el.classList.toggle('cur', Number(el.dataset.i) === ply - 1));
   const cur = document.querySelector('#moves .m.cur');
@@ -594,7 +602,7 @@ const renderMoves = () => {
     if (i < 0 || i >= moves.length) { d.className = 'm'; return d; }
     const v = verdict[i];
     d.className = 'm' + (i === ply - 1 ? ' cur' : ''); d.dataset.i = i;
-    d.innerHTML = esc(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '') + (clocks?.used[i] != null ? `<small class="t">${fmtTime(clocks.used[i])}</small>` : '');
+    d.innerHTML = U.fig(moves[i].san) + (v && SYMBOL[v.kind] ? ` <i class="c-${v.kind}">${SYMBOL[v.kind]}</i>` : '') + (clocks?.used[i] != null ? `<small class="t">${fmtTime(clocks.used[i])}</small>` : '');
     d.onclick = () => showPly(i + 1);
     return d;
   };
@@ -646,9 +654,9 @@ const sideStats = (color) => {
 // Aniqlik va xatolar soni (har ikki tomon uchun)
 const renderPlayer = (el, color) => {
   const p = names[color]; const s = sideStats(color === 'white' ? 'w' : 'b');
-  el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span>${esc(p.name)}${p.rating ? ` <span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
+  el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span><span class="nn">${esc(p.name)}</span>${p.rating ? `<span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
     `<div class="acc">${s.acc === null ? '—' : Math.round(s.acc) + '%'}<small>aniqlik</small></div>` +
-    `<div class="cnt"><span class="c-inacc">?! ${s.inaccuracy}</span><span class="c-mistake">? ${s.mistake}</span><span class="c-blunder">?? ${s.blunder}</span></div>`;
+    `<div class="cnt"><span class="c-inacc">${U.mark('inaccuracy')} ${s.inaccuracy}</span><span class="c-mistake">${U.mark('mistake')} ${s.mistake}</span><span class="c-blunder">${U.mark('blunder')} ${s.blunder}</span></div>`;
 };
 const renderSummary = () => { renderPace(); renderPlayer($('plW'), 'white'); renderPlayer($('plB'), 'black'); };
 
@@ -660,7 +668,7 @@ const renderMoments = () => {
     const row = document.createElement('div'); row.className = 'moment';
     const who = moves[i].color === 'w' ? names.white.name : names.black.name;
     const best = evals[i]?.best ? sanOf(fens[i], evals[i].best) : null;
-    row.innerHTML = `<b class="c-${v.kind}">${moveNo(i)} ${esc(moves[i].san)}${SYMBOL[v.kind]}</b><span class="muted">${esc(who)} · ${LABEL[v.kind]}${best ? ` · yaxshisi ${esc(best)}` : ''}</span>`;
+    row.innerHTML = `<b class="c-${v.kind}">${moveNo(i)} ${U.fig(moves[i].san)} ${SYMBOL[v.kind]}</b><span class="muted">${esc(who)} · ${LABEL[v.kind]}${best ? ` · yaxshisi ${U.fig(best)}` : ''}</span>`;
     row.onclick = () => { showPly(i + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     box.append(row);
   }
@@ -783,8 +791,8 @@ const authHead = () => {
 };
 let speaking = false;
 $('vBtn').onclick = async () => {
-  if (speaking) { voice.stop(); speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil'; return; }
-  speaking = true; $('vBtn').textContent = '⏹ To\'xtatish';
+  if (speaking) { voice.stop(); speaking = false; $('vBtn').textContent = 'Ovozli tahlil'; return; }
+  speaking = true; $('vBtn').textContent = 'To\'xtatish';
   voice.unlock(); voice.stop();
   const opening = await detectOpening();
   const moments = keyMoments();
@@ -805,7 +813,7 @@ $('vBtn').onclick = async () => {
     else if (!moments.length) voice.say('16-kitob-debyut', true);
     await voice.say(null, true);
   }
-  speaking = false; $('vBtn').textContent = '🔊 Ovozli tahlil';
+  speaking = false; $('vBtn').textContent = 'Ovozli tahlil';
 };
 </script>
 </body>

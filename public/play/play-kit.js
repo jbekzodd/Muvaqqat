@@ -40,7 +40,7 @@
     { id: 'zor', e: '🔥♞', t: "Zo'r yurish!", bg: '#f97316' },
     { id: 'oylayapman', e: '🤔♜', t: "O'ylayapman…", bg: '#8b5cf6' },
     { id: 'shoh', e: '👑⚠️', t: 'Shohga ehtiyot!', bg: '#ef4444' },
-    { id: 'ferz', e: '😮♛', t: 'Ferz ketdi!', bg: '#ec4899' },
+    { id: 'ferz', e: '😮♛', t: 'Farzin ketdi!', bg: '#ec4899' },
     { id: 'vaqt', e: '⏰😅', t: 'Vaqt oz qoldi', bg: '#eab308' },
     { id: 'gg', e: '🤝🏆', t: "Yaxshi o'yin!", bg: '#14b8a6' }
   ];
@@ -113,7 +113,7 @@
     { p: 'k', from: 'e1', to: 'e8', enemies: [['p', 'b4'], ['r', 'g4']], hint: false, par: 8 },
     { p: 'q', from: 'a1', to: 'h7', enemies: [['b', 'b7'], ['b', 'h4'], ['n', 'c3']], hint: false, par: 3 }
   ];
-  const PIECE_NAMES = { r: 'Rux', b: 'Fil', q: 'Ferz', n: 'Ot', k: 'Shoh', p: 'Piyoda' };
+  const PIECE_NAMES = { r: 'Rux', b: 'Fil', q: 'Farzin', n: 'Ot', k: 'Shoh', p: 'Piyoda' };
   const FILES = 'abcdefgh';
   const xy = (sq) => [FILES.indexOf(sq[0]), Number(sq[1]) - 1];
   const name = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8 ? FILES[x] + (y + 1) : null);

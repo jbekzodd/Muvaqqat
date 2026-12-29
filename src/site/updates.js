@@ -4,9 +4,25 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-29', title: "Raqib repertuari va video tahlil o'quvchilarga ochiq", items: [
+    "Maktab o'quvchilari Play'da raqibining debyutlari, uslubi va xatolarini ko'ra oladi.",
+    "Maktab o'quvchisi kuniga 2 ta partiyasiga ovozli video tahlil oladi: botga partiya havolasini yoki yozuvini yuborsa bo'ldi.",
+  ] },
+  { date: '2026-12-29', title: "Kitob topshiriqlari: bet raqami va yangi mashqlar", items: [
+    "Har topshiriqda kitobning nechanchi beti ekani va sarlavhasi ko'rinadi.",
+    "Plus kitobi yangilandi: har mavzuga bir nechta bet, mashqlari qiyinroq, matdan himoya mashqlari almashtirildi.",
+  ] },
   { date: '2026-12-29', title: "Sahifalar tezroq ochiladi", items: [
     "Play, Maktab va jonli dars sahifalari yengillashdi: ikkinchi marta ochganda deyarli kutilmaydi.",
     "\"Eng zo'r partiyalar\" ro'yxati darrov chiqadi.",
+  ] },
+  { date: '2026-12-29', title: "Play: yangi ko'rinish", items: [
+    "Bosh ekranda har kuni bir yurishda mat masalasi, ostida vaqtlar. Vaqtni bossangiz, o'yin boshlanadi.",
+    "Donalar va doska yangidan chizildi: uch xil dona, to'rt xil doska va 3D ko'rinish bor.",
+    "O'yin tugagach natija butun ekranda chiqadi, o'z kuyimiz bilan. Ovozini shu yerning o'zida o'chirsa bo'ladi.",
+    "Botlarning reytingi har reytingli o'yindan keyin o'zgaradi, o'yin orasida qisqa gap yozadi. Gapini sozlamadan o'chirsa bo'ladi.",
+    "Profilda sokin musiqa bor, sozlamadan yoqiladi va o'chiriladi.",
+    "Yurishlar yozuvida harf o'rniga dona rasmi turadi.",
   ] },
   { date: '2026-12-29', title: "Tangalar tartibi va barqaror jonli dars", items: [
     "Tanga ustiga bosilsa, nima uchun nechta tanga berilishi, bugun nechta yig'ilgani va qayerdan olingani ko'rinadi.",

@@ -3,7 +3,7 @@
  * Boshqa hollarda baho qanday o'zgargani aytiladi, sabab to'qilmaydi. */
 (function (root, make) { if (typeof module !== 'undefined' && module.exports) module.exports = make(); else root.LivoExplain = make(); })(typeof self !== 'undefined' ? self : this, function () {
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-  const NAME = { p: 'piyoda', n: 'ot', b: 'fil', r: 'rux', q: 'ferz', k: 'shoh' };
+  const NAME = { p: 'piyoda', n: 'ot', b: 'fil', r: 'rux', q: 'farzin', k: 'shoh' };
   const SIDE = { w: 'Oq', b: 'Qora' };
   const other = (c) => (c === 'w' ? 'b' : 'w');
   const uci = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
@@ -70,7 +70,7 @@
     return a < 60 ? "o'yin teng" : a < 160 ? `${s} biroz yaxshiroq` : a < 400 ? `${s} ancha ustun` : `${s} yutish yo'lida`;
   };
 
-  // Yurish qanday foyda beradi: "otni yutadi", "ferz va ruxga birdan hujum qiladi" (kim va qaysi yurish so'zlarisiz)
+  // Yurish qanday foyda beradi: "otni yutadi", "farzin va ruxga birdan hujum qiladi" (kim va qaysi yurish so'zlarisiz)
   const idea = (Chess, m, tense) => {
     const T = tense === 'could' ? { mate: 'mat qilardi', win: 'yutardi', fork: 'birdan hujum qilardi' } : { mate: 'mat qiladi', win: 'yutadi', fork: 'birdan hujum qiladi' };
     if (m.san.includes('#')) return T.mate;

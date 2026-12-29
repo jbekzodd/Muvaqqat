@@ -628,6 +628,7 @@ const G = require('./guruh');
 G.setup({
   tg: () => telegram, bot: () => botUsername, engine: (id) => engineFn(id), opts: engineOpts, sendClip, within, entitled,
   isMax: async (p) => P.isMax(p) || (await isAdminTg(p.telegram_id)),
+  isOwn: (p) => P.tierOfPlayer?.(p).via === 'student' && !P.isPro(p), // Pro'si faqat o'quvchi bo'lgani uchun
   push: (job) => { if (!enabled || queue.length >= QUEUE_MAX) return false; queue.push(job); pump(); return true; }, ahead: waitingFor
 });
 

@@ -1,0 +1,73 @@
+/* Telegram ichidagi yengil o'yin (o'yin kartasidan ochilganda: html.game-mode).
+ * To'liq ilovaga ta'sir qilmaydi: hamma qoida .game-mode ichida. */
+.lt { position: fixed; inset: 0; z-index: 25; background: radial-gradient(120% 70% at 50% 28%, #247a4b 0, #134229 48%, #0a100d 100%); color: #fff; display: flex; flex-direction: column; font-weight: 700; }
+.lt[hidden] { display: none; }
+.lt-in { width: 100%; max-width: 460px; height: 100%; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.lt-me { display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.3; }
+.lt-me .av { width: 50px; height: 50px; border-radius: 14px; background: #fff; color: #123a26; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex: none; overflow: hidden; }
+.lt-me b { display: block; font-size: 25px; font-weight: 800; line-height: 1.1; }
+.lt-me span span { opacity: .92; font-size: 15px; }
+.lt-ot { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px 0; }
+.lt-ot { grid-auto-flow: column; align-content: center; } .lt-ot i { font-size: min(30vw, 150px); margin: 0 -12px; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .45)); } .lt-ot i:nth-child(2) { font-size: min(38vw, 190px); }
+.lt-tm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.lt-tm button { min-height: 52px; border-radius: 14px; background: #1e2922; color: #f5efdf; font-size: 17px; font-weight: 800; }
+.lt-tm button[aria-pressed="true"] { background: #f5efdf; color: #07210c; }
+.lt-pb { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 72px; border-radius: 16px; background: #5bea3a; color: #07210c; font-size: 26px; font-weight: 800; }
+
+.lt-pb svg { width: 25px; height: 25px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.lt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.lt-pb.s { min-height: 56px; font-size: 17px; background: #1e2922; color: #f5efdf; border-radius: 16px; }
+.lt-pb.s svg { fill: none; width: 22px; height: 22px; }
+
+/* Kerakmas qismlar */
+.lt-boot body { background: #1f6a42; } .lt-boot .app, .lt-boot nav.tabbar { visibility: hidden; }
+.lt-on nav.tabbar, .lt-on #menuBtn, .lt-on #drawer { display: none; }
+.game-mode .sheet { background: #131b16; }
+
+/* Raqib qidirish va "topildi" oynasi: tepada raqib, pastda siz */
+.lt-vs { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 1fr 1fr; color: #fff; text-align: center; }
+.lt-vs > .o, .lt-vs > .men { display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; }
+.lt-vs > .o { background: #0a100d; } .lt-vs > .men { background: #1f6a42; }
+.lt-vs .av { width: 104px; height: 104px; border-radius: 30px; font-size: 46px; font-weight: 800; display: grid; place-items: center; background: #1e2922; color: #f5efdf; overflow: hidden; }
+.lt-vs .men .av { background: #fff; color: #123a26; }
+.lt-vs b { font-size: 25px; font-weight: 800; line-height: 1.15; } .lt-vs small { font-size: 17px; font-weight: 600; opacity: .88; font-variant-numeric: tabular-nums; }
+.lt-vs .c { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px; border-radius: 26px; background: #fff; color: #07210c; display: grid; place-items: center; font-size: 42px; font-weight: 800; transform: rotate(-6deg); }
+.lt-vs .c.pop { animation: ltPop .28s ease-out; }
+.lt-vs .lt-pb.s { width: auto; padding: 0 24px; margin-top: 10px; }
+.lt-vs .av.wait i { font-size: 74px; } .lt-vs .av.wait i { width: 66px; height: 66px; animation: ltHop 1.1s ease-in-out infinite; }
+.lt-bot { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; background: #1e2922; color: #f5efdf; text-align: left; opacity: 0; transition: opacity .3s; }
+.lt-bot.on { opacity: 1; } .lt-bot .bv { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex: none; }
+.lt-bot b { font-size: 16px; display: block; } .lt-bot small { font-size: 13.5px; }
+@keyframes ltPop { from { transform: rotate(-6deg) scale(.6); } }
+@keyframes ltHop { 50% { transform: translateY(-12px) rotate(-6deg); } }
+
+/* O'yin: doska chetdan chetgacha, katta soat, uchta tugma */
+.game-mode #s-game.on { background: #0a100d; }
+.game-mode .lt-play #s-game .top { display: none; }
+.game-mode .lt-play #s-game:not(.wide) :is(.moves, .nav) { display: none !important; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) #gPlay .gpin { flex: 1; margin-top: 0; display: flex; flex-direction: column; background: none; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) .gpin .player { flex: 1; min-height: 62px; }
+.game-mode .lt-play:not(.lt-chat) #s-game:not(.wide) .gpin .boardwrap { flex: none; }
+.game-mode .lt-play #s-game:not(.wide) .glow { flex: none; overflow: visible; }
+.game-mode .gpin .player .av { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; }
+.game-mode .gpin .player .nm b { font-size: 17px; }
+.game-mode .gpin .clock { font-size: 34px; min-width: 116px; padding: 4px 14px; border-radius: 14px; }
+.game-mode .actions { padding-bottom: 6px; }
+.game-mode .actions .btn { min-height: 52px; font-size: 15px; flex-direction: row; gap: 8px; }
+.game-mode .gpin .player .caps { height: 16px; }
+.game-mode #gWait { background: none; display: grid; align-content: center; }
+.game-mode #gWait[hidden] { display: none !important; }
+
+/* Yakun: umumiy natija oynasi (uslub.css), kichik doska o'rnida jadval */
+.game-mode .go-m .go-board, .game-mode .go-in { display: none; }
+.lt-tb { width: 100%; max-width: 400px; margin: 6px 0 0; padding: 4px 16px; border-radius: 20px; background: rgba(10, 16, 13, .5); color: #f5efdf; text-align: left; }
+.lt-tb div { display: flex; align-items: center; gap: 14px; min-height: 46px; border-bottom: 1px solid rgba(245, 239, 223, .12); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lt-tb div:last-child { border: 0; }
+.lt-tb i { font-style: normal; width: 16px; opacity: .7; } .lt-tb b { margin-left: auto; font-weight: 800; } .lt-tb .me { font-weight: 800; color: #5bea3a; }
+.game-mode .result { margin: 6px 0 0; padding: 12px; }
+@media (max-height: 620px) { .lt-ot i { font-size: 76px; } .lt-ot i:nth-child(2) { font-size: 96px; } .lt-tb div { min-height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .lt-vs *, .lt-ot * { animation: none !important; } }
+
+.lt-vs #seekInfo { max-width: 300px; min-height: 20px; font-size: 14px; }
+.game-mode #goTahlil[hidden] ~ #goNew { grid-column: span 2; }
+.game-mode .duel { display: none; }

@@ -38,10 +38,15 @@ const playButton = (ctx, text = "♟ O'ynash") => paint(Markup.button.callback(t
 
 // Kartani ochgan odam qaysi bo'limga (#g=..., #v=feed) o'tishi kerakligini eslab turamiz
 const pendingGo = new Map();
+// Karta tugmalari: birinchisi yengil o'yinni ochadi (Telegram talabi: birinchi tugma doim o'yinniki),
+// ikkinchisi to'liq ilova. Ilova tugmasi faqat shaxsiy chatda ishlaydi, guruhda faqat o'yin tugmasi qoladi.
+const cardMarkup = (ctx) => (ctx.chat?.type === 'private' && isHttps()
+  ? { reply_markup: { inline_keyboard: [[{ text: "O'ynash", callback_game: {} }], [{ text: 'LIVO ilovasi', web_app: { url: appUrl() } }]] } }
+  : undefined);
 const sendCard = async (ctx, hash = '') => {
   if (hash) pendingGo.set(ctx.from.id, { hash, exp: Date.now() + 2 * 60 * 1000 }); else pendingGo.delete(ctx.from.id);
   try {
-    await ctx.replyWithGame(gamecard.SHORT_NAME);
+    await ctx.replyWithGame(gamecard.SHORT_NAME, cardMarkup(ctx));
   } catch (e) {
     logger.warn(`O'yin kartasi: ${e.message}`);
     await ctx.reply(`O'yin kartasi hali BotFather'da ochilmagan: /newgame, short name — ${gamecard.SHORT_NAME}`).catch(() => {});
@@ -87,16 +92,9 @@ const KB_TARGET = {
 const WELCOME_IMG = require('path').join(__dirname, '../../public/brand/play-welcome.png');
 let welcomeFileId = null;
 const welcomeText = (name) =>
-  `Salom${name ? `, <b>${name}</b>` : ''}! 👋\n` +
-  `♞ <b>LIVO Chess Play</b> — Telegram ichida jonli shaxmat.\n\n` +
-  `⚡ Raqib bir zumda topiladi\n` +
-  `🤝 Do'stingizni o'yinga chaqirasiz\n` +
-  `🤖 Botlar bilan mashq qilasiz\n` +
-  `📊 Haftalik ligada o'rningizni ko'rasiz\n` +
-  `🌐 Chess.com / Lichess partiyalaringiz tahlili: /ulash\n\n` +
-  `👇 Pastdagi <b>O'ynash</b> tugmasi — ilova.
-` +
-  `🎮 Kartadagi <b>Play</b> — do'st bilan o'ynash: kartani do'stingizga yoki guruhga yuboring, kim bossa o'sha raqib bo'ladi.`;
+  `Salom${name ? `, <b>${name}</b>` : ''}! Bu <b>LIVO Chess Play</b>.\n` +
+  `Kartadagi tugmani bossangiz, raqib darrov topiladi. Kartani do'stingizga yuborsangiz, u raqibingiz bo'ladi.\n\n` +
+  `Chess.com yoki Lichess partiyalaringiz tahlili: /ulash`;
 
 const welcome = async (ctx) => {
   const caption = welcomeText(esc(ctx.from?.first_name || ''));

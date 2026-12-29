@@ -2,6 +2,7 @@ const { supabase } = require('../config/database');
 const logger = require('../utils/logger');
 const games = require('./games');
 const engine = require('./engine');
+const gap = require('./botGap');
 const { publicPlayer, getPlayer, grantPro } = require('./players');
 
 /**
@@ -112,6 +113,19 @@ const maybeMove = (g) => {
   if (g.drawOffer && g.drawOffer !== side) setTimeout(() => games.declineDraw(g, botId).catch(() => {}), 1200);
 };
 
+// O'yin orasida botdan qisqa gap (botGap.js): odam yozgandek 1-2 soniya kechikib chiqadi
+const talk = (g) => {
+  const botId = [g.whiteId, g.blackId].find(isBot);
+  if (!botId || games.pendingReady(g)) return;
+  const line = gap.next(g, g.whiteId === botId ? 'white' : 'black');
+  if (!line) return;
+  const done = g.status === 'finished';
+  setTimeout(() => {
+    if (!done && g.status !== 'active') return;
+    games.chat(g, bots.get(botId).player, line).catch(() => {});
+  }, 900 + Math.random() * 1200);
+};
+
 const onFinished = async (g) => {
   const ids = [g.whiteId, g.blackId];
   const botId = ids.find(isBot);
@@ -133,7 +147,7 @@ const onFinished = async (g) => {
 const init = async ({ telegram }) => {
   tg = telegram;
   await load().catch((e) => logger.warn(`Botlar yuklanmadi: ${e.message}`));
-  games.events.on('update', (g) => { try { maybeMove(g); } catch (_) { /* e'tiborsiz */ } });
+  games.events.on('update', (g) => { try { maybeMove(g); talk(g); } catch (_) { /* e'tiborsiz */ } });
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Bot Pro: ${e.message}`)); });
   // Dvigatelni oldindan tayyorlab qo'yamiz — birinchi o'yinchi kutib qolmasin
   if (bots.size) engine.start().catch(() => {});

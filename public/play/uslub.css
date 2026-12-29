@@ -1,0 +1,140 @@
+/* LIVO Play yangi uslubi: bosh ekran, natija oynasi, doska va dona tanlash, 3D. brand/livo-look.css dan keyin ulanadi. */
+svg.ln { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* ---------------- Bosh ekran ---------------- */
+body[data-pane="play"]:not([data-screen="game"])::before { display: block; content: ""; position: fixed; inset: 0 0 auto; height: 460px; z-index: -1; pointer-events: none; background: var(--calm); }
+.bosh { display: grid; gap: 12px; }
+.bp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.bp-h h2 { margin: 0; font-size: 28px; line-height: 1; }
+.bp-h span { color: var(--muted); font-size: 16px; text-align: right; }
+.bp-h button { background: var(--go); color: var(--go-ink); font-weight: 800; font-size: 16px; border-radius: 12px; min-height: 40px; padding: 0 14px; flex: none; }
+.bp-b { position: relative; justify-self: center; width: min(100%, max(248px, calc(100dvh - 472px))); aspect-ratio: 1; }
+.bp-b .cg-wrap { width: 100%; height: 100%; }
+.bp-m { position: absolute; width: 8.5%; aspect-ratio: 1; transform: translate(-72%, -28%); z-index: 4; pointer-events: none; }
+.bp-m .bm { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+.tq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tq button { background: var(--surface-2); border-radius: 14px; min-height: 56px; padding: 6px 2px; display: grid; align-content: center; justify-items: center; gap: 1px; }
+.tq button:active { transform: none; }
+.tq b { font-size: 22px; line-height: 1.1; font-weight: 800; font-stretch: 84%; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.tq span { font-size: 13px; line-height: 1.4; color: var(--muted); font-weight: 600; }
+.tq .w2 { grid-column: span 2; } .tq .w2 b { font-size: 18px; }
+.tq .on { background: var(--ivory); color: var(--ivory-ink); } .tq .on span { color: #3c4a41; }
+.b2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.b2 .btn { width: 100%; }
+#s-home > .top { gap: 8px; }
+#s-home > .top .brand { font-weight: 800; font-size: 18px; }
+#p-play .yana { margin-top: 28px; display: grid; gap: 10px; }
+#p-play .yana .tiles { margin: 0; }
+
+/* ---------------- O'yin ekrani ---------------- */
+.gt { flex: 1; min-width: 0; font-weight: 700; font-size: 17px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.gb { width: 48px; height: 44px; border-radius: 12px; background: var(--surface-2); font-weight: 800; font-size: 16px; display: grid; place-items: center; flex: none; }
+.gb[aria-pressed="true"] { background: var(--ivory); color: var(--ivory-ink); }
+.ghorse { display: none !important; }
+.moves span[data-i] { display: inline-flex; align-items: center; }
+.player .say { white-space: normal; overflow: visible; -webkit-line-clamp: none; padding: 8px 13px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+.say { background: var(--ivory) !important; color: var(--ivory-ink) !important; border: 0 !important; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.in3d { visibility: hidden; }
+.g3 { position: absolute; inset: 0; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.g3[hidden] { display: none; }
+.g3 canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; touch-action: none; cursor: grab; }
+.g3-r { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--text); display: none; place-items: center; z-index: 3; }
+.g3.tu .g3-r { display: grid; }
+.boardwrap .promo { z-index: 6; }
+
+/* ---------------- Natija: butun ekran ---------------- */
+.gover { display: block; background: #0c130f; animation: goIn .35s ease-out; overflow: hidden; }
+.gover[data-k="win"] { background: radial-gradient(130% 75% at 50% 26%, #247a4b 0, #134229 42%, #0a100d 88%); }
+.gover[data-k="loss"] { background: radial-gradient(130% 70% at 50% 24%, #2b3a31 0, #151d18 50%, #0a100d 90%); }
+.gover[data-k="draw"] { background: radial-gradient(130% 70% at 50% 24%, #35513f 0, #17251c 50%, #0a100d 90%); }
+.go-card { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; background: none; padding: 0; display: flex; flex-direction: column; overflow: hidden; animation: none; position: relative; }
+.go-bar { display: flex; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 14px 0; position: relative; z-index: 3; flex: none; }
+.go-x { width: 44px; height: 44px; border-radius: 50%; background: rgba(10, 16, 13, .45); color: var(--text); display: grid; place-items: center; }
+.go-sc { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; position: relative; z-index: 2; }
+.go-sc::-webkit-scrollbar { display: none; }
+.go-m { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 4px 20px 12px; text-align: center; }
+.go-vs { display: flex; align-items: flex-start; gap: 18px; }
+.go-vs > div { display: grid; justify-items: center; gap: 6px; width: 104px; font-size: 15px; }
+.go-vs > div > b { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-vs small { font-size: 14px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; margin-top: -5px; }
+.go-vs small em { font-style: normal; color: var(--text); }
+.go-av { width: 68px; height: 68px; border-radius: 22px; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; font-size: 28px; overflow: hidden; position: relative; }
+.go-av img { width: 100%; height: 100%; object-fit: cover; }
+.go-vs .won .go-av { box-shadow: 0 0 0 4px var(--go); }
+.go-s { font-size: 34px; line-height: 68px; font-weight: 800; font-stretch: 84%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.go-m h2 { margin: 0; font-size: min(80px, 19vw); line-height: .95; font-weight: 800; font-stretch: 84%; letter-spacing: -.01em; color: var(--text); }
+.go-m h2.uz { font-size: min(44px, 11vw); }
+.go-m #goWhy { margin: 0; font-size: 17px; color: var(--text); font-weight: 500; }
+.go-rt { display: flex; align-items: baseline; justify-content: center; gap: 8px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.go-rt b { font-size: 36px; line-height: 1; font-weight: 800; font-stretch: 84%; color: var(--text); }
+.go-rt em, .go-rt em.dn { font-size: 20px; color: var(--text); } .go-rt em.up { color: var(--go); }
+.go-m .go-board { width: min(290px, 62vw, 32dvh); height: auto; aspect-ratio: 1; margin: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); flex: none; }
+.go-in { width: 100%; max-width: 460px; margin: 0 auto; padding: 4px 16px 20px; }
+.go-stats, .go-time { margin: 0 0 10px; } .go-time { background: rgba(245, 239, 223, .06); border-radius: 20px; }
+.go-acc div { background: rgba(245, 239, 223, .08); border-radius: 16px; } .go-acc b { font-size: 26px; font-stretch: 84%; } .go-acc small { font-size: 14px; font-weight: 600; }
+.go-cnt { justify-content: center; font-size: 14px; font-weight: 600; gap: 8px 14px; } .go-cnt .bm { margin-right: 5px; } .go-cnt span { white-space: nowrap; }
+.go-wait { background: none; padding: 6px; font-size: 14px; font-weight: 600; }
+.go-note { padding: 4px 0 0; font-size: 14px; font-weight: 500; }
+.go-ft { flex: none; position: relative; z-index: 3; width: 100%; max-width: 492px; margin: 0 auto; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.go-ft .go-btns { padding: 0; gap: 10px; } .go-ft .btn { min-height: 56px; } .go-ft .btn.sun { font-size: 18px; } .go-ft .go-btns:not(.one) .btn { background: var(--surface-2); }
+.go-rays { position: fixed; left: 50%; top: 27%; width: 170vmax; height: 170vmax; translate: -50% -50%; background: repeating-conic-gradient(rgba(255, 255, 255, .07) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 4%, transparent 46%); mask: radial-gradient(circle, #000 4%, transparent 46%); }
+.go-cf { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.go-cf i { position: absolute; left: var(--x); top: -20px; width: 9px; height: 15px; border-radius: 2px; background: var(--c); opacity: 0; }
+@media (max-height: 700px) and (max-width: 600px) {
+  .go-m { gap: 7px; } .go-av { width: 50px; height: 50px; border-radius: 16px; font-size: 21px; } .go-s { font-size: 27px; line-height: 50px; }
+  .go-m h2 { font-size: 54px; } .go-m #goWhy { font-size: 15px; } .go-rt b { font-size: 28px; } .go-m .go-board { width: 26dvh; }
+  .go-ft { padding: 8px 14px 12px; gap: 8px; } .go-ft .btn { min-height: 50px; }
+}
+@media (max-height: 600px) and (max-width: 600px) { .go-m .go-board { display: none; } }
+@media (min-width: 820px) { .go-m h2 { font-size: 112px; } .go-m .go-board { width: min(260px, 26dvh); } }
+@media (prefers-reduced-motion: no-preference) {
+  .go-rays { animation: goSpin 60s linear infinite; }
+  .go-cf i { animation: goCf var(--t) var(--d) cubic-bezier(.3, .2, .6, 1) 2 both; }
+  .go-m h2 { animation: goPo .7s .22s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .go-vs > div:first-child { animation: goSl .5s .1s cubic-bezier(.2, .9, .3, 1) both; } .go-vs > div:last-child { animation: goSr .5s .1s cubic-bezier(.2, .9, .3, 1) both; }
+  .go-s, .go-m #goWhy, .go-rt { animation: goU2 .45s .62s ease-out both; } .go-m .go-board { animation: goU2 .45s .85s ease-out both; } .go-ft { animation: goU2 .45s 1.05s ease-out both; }
+}
+@keyframes goCf { 0% { opacity: 1; transform: rotate(var(--r)); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(28px, 96vh) rotate(calc(var(--r) + 620deg)) rotateX(720deg); } }
+@keyframes goPo { from { opacity: 0; transform: scale(.35); } }
+@keyframes goSl { from { opacity: 0; transform: translateX(-90px); } }
+@keyframes goSr { from { opacity: 0; transform: translateX(90px); } }
+@keyframes goU2 { from { opacity: 0; transform: translateY(26px); } }
+
+/* ---------------- Doska va dona tanlash ---------------- */
+.us-pv { display: grid; grid-template-columns: repeat(6, 1fr); aspect-ratio: 3; border-radius: 12px; overflow: hidden; width: min(100%, 330px); margin: 10px auto 4px; }
+.us-pv span { background: var(--sq-tx), var(--sq-light); display: grid; place-items: center; } .us-pv .d { background: var(--sq-tx), var(--sq-dark); }
+.us-pv i { width: 98%; height: 98%; }
+.us-l { margin: 12px 0 8px; font-weight: 650; font-size: 16px; }
+.us-c { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .us-c.four { grid-template-columns: repeat(4, 1fr); } .us-c.two { grid-template-columns: 1fr 1fr; }
+.us-c button { background: var(--surface-2); border-radius: 14px; padding: 8px 4px 6px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 14px; font-weight: 650; min-height: 76px; }
+.us-c.two button { min-height: 48px; font-size: 16px; padding: 0; }
+.us-c [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ivory); }
+.us-n img, .us-n i { width: 48px; height: 48px; display: block; } .us-q { width: 42px; height: 42px; border-radius: 8px; }
+
+/* ---------------- Profil: musiqa tugmasi ---------------- */
+.phead { position: relative; }
+.phead .pmus { margin-left: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--surface-2); color: var(--muted); display: grid; place-items: center; flex: none; }
+.phead .pmus[aria-pressed="true"] { color: var(--go); }
+
+/* ---------------- Botlar: jonli reyting ---------------- */
+.botcard .av { width: 64px; height: 64px; border-radius: 18px; }
+.botcard .lv { display: grid; justify-items: end; gap: 0; background: none; padding: 0 4px; font-size: 24px; line-height: 1.1; font-stretch: 84%; font-variant-numeric: tabular-nums; }
+.botcard .lv small, .rdl { font-size: 13px; font-stretch: 100%; font-weight: 700; color: var(--muted); white-space: nowrap; } .botcard .lv small.up, .rdl.up { color: var(--go); } .botcard .lv small.dn, .rdl.dn { color: var(--bad); }
+.botav i { font-size: 9px; line-height: 14px; letter-spacing: .3px; }
+
+@media (min-width: 960px) and (min-height: 480px) {
+  #s-home > #p-play { max-width: none; }
+  .bosh { grid-template-columns: min(560px, calc(100vh - 130px)) minmax(300px, 1fr); grid-template-rows: auto auto 1fr; gap: 16px 32px; align-items: start; }
+  .bp-b { grid-column: 1; grid-row: 1 / span 3; width: 100%; justify-self: stretch; } .bp-b .cg-wrap { border-radius: 14px; }
+  .bp-h { grid-column: 2; display: grid; justify-content: stretch; gap: 6px; } .bp-h h2 { font-size: 44px; } .bp-h span { text-align: left; font-size: 18px; } .bp-h button { justify-self: start; }
+  .bp-g { grid-column: 2; } .tq button { min-height: 72px; } .tq b { font-size: 26px; }
+  .b2 { max-width: none; } #p-play .yana { grid-template-columns: 1fr 1fr; } #p-play .yana > .news, #p-play .yana > #hotBanner { grid-column: 1 / -1; }
+}
+@media (max-width: 370px) { .bp-h h2 { font-size: 25px; } .go-vs { gap: 10px; } }
+/* Raqib qidirish va kutish oynasi */
+.sv-kk { display: flex; justify-content: center; font-size: 84px; gap: 6px; margin-bottom: 10px; } .sv-kk i { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.wait .sv-kk { font-size: 72px; }
+@media (prefers-reduced-motion: no-preference) { .sv-kk i { animation: svKk 1.6s ease-in-out infinite; } .sv-kk i + i { animation-delay: -.8s; } }
+@keyframes svKk { 50% { transform: translateY(-10px); } }
+.seekview .sv-veil b { font-size: 22px; font-weight: 800; font-stretch: 84%; }
