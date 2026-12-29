@@ -100,7 +100,7 @@ const MANY = (x) => x.k === 'k' || x.k === 'p'; // bir necha katak bosiladi
 
 const layout = () => {
   app.replaceChildren();
-  const h = el('div'); const t = el('p', 'sub', ''); t.id = 'task'; h.append(el('h1', '', DARS ? P.title : `${P.bet}-bet: ${P.title}`), t);
+  const h = el('div'); const t = el('p', 'sub', ''); t.id = 'task'; h.append(el('h1', '', `${P.bet}-bet: ${P.title}`), t);
   if (DARS && all.length > 1) { const g = el('div', 'pages'); for (const x of all) { const b = btn(`${x.name} · ${x.ok}/${x.n}`, x.ok === x.n ? 'full' : '', () => openPage(x.id)); if (x.id === pid) b.setAttribute('aria-current', 'true'); g.append(b); } g.id = 'pages'; app.append(g); }
   const nums = el('div', 'nums'); nums.id = 'nums'; P.ex.forEach((_, k) => nums.append(btn(String(k + 1), '', () => { i = k; first = null; draw(); })));
   const bar = el('div', 'bar'); bar.id = 'bar'; const b = el('div', 'cg-wrap'); b.id = 'board'; const st = el('div', 'st'); st.id = 'st'; st.setAttribute('aria-live', 'polite');
@@ -127,7 +127,7 @@ const promote = (list) => { const o = document.getElementById('opts'); o.replace
 
 const draw = () => {
   const x = P.ex[i]; const turn = x.fen.split(' ')[1] === 'w' ? 'white' : 'black'; const done = good(i); const a = ans[i]; tell({ t: 'cur', p: pid, i });
-  document.getElementById('task').textContent = `${DARS ? '' : `${P.stage}-bosqich, ${P.short} · `}${x.task || P.task}`;
+  document.getElementById('task').textContent = `${P.stage}-bosqich, ${P.short} · ${x.task || P.task}`;
   document.querySelectorAll('#nums button').forEach((b, k) => { b.className = good(k) ? 'ok' : bad(k) ? 'bad' : ans[k] ? 'has' : ''; if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   const bar = document.getElementById('bar'); const t = el('span', 'turn'); t.append(el('i', turn === 'white' ? 'w' : 'b'), turn === 'white' ? 'Oq yuradi' : 'Qora yuradi'); bar.replaceChildren(...(x.top ? [el('b', '', x.top)] : []), ...(x.k === 'm' || x.k === 't' || (!x.top && x.k === 'c' && /k/.test(x.fen.split(' ')[0]) && /K/.test(x.fen.split(' ')[0])) ? [t] : []), el('span', 'hint', `${i + 1} / ${P.ex.length}${x.first ? ' · birinchi yurish' : ''}`));
   const c = board(x.fen); let fen = x.fen; let lm = x.last ? [x.last.slice(0, 2), x.last.slice(2, 4)] : undefined; const dests = new Map();

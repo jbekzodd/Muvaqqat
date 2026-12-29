@@ -47,6 +47,10 @@ export function kitobPanel({ box, api, canOpen = false, live = true, onOpened, t
     for (const b of d.books.filter((y) => y.stage === stage)) { const x = btn(b.short, 'kt-b kt-tab kt-book', () => { bid = b.id; main(); }); x.setAttribute('aria-pressed', b.id === bid); x.title = b.about; bk.append(x); }
     wrap.append(st, bk); return wrap;
   };
+  // Qog'oz kitobdan topish oson bo'lsin: bet raqami va betning kitobdagi nomi
+  const bets = (t) => (t.all || []).filter((p) => p.own).map((p) => ({ n: Number(p.bet), title: p.title }));
+  const betNos = (t) => { const n = bets(t).map((p) => p.n); if (!n.length) return ''; const run = n.length > 1 && n.every((x, i) => !i || x === n[i - 1] + 1); return `${run ? `${n[0]}–${n[n.length - 1]}` : n.join(', ')}-bet`; };
+  const betNames = (t) => bets(t).map((p) => (p.title === t.title ? `${p.n}-bet` : `${p.n}-bet: ${p.title}`)).join(' · ');
   const main = (note) => {
     const b = book(); if (!b) { root.replaceChildren(head(), el('p', 'kt-s', "Kitoblar hali yuklanmagan.")); return; }
     const parts = [head()]; if (note) { const n = el('p', 'kt-ok', note); n.setAttribute('role', 'status'); parts.unshift(n); }
@@ -54,11 +58,11 @@ export function kitobPanel({ box, api, canOpen = false, live = true, onOpened, t
     if (d.group || canOpen) {
       const c = el('div', 'kt-now'); const t = now || next;
       if (t) {
-        c.append(el('p', '', `${b.stage}-bosqich, ${b.short} · ${now ? 'hozirgi mavzu' : b.topics.some((x) => x.d) ? 'keyingi mavzu' : 'birinchi mavzu'}`), el('h4', '', num(t)), el('p', '', `${t.n} ta mashq${now ? `, ${day(t.o)} ochilgan` : ''}`));
+        c.append(el('p', '', `${b.stage}-bosqich, ${b.short} · ${now ? 'hozirgi mavzu' : b.topics.some((x) => x.d) ? 'keyingi mavzu' : 'birinchi mavzu'}`), el('h4', '', num(t)), el('p', '', `${[betNames(t), `${t.n} ta mashq`].filter(Boolean).join(' · ')}${now ? `, ${day(t.o)} ochilgan` : ''}`));
         const a = el('div', 'kt-bar'); if (canOpen) a.append(btn(now ? 'Davom ettirish' : 'Mavzuni ochish', 'kt-go', () => open(t)));
         if (canOpen && live) a.append(btn('Darsda yechish', 'kt-b', () => solve(t)));
         if (d.group && now) a.append(btn("Mavzu o'tildi", canOpen ? 'kt-b' : 'kt-go', () => form(t)));
-        const nx = now && b.topics.slice(b.topics.indexOf(now) + 1).find((x) => !x.d); if (canOpen && nx) a.append(btn(`Keyingisi: ${nx.title}`, 'kt-b', () => open(nx)));
+        const nx = now && b.topics.slice(b.topics.indexOf(now) + 1).find((x) => !x.d); if (canOpen && nx) a.append(btn(`Keyingisi: ${nx.title}${betNos(nx) ? `, ${betNos(nx)}` : ''}`, 'kt-b', () => open(nx)));
         c.append(a);
       } else c.append(el('h4', '', "Bu kitobning hamma mavzusi o'tildi"));
       parts.push(c);
@@ -68,7 +72,7 @@ export function kitobPanel({ box, api, canOpen = false, live = true, onOpened, t
     for (const t of b.topics) {
       const r = el('div', `kt-row${t.d ? ' d' : t.o ? ' o' : ''}`); const x = el('div', 'kt-t'); const own = d.own[`${b.id}:${t.no}`];
       const st = [t.d ? `O'tildi, ${day(t.d)}` : t.o ? `Ochilgan, ${day(t.o)}` : `${t.n} ta mashq`, t.d && t.pages?.length && t.students?.length ? `uyga ${t.pages.length} bet, ${t.students.length} o'quvchiga` : '', own ? "siz o'zgartirgan nusxa bor" : ''].filter(Boolean).join(' · ');
-      x.append(el('b', '', t.title), el('span', 'kt-s', st)); const a = el('div', 'kt-a');
+      x.append(el('b', '', betNos(t) ? `${t.title}, ${betNos(t)}` : t.title), el('span', 'kt-s', [bets(t).some((p) => p.title !== t.title) ? bets(t).map((p) => p.title).join(', ') : '', st].filter(Boolean).join(' · '))); const a = el('div', 'kt-a');
       if (canOpen) { a.append(btn('Ochish', 'kt-b', () => open(t))); if (live) a.append(btn('Yechish', 'kt-b', () => solve(t))); if (own) a.append(btn('Asl nusxa', 'kt-b', () => open(t, true))); }
       if (d.group) a.append(btn(t.d ? 'Uyga vazifa' : "O'tildi", 'kt-b', () => form(t)));
       r.append(el('span', 'kt-n', t.d ? '✓' : /^Nazorat/.test(t.title) ? 'N' : /^Yakuniy/.test(t.title) ? 'Y' : String(t.no)), x, a); list.append(r);

@@ -26,21 +26,24 @@ test('mavzu studiyaga aylanadi: tushuntirish, keyin har mashq bob; javob o\'quvc
   expect(() => K.topicStudy(b, 9)).toThrow('topilmadi');
 });
 test('guruh yo\'li: ochildi, o\'tildi, keyingi mavzu, bekor qilish; boshqa guruhga ta\'sir qilmaydi', async () => {
-  const p = async () => (await K.overview('g1')).books[0];
+  const p = async () => (await K.overview('g1')).books.find((x) => x.id === 'b2-plus');
   expect((await p()).next).toBe(1); await K.opened('g1', 'b2-plus', 1); expect((await p()).topics[0].o).toBeTruthy(); expect((await p()).next).toBe(1);
   expect((await p()).topics[0].all.map((x) => [x.id, x.own])).toEqual([['b2-plus:4', true], ['b2-qoshimcha:4', false]]);
   expect(await K.passed('g1', { id: 'b2-plus', no: 1, pages: ['b2-plus:4', 'b2-plus:99', 'yoq:1'], students: ['s1', 'begona'], members: ['s1', 's2'] })).toEqual([{ id: 's1', pages: ['b2-plus:4'] }]);
-  expect((await p()).next).toBe(2); expect((await K.overview('g2')).books[0].next).toBe(1);
+  expect((await p()).next).toBe(2); expect((await K.overview('g2')).books.find((x) => x.id === 'b2-plus').next).toBe(1);
   // qayta saqlash: faqat yangi o'quvchiga xabar
   expect(await K.passed('g1', { id: 'b2-plus', no: 1, pages: ['b2-plus:4'], students: ['s1', 's2'], members: ['s1', 's2'] })).toEqual([{ id: 's2', pages: ['b2-plus:4'] }]);
   expect(await K.openTopics(['g1'])).toEqual(['t2_1']);
   await K.undo('g1', 'b2-plus', 1); expect((await p()).topics[0].d).toBeNull(); expect(await K.homeworkOf('s1', ['g1'])).toEqual([]);
   await expect(K.opened('g1', 'b2-plus', 7)).rejects.toThrow('topilmadi');
 });
+test("Qo'shimcha kitobi Plus'dan oldin turadi (Plus qiyinroq)", async () => {
+  expect((await K.overview('g1')).books.map((x) => x.short)).toEqual(["Qo'shimcha", 'Plus']);
+});
 test('bet faqat belgilangan o\'quvchiga ochiq; yozuv saqlanmasa xato aytiladi', async () => {
   await K.passed('g1', { id: 'b2-plus', no: 1, pages: ['b2-plus:4'], students: ['s1'], members: ['s1', 's2'] });
   expect(await K.homeworkOf('s1', ['g1'])).toMatchObject([{ id: 'b2-plus', bet: 4, n: 4, best: null, done: false }]); expect(await K.homeworkOf('s2', ['g1'])).toEqual([]); expect(await K.homeworkOf('s1', ['g2'])).toEqual([]); expect(await K.homeworkOf('s1', [])).toEqual([]);
-  mockFail = true; await expect(K.opened('g1', 'b2-plus', 2)).rejects.toThrow('Saqlanmadi'); mockFail = false; expect((await K.overview('g1')).books[0].topics[1].o).toBeNull();
+  mockFail = true; await expect(K.opened('g1', 'b2-plus', 2)).rejects.toThrow('Saqlanmadi'); mockFail = false; expect((await K.overview('g1')).books.find((x) => x.id === 'b2-plus').topics[1].o).toBeNull();
 });
 test('sahifada javob yo\'q; tekshirish, qayta urinish, uchinchi urinishdan keyin javob', async () => {
   const v = await K.pageView('b2-plus', 4, 's1'); expect(JSON.stringify(v)).not.toMatch(/a1a8|a8#|say/); expect(v.task).toBe("Mat qo'ying.");

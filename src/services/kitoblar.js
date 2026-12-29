@@ -47,7 +47,7 @@ const read = async () => {
 const stageOf = (b) => Number(String(b.stage || b.id).match(/^b(\d)/)?.[1]) || 9;
 // Nazorat betlari ham kitobdagi o'z joyida tursin (masalan, 7-mavzudan keyin)
 const order = (b) => ({ ...b, topics: [...b.topics].sort((x, y) => Math.min(...x.pages) - Math.min(...y.pages)) });
-const ORDER = (id) => { const i = ['daftar', 'plus', 'qoshimcha', 'aralash', 'hisob'].findIndex((x) => id.endsWith(x)); return i < 0 ? 9 : i; };
+const ORDER = (id) => { const i = ['daftar', 'qoshimcha', 'plus', 'aralash', 'hisob'].findIndex((x) => id.endsWith(x)); return i < 0 ? 9 : i; };
 const books = async () => {
   if (cache && Date.now() - at < TTL) return cache;
   loading = loading || read().then((m) => { cache = m; at = Date.now(); }).catch((e) => { logger.warn(`LIVO kitoblari o'qilmadi: ${e.message}`); if (!cache) throw e; at = Date.now() - TTL + 60000; }).finally(() => { loading = null; });
