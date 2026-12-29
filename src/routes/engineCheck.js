@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { check } = require('../services/moveCheck');
+const javob = require('../services/javobCheck');
 const logger = require('../utils/logger');
 
 /**
@@ -19,7 +20,8 @@ const same = (a, b) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
-router.post('/check', async (req, res) => {
+// Kalit va daqiqalik chegara: uchala yo'lga umumiy
+const guard = (req, res, next) => {
   const need = process.env.ENGINE_API_KEY;
   if (need && !same(req.get('x-engine-key'), need)) return res.status(401).json({ ok: false, reason: 'key' });
   const ip = req.ip || 'x';
@@ -27,6 +29,18 @@ router.post('/check', async (req, res) => {
   const h = (hits.get(ip) || []).filter((t) => now - t < 60000);
   if (h.length >= LIMIT) return res.status(429).json({ ok: false, reason: 'limit' });
   h.push(now); hits.set(ip, h);
+  return next();
+};
+const run = (fn) => async (req, res) => {
+  try { res.json({ ok: true, ...(await fn(req.body || {})) }); } catch (e) { logger.warn(`Javob tekshiruvi: ${e.message}`); res.status(500).json({ ok: false, reason: 'engine' }); }
+};
+
+// Rasmdan o'qilgan diagrammalar -> kitob beti yoki shu pozitsiyalarning o'zi. Body: { diagrams:[{n,fen,side}], bet }
+router.post('/topish', guard, run((b) => javob.find(b)));
+// Har javobga alohida baho. Body: { answers:[{n, ref | fen, side, line:[...], text}] }
+router.post('/javob', guard, run(async (b) => ({ results: await javob.check(b.answers) })));
+
+router.post('/check', guard, async (req, res) => {
   const { fen, side, moves } = req.body || {};
   if (!fen || typeof fen !== 'string' || fen.length > 120) return res.status(400).json({ ok: false, reason: 'fen', detail: 'fen kerak' });
   try {
