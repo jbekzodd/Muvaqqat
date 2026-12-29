@@ -102,6 +102,11 @@ bot.action(/^gm:(.+)$/, staffOnly(st.memOpen));
 bot.action(/^gmt:(\d+)$/, staffOnly(st.memToggle));
 bot.action(/^gmp:(\d+)$/, staffOnly(st.memPage));
 bot.action(/^stg:(.+)$/, staffOnly(st.groupCard));
+bot.action(/^mt:(.+)$/, staffOnly(st.prizeOpen));            // musobaqa tangasi: o'quvchi -> o'rin -> tasdiq
+bot.action(/^mts:(\d+)$/, staffOnly(st.prizePick));
+bot.action(/^mtp:([tv])([123])$/, staffOnly(st.prizeAsk));
+bot.action(/^mto:([a-z0-9]+)$/, staffOnly(st.prizeGive));
+bot.action(/^mtx:([a-z0-9]+)$/, staffOnly(st.prizeUndo));
 bot.action('st_msg', staffOnly(st.msgStart));
 bot.action('mpick', staffOnly(st.pickStudent));
 bot.action(/^mg:(.+)$/, staffOnly(st.msgGroup));

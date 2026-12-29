@@ -19,7 +19,7 @@ const buildReport = async (now = Date.now()) => {
   const [groupsRes, attRes, studentsRes, coinsRes] = await Promise.all([
     supabase.from('groups').select('id').eq('active', true),
     supabase.from('group_attendance').select('status, day').gte('day', sinceDay),
-    supabase.from('students').select('id, status, puzzle_rating, puzzles_solved, last_active_day, created_at, current_rating'),
+    supabase.from('students').select('id, name, status, puzzle_rating, puzzles_solved, last_active_day, created_at, current_rating'),
     supabase.from('coin_log').select('student_id, amount, reason, created_at').gte('created_at', since.toISOString())
   ]);
   for (const r of [groupsRes, attRes, studentsRes, coinsRes]) if (r.error) throw r.error;
@@ -42,7 +42,8 @@ const buildReport = async (now = Date.now()) => {
 
   const ratings = approved.map((s) => Number(s.puzzle_rating || 0)).filter((r) => r > 0);
   const avgPuzzle = ratings.length ? Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length) : 0;
-  const coinsEarned = coins.filter((c) => Number(c.amount) > 0).reduce((a, c) => a + Number(c.amount), 0);
+  const hidden = new Set(students.filter(require('../../play/hidden').isHiddenStudent).map((s) => String(s.id))); // sinov akkauntlari hisobga kirmaydi
+  const coinsEarned = coins.filter((c) => Number(c.amount) > 0 && !hidden.has(String(c.student_id))).reduce((a, c) => a + Number(c.amount), 0);
 
   const stats = {
     groups: groups.length, present, late, absent, marked, attRate,

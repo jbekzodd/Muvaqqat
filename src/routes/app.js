@@ -85,7 +85,6 @@ const viewPuzzleFinish = (v, { puzzleRating, win, hinted }) => {
   v.puzzle_rating = Math.max(400, v.puzzle_rating + delta);
   if (win) {
     v.puzzles_solved += 1;
-    if (!hinted) v.coins += 5;
     if (v.last_active_day !== today()) { v.streak += 1; v.last_active_day = today(); }
   }
   return { delta, state: school.puzzleState(v) };
@@ -122,6 +121,7 @@ const linkedNicks = async (student) => {
 
 // Uyga vazifa: kitob betlari (ustoz mavzuni "o'tildi" qilib, shu o'quvchini belgilagan bo'lsa)
 const kitob = require('../services/kitoblar');
+const tanga = require('../services/tanga');
 const groupIds = async (s) => (await require('../services/groups').groupsOfStudent(s.id)).map((g) => g.id);
 const betsOf = async (s) => {
   try { const ids = await groupIds(s); const [pages, open] = await Promise.all([kitob.homeworkOf(s.id, ids), kitob.openTopics(ids)]); return { pages: pages.slice(0, 12), open }; }
@@ -141,7 +141,7 @@ router.post('/bet/:id/:bet', approvedOnly, async (req, res) => {
   const x = await betFor(req, res); if (!x) return;
   const list = (Array.isArray(req.body?.answers) ? req.body.answers : []).slice(0, 20).map((a) => (typeof a === 'string' && a.length <= 120 ? (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a) ? { uci: a } : { text: a }) : null));
   const r = await kitob.grade(x.sid, x.id, x.bet, list);
-  res.json({ success: true, result: { ok: r.ok, n: r.n, total: r.total, tries: r.tries, full: r.full, left: r.left, say: r.say } });
+  res.json({ success: true, result: { ok: r.ok, n: r.n, total: r.total, tries: r.tries, full: r.full, left: r.left, say: r.say, coins: r.coins } });
 });
 
 // ---------------- Dars yozuvi shartlari ----------------
@@ -154,7 +154,7 @@ router.get('/me', async (req, res) => {
     linkedNicks(s),
     req.staffView ? Lesson.findCurrent() : approved ? school.lessonsForStudent(s) : [],
     approved && !req.staffView ? Homework.findByStudentId(s.id) : [],
-    school.videosForStudent(s), school.league(10), approved && !req.staffView ? betsOf(s) : { pages: [], open: [] }
+    school.videosForStudent(s), tanga.monthTop(10).catch((e) => { logger.warn(`Oylik reyting: ${e.message}`); return []; }), approved && !req.staffView ? betsOf(s) : { pages: [], open: [] }
   ]);
   res.json({
     success: true,
@@ -264,13 +264,29 @@ router.get('/avatar', async (req, res) => {
   }
 });
 
+// ---------------- Dars videosi oxirigacha ko'rildi ----------------
+// Ilova ichida ochiladigan videolar uchun: boshlangan vaqti serverda turadi, video uzunligining yarmidan tez "tugasa" sanalmaydi (2x tezlik mumkin)
+const watching = new Map(); // `${o'quvchi}|${video}` -> boshlangan vaqt
+const videoFor = async (req) => (await school.videosForStudent(req.student)).find((v) => String(v.id) === String(req.params.id) && v.access === 'open' && v.yt);
+router.post('/videos/:id/start', approvedOnly, async (req, res) => {
+  if (!req.staffView && await videoFor(req)) { if (watching.size > 2000) watching.clear(); const k = `${req.student.id}|${req.params.id}`; if (!watching.has(k)) watching.set(k, Date.now()); }
+  res.json({ success: true });
+});
+router.post('/videos/:id/seen', approvedOnly, async (req, res) => {
+  const k = `${req.student.id}|${req.params.id}`; const at = watching.get(k); const v = !req.staffView && at && await videoFor(req);
+  const dur = Math.max(Number(req.body?.duration) || 0, Number(v?.durationSec) || 0);
+  if (!v || !(dur > 20) || Date.now() - at < dur * 500 * 0.9) return res.json({ success: true, coins: 0 });
+  watching.delete(k);
+  res.json({ success: true, coins: await tanga.video(req.student.id, v) });
+});
+
 // ---------------- Profil: tangalar tarixi, bugungi o'yinlar, daraja ----------------
 const external = require('../services/external');
 
 router.get('/profile', async (req, res) => {
   const s = req.student;
-  const [coins, games] = await Promise.all([req.staffView ? [] : school.coinHistory(s.id, 30), school.todayGames(s.telegram_id)]);
-  res.json({ success: true, coins, games, levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
+  const [coins, games, coinInfo] = await Promise.all([req.staffView ? [] : school.coinHistory(s.id, 30), school.todayGames(s.telegram_id), tanga.view(req.staffView ? null : s.id)]);
+  res.json({ success: true, coins, games, coinInfo, coinsNow: req.staffView ? 0 : await tanga.balance(s.id), levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
 });
 
 // Ulangan Lichess / Chess.com profili (reyting va statistika)

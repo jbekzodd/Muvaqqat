@@ -6,5 +6,8 @@ test('egasining sinov akkauntlari reytingda ko\'rinmaydi', () => {
   expect(isHidden({ username: null })).toBe(false);
   expect(visible([{ username: 'ZR_agent' }, { username: 'x' }]).length).toBe(1);
   expect(isHiddenStudent({ name: 'Nortoy Jovliyev' })).toBe(true);
+  expect(isHiddenStudent({ name: 'Bekzod Jovliyev' })).toBe(true);
+  expect(isHiddenStudent({ name: 'jb' })).toBe(true);
+  expect(isHiddenStudent({ name: 'Malika Jovliyeva' })).toBe(false);
   expect(isHiddenStudent({ name: 'Nigora' })).toBe(false);
 });

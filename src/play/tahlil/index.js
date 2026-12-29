@@ -410,6 +410,7 @@ const buttons = (gameId) => ({
 
 const sendAll = async (job, record, ps, humans) => {
   if (!telegram) return;
+  await require('./words').ready(record);
   for (const id of humans) {
     const p = ps.get(id); if (!p?.telegram_id) continue;
     const viewer = id === job.whiteId ? 'w' : 'b';
@@ -442,7 +443,7 @@ const viewFor = async (gameId, player) => {
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
-  const words = require('./words').wordsOf(r);
+  const words = await require('./words').ready(r);
   return { ...base, locked: false, turning: LA.turning([r.plies[0]?.evalBefore ?? 20, ...r.plies.map((m) => m.evalAfter)].map(LA.winPct)), plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 

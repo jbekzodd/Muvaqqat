@@ -223,6 +223,21 @@ const pageView = async (id, bet, sid) => {
 // To'g'ri javob: hammasi topilganda yoki hamma mashqqa javob berilib, uch marta urinilgandan keyin
 const reveal = (r) => r.ok.every(Boolean) || (r.tries >= SHOW_AFTER && r.ans.every((a, i) => a || r.ok[i]));
 
+// Javob ochilmasdan oldin o'zi topganlari (mavzu tangasi shunga qaraydi). Eski yozuvlarda bu son yo'q
+const halOf = (r) => r.hal ?? (r.tries <= SHOW_AFTER || !r.ok.every(Boolean) ? r.ok.filter(Boolean).length : r.ok.length);
+const resultsOf = async (sid) => mine(sid);
+// Ustoz shu o'quvchiga bergan uy vazifalar: har mavzuning betlari
+const assigned = async (sid, groupIds) => {
+  const all = await books(); const out = []; if (!groupIds.length) return out;
+  const ways = await rows(NS, groupIds.map((g) => `g:${g}`));
+  for (const [g, v] of ways) for (const [k, x] of Object.entries(norm(v).t)) {
+    if (!x.d || !(x.s || []).includes(String(sid)) || !(x.p || []).length) continue;
+    const [id, no] = k.split(':'); const b = all.get(id);
+    out.push({ topic: `${g.slice(2)}:${k}`, pages: x.p, title: b ? `${b.short}: ${topicOf(b, no)?.title || ''}` : k });
+  }
+  return out;
+};
+
 // ---------------- Tekshirish ----------------
 const ROLE = { shoh: 'k', farzin: 'q', ferz: 'q', rux: 'r', fil: 'b', ot: 'n', piyoda: 'p', king: 'k', queen: 'q', rook: 'r', bishop: 'b', knight: 'n', pawn: 'p' };
 const SIGN = { '♔': 'K', '♚': 'K', '♕': 'Q', '♛': 'Q', '♖': 'R', '♜': 'R', '♗': 'B', '♝': 'B', '♘': 'N', '♞': 'N', '♙': '', '♟': '' };
@@ -265,9 +280,10 @@ const grade = async (sid, id, bet, answers, { via = 'telefon', save = true } = {
   const old = sid ? (await mine(sid))[pk(id, bet)] : null; const ok = now.map((v, i) => v || !!old?.ok[i]);
   const ans = p.ex.map((x, i) => { if (old?.ok[i] && !now[i]) return old.ans[i]; const a = list[i]; if (!a) return old?.ans?.[i] || null; return x.k !== 'm' ? String(a.text || a.uci || '').slice(0, 120) : candidates(x.fen, a)[0] || String(a.text || '').slice(0, 20) || null; });
   const n = ok.filter(Boolean).length; const given = list.filter(Boolean).length;
-  const r = { v: 1, n: now.filter(Boolean).length, best: Math.max(n, old?.best || 0), tries: (old?.tries || 0) + 1, ok, ans, ...(old?.t ? { t: old.t } : {}), at: Date.now(), via };
+  const r = { v: 1, n: now.filter(Boolean).length, best: Math.max(n, old?.best || 0), tries: (old?.tries || 0) + 1, hal: old && reveal(old) ? halOf(old) : n, ok, ans, ...(old?.t ? { t: old.t } : {}), at: Date.now(), via };
   if (sid && save && given) await update(HW, sid, (v) => ({ ...(v || {}), [pk(id, bet)]: r }));
-  return { ...r, n, total: p.ex.length, given, now, full: n === p.ex.length, say: reveal(r) ? p.ex.map((x) => x.say) : null, tries: r.tries, left: Math.max(0, SHOW_AFTER - r.tries) };
+  const coins = sid && save && given ? await require('./tanga').page(sid, id, bet) : [];
+  return { ...r, coins, n, total: p.ex.length, given, now, full: n === p.ex.length, say: reveal(r) ? p.ex.map((x) => x.say) : null, tries: r.tries, left: Math.max(0, SHOW_AFTER - r.tries) };
 };
 
 /** Darsda: bitta mashqning javobi darrov tekshiriladi va saqlanadi, keyingi safar shu joydan davom etadi.
@@ -281,10 +297,12 @@ const one = async (sid, id, bet, i, a) => {
     const ok = fill(old?.ok, false).map(Boolean); const ans = fill(old?.ans, null); const t = fill(old?.t, 0);
     if (!ok[i]) { t[i] += 1; ok[i] = good; ans[i] = (x.k === 'm' && candidates(x.fen, a)[0]) || String(a?.text || a?.uci || '').slice(0, 120) || null; }
     const c = ok.filter(Boolean).length;
-    r = { v: 1, n: c, best: Math.max(c, old?.best || 0), tries: old?.tries || 1, ok, ans, t, at: Date.now(), via: 'dars' };
+    r = { v: 1, n: c, best: Math.max(c, old?.best || 0), tries: old?.tries || 1, hal: ok.filter((v2, k) => v2 && t[k] <= SHOW_AFTER).length, ok, ans, t, at: Date.now(), via: 'dars' };
     return { ...(v || {}), [pk(id, bet)]: r };
   });
-  return { ok: good, done: r.ok[i], n: r.n, total: p.ex.length, tries: r.t[i], say: r.ok[i] || r.t[i] >= SHOW_AFTER ? x.say : null };
+  // Tanga: betning hamma mashqiga javob berilgandan keyin hisoblanadi
+  const coins = r.ok.every((v, k) => v || r.ans[k]) ? await require('./tanga').page(sid, id, bet) : [];
+  return { coins, ok: good, done: r.ok[i], n: r.n, total: p.ex.length, tries: r.t[i], say: r.ok[i] || r.t[i] >= SHOW_AFTER ? x.say : null };
 };
 // Bir necha betda har o'quvchining holati: {sid: {bet: {ok[], t[]}}}
 const stateOf = async (sids, pids) => {
@@ -312,4 +330,4 @@ const resolve = async (s) => {
 const readPayload = (s) => { const m = String(s || '').match(/^bet_([a-z0-9-]{2,20})_(\d{1,3})$/); return m ? { id: m[1], bet: Number(m[2]) } : null; };
 const _reset = () => { cache = null; at = 0; mem.clear(); locks.clear(); };
 
-module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, one, stateOf, stageOf, judge, candidates, results, payload, readPayload, resolve, valid, STAFF, SHOW_AFTER, _reset };
+module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, assigned, resultsOf, openTopics, pageView, grade, one, stateOf, stageOf, judge, candidates, results, payload, readPayload, resolve, valid, STAFF, SHOW_AFTER, _reset };

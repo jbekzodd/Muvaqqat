@@ -101,7 +101,8 @@ const report = (b, p, r, unsure) => {
     ? `To'g'ri javoblar:\n${bad.map((n) => `${n}. ${esc(r.say[n - 1])}`).join('\n')}`
     : `Qayta o'ylab ko'ring: ${bad.join(', ')}. Tuzatib, yana rasm yuboring yoki telefonda yeching.${r.left ? ` To'g'ri javoblar yana ${r.left} urinishdan keyin ochiladi.` : " To'g'ri javoblar hamma mashqqa javob yozganingizdan keyin ochiladi."}`;
   const q = unsure.length ? `\n\n❔ belgili javobni o'qiy olmadim: ${unsure.join(', ')}. Aniqroq yozing yoki telefonda kiriting.` : '';
-  return `📖 <b>${esc(b.short)}, ${p.bet}-bet: ${r.n} / ${r.total}</b>\n\n${rows.join('\n')}\n\n${tail}${q}`.slice(0, 4000);
+  const WHY = { vazifa: 'uy vazifa topshirildi', alo: "a'lo bajarildi", mavzu: "mavzu to'liq yechildi" }; const coins = (r.coins || []).map((c) => `\n🪙 <b>+${c.n} tanga</b>: ${WHY[c.reason] || c.reason}`).join('');
+  return `📖 <b>${esc(b.short)}, ${p.bet}-bet: ${r.n} / ${r.total}</b>${coins}\n\n${rows.join('\n')}\n\n${tail}${q}`.slice(0, 4000);
 };
 
 const download = async (ctx, fileId) => {

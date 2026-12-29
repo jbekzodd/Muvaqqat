@@ -138,6 +138,7 @@ const work = async ({ g, me, chatId, group, replyTo, wait, q }) => {
     const left = q.left - 1;
     const more = q.voiced ? '' : "🔊 LIVO Pro'da video ovozli bo'ladi.";
     const bot = D.bot(); const open = group && bot ? { text: '🔍 Tahlilni ochish', url: `https://t.me/${bot}?start=x_${g.id}` } : require('./index').openBtn(g.id);
+    await require('./words').ready(record);
     const extra = { caption: caption(record, { more }), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[open]] }, reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } };
     const viewer = g.color === 'b' ? 'b' : 'w';
     const card = await require('./card').render(record, { viewer, neutral: true }).catch((e) => { logger.warn(`/livo kartasi: ${e.message}`); return null; });

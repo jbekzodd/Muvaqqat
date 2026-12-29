@@ -280,17 +280,8 @@ const startPuzzle = async (student) => {
   return puzzleState(data);
 };
 
-// Masala natijasi: Elo bo'yicha reyting, yordamsiz to'g'ri yechilsa +1 tanga va seriya.
-// Kunlik chegara yechilgan (tanga berilgan) masalalar bo'yicha sanaladi, ochilgan masalalar bo'yicha emas:
-// 29-dekabrgacha birinchi 10 ta ochilgan masaladan keyin hech kimga tanga tushmay qolgan edi
-const PUZZLE_COIN = 1;
-const PUZZLE_COIN_MAX = Math.max(1, Number(process.env.PUZZLE_COIN_MAX) || STUDENT_PUZZLES_PER_DAY);
-// Bugun masaladan necha marta tanga olgan. O'qib bo'lmasa 0: o'quvchi tangasiz qolmasin
-const puzzleCoinsToday = async (studentId) => {
-  const { count, error } = await supabase.from('coin_log').select('id', { count: 'exact', head: true })
-    .eq('student_id', studentId).eq('reason', 'puzzle').gte('created_at', tashkentMidnight());
-  return error ? 0 : count || 0;
-};
+// Masala natijasi: Elo bo'yicha reyting va seriya. Tanga tanga.js qoidasi bilan: har 10 ta yordamsiz to'g'ri masalaga 1 ta.
+// (29-dekabrgacha tanga birinchi 10 ta OCHILGAN masalagagina berilgan, ko'p yechganlarga tushmay qolgan edi)
 const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   const pr = Math.max(400, Math.min(3500, Number(puzzleRating) || 1500));
   const e = 1 / (1 + 10 ** ((pr - student.puzzle_rating) / 400));
@@ -300,9 +291,6 @@ const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   const patch = { puzzle_rating: Math.max(400, student.puzzle_rating + delta) };
   if (win) {
     patch.puzzles_solved = student.puzzles_solved + 1;
-    const startedToday = student.puzzle_day === today ? student.puzzles_today : 0;
-    // Ochilgan masaladan ko'p tanga berilmaydi (bir masalaga ikki marta natija yuborilsa ham)
-    if (!hinted && await puzzleCoinsToday(student.id) < Math.min(PUZZLE_COIN_MAX, Math.max(1, startedToday))) patch.coins = student.coins + PUZZLE_COIN;
     if (student.last_active_day !== today) {
       patch.streak = student.last_active_day === yesterday() ? student.streak + 1 : 1;
       patch.last_active_day = today;
@@ -310,8 +298,8 @@ const finishPuzzle = async (student, { puzzleRating, win, hinted }) => {
   }
   const { data, error } = await supabase.from('students').update(patch).eq('id', student.id).select('*').single();
   if (error) throw error;
-  if (patch.coins) await logCoins(student.id, PUZZLE_COIN, 'puzzle', `Masala ${pr}`);
-  return { delta, state: puzzleState(data) };
+  const coins = win && !hinted ? await require('./tanga').puzzle(student.id, student.puzzle_day === today ? student.puzzles_today : 0) : 0;
+  return { delta, coins, state: puzzleState(coins ? { ...data, coins: (data.coins || 0) + coins } : data) };
 };
 
 // =====================================================

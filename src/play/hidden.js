@@ -13,6 +13,8 @@ const SDEFAULT = 'JB,B_,nortoy jovliyev';
 let scache = null;
 const isHiddenStudent = (s) => {
   if (!scache) scache = new Set(String(process.env.HIDDEN_STUDENTS ?? SDEFAULT).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
-  return !!s?.name && scache.has(String(s.name).trim().toLowerCase());
+  const name = String(s?.name || '').trim().toLowerCase();
+  // Ustozning o'z akkauntlari: ismida "Jovliyev" borlari ham (Bekzod Jovliyev, Nortoy Jovliyev...). Jovliyeva kabi o'quvchi familiyasi kirmaydi
+  return !!name && (scache.has(name) || (process.env.HIDDEN_STUDENTS === undefined && /(^|\s)jovliyev(\s|$)/.test(name)));
 };
 module.exports = { isHidden, visible, isHiddenStudent };

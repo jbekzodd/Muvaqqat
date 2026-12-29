@@ -46,7 +46,7 @@
   .btn.go { background: var(--lime); border-color: var(--lime); color: #06210d; width: 100%; }
   .btn:disabled { opacity: .45; cursor: default; }
   .res { padding: 14px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--lime); display: grid; gap: 4px; }
-  .res b { font-size: 22px; }
+  .res b { font-size: 22px; } .res .coin { color: #ffc928; }
   .msg { padding: 26px 18px; text-align: center; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
   .cg-wrap piece.yulduz { display: none; }
   .star { position: absolute; width: 12.5%; height: 12.5%; display: grid; place-items: center; pointer-events: none; z-index: 3; }
@@ -147,8 +147,12 @@ const draw = () => {
   if (DARS) { go.classList.toggle('hide', !MANY(x) || done); go.disabled = !a || busy; go.textContent = 'Tekshirish'; return; }
   go.textContent = !left ? "Hammasi to'g'ri" : n < P.ex.length ? `Tekshirish (${n} / ${P.ex.length} yechildi)` : 'Tekshirish'; go.disabled = !left || !P.ex.some((_, k) => !good(k) && ans[k] && (touched.has(k) || P.ex[k].ok === null));
 };
+// Tanga berilgan bo'lsa, nima uchunligi bilan aytiladi
+const WHY = { vazifa: 'uy vazifa topshirildi', alo: "a'lo bajarildi", mavzu: "mavzu to'liq yechildi" };
+const coinsOf = (r) => (r.coins || []).map((c) => `🪙 +${c.n} tanga: ${WHY[c.reason] || c.reason}`);
 const result = (r) => {
   const box = el('div', 'res'); box.append(el('b', '', `${r.n} / ${r.total}`), el('span', '', r.full ? "Hammasi to'g'ri, barakalla! Natijangiz ustozga ko'rinadi." : r.say ? "To'g'ri javoblar ochildi: qizil raqamlarni bosib ko'ring." : `${P.ex.some((_, k) => bad(k)) ? 'Qizil raqamlarni qayta yeching.' : 'Qolgan mashqlarni ham yeching.'} ${r.left ? `To'g'ri javoblar yana ${r.left} urinishdan keyin ochiladi.` : "To'g'ri javoblar hamma mashqqa javob berganingizdan keyin ochiladi."}`));
+  for (const c of coinsOf(r)) box.append(el('strong', 'coin', c));
   document.getElementById('res').replaceChildren(box); scrollTo({ top: 0, behavior: 'smooth' });
 };
 // Yulduzcha turgan kataklar (doska qayta chizilganda ham joyida qoladi)
@@ -161,7 +165,7 @@ let busy = false; let hop = null;
 async function send() {
   const k = i; const x = P.ex[k]; const a = ans[k]; if (!a || busy || x.ok === true) return; busy = true; draw();
   try {
-    const { result: r } = await api('POST', { p: pid, i: k, a }); x.ok = r.done; if (r.say) x.say = r.say; touched.delete(k); const me = all.find((y) => y.id === pid); if (me) me.ok = r.n; haptic(r.ok ? 'success' : 'warning');
+    const { result: r } = await api('POST', { p: pid, i: k, a }); x.ok = r.done; if (r.say) x.say = r.say; touched.delete(k); const me = all.find((y) => y.id === pid); if (me) me.ok = r.n; haptic(r.ok ? 'success' : 'warning'); const co = coinsOf(r); if (co.length) tell({ coins: co.join(', ') });
     busy = false; pagesNow(); draw(); if (r.done) { clearTimeout(hop); hop = setTimeout(() => { if (i === k) nextEx(); }, 900); }
   } catch (e) { busy = false; ans[k] = null; draw(); const st = document.getElementById('st'); st.className = 'st bad'; st.textContent = e.message; }
 }

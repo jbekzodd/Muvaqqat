@@ -185,6 +185,7 @@ const markAttendance = async (groupId, day, marks, staffId) => {
   if (!rows.length) return 0;
   const { error } = await supabase.from('group_attendance').upsert(rows, { onConflict: 'group_id,student_id,day' });
   if (error) throw error;
+  await require('./tanga').attendance(await get(groupId) || { id: groupId, name: 'Dars' }, day, Object.fromEntries(rows.map((r) => [r.student_id, r.status])));
   return rows.length;
 };
 

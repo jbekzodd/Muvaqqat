@@ -525,6 +525,10 @@
   .wdl-leg { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
   .coin-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .coin-row:last-child { border: 0; }
+  .coin-h { font-weight: 800; margin: 14px 0 4px; }
+  .coin-bar { height: 8px; border-radius: 99px; background: rgba(245,179,1,.18); overflow: hidden; } .coin-bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
+  .coin-rules .cr { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); line-height: 1.35; } .coin-rules .cr:last-child { border: 0; }
+  .coin-rules .ic { flex: none; width: 24px; text-align: center; } .coin-rules .tx { flex: 1; min-width: 0; } .coin-rules b { flex: none; color: var(--gold); font-size: 17px; }
   .coin-row .amt { flex: none; min-width: 52px; text-align: center; font-weight: 800; padding: 5px 8px; border-radius: 10px; background: rgba(245,179,1,.18); color: var(--gold); }
   .coin-row .tx { flex: 1; min-width: 0; } .coin-row .tx span { display: block; color: var(--muted); font-size: 12px; }
   .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; margin: 6px 0 10px; }
@@ -814,7 +818,7 @@
       <button class="acct" id="pLevelBtn"><span class="lg" style="background:var(--violet)">🎯</span><span class="tx"><b>Boshlang'ich daraja</b><span id="pLevelTx">Tanlanmagan</span></span><span class="chev">›</span></button>
     </div>
 
-    <div class="label">Liga — tangalar bo'yicha</div>
+    <div class="label">Shu oyda eng ko'p tanga yig'ganlar</div>
     <div class="card" id="leagueList"><div class="muted">Yuklanmoqda…</div></div>
 
     <div class="label">Doska rangi</div>
@@ -1434,7 +1438,7 @@ const puzzles = {
     recordThemes(this.p.puzzle.themes, win && !this.hinted);
     try {
       const r = await api('POST', '/puzzle/finish', { puzzleRating: this.p.puzzle.rating, win, hinted: this.hinted });
-      applyPuzzle(r.state);
+      applyPuzzle(r.state); gotCoins(r.coins, 'masalalar uchun');
       return r.delta;
     } catch (e) { toast(e.message); return undefined; }
   },
@@ -1850,6 +1854,26 @@ const renderVideos = (videos) => {
   });
 };
 
+// Dars videosi oxirigacha ko'rilsa, tanga: YouTube oynasi vaqtni o'zi aytib turadi. Oldinga surib o'tilgan joylar ko'rilgan hisoblanmaydi
+let watchOff = null;
+const watchVideo = (v) => {
+  watchOff?.(); const f = document.getElementById('ytFrame'); if (!f) return;
+  const seen = new Set(); let dur = 0; let at = null; let started = false; let sent = false;
+  const say = (m) => { try { f.contentWindow?.postMessage(JSON.stringify(m), '*'); } catch (_) {} };
+  const hi = () => say({ event: 'listening', id: 'ytFrame', channel: 'widget' }); const hiT = setInterval(() => { if (dur || !f.isConnected) clearInterval(hiT); else hi(); }, 1000); f.addEventListener('load', hi);
+  const onMsg = (e) => {
+    if (e.source !== f.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    const i = m?.info; if (!i || typeof i !== 'object') return;
+    if (i.duration > 0) dur = i.duration;
+    if (typeof i.currentTime !== 'number') return;
+    const t = i.currentTime; if (at !== null && t > at && t - at < 4) for (let s = Math.floor(at); s < t; s++) seen.add(s);
+    at = t; if (!started && t > 1) { started = true; api('POST', `/videos/${v.id}/start`).catch(() => {}); }
+    if (!sent && dur > 20 && t > dur - 12 && seen.size >= dur * 0.85) { sent = true; api('POST', `/videos/${v.id}/seen`, { duration: dur }).then((r) => { gotCoins(r.coins, "dars videosini oxirigacha ko'rdingiz"); if (r.coins) loadProfile(); }).catch(() => { sent = false; }); }
+  };
+  addEventListener('message', onMsg); watchOff = () => { removeEventListener('message', onMsg); clearInterval(hiT); watchOff = null; };
+};
+
 const lessonNow = (l) => new Date(l.scheduledTime) <= new Date();
 // ---------------- Ochiq jonli dars: bosh sahifada katta tugma ----------------
 const openClass = (code) => { puzzles.stopBot?.(); location.href = '/class/?r=' + encodeURIComponent(code); };
@@ -1932,7 +1956,7 @@ const renderHomework = (list, done, bets = []) => {
 
 const renderLeague = (list) => {
   const box = $('leagueList'); box.replaceChildren();
-  if (!list.length) { box.append(el('div', 'muted', "Hali hech kim yo'q.")); return; }
+  if (!list.length) { box.append(el('div', 'muted', "Bu oy hali hech kim tanga yig'magan. Birinchi bo'ling!")); return; }
   list.forEach((p, i) => {
     const row = el('div', 'row-item' + (p.me ? ' me' : ''));
     const n = el('div', 'ico', String(i + 1));
@@ -1941,7 +1965,7 @@ const renderLeague = (list) => {
     row.append(n, t, c); box.append(row);
   });
   const mine = list.findIndex((p) => p.me);
-  $('tileLeague').textContent = mine >= 0 ? `Siz ${mine + 1}-o'rinda` : 'Tangalar reytingi';
+  $('tileLeague').textContent = mine >= 0 ? `Shu oyda ${mine + 1}-o'rindasiz` : 'Shu oy tangalari';
 };
 
 let loadFails = 0; let loadT = null;
@@ -2068,7 +2092,7 @@ mist = {
     this.data = r; this.paintTile(); return true;
   },
   paintTile() {
-    const r = this.data; if (!r) return; const n = r.items.length; $('mistTile').hidden = false;
+    const r = this.data; if (!r) return; const n = r.items.length + (r.preparing || 0); $('mistTile').hidden = false;
     $('mistN').textContent = n || '✓'; $('mistN').className = 'mn' + (n ? '' : ' ok');
     $('mistMeta').textContent = n ? "O'z partiyalaringizdagi xatolar: qaytadan to'g'ri yurib ko'ring" : r.waiting ? `Bugungisi tugadi. ${r.waiting} tasi keyinroq yana chiqadi` : r.won ? `Hammasi tuzatildi: ${r.won} ta` : "Partiya o'ynang yoki tahlil qiling, masala shundan chiqadi";
   },
@@ -2076,6 +2100,12 @@ mist = {
     if (this.cur && !this.over && this.items[this.i]) { this.busy = false; return this.reset(); } // chala qolgan masala joyida turadi
     $('mcArea').hidden = true; $('mcEmpty').hidden = false; $('mcEmpty').replaceChildren(el('div', 'muted', 'Yuklanmoqda…'));
     if (!(await this.load())) { $('mcEmpty').replaceChildren(el('p', 'muted', me ? "Yuklab bo'lmadi. Internetni tekshirib, qayta oching." : "Ilovani Telegram'dagi botdan oching.")); return; }
+    // Birinchi ochilishda izohlar serverda tayyorlanadi: birortasi tayyor bo'lishi bilan boshlaymiz
+    const open = ++this.opening;
+    for (let i = 0; i < 20 && !this.data.items.length && this.data.preparing; i++) {
+      $('mcEmpty').replaceChildren(el('div', 'muted', 'Xatolaringizga izoh tayyorlanyapti…'));
+      await new Promise((ok) => setTimeout(ok, 2500)); if (open !== this.opening || !(await this.load())) return;
+    }
     this.items = this.data.items; this.i = 0; this.solved = 0; this.clean = 0; this.cur = null; this.show();
   },
   stop() { this.token++; try { this.eng?.terminate(); } catch (_) {} this.eng = null; },
@@ -2087,7 +2117,7 @@ mist = {
     box.replaceChildren(el('h4', '', done ? 'Barakalla!' : 'Xatolarim'), el('p', 'muted', p), b);
     this.data.items = []; this.data.waiting = r.waiting + done - this.clean; this.data.won += this.clean; this.paintTile();
   },
-  clean: 0,
+  clean: 0, opening: 0,
   show() {
     if (!this.i) this.clean = 0;
     const p = this.items[this.i]; this.token++; this.cur = p || null; if (!p) return this.empty();
@@ -2270,11 +2300,13 @@ const openTg = (u) => (tg?.openTelegramLink ? tg.openTelegramLink(u) : window.op
 
 // ---------------- Profil ma'lumotlari ----------------
 let prof = null;
-const REASONS = { puzzle: "Masala yechildi", game: "O'yin", streak: 'Seriya bonusi', daily: 'Kunlik vazifa', bonus: 'Ustozdan sovgʻa' };
+const REASONS = { dars: 'Darsga qatnashdi', vazifa: 'Uy vazifa topshirildi', alo: "Uy vazifa a'lo bajarildi", mavzu: "Mavzu to'liq yechildi", video: "Dars videosi ko'rildi", masala: 'Masalalar', musobaqa: 'Musobaqa sovrini', kitob: 'Kitobga almashtirildi', puzzle: "Masala yechildi", game: "O'yin", streak: 'Seriya bonusi', daily: 'Kunlik vazifa', bonus: 'Ustozdan sovgʻa' };
 
+const gotCoins = (n, why) => { if (n > 0) { haptic('success'); toast(`🪙 +${n} tanga: ${why}`); } };
 const loadProfile = async () => {
   if (!me) return;
   try { prof = await api('GET', '/profile'); } catch (_) { return; }
+  if (prof.coinsNow !== undefined && me && !me.student.staff) { state.coins = prof.coinsNow; renderStats(); }
   const g = prof.games || {};
   $('qGamesN').textContent = g.played || 0;
   $('qGamesW').textContent = g.played ? `${g.won} ta g'alaba` : "O'ynash →";
@@ -2313,9 +2345,17 @@ const showCoins = () => {
     const r = el('div', 'coin-row');
     r.append(el('div', 'amt', (c.amount > 0 ? '+' : '') + c.amount), (() => { const t = el('div', 'tx', REASONS[c.reason] || c.reason); t.append(el('span', '', `${c.note ? c.note + ' · ' : ''}${fmtDate(c.created_at)}`)); return t; })());
     return r;
-  }) : [el('p', 'muted', "Hali tanga to'planmagan. Yordamsiz to'g'ri yechilgan masala uchun +1 tanga beriladi.")];
-  openSheet(el('h3', '', `🪙 ${state.coins} tanga`), el('p', 'sub', 'Qachon va nima uchun olgansiz'), ...body,
-    btnEl('Masala yechish', 'primary block', () => { closeSheet(); go('puzzles'); }));
+  }) : [el('p', 'muted', "Hali tanga to'planmagan.")];
+  // Qoida va miqdorlar serverdan keladi (services/tanga.js): bir joyda o'zgarsa, hamma joyda o'zgaradi
+  const c = prof?.coinInfo; const info = [];
+  if (c) {
+    const box = el('div', 'coin-rules');
+    for (const r of c.rules) { const row = el('div', 'cr'); row.append(el('span', 'ic', r.icon), el('span', 'tx', r.text), el('b', '', `+${r.n}`)); box.append(row); }
+    const bar = el('div', 'coin-bar'); const fill = el('i'); fill.style.width = `${Math.min(100, (c.today / c.dayMax) * 100)}%`; bar.append(fill);
+    info.push(el('div', 'coin-h', 'Bugun'), el('p', 'sub', `${c.today} / ${c.dayMax} tanga. Musobaqa sovrini bu chegaraga kirmaydi.`), bar,
+      el('div', 'coin-h', "Tanga qanday yig'iladi"), box, el('p', 'sub', `Keyingi masala tangasigacha ${c.puzzles.need - c.puzzles.done} ta masala qoldi.`), el('div', 'coin-h', 'Qayerdan olgansiz'));
+  }
+  openSheet(el('h3', '', `🪙 ${state.coins} tanga`), ...info, ...body);
   sheetKind = 'coins';
 };
 
@@ -2579,8 +2619,9 @@ course = {
   videoSlot(t) {
     const v = topicVideos.find((x) => x.topic === t.id);
     if (v?.yt) {
+      setTimeout(() => watchVideo(v), 0);
       const box = el('div', 'vbox'); const f = document.createElement('iframe');
-      f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?rel=0&modestbranding=1&playsinline=1`;
+      f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`; f.id = 'ytFrame';
       f.allow = 'encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = v.title;
       box.append(f); return box;
     }

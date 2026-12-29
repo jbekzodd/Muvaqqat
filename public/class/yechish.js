@@ -23,6 +23,7 @@ export function initYechish({ $, el, code, send, isStaffView, isHost, toast }) {
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data?.livoBet || e.source !== frame?.contentWindow) return;
     if (e.data.t === 'h') frame.style.height = `${Math.max(420, Math.min(2000, Number(e.data.h) || 0) + 8)}px`;
+    if (typeof e.data.coins === 'string') toast(e.data.coins.slice(0, 160));
     if (e.data.t === 'cur') send({ t: 'bcur', p: e.data.p, i: e.data.i });
   });
 

@@ -8,7 +8,7 @@
 const { Chess } = require('chess.js');
 const { supabase } = require('../config/database');
 const logger = require('../utils/logger');
-const X = require('../../public/review/explain');
+const I = require('./xatoIzoh');
 const { winPct } = require('../../public/review/accuracy');
 
 const NS = 'xatolar';
@@ -79,6 +79,7 @@ const fromAnalysis = async (who, record, color) => {
   const key = keyOf(who); if (!key) return 0;
   const items = pick(record, color); if (!items.length) return 0;
   let n = 0; await change(key, (v) => { n = merge(v, items); return n ? undefined : false; });
+  if (n) soon(key);
   return n;
 };
 
@@ -97,37 +98,44 @@ const seed = async (v, player) => {
   merge(v, found.sort((a, b) => a.d - b.d)); v.seed = true; return true;
 };
 
-// ---------------- O'quvchiga ko'rinishi ----------------
-const PIECE = { p: 'piyoda', n: 'ot', b: 'fil', r: 'rux', q: 'ferz', k: 'shoh' };
-const OWN = { p: 'piyodasi', n: 'oti', b: 'fili', r: 'ruxi', q: 'ferzi', k: 'shohi' };
-const hintOf = (it) => {
-  const m = new Chess(it.f).move(uci(it.b)); const who = PIECE[m.piece];
-  if (m.san.includes('#')) return `Shu yerda mat bor. ${who[0].toUpperCase()}${who.slice(1)} bilan qidiring.`;
-  if (m.captured && X.net(Chess, m) >= 1) return `Raqibning bitta donasini foyda bilan olish mumkin. ${who[0].toUpperCase()}${who.slice(1)} yuradi.`;
-  if (X.fork(Chess, m)) return `Bitta yurish bilan ikki donaga hujum qiling. ${who[0].toUpperCase()}${who.slice(1)} yuradi.`;
-  const t = X.threats(Chess, it.f)[0];
-  if (t) return `Avval qarang: ${PIECE[t.piece]}ingiz (${t.sq}) hujum ostida. Belgilangan ${who} yuradi.`;
-  // Raqibning tahdidi: hozir uning navbati bo'lsa, qo'sh hujum qila oladimi
-  try {
-    const p = it.f.split(' '); if (!new Chess(it.f).inCheck()) { p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-'; const k = new Chess(p.join(' ')).moves({ verbose: true }).find((x) => X.fork(Chess, x));
-      if (k) return `Ehtiyot bo'ling: raqib ${OWN[k.piece]} ikki donangizga birdan hujum qilmoqchi. Belgilangan ${who} yuradi.`; }
-  } catch (_) { /* tahdid ko'rinmadi */ }
-  return `${m.san.includes('+') ? 'Shoh berishdan boshlang' : "Shoshmang, raqib nimani xohlayotganini ko'ring"}. Belgilangan ${who} yuradi.`;
-};
-const view = (it, st) => {
-  const m = new Chess(it.f).move(uci(it.m)); const b = new Chess(it.f).move(uci(it.b));
-  const t = X.explain(Chess, { fen: it.f, move: it.m, prev: it.p, kind: 'blunder', best: it.b, pv: it.pv, pvR: it.r, reply: it.r?.[0] || null, before: it.a, after: it.z, opening: '' });
-  return { id: it.id, fen: it.f, color: m.color, site: it.s, at: it.d, opponent: it.o || null, prev: it.p?.from ? [it.p.from, it.p.to] : null, played: it.m, playedSan: m.san, best: it.b, bestSan: b.san,
-    line: it.pv, before: it.a, hint: hintOf(it), why: t.text, no: Number(it.f.split(' ')[5]) || 1, tries: st?.n || 0 };
-};
+// ---------------- O'quvchiga ko'rinishi (hisobi xatoIzoh.js da, alohida jarayonda) ----------------
 const isDue = (st, now) => !st || (!st.done && (st.due || 0) <= now);
+const view = (it, st) => ({ id: it.id, fen: it.f, color: it.i.color, site: it.s, at: it.d, opponent: it.o || null, prev: it.p?.from ? [it.p.from, it.p.to] : null, played: it.m, playedSan: it.i.playedSan, best: it.b, bestSan: it.i.bestSan,
+  line: it.pv, before: it.a, hint: it.i.hint, why: it.i.why, no: Number(it.f.split(' ')[5]) || 1, tries: st?.n || 0 });
+
+// Izohlar bitta-bitta alohida jarayonda hisoblanadi va xatoning o'zi bilan saqlanadi (it.i), keyin qayta hisoblanmaydi
+const making = new Map(); // key -> { run, got: Map(id -> izoh) }
+const missing = (v) => v.items.filter((x) => !x.i && !v.st[x.id]?.done);
+const prepare = (key) => {
+  const old = making.get(key); if (old) return old;
+  const job = { got: new Map() }; making.set(key, job);
+  const save = () => { const part = new Map(job.got); return change(key, (v) => { let n = 0; for (const x of v.items) if (!x.i && part.has(x.id)) { x.i = part.get(x.id); n++; } return n ? undefined : false; }); };
+  job.run = (async () => {
+    const list = missing(await read(key)).sort((a, b) => b.d - a.d); let n = 0;
+    for (const it of list) {
+      let r; try { r = await I.compute(it); } catch (e) { logger.warn(`Xatolarim ${it.id}: ${e.message}`); if (/jarayon|uzoq/.test(e.message)) break; r = { bad: 1 }; } // buzuq pozitsiya qayta sanalmaydi
+      job.got.set(it.id, r); if (++n % 5 === 0) await save();
+    }
+    if (n % 5) await save();
+  })().catch((e) => logger.warn(`Xatolarim (izoh): ${e.message}`)).finally(() => making.delete(key));
+  return job;
+};
+// Yangi xato tushgach izohi oldindan tayyorlab qo'yiladi: o'quvchi ochganda kutmaydi
+const soon = (key) => { const t = setTimeout(() => { try { prepare(key); } catch (_) { /* ochganda tayyorlanadi */ } }, 3000); t.unref?.(); };
+
+const WAIT = 3000; // birinchi ochilishda ko'pi bilan shuncha kutamiz, qolgani tayyor bo'lgach qo'shiladi
 const list = async (who, player, now = Date.now()) => {
-  const key = keyOf(who); if (!key) return { items: [], waiting: 0, won: 0 };
+  const key = keyOf(who); if (!key) return { items: [], waiting: 0, won: 0, preparing: 0 };
   let v = await read(key);
   if (!v.seed && player) v = await change(key, (x) => seed(x, player)).catch((e) => { logger.warn(`Xatolarim (yig'ish): ${e.message}`); return v; });
-  const due = v.items.filter((x) => isDue(v.st[x.id], now)).sort((a, b) => b.d - a.d); const items = [];
-  for (const it of due) { try { items.push(view(it, v.st[it.id])); } catch (e) { logger.warn(`Xatolarim ${it.id}: ${e.message}`); } }
-  return { items, waiting: v.items.filter((x) => !v.st[x.id]?.done && !isDue(v.st[x.id], now)).length, won: v.won || 0 };
+  let got = new Map();
+  if (missing(v).length) {
+    const job = prepare(key); got = job.got; let t;
+    await Promise.race([job.run, new Promise((ok) => { t = setTimeout(ok, WAIT); })]); clearTimeout(t);
+    v = await read(key);
+  }
+  const due = v.items.filter((x) => isDue(v.st[x.id], now)).map((x) => ({ ...x, i: x.i || got.get(x.id) })).sort((a, b) => b.d - a.d);
+  return { items: due.filter((x) => x.i && !x.i.bad).map((x) => view(x, v.st[x.id])), preparing: due.filter((x) => !x.i).length, waiting: v.items.filter((x) => !v.st[x.id]?.done && !isDue(v.st[x.id], now)).length, won: v.won || 0 };
 };
 /** Natija: o'zi yechsa tugadi; yordam bilan yechsa 3 kundan, yecha olmasa ertaga yana chiqadi. */
 const result = async (who, body, now = Date.now()) => {
@@ -153,7 +161,8 @@ const fromPage = async (who, body) => {
     } catch (_) { /* noto'g'ri pozitsiya: o'tkazib yuboramiz */ }
   }
   let n = 0; if (items.length) await change(key, (v) => { n = merge(v, items); return n ? undefined : false; });
+  if (n) soon(key);
   return n;
 };
 
-module.exports = { pick, fromAnalysis, fromPage, list, result, keyOf, _reset: () => { mem.clear(); busy.clear(); } };
+module.exports = { pick, fromAnalysis, fromPage, list, result, keyOf, _reset: () => { mem.clear(); busy.clear(); making.clear(); } };
