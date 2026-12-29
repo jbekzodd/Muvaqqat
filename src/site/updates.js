@@ -10,6 +10,7 @@ const UPDATES = [
     "Internet kamerani o'tkazmasa ham, ustoz va o'quvchi bir-birini eshitadi: ovoz zaxira yo'l bilan boradi.",
     "Darsdan chiqqan o'quvchi ro'yxatda qolib ketmaydi, qaytib kirsa o'z joyidan davom etadi.",
     "\"Xatolarim\" va partiya tahlili tezroq ochiladi.",
+    "Kompyuterda o'yin paytidagi chat doskaning yonida to'liq ko'rinadi.",
   ] },
   { date: '2026-12-29', title: "Darsda har kim o'z tezligida yechadi", items: [
     "Jonli darsda kitob mashqlari har o'quvchining o'z ekranida ochiladi. Javob darrov tekshiriladi, keyingi mashq o'zi chiqadi.",
