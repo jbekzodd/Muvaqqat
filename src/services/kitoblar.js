@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { Chess } = require('chess.js');
 const logger = require('../utils/logger');
+const F = require('../class/fen'); // 1-bosqichda taxtada shoh bo'lmasligi mumkin
 
 /**
  * LIVO kitoblari: mavzular, guruhning yo'li va uyga vazifa.
@@ -13,6 +13,12 @@ const logger = require('../utils/logger');
  *
  * Bet faqat ustoz tasdiqlagan o'quvchiga ochiladi: o'quvchi o'sha guruhda, mavzu "O'tildi" qilingan
  * va ustoz uni ro'yxatda belgilagan bo'lishi kerak. Javoblar kaliti telefonga yuborilmaydi, tekshirish serverda.
+ *
+ * Bosqichlar: b1..b4 (kitob id'sining boshi). Mavzular tartibi — kitobdagi bet tartibi.
+ *
+ * Mashq turlari (k): m — yurish, c — variant, s — bitta katak, t — xayolda yurish,
+ *                    k — hamma katak (tartibsiz), p — kataklar ketma-ket (from dan boshlab).
+ * Ekran uchun: flip — qora tomondan, nocoord — harf-raqamsiz, star — yulduzcha turgan kataklar.
  *
  * QR havolasi: https://t.me/<maktab boti>?start=bet_<kitob>_<bet>   masalan ...?start=bet_b2-plus_12
  */
@@ -30,14 +36,17 @@ const valid = (b) => b && b.livo === 'kitob' && ID.test(b.id) && Array.isArray(b
 const read = async () => {
   const out = new Map(); const dir = process.env.LIVO_KITOB_DIR;
   if (dir) {
-    for (const f of fs.readdirSync(dir).filter((x) => /\.json$/.test(x)).sort()) { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (valid(b)) out.set(b.id, b); }
+    for (const f of fs.readdirSync(dir).filter((x) => /\.json$/.test(x)).sort()) { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (valid(b)) out.set(b.id, order(b)); }
   } else {
     const { data, error } = await db().from('studies').select('data').eq('staff_id', STAFF);
     if (error) throw error;
-    for (const r of data || []) if (valid(r.data)) out.set(r.data.id, r.data);
+    for (const r of data || []) if (valid(r.data)) out.set(r.data.id, order(r.data));
   }
-  return new Map([...out].sort((a, b) => ORDER(a[0]) - ORDER(b[0]) || a[0].localeCompare(b[0])));
+  return new Map([...out].sort((a, b) => stageOf(a[1]) - stageOf(b[1]) || ORDER(a[0]) - ORDER(b[0]) || a[0].localeCompare(b[0])));
 };
+const stageOf = (b) => Number(String(b.stage || b.id).match(/^b(\d)/)?.[1]) || 9;
+// Nazorat betlari ham kitobdagi o'z joyida tursin (masalan, 7-mavzudan keyin)
+const order = (b) => ({ ...b, topics: [...b.topics].sort((x, y) => Math.min(...x.pages) - Math.min(...y.pages)) });
 const ORDER = (id) => { const i = ['daftar', 'plus', 'qoshimcha', 'aralash', 'hisob'].findIndex((x) => id.endsWith(x)); return i < 0 ? 9 : i; };
 const books = async () => {
   if (cache && Date.now() - at < TTL) return cache;
@@ -54,7 +63,21 @@ const shortTask = (task, max = 190) => {
   for (const s of String(task).match(/[^.!?]+[.!?]+/g) || [task]) if (!/doiracha|yozing|aylana ichiga|Javob qatori|1-yurish/i.test(s) && (out + s).length <= max) out += s;
   return out.trim();
 };
+// "1–6: ... 7–12: ..." bo'lsa, faqat shu mashqqa tegishli qismi
+const taskFor = (task, i) => {
+  const m = String(task).match(/^1–6: (.+?) 7–12: (.+)$/); if (!m) return task;
+  const s = i < 6 ? m[1] : m[2]; return s[0].toUpperCase() + s.slice(1);
+};
 const sideOf = (fen) => (fen.split(' ')[1] === 'w' ? 'Oq' : 'Qora');
+
+// Mashqning javobi studiyada qanday so'raladi
+const studyAnswer = (x, say) => {
+  if (x.k === 's' || x.k === 'k') return { ask: 'mark', answer: { text: say, squares: x.ok } };
+  if (x.k === 'p') { const way = [x.from, ...x.ok[0].split(' ')]; return { ask: 'move', solo: true, answer: { text: say, moves: way.slice(1).map((q, i) => way[i] + q) } }; }
+  if (x.k === 't') return { ask: 'text', answer: { text: say, keys: [say.split(/[\s(]/)[0]] } };
+  if (x.k === 'c') return x.opts.length > 6 ? { ask: 'text', answer: { text: say || x.ok[0], keys: x.ok } } : { choices: x.opts, answer: { text: say || x.ok[0], keys: x.ok } };
+  return { ask: 'move', answer: { text: say, moves: [x.ok[0]], also: x.ok.slice(1) } };
+};
 
 // Kitob mavzusi -> dars studiyasi: birinchi bob tushuntirish, keyin har mashq alohida bob
 const topicStudy = (b, no) => {
@@ -62,22 +85,23 @@ const topicStudy = (b, no) => {
   const chapters = [];
   for (const n of t.intro || []) {
     const kids = []; let at2 = kids;
-    if (n.moves) { const c = new Chess(n.fen); n.moves.forEach((san, i) => { const m = c.move(san); const k = { uci: uci(m), kids: [], ...(i === n.moves.length - 1 ? { comment: n.say } : {}) }; at2.push(k); at2 = k.kids; }); }
+    if (n.moves) { const c = F.load(n.fen); n.moves.forEach((san, i) => { const m = c.move(san); const k = { uci: uci(m), kids: [], ...(i === n.moves.length - 1 ? { comment: n.say } : {}) }; at2.push(k); at2 = k.kids; }); }
     chapters.push({ title: n.title, group: n.group === n.title && t.intro.length > 1 ? 'Tushuntirish' : n.group, fen: n.fen, note: n.note, shapes: n.shapes || [], kids });
   }
   for (const bet of t.pages) {
-    const p = b.pages[bet]; const task = shortTask(p.task);
+    const p = b.pages[bet];
     p.ex.forEach((x, i) => {
-      const say = String(x.say || '').slice(0, 600);
+      const say = String(x.say || '').slice(0, 600); const task = shortTask(taskFor(p.task, i));
+      const star = [].concat(x.star || []); const shapes = [...[[x.last, 'blue'], [x.arrow, 'green']].filter(([m]) => m).map(([m, brush]) => ({ orig: m.slice(0, 2), dest: m.slice(2, 4), brush })), ...star.map((q) => ({ orig: q, brush: 'yellow' }))];
       chapters.push({
-        title: String(i + 1), group: `${bet}-bet · ${p.title}`.slice(0, 60), fen: x.fen, note: p.note,
-        task: `${x.top ? `${x.top}. ` : ''}${(x.k === 'm' || (x.k === 'c' && !x.top)) && !/^(Oq|Qora) yuradi/.test(task) ? `${sideOf(x.fen)} yuradi. ` : ''}${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.slice(0, 200),
-        ...(x.last || x.arrow ? { shapes: [[x.last, 'blue'], [x.arrow, 'green']].filter(([m]) => m).map(([m, brush]) => ({ orig: m.slice(0, 2), dest: m.slice(2, 4), brush })) } : {}),
-        ...(x.k === 's' ? { ask: 'mark', answer: { text: say, squares: x.ok } } : x.k === 't' ? { ask: 'text', answer: { text: say, keys: [say.split(/[\s(]/)[0]] } } : x.k === 'c' ? { choices: x.opts.slice(0, 6), ...(x.opts.length > 6 ? { choices: [], ask: 'text' } : {}), answer: { text: say || x.ok[0], keys: x.ok } } : { ask: 'move', answer: { text: say, moves: [x.ok[0]], also: x.ok.slice(1) } })
+        title: String(i + 1), group: `${bet}-bet · ${p.title}`.slice(0, 60), fen: x.fen, note: [star.length ? 'Yulduzcha: sariq doira.' : '', p.note].filter(Boolean).join('\n'),
+        ...(x.flip ? { orientation: 'black' } : {}), ...(x.nocoord ? { coords: false } : {}),
+        task: `${x.top ? `${x.top}. ` : ''}${(x.k === 'm' || (x.k === 'c' && !x.top && F.isFull(x.fen))) && !/^(Oq|Qora) yuradi/.test(task) ? `${sideOf(x.fen)} yuradi. ` : ''}${x.first ? 'Birinchi yurishni toping. ' : ''}${task}`.replace(/([.?!])\. /g, '$1 ').slice(0, 200),
+        ...(shapes.length ? { shapes } : {}), ...studyAnswer(x, say)
       });
     });
   }
-  return { title: `${b.short} · ${t.no}. ${t.title}`.slice(0, 80), topic: `${b.id}:${t.no}`, chapters: chapters.slice(0, 64) };
+  return { title: `${stageOf(b)}-bosqich · ${b.short} · ${t.title}`.slice(0, 80), topic: `${b.id}:${t.no}`, chapters: chapters.slice(0, 64) };
 };
 
 // ---------------- Saqlash: play_kv jadvali (yangi jadval kerak emas) ----------------
@@ -129,10 +153,10 @@ const passed = async (groupId, { id, no, pages = [], students = [], members = []
 };
 const undo = (groupId, id, no) => setTopic(groupId, key(id, no), (x) => ({ o: x.o || Date.now() }));
 
-// Kitobning keyingi mavzusi: o'tilganlarning eng kattasidan keyingisi
+// Kitobning keyingi mavzusi: kitob tartibida eng oxirgi o'tilganidan keyingisi
 const nextOf = (b, p) => {
-  const done = b.topics.filter((t) => p.t[key(b.id, t.no)]?.d).map((t) => t.no); const top = Math.max(0, ...done);
-  return b.topics.find((t) => t.no > top) || null;
+  const last = b.topics.reduce((a, t, i) => (p.t[key(b.id, t.no)]?.d ? i : a), -1);
+  return b.topics[last + 1] || null;
 };
 
 // Mavzuga tegishli betlar: shu kitobniki va boshqa kitobdagi xuddi shu nomli mavzuniki
@@ -150,7 +174,7 @@ const overview = async (groupId) => {
   return {
     last: p.last || null,
     books: [...all.values()].map((b) => ({
-      id: b.id, short: b.short, title: b.title, about: b.about || '', next: nextOf(b, p)?.no || null,
+      id: b.id, stage: stageOf(b), short: b.short, title: b.title, about: b.about || '', next: nextOf(b, p)?.no || null,
       topics: b.topics.map((t) => { const x = p.t[key(b.id, t.no)] || {}; return { no: t.no, title: t.title, n: t.pages.reduce((a, q) => a + b.pages[q].ex.length, 0), o: x.o || null, d: x.d || null, pages: x.p || null, students: x.s || null, all: pagesOf(all, b, t) }; })
     }))
   };
@@ -187,8 +211,12 @@ const pageView = async (id, bet, sid) => {
   const b = await get(id); const p = b?.pages[bet]; if (!p) fail('Bunday bet topilmadi.', 404);
   const r = sid ? (await mine(sid))[pk(id, bet)] : null;
   return {
-    book: b.title, short: b.short, id: b.id, bet: p.bet, title: p.title, task: shortTask(p.task, 400), note: p.note,
-    ex: p.ex.map((x, i) => ({ fen: x.fen, k: x.k, ...(x.opts ? { opts: x.opts } : {}), ...(x.last ? { last: x.last } : {}), ...(x.first ? { first: 1 } : {}), ...(x.top ? { top: x.top } : {}), ...(x.arrow ? { arrow: x.arrow } : {}), ok: r ? !!r.ok[i] : null, a: r?.ans?.[i] || null, ...(r && reveal(r) ? { say: x.say } : {}) })),
+    book: b.title, stage: stageOf(b), short: b.short, id: b.id, bet: p.bet, title: p.title, task: shortTask(p.task, 400), note: p.note,
+    ex: p.ex.map((x, i) => ({
+      fen: x.fen, k: x.k, ...Object.fromEntries(['opts', 'last', 'top', 'arrow', 'star', 'from', 'flip', 'nocoord'].filter((f) => x[f]).map((f) => [f, x[f]])), ...(x.first ? { first: 1 } : {}),
+      ...(taskFor(p.task, i) !== p.task ? { task: shortTask(taskFor(p.task, i), 400) } : {}),
+      ok: r ? !!r.ok[i] : null, a: r?.ans?.[i] || null, ...(r && reveal(r) ? { say: x.say } : {})
+    })),
     ...(r ? { best: r.best, last: r.n, tries: r.tries } : { best: null, tries: 0 })
   };
 };
@@ -202,7 +230,7 @@ const uci = (m) => m.from + m.to + (m.promotion || '');
 // Yozilgan javob -> mumkin bo'lgan yurishlar (uci). Javob: {uci} yoki {text, role, from, to}
 const candidates = (fen, a) => { // faqat qonuniy yurishlar
   if (!a) return [];
-  const c = new Chess(fen); const all = c.moves({ verbose: true });
+  const all = F.load(fen).moves({ verbose: true });
   if (a.uci) { const u = String(a.uci); return all.filter((m) => uci(m) === u || (u.length === 4 && m.promotion === 'q' && m.from + m.to === u)).map(uci); }
   let s = String(a.text || '').trim().replace(/[♔-♟]/g, (x) => SIGN[x] ?? x).replace(/^\d+\s*[.)]+\s*/, '').replace(/[+#=!?×:\s]/g, (x) => (/[×:]/.test(x) ? 'x' : '')).replace(/0/g, 'O').replace(/^Sh/i, 'K');
   if (s) { const hit = all.find((m) => m.san.replace(/[+#=]/g, '') === s || m.san.replace(/[+#=x]/g, '') === s.replace(/x/g, '')); if (hit) return [uci(hit)]; }
@@ -213,8 +241,16 @@ const candidates = (fen, a) => { // faqat qonuniy yurishlar
   return s.map(uci);
 };
 const plain = (s) => String(s ?? '').replace(/[♔-♟]/g, (c) => SIGN[c] ?? c).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(?<=.)x(?=[a-h])/, '');
+const exact = (s) => String(s ?? '').replace(/[♔-♟]/g, (c) => SIGN[c] ?? c).replace(/[^a-zA-Z0-9+#-]/g, '');
 const judge = (x, a) => {
   if (x.k === 't') return judge({ ...x, k: 'm', fen: x.at }, a);
+  if (x.k === 'k' || x.k === 'p') {
+    const t = String(a?.text || a?.uci || '').toLowerCase(); const got = t.match(/[a-h][1-8]/g) || [];
+    if (x.k === 'p') return x.ok.includes((got[0] === x.from ? got.slice(1) : got).join(' '));
+    if (!got.length) return Number(t.match(/^\s*(\d+)\s*(ta)?\s*$/)?.[1]) === x.ok.length; // qog'ozda faqat soni yoziladi
+    const set = new Set(got); return set.size === x.ok.length && x.ok.every((q) => set.has(q));
+  }
+  if (x.k === 'c' && x.opts.some((o) => exact(o) === exact(a?.text))) return x.ok.some((o) => exact(o) === exact(a.text)); // "♘f7" va "♘f7+": belgisi ham muhim
   if (x.k === 'c') { const num = x.opts.every((o) => /^\d+$/.test(o)); const t = num ? (String(a?.text || '').match(/\d+/) || [''])[0] : plain(a?.text || a?.uci); return !!t && x.ok.some((o) => plain(o) === t); }
   if (x.k === 's') { const t = (String(a?.text || a?.uci || '').match(/[a-h][1-8]/g) || [a?.to]).pop(); return x.ok.includes(t); }
   // "Tahdid va himoya": ikkita javob yozilgan bo'lsa, oxirgisi (himoya) hisob
@@ -227,11 +263,33 @@ const grade = async (sid, id, bet, answers, { via = 'telefon', save = true } = {
   const list = Array.isArray(answers) ? answers.slice(0, p.ex.length) : [];
   const now = p.ex.map((x, i) => { try { return judge(x, list[i]); } catch (_) { return false; } });
   const old = sid ? (await mine(sid))[pk(id, bet)] : null; const ok = now.map((v, i) => v || !!old?.ok[i]);
-  const ans = p.ex.map((x, i) => { if (old?.ok[i] && !now[i]) return old.ans[i]; const a = list[i]; if (!a) return old?.ans?.[i] || null; return x.k !== 'm' ? String(a.text || a.uci || '').slice(0, 20) : candidates(x.fen, a)[0] || String(a.text || '').slice(0, 20) || null; });
+  const ans = p.ex.map((x, i) => { if (old?.ok[i] && !now[i]) return old.ans[i]; const a = list[i]; if (!a) return old?.ans?.[i] || null; return x.k !== 'm' ? String(a.text || a.uci || '').slice(0, 120) : candidates(x.fen, a)[0] || String(a.text || '').slice(0, 20) || null; });
   const n = ok.filter(Boolean).length; const given = list.filter(Boolean).length;
-  const r = { v: 1, n: now.filter(Boolean).length, best: Math.max(n, old?.best || 0), tries: (old?.tries || 0) + 1, ok, ans, at: Date.now(), via };
+  const r = { v: 1, n: now.filter(Boolean).length, best: Math.max(n, old?.best || 0), tries: (old?.tries || 0) + 1, ok, ans, ...(old?.t ? { t: old.t } : {}), at: Date.now(), via };
   if (sid && save && given) await update(HW, sid, (v) => ({ ...(v || {}), [pk(id, bet)]: r }));
   return { ...r, n, total: p.ex.length, given, now, full: n === p.ex.length, say: reveal(r) ? p.ex.map((x) => x.say) : null, tries: r.tries, left: Math.max(0, SHOW_AFTER - r.tries) };
+};
+
+/** Darsda: bitta mashqning javobi darrov tekshiriladi va saqlanadi, keyingi safar shu joydan davom etadi.
+ *  t[i] — shu mashqqa darsda necha marta javob berdi. Uch marta xato bo'lsa, to'g'ri javob ochiladi. */
+const one = async (sid, id, bet, i, a) => {
+  const b = await get(id); const p = b?.pages[bet]; const x = p?.ex[i]; if (!x) fail('Bunday mashq topilmadi.', 404);
+  let good = false; try { good = !!a && judge(x, a); } catch (_) { good = false; }
+  let r = null;
+  await update(HW, sid, (v) => {
+    const old = v?.[pk(id, bet)]; const n = p.ex.length; const fill = (list, d) => Array.from({ length: n }, (_, k) => list?.[k] ?? d);
+    const ok = fill(old?.ok, false).map(Boolean); const ans = fill(old?.ans, null); const t = fill(old?.t, 0);
+    if (!ok[i]) { t[i] += 1; ok[i] = good; ans[i] = (x.k === 'm' && candidates(x.fen, a)[0]) || String(a?.text || a?.uci || '').slice(0, 120) || null; }
+    const c = ok.filter(Boolean).length;
+    r = { v: 1, n: c, best: Math.max(c, old?.best || 0), tries: old?.tries || 1, ok, ans, t, at: Date.now(), via: 'dars' };
+    return { ...(v || {}), [pk(id, bet)]: r };
+  });
+  return { ok: good, done: r.ok[i], n: r.n, total: p.ex.length, tries: r.t[i], say: r.ok[i] || r.t[i] >= SHOW_AFTER ? x.say : null };
+};
+// Bir necha betda har o'quvchining holati: {sid: {bet: {ok[], t[]}}}
+const stateOf = async (sids, pids) => {
+  const got = sids.length ? await rows(HW, sids) : new Map();
+  return Object.fromEntries(sids.map((s) => [s, Object.fromEntries(pids.map((p) => [p, { ok: got.get(String(s))?.[p]?.ok || [], t: got.get(String(s))?.[p]?.t || [] }]))]));
 };
 
 // Ustozga: mavzuning betlari bo'yicha har o'quvchining natijasi
@@ -254,4 +312,4 @@ const resolve = async (s) => {
 const readPayload = (s) => { const m = String(s || '').match(/^bet_([a-z0-9-]{2,20})_(\d{1,3})$/); return m ? { id: m[1], bet: Number(m[2]) } : null; };
 const _reset = () => { cache = null; at = 0; mem.clear(); locks.clear(); };
 
-module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, judge, candidates, results, payload, readPayload, resolve, valid, STAFF, SHOW_AFTER, _reset };
+module.exports = { books, get, topicOf, topicStudy, progress, opened, passed, undo, overview, homeworkOf, openTopics, pageView, grade, one, stateOf, stageOf, judge, candidates, results, payload, readPayload, resolve, valid, STAFF, SHOW_AFTER, _reset };

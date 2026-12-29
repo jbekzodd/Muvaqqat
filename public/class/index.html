@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
-<link href="/class/study.css?v=2" rel="stylesheet">
+<link href="/class/study.css?v=3" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("livo_mavzu"))||"yashil";document.documentElement.dataset.taxta=JSON.parse(localStorage.getItem("livo_board"))||"green"}catch(_){}</script>
 </head>
 <body>
@@ -201,7 +201,8 @@
 <script type="module">
 import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-import { initStudy, loadFen } from '/class/study.js?v=2';
+import { initStudy, loadFen } from '/class/study.js?v=3';
+import { initYechish } from '/class/yechish.js?v=1';
 import { createRecorder, mimeOf } from '/class/yozuv.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -299,6 +300,7 @@ const ST = initStudy({
   Chess, cg, $, el, toast, code, hostKey, isHost, isStaffView, myTurn,
   send: (m) => send(m), inWall: () => wallMode || !!(myWall && !isStaffView()), refresh: () => renderBoard(), classTitle: () => $('title').textContent
 });
+const YE = initYechish({ $, el, code, send: (m) => send(m), isStaffView, isHost, toast });
 ST.onShapes = (list) => { if (!myTurn()) return; if (boardState) boardState.shapes = list; send({ t: 'shapes', shapes: list }); };
 // Piyoda oxirgi qatorga yetdi: qaysi donaga aylanishini yurgan odam tanlaydi
 const PROMO = [['q', 'queen', 'Farzin'], ['r', 'rook', 'Rux'], ['b', 'bishop', 'Fil'], ['n', 'knight', 'Ot']];
@@ -410,7 +412,7 @@ const renderMine = () => {
 const foldSide = (on) => { if (innerWidth <= 900 && $('side').classList.contains('closed') !== on) $('bSide').click(); };
 const setStudentWall = (w) => {
   const prev = myWall;
-  myWall = w;
+  myWall = w; YE.wall(!!w || boardState?.turn === me?.pid);
   $('tHand2').classList.toggle('hidden', !myWall);
   for (const id of ['stNav', 'stIdea', 'stTitle', 'stPlace']) $(id).classList.toggle('inwall', !!myWall);
   $('room').classList.toggle('walltask', !!myWall);
@@ -815,7 +817,7 @@ const connect = () => {
   ws.onopen = () => {
     const auth = { t: 'auth', code };
     // state: server dars o'rtasida qayta yongan bo'lsa, xona shu holatdan tiklanadi
-    if (hostKey) { auth.host = hostKey; if (boardState) auth.state = { fen: boardState.fen }; }
+    if (hostKey) { auth.host = hostKey; if (boardState) auth.state = { fen: boardState.fen, ...(YE.state() ? { bet: YE.state() } : {}) }; }
     else if (watchKey) auth.watch = watchKey;
     else if (studentKey) auth.key = studentKey;
     else auth.initData = tg?.initData || '';
@@ -849,15 +851,18 @@ const connect = () => {
       else setStudentWall(m.wall || null);
       renderBoard(); renderPeople(); renderFiles(); renderWall();
       if (wall?.quiz?.phase === 'review' && wallMode) openFocus(wall.quiz.at); // sahifa yangilansa ham ko'rilayotgan javobda qoladi
+      YE.set(m.bet);
       if (!roleShown) { roleShown = true; ST.onRole({ prep: !!r.prep }); }
       if (micOn || camOn) send({ t: 'flags', mic: micOn, cam: camOn });
       $('bRec').classList.toggle('hidden', !isHost() || !!r.prep); if (isHost() && recorder?.isOn()) send({ t: 'rec', on: true, id: recorder.id }); showRec(!!r.rec || !!recorder?.isOn());
     } else if (m.t === 'board') {
       const prev = boardState?.turn;
       boardState = m; ST.onBoard(m); renderBoard();
-      if (prev !== m.turn) renderPeople();
+      if (prev !== m.turn) { renderPeople(); YE.wall(!!myWall || m.turn === me?.pid); }
       if (!isHost() && m.turn === me?.pid && prev !== me?.pid) { toast('Ustoz sizga navbat berdi!'); try { tg?.HapticFeedback?.notificationOccurred('success'); } catch (_) {} }
     } else if (m.t === 'study') { boardState = m.board; ST.onStudy(m.study); renderBoard(); }
+    else if (m.t === 'bet') YE.set(m.bet);
+    else if (m.t === 'brow') YE.row(m.row);
     else if (m.t === 'wall') onWall(m.wall);
     else if (m.t === 'wcell') onCell(m.cell);
     else if (m.t === 'mywall') setStudentWall(m.wall);

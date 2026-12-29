@@ -5,6 +5,7 @@ const C = require('../class/ws');
 const S = require('../class/study');
 const L = require('../class/library');
 const Y = require('../class/yozuv');
+const B = require('../class/bet');
 
 /**
  * Dars xonasidagi fayllar: /api/class/:code/files
@@ -146,6 +147,29 @@ router.post('/:code/kitob/undo', async (req, res) => {
 router.get('/:code/kitob/results', async (req, res) => {
   const x = await kitob(req, res); if (!x) return;
   res.json({ success: true, ...(await D.results(x.staff, { groupId: x.groupId, book: req.query.book, no: req.query.no })) });
+});
+
+// ---------- Darsda yechish: har o'quvchi kitob mashqlarini o'z tezligida yechadi ----------
+router.post('/:code/kitob/solve', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  await B.start(x.room, req.body); C.betOut(x.room);
+  if (x.groupId) await D.opened(x.staff, { groupId: x.groupId, book: x.room.bet.book, no: x.room.bet.no });
+  res.json({ success: true, online: x.room.bet.rows.size });
+});
+const solver = (req, res) => {
+  const ctx = roomAnd(req, res); if (!ctx) return null;
+  if (!ctx.pid.startsWith('s:')) { fail(res, 403, "Bu sahifa o'quvchilar uchun."); return null; }
+  return ctx;
+};
+router.get('/:code/bet', async (req, res) => {
+  const x = solver(req, res); if (!x) return;
+  const r = await B.page(x.room, x.pid, String(req.query.p || '')); C.betRow(x.room, x.pid);
+  res.set('Cache-Control', 'no-store').json({ success: true, ...r });
+});
+router.post('/:code/bet', async (req, res) => {
+  const x = solver(req, res); if (!x) return;
+  const r = await B.answer(x.room, x.pid, req.body || {}); C.betRow(x.room, x.pid);
+  res.json({ success: true, result: r });
 });
 
 router.get('/:code/study', (req, res) => {

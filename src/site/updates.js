@@ -4,6 +4,11 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-29', title: "Darsda har kim o'z tezligida yechadi", items: [
+    "Jonli darsda kitob mashqlari har o'quvchining o'z ekranida ochiladi. Javob darrov tekshiriladi, keyingi mashq o'zi chiqadi.",
+    "Yechilganlari saqlanadi: keyingi darsda yoki uyda har kim o'zi qolgan mashqdan davom etadi.",
+    "Ustoz kim nechta yechganini va kimga yordam kerakligini darsning o'zida ko'radi.",
+  ] },
   { date: '2026-12-28', title: "Jonli darsni yozib olish", items: [
     "Ustoz jonli darsni yozib oladi: doska, yurishlar, kameralar va ovoz bitta videoda.",
     "Yozuv dars tugagach Telegram'ga keladi. Tushunmay qolgan mavzuni guruh o'quvchilari qayta ko'rib oladi.",

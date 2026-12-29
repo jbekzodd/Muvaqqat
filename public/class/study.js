@@ -2,7 +2,7 @@
  * Ma'lumot serverda (src/class/study.js), bu yer faqat ko'rsatadi va ustozning buyruqlarini yuboradi. */
 import { parsePgn, toPgn, createTree, parseInfo, fmtScore, winChance } from '/board/tree.js';
 import { loadOpenings, openingOf, nextOpenings } from '/class/debyut.js';
-import { kitobPanel } from '/class/kitob.js?v=1';
+import { kitobPanel } from '/class/kitob.js?v=2';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY = '8/8/8/8/8/8/8/8';

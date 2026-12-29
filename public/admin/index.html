@@ -1312,7 +1312,7 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
 
   // Kitob mavzulari: dars xonasidagi oynaning o'zi, studiya ochilmaydi
   const openKitob = async (g) => {
-    const { kitobPanel } = await import('/class/kitob.js?v=1');
+    const { kitobPanel } = await import('/class/kitob.js?v=2');
     const add = (p) => `${p}${p.includes('?') ? '&' : '?'}groupId=${encodeURIComponent(g.id)}`;
     kitobPanel({ box: $('kitobBox'), toast: alert, api: (p, o = {}) => (o.method === 'POST' ? api('POST', p, { ...o.json, groupId: g.id }) : api('GET', /groupId=/.test(p) ? p : add(p))) });
     $('dlgKitob').showModal();

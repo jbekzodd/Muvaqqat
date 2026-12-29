@@ -116,6 +116,7 @@ const create = ({ staff, title, group = null, code = null, nonce = null, prep = 
     chat: [],
     wall: null,      // doska devori: joriy vazifa (wall.js)
     rec: null,       // dars yozib olinyaptimi: { id, at } (yozuv.js)
+    bet: null,       // darsda yechish: kitob betlari, har kim o'z tezligida (bet.js)
     wallTasks: [],   // tugagan vazifalar va ularning voqealari
     closed: false,
     // Doskaning joriy holati har doim daraxtdagi ochiq nuqtadan olinadi

@@ -3,6 +3,7 @@ const logger = require('../utils/logger');
 const R = require('./rooms');
 const W = require('./wall');
 const S = require('./study');
+const B = require('./bet');
 const { verifyInitData, devUser } = require('../play/auth');
 const activity = require('../services/activity');
 
@@ -75,6 +76,12 @@ const studyOut = (room) => {
     for (const s of p.sockets) send(s, msg);
   }
 };
+// Darsda yechish: ustozga hamma qatorlar, o'quvchiga faqat "ochiq yoki yopiq"
+const betOut = (room) => {
+  const staff = B.staffView(room); const students = B.studentView(room);
+  for (const p of room.people.values()) for (const s of p.sockets) send(s, { t: 'bet', bet: W.isStaff(p.pid) ? staff : students });
+};
+const betRow = (room, pid) => { const row = B.rowView(room, pid); if (row) toStaff(room, { t: 'brow', row }); };
 const recOut = (room) => toRoom(room, { t: 'rec', on: !!room.rec });
 const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: room.people.has('host') });
 
@@ -124,6 +131,7 @@ const handlers = {
     if (!room && m.host && (room = R.revive(m.host, m.state))) {
       logger.info(`Jonli dars tiklandi: ${room.title}`);
       await freshMembers(room);
+      if (m.state?.bet) await B.start(room, m.state.bet).catch((e) => logger.warn(`Darsda yechish tiklanmadi: ${e.message}`));
     }
     if (!room) {
       if (m.key && R.awaitsHost(m.code, m.key)) return send(ws, { t: 'wait', message: 'Server yangilandi. Ustoz darsga qaytishi bilan davom etadi…' });
@@ -168,7 +176,8 @@ const handlers = {
     const turn = room.turn;
     R.enter(room, who, ws);
     const wall = W.isStaff(who.pid) ? W.staffView(room) : W.studentView(room, who.pid);
-    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room, W.isStaff(who.pid)), wall });
+    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room, W.isStaff(who.pid)), wall, bet: W.isStaff(who.pid) ? B.staffView(room) : B.studentView(room) });
+    if (room.bet && W.isStudent(who.pid)) B.fill(room).then(() => betRow(room, who.pid)).catch((e) => logger.warn(`Darsda yechish: ${e.message}`));
     if (room.turn !== turn) toRoom(room, boardMsg(room), ws); // uzilib qaytgan o'quvchining navbati tiklandi
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
@@ -249,6 +258,9 @@ const handlers = {
     wallAll(ws.room);
     studyOut(ws.room);
   },
+  // ---------- Darsda yechish ----------
+  bstop(ws) { hostOnly(ws); if (B.stop(ws.room)) betOut(ws.room); },
+  bcur(ws, m) { if (W.isStudent(ws.pid) && B.look(ws.room, ws.pid, m)) betRow(ws.room, ws.pid); },
   // Dars yozuvi boshlandi yoki to'xtadi: hammaning ekranida belgi turadi
   rec(ws, m) {
     hostOnly(ws);
@@ -294,6 +306,7 @@ const onClose = (ws) => {
     const b = room.wall?.boards.get(ws.pid);
     if (b) toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
     toRoom(room, boardMsg(room));
+    betRow(room, ws.pid);
     if (ws.pid === 'host') { toRoom(room, { t: 'host', on: false }); if (room.rec) { room.rec = null; recOut(room); } } // sahifa yopilsa yozuv ham to'xtaydi
   }
 };
@@ -364,4 +377,4 @@ const attach = (server) => {
   return wss;
 };
 
-module.exports = { attach, closeRoom, announceFile, studyOut, handlers, PATH };
+module.exports = { attach, closeRoom, announceFile, studyOut, betOut, betRow, handlers, PATH };

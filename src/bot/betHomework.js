@@ -69,7 +69,7 @@ const parse = (text, n) => {
     const i = Number(x?.n) - 1; if (!(i >= 0 && i < n) || x.empty) continue;
     if (x.unsure) { unsure.push(i + 1); continue; }
     const s = (v, k) => String(v ?? '').slice(0, k);
-    out[i] = { text: s(x.text, 24), role: s(x.role, 10), from: /^[a-h]?[1-8]?$/.test(x.from || '') ? s(x.from, 2) : '', to: s(x.to, 2) };
+    out[i] = { text: s(x.text, 100), role: s(x.role, 10), from: /^[a-h]?[1-8]?$/.test(x.from || '') ? s(x.from, 2) : '', to: s(x.to, 2) };
   }
   return { out, unsure };
 };
