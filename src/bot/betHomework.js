@@ -4,6 +4,7 @@ const G = require('../services/groups');
 const Student = require('../models/Student');
 const school = require('../services/school');
 const logger = require('../utils/logger');
+const oqish = require('../services/rasmOqish');
 
 /**
  * Kitobdagi QR kod orqali uyga vazifa.
@@ -51,14 +52,16 @@ const startMiddleware = async (ctx, next) => {
 const button = async (ctx) => { await ctx.answerCbQuery().catch(() => {}); return card(ctx, ctx.match[1], Number(ctx.match[2])); };
 
 // ---------------- Rasmdan o'qish ----------------
-const PROMPT = (p) => `Rasmda shaxmat ish daftarining bir beti: ${p.ex.length} ta raqamlangan diagramma (1 dan ${p.ex.length} gacha). Har diagramma ostida yoki yonida o'quvchi javobini QO'LDA yozgan.
+const PROMPT = (p) => `Rasmda shaxmat ish daftarining bir beti: ${p.ex.length} ta raqamlangan diagramma (1 dan ${p.ex.length} gacha). O'quvchi javobini diagramma ostiga yoki yoniga QO'LDA yozgan yoki taxtaning O'ZIGA chizib ko'rsatgan: strelka, doira, belgi.
 Vazifang faqat o'qish. Yechma, to'g'rilama, o'zingdan yurish taklif qilma. O'quvchi nima yozgan bo'lsa, o'shani yoz, xato bo'lsa ham.
 Ba'zi mashqda javob yurish emas: dona turgan katak (masalan ♘f6), son yoki bitta so'z bo'ladi. O'shani ham "text"ga yoz.
+Taxtaga chizilganini "chizma"ga yoz: strelka bo'lsa {"shakl":"strelka","dan":"dumi turgan katak","ga":"uchi yetgan katak","raqam":0}, doira yoki belgi bo'lsa {"shakl":"doira","ga":"katak"}. Strelka yonida 1, 2 yozilgan bo'lsa, "raqam"ga shuni yoz. Kataklarni chetdagi harf va raqamlardan sana. Kitobning o'zida bosilgan bir tekis strelka chizma emas.
+Yozuv xunuk yoki qiyshiq bo'lsa ham eng yaqin o'qilishini yoz va "ishonch"ni pasaytir (0 dan 1 gacha).
 Donalar belgi (♔♕♖♗♘) yoki harf bilan yozilishi mumkin: Sh = shoh, F yoki Fz = farzin, R = rux, Fl = fil, O yoki Ot = ot; inglizcha K Q R B N ham bo'ladi. Dona yozilmasa, bu piyoda.
 Ba'zi betda "Ha" yoki "Yo'q" so'zi aylana ichiga olingan bo'ladi.
 Faqat JSON qaytar, boshqa so'z yozma:
-[{"n":1,"text":"aynan yozilgani","role":"shoh|farzin|rux|fil|ot|piyoda","to":"e4","from":""}]
-Javob yozilmagan bo'lsa: {"n":1,"empty":true}. O'qib bo'lmasa: {"n":1,"unsure":true}. Ha/Yo'q bo'lsa: {"n":1,"text":"Ha"}.
+[{"n":1,"text":"aynan yozilgani","role":"shoh|farzin|rux|fil|ot|piyoda","to":"e4","from":"","chizma":[],"ishonch":0.9}]
+Yozilmagan va chizilmagan bo'lsa: {"n":1,"empty":true}. O'qib bo'lmasa: {"n":1,"unsure":true}. Ha/Yo'q bo'lsa: {"n":1,"text":"Ha"}.
 Rasm shu bet bo'lmasa yoki umuman o'qilmasa: []`;
 const parse = (text, n) => {
   const m = String(text || '').match(/\[[\s\S]*\]/); if (!m) return null;
@@ -70,8 +73,24 @@ const parse = (text, n) => {
     if (x.unsure) { unsure.push(i + 1); continue; }
     const s = (v, k) => String(v ?? '').slice(0, k);
     out[i] = { text: s(x.text, 100), role: s(x.role, 10), from: /^[a-h]?[1-8]?$/.test(x.from || '') ? s(x.from, 2) : '', to: s(x.to, 2) };
+    if (Array.isArray(x.chizma) && x.chizma.length) out[i].chizma = x.chizma.slice(0, 30);
+    if (x.ishonch !== undefined) out[i].ishonch = Number(x.ishonch) || 0;
   }
   return { out, unsure };
+};
+// Chizilgan va xunuk yozilgan javob: mumkin yurishlar ichidan topiladi. O'qilishi aniq bo'lmasa va to'g'ri chiqmasa, "xato" emas, "o'qiy olmadim" deyiladi
+const settle = (p, { out, unsure }) => {
+  const bad = [...unsure];
+  const list = out.map((a, i) => {
+    const x = p.ex[i]; if (!a) return a; let r = null;
+    try { r = oqish.read(x, x.k === 't' ? x.at : x.fen, { yozilgan: a.text, chizma: a.chizma, ishonch: a.ishonch }); } catch (_) { r = null; }
+    const plain = { text: a.text, role: a.role, from: a.from, to: a.to }; const good = (b) => { try { return !!b && K.judge(x, b); } catch (_) { return false; } };
+    const tries = [a.text || a.to ? plain : null, ...(r ? (r.line.length ? [r.line, ...r.alts].map((l) => ({ uci: l[0] })) : [r.text, ...r.alts].map((t) => ({ text: t }))) : [])].filter(Boolean);
+    const hit = tries.find(good); if (hit) return hit;
+    if (!r || !r.sure) { if (!r && a.text && !a.chizma && !(a.ishonch < 0.6)) return plain; bad.push(i + 1); return null; }
+    return r.line.length ? { uci: r.line[0] } : { text: r.text };
+  });
+  return { out: list, unsure: bad };
 };
 
 const report = (b, p, r, unsure) => {
@@ -104,7 +123,7 @@ const handle = async (ctx) => {
     const photos = ctx.message.photo; const big = photos[photos.length - 1]; // 12 ta kichik javob bor: eng katta nusxa kerak
     const res = await ai.read({ tgId: ctx.from.id, prompt: PROMPT(x.p), image: await download(ctx, big.file_id) });
     if (!res.ok) return end(res.reason === 'limit' ? "Bugungi rasm tekshirish limiti tugadi. Javoblaringizni telefonda kiriting, bu cheklanmagan." : "Rasmni hozir o'qib bo'lmadi. Birozdan keyin qayta yuboring yoki telefonda yeching.", phone);
-    const got = parse(res.text, x.p.ex.length);
+    const raw = parse(res.text, x.p.ex.length); const got = raw && settle(x.p, raw);
     if (!got || !(got.out.some(Boolean) || got.unsure.length)) return end("Rasmda yozilgan javoblarni topa olmadim. Shu betning o'zini, yorug' joyda va to'liq suratga oling yoki telefonda yeching.", phone);
     const r = await K.grade(x.sid, w.id, w.bet, got.out, { via: 'rasm' });
     if (r.full) pending.delete(ctx.from.id);
@@ -113,4 +132,4 @@ const handle = async (ctx) => {
 };
 
 const install = (bot, safe) => { bot.use(startMiddleware); bot.action(/^bet:([a-z0-9-]{2,20}):(\d{1,3})$/, safe(button)); };
-module.exports = { install, startMiddleware, handle, parse, report, _pending: pending };
+module.exports = { install, startMiddleware, handle, parse, settle, report, _pending: pending };

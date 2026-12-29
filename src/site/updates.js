@@ -8,6 +8,7 @@ const UPDATES = [
     "Jonli darsda kitob mashqlari har o'quvchining o'z ekranida ochiladi. Javob darrov tekshiriladi, keyingi mashq o'zi chiqadi.",
     "Yechilganlari saqlanadi: keyingi darsda yoki uyda har kim o'zi qolgan mashqdan davom etadi.",
     "Ustoz kim nechta yechganini va kimga yordam kerakligini darsning o'zida ko'radi.",
+    "Rasmdagi javob strelka yoki doira bilan chizilgan bo'lsa ham o'qiladi. Aniq ko'rinmasa, bot \"xato\" demaydi, qayta so'raydi.",
   ] },
   { date: '2026-12-28', title: "Jonli darsni yozib olish", items: [
     "Ustoz jonli darsni yozib oladi: doska, yurishlar, kameralar va ovoz bitta videoda.",
