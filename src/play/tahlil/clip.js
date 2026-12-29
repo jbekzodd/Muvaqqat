@@ -180,4 +180,4 @@ const render = async (full, { viewer = 'w', card = null, plain = false, sound = 
   return { mp4, thumb, duration: tl.total, width: P.PW, height: P.PH, sound };
 };
 
-module.exports = { render, plan, timeline, mkvHead, mkvFrame, write, W, H };
+module.exports = { render, scale: () => K, plan, timeline, mkvHead, mkvFrame, write, W, H };

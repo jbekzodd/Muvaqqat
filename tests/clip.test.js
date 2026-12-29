@@ -54,8 +54,15 @@ test('limit tugaganda ham quruq matn emas: belgisiz partiya animatsiyasi', async
   expect(b.duration).toBeLessThan(a.duration); expect(fs.statSync(b.mp4).size).toBeGreaterThan(3000); expect(an.plies[1].cls).toBe('blunder');
 }, 30000);
 test('kichik serverda ikki o\'yinchining videosi birma-bir va 720x960 da tayyorlanadi', async () => {
-  process.env.SERVER_MEMORY_MB = '512'; const real = clip.render; let now = 0; let most = 0; const got = [];
-  const spy = jest.spyOn(clip, 'render').mockImplementation(async (r, o) => { now += 1; most = Math.max(most, now); try { const v = await real(r, o); got.push(`${v.width}x${v.height}`); return v; } finally { now -= 1; } });
+  const ish = require('../src/play/tahlil/clipIsh'); process.env.SERVER_MEMORY_MB = '512'; const real = ish.render; let now = 0; let most = 0; const got = [];
+  const spy = jest.spyOn(ish, 'render').mockImplementation(async (r, o) => { now += 1; most = Math.max(most, now); try { const v = await real(r, o); got.push(`${v.width}x${v.height}`); return v; } finally { now -= 1; } });
   try { await Promise.all([run('dddd1111'), run('dddd2222')]); } finally { spy.mockRestore(); delete process.env.SERVER_MEMORY_MB; }
   expect(most).toBe(1); expect(got).toEqual(['720x960', '720x960']);
 }, 60000);
+test('video alohida jarayonda tayyorlanadi: server band bo\'lmaydi, xato bo\'lsa ham yiqilmaydi', async () => {
+  const ish = require('../src/play/tahlil/clipIsh'); const dir = path.join(process.env.TAHLIL_DIR, 'ish');
+  const an = { gameId: 'eeee1111', evals: [20, 30, 25], names: { w: { name: 'A' }, b: { name: 'B' } }, plies: [['e4', 'e2', 'e4', 'w'], ['e5', 'e7', 'e5', 'b']].map(([san, from, to, color]) => ({ san, from, to, color, cls: 'good', uci: from + to })) };
+  const u = process.cpuUsage(); const t = Date.now(); const v = await ish.render(an, { outDir: dir, name: 'a', maxScale: 1.2 }); const c = process.cpuUsage(u);
+  expect(v.width).toBe(720); expect(fs.statSync(v.mp4).size).toBeGreaterThan(3000); expect((c.user + c.system) / 1000).toBeLessThan((Date.now() - t) * 0.5);
+  await expect(ish.render({ ...an, plies: [] }, { outDir: dir, name: 'b' })).rejects.toThrow("yurish yo'q");
+}, 30000);
