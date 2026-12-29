@@ -7,12 +7,14 @@
 <title>LIVO Chess: uyga vazifa</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="/tg/telegram-web-app.js"></script>
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
 <link href="/brand/doska.css?v=1" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root { --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #29402f; --text: #eef3ef; --muted: #9aa69e; --lime: #5bea3a; --bad: #ff6b6b; --sq-light: #dce8d1; --sq-dark: #3f7d4e; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -64,7 +66,7 @@
 <main class="app" id="app"><div class="msg">Yuklanmoqda…</div></main>
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.(); try { tg?.setHeaderColor?.('#07110a'); tg?.disableVerticalSwipes?.(); } catch (_) { /* eski Telegram */ }
 const Q = new URLSearchParams(location.search); const id = Q.get('b') || ''; const bet = Q.get('p') || ''; const dev = Q.get('dev');
 const DARS = Q.get('dars') || ''; let pid = ''; let all = []; let dtitle = ''; // jonli dars ichida (iframe): javoblar bittalab tekshiriladi

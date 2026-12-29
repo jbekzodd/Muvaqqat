@@ -10,14 +10,17 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
 <script src="/intro/maktab.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link rel="modulepreload" href="/app/organish.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root {
     --bg: #07110a;
@@ -578,7 +581,7 @@
 <div class="app">
 
   <div class="top">
-    <div class="brand"><img class="logo" src="/brand/logo.png" alt="">LIVO <small>Chess</small></div>
+    <div class="brand"><img class="logo" src="/brand/logo-156.webp" alt="">LIVO <small>Chess</small></div>
     <div class="stats-top">
       <div class="pill streak" title="Ketma-ket kunlar" data-sheet="streak"><svg class="i"><use href="#i-flame"/></svg><span id="streak">0</span></div>
       <div class="pill coins" title="Tangalar" data-sheet="coins"><svg class="i"><use href="#i-coin"/></svg><span id="coins">0</span></div>
@@ -874,7 +877,7 @@
 <script src="/review/accuracy.js"></script>
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { TOPICS, CHAPTERS } from '/app/organish.js?v=4';
 
 const $ = (id) => document.getElementById(id);
@@ -1608,7 +1611,7 @@ $('pzAnalyse').onclick = () => {
 const livoSplash = (sub = 'Stockfish 19 tayyorlanmoqda…') => {
   const el = document.createElement('div'); el.id = 'splash';
   const L = (t, d, g) => `<span${g ? ' class="g"' : ''} style="animation-delay:${d}s">${t}</span>`;
-  el.innerHTML = `<div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
+  el.innerHTML = `<div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.webp" alt="">
     <div class="word">${L('L',2.8)}${L('I',2.95)}${L('V',3.1)}${L('O',3.25)}&nbsp;${L('C',3.45,1)}${L('H',3.55,1)}${L('E',3.65,1)}${L('S',3.75,1)}${L('S',3.85,1)}</div>
     <div class="sub">${sub}</div></div>`;
   document.body.appendChild(el);

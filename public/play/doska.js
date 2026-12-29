@@ -3,7 +3,7 @@
 //    eski o'rin bo'yicha hisoblab, bosilgan katakni qo'shnisi bilan adashtirardi (sudrash ishlab, bosib yurish ishlamasdi).
 //    Endi har bosishda o'rni yangidan o'lchanadi.
 // 2) Barmoq bosganda ozgina siljiydi. Telefonda 10 pikselgacha siljish bosish hisoblanadi, sudrash emas.
-import { Chessground as base } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground as base } from '/lib/chessground-9.1.1.js';
 
 const TOUCH = !!window.matchMedia?.('(pointer: coarse)').matches;
 export const Chessground = (el, config = {}) => {

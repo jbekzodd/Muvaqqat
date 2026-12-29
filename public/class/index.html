@@ -9,12 +9,18 @@
 <title>LIVO — Jonli dars</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link rel="modulepreload" href="/class/study.js">
+<link rel="modulepreload" href="/class/yechish.js">
+<link rel="modulepreload" href="/class/yozuv.js">
+<link rel="modulepreload" href="/class/ovoz.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <link href="/class/study.css?v=3" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("livo_mavzu"))||"yashil";document.documentElement.dataset.taxta=JSON.parse(localStorage.getItem("livo_board"))||"green"}catch(_){}</script>
 </head>
@@ -200,7 +206,7 @@
 
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { initStudy, loadFen } from '/class/study.js?v=3';
 import { initYechish } from '/class/yechish.js?v=1';
 import { createRecorder, mimeOf } from '/class/yozuv.js?v=1';

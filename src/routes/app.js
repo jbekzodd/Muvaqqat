@@ -27,7 +27,18 @@ const staffSvc = require('../services/staff');
 const ADMIN_USERNAME = process.env.TELEGRAM_ADMIN || 'jovliyev_bekzod';
 const staffViews = new Map(); // telegramId -> sinov profili
 
-const staffFor = async (user) => {
+// Xodim har so'rovda bazadan qidirilmasin: bir daqiqa eslab turiladi
+const staffSeen = new Map(); // telegramId -> { at, p }
+const staffFor = (user) => {
+  const old = staffSeen.get(user.id);
+  if (old && Date.now() - old.at < 60e3) return old.p;
+  const p = findStaff(user);
+  staffSeen.set(user.id, { at: Date.now(), p });
+  if (staffSeen.size > 500) staffSeen.delete(staffSeen.keys().next().value);
+  p.then((s) => { if (!s) staffSeen.delete(user.id); }, () => staffSeen.delete(user.id));
+  return p;
+};
+const findStaff = async (user) => {
   const s = await staffSvc.byTelegramId(user.id).catch(() => null);
   if (s) return s;
   if (user.username && user.username === ADMIN_USERNAME) return staffSvc.owner().catch(() => null);

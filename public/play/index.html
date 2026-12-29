@@ -10,7 +10,7 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
 <script src="/intro/start.js"></script>
@@ -23,10 +23,13 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
 <script src="/play/ot3d.js" defer></script>
 <script src="/play/play-kit.js"></script>
 <script src="/play/analysis.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link rel="modulepreload" href="/play/voice.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root {
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
@@ -952,7 +955,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <section class="screen on" id="s-home">
     <div class="top">
       <button class="menubtn" id="menuBtn" aria-label="Menyu"><i></i><span class="badge" id="navUnread" hidden>0</span></button>
-      <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
+      <div class="brand"><img src="/brand/logo-156.webp" alt=""><div>LIVO Chess<small>Play</small></div></div>
       <button class="pill coinpill" id="coinPill" title="Tangalar">🪙 <span id="coinN">0</span></button>
       <button class="helpbtn" id="helpBtn" aria-label="Yordam">?</button>
       <button class="pill" id="onlinePill" hidden title="Faqat siz ko'rasiz"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</button>
@@ -1234,12 +1237,12 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <div class="top">
       <button class="back" id="gBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
       <div style="font-weight:800" id="gTitle">O'yin</div>
-      <img class="ghorse" id="gHorse" src="/brand/livo-ot.png" alt="">
+      <img class="ghorse" id="gHorse" src="/brand/livo-ot.webp" alt="">
       <div class="pill" id="gTc" style="font-size:13px">—</div>
     </div>
 
     <div id="gWait" class="card wait" hidden>
-      <div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>
+      <div class="duel"><img class="w" src="/brand/livo-ot.webp" alt=""><img class="b" src="/brand/livo-ot.webp" alt=""></div>
       <h3>O'yin ochildi</h3>
       <div class="muted">O'yiningiz «Ochiq o'yinlar» ro'yxatida turibdi. Kimdir kirishi bilan doska ochiladi. Do'stingizni o'zingiz ham chaqirishingiz mumkin.</div>
       <div class="codebox" id="gCode" hidden>—</div>
@@ -1326,7 +1329,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <section class="screen" id="s-tour">
     <div class="top">
       <button class="back" id="tBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
-      <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Musobaqa</small></div></div>
+      <div class="brand"><img src="/brand/logo-156.webp" alt=""><div>LIVO Chess<small>Musobaqa</small></div></div>
     </div>
     <div class="t-head"><h2 id="tTitle">Yuklanmoqda…</h2><p id="tInfo"></p><span class="status-chip" id="tStatus"></span></div>
     <button class="btn green block" id="tJoin" style="margin-top:12px" hidden>✅ Ro'yxatdan o'tish</button>
@@ -1390,7 +1393,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 <div class="toast" id="toast"></div>
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { voice } from '/play/voice.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1947,7 +1950,7 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
   seekView = document.createElement('div'); seekView.className = 'seekview';
   seekView.innerHTML = `<div class="sv-top"><h3>${tcName(base, inc)} · ${KIND[tcKind(base)]}</h3>${isAdmin ? `<div class="pill"><span class="live"></span>${$('online').textContent} onlayn</div>` : ''}</div>
     <div class="sv-board"><div class="cg-wrap board" id="svBoard"></div>
-      <div class="sv-veil"><div>${window.livoOt3D ? '<div class="sv-ot" id="svOt"></div>' : '<div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>'}<b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
+      <div class="sv-veil"><div>${window.livoOt3D ? '<div class="sv-ot" id="svOt"></div>' : '<div class="duel"><img class="w" src="/brand/livo-ot.webp" alt=""><img class="b" src="/brand/livo-ot.webp" alt=""></div>'}<b class="sv-dots">Raqib qidirilmoqda</b><span id="seekSec">0:00</span></div></div></div>
     <p class="sv-info" id="seekInfo">Darajangizga yaqin o'yinchi qidirilyapti</p>
     <div class="sv-row"><button class="btn" id="seekCancel">Bekor qilish</button>
       ${buddy ? `<button class="invite" id="seekBuddy"><div class="av" style="overflow:hidden">${robotAv(buddy.name)}</div><div><b>${esc(buddy.name)}</b><small>LIVO boti · sizni chaqiryapti · ${buddy.strength}</small></div><span class="go">O'ynash</span></button>` : ''}</div>`;
@@ -1991,7 +1994,7 @@ handlers.created = (m) => { if (seekTimer || seekView) stopSeek(false); closeShe
 
 // ================= Logotip: LIVO Chess Play haqida =================
 const introSheet = () => {
-  const sh = openSheet(`<img class="intro-logo" src="/brand/logo-play.png" alt="">
+  const sh = openSheet(`<img class="intro-logo" src="/brand/logo-156.webp" alt="">
     <h3 style="text-align:center;margin:0">LIVO Chess Play</h3>
     <p class="sub" style="text-align:center">Telegram ichida shaxmat: do'stlar, botlar va reyting</p>
     <div class="intro-cards">
@@ -2466,7 +2469,11 @@ const renderSettings = () => {
 $('setPre').onclick = () => { settings.multiPre = !settings.multiPre; store.set('multiPre', settings.multiPre); clearPreq(); renderSettings(); haptic('move'); };
 $('setVoice').onclick = () => { voice.on = !voice.on; if (voice.on) { voice.unlock(); voice.resetSeen(); voice.now('01-kirish-salom'); } renderSettings(); };
 // Ovoz faqat birinchi bosishdan keyin ruxsat etiladi: shunda kuniga bir marta salom beramiz
-if (voice.on) voice.preload([...new Set(Object.values(PANE_VOICE))]);
+// Bo'lim ovozlari og'ir (har biri 100 KB dan ortiq): sahifa to'liq ochilgandan keyin bittadan yuklanadi
+if (voice.on) {
+  const later = () => setTimeout(() => [...new Set(Object.values(PANE_VOICE))].forEach((k, i) => setTimeout(() => { if (voice.on) voice.preload([k]); }, i * 2500)), 3000);
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+}
 // Birinchi bosishda: bo'lim ovozi hali eshitilmagan bo'lsa o'sha darhol, aks holda kunlik salom
 document.addEventListener('pointerdown', () => {
   voice.unlock();

@@ -25,13 +25,21 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Sahifalar va ularning fayllari tez berilsin (brauzer saqlaydigan nusxa, kutubxonalar o'zimizdan)
+const sahifa = require('./site/sahifa');
+app.use(sahifa.router);
+if (process.env.NODE_ENV === 'production') sahifa.loadTg();
+
 // Ustoz sayti: sahifa /admin, ma'lumotlar /api/admin/...
 app.use('/api/admin', require('./routes/admin'));
 app.use('/ichki/kitob', require('./routes/kitobYukla'));
 app.use('/ovoz', express.static(path.join(__dirname, '..', 'public', 'ovoz'), { maxAge: '7d' }));
 app.use('/brand', express.static(path.join(__dirname, '..', 'public', 'brand'), { maxAge: '7d' }));
 // Sahifalar (HTML) har ochilganda yangisi tekshiriladi: Telegram ilovasi va brauzer eski nusxani ko'rsatib qolmasin
-const fresh = { setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache, must-revalidate'); } };
+const fresh = { setHeaders: (res, file) => {
+  if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  else if (/\.(png|webp|svg|jpg|mp3|webm|mp4|woff2)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800'); // rasm va ovoz: 7 kun
+} };
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin'), fresh));
 // O'quvchilar uchun Telegram Mini App va uning API'si
 // Faol daqiqalarni yozib borish (Owner Panel: "necha soat faol")

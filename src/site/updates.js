@@ -4,6 +4,10 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-29', title: "Sahifalar tezroq ochiladi", items: [
+    "Play, Maktab va jonli dars sahifalari yengillashdi: ikkinchi marta ochganda deyarli kutilmaydi.",
+    "\"Eng zo'r partiyalar\" ro'yxati darrov chiqadi.",
+  ] },
   { date: '2026-12-29', title: "Tangalar tartibi va barqaror jonli dars", items: [
     "Tanga ustiga bosilsa, nima uchun nechta tanga berilishi, bugun nechta yig'ilgani va qayerdan olingani ko'rinadi.",
     "Tanga darsga qatnashish, uy vazifa, to'liq yechilgan mavzu, dars videosi va masalalar uchun beriladi. Reytingda shu oyda yig'ilgan tangalar turadi.",
