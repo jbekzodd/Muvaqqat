@@ -78,3 +78,15 @@ test('QR havolasi va rasm natijasi xabari', async () => {
   const t = B.report({ short: 'Plus' }, { bet: 4 }, { ok: [true, false, false, false], now: [true, false, false, false], ans: ['a1a8', null, null, 'f2d3'], n: 1, total: 4, full: false, say: null, left: 2 }, [2]);
   expect(t).toMatch(/1 \/ 4/); expect(t).toMatch(/1 ✅ {3}2 ❔ {3}3 ➖ {3}4 ❌/); expect(t).not.toMatch(/d3|a8/);
 });
+
+test('kitobning yangi nashri: eskisi ro\'yxatda ko\'rinmaydi, lekin undagi uy vazifa va QR ishlayveradi', async () => {
+  await K.passed('g1', { id: 'b2-plus', no: 1, pages: ['b2-plus:4'], students: ['s1'], members: ['s1'] });
+  const f = path.join(DIR, 'yangi.json'); const y = kitob('b2n-plus', 'Plus', [{ no: 2, title: 'Yangi mavzu', pages: [4, 5], org: [12] }]); y.replaces = 'b2-plus'; y.pages[4].kod = 'r2a'; y.pages[4].topic = 2;
+  fs.writeFileSync(f, JSON.stringify(y));
+  try {
+    K._reset(); expect((await K.overview('g1')).books.map((b) => b.id)).toEqual(['b2-qoshimcha', 'b2n-plus']);
+    expect(await K.homeworkOf('s1', ['g1'])).toMatchObject([{ id: 'b2-plus', bet: 4 }]);
+    expect(await K.resolve('hw_m2_plus_p1')).toEqual({ id: 'b2-plus', bet: 4 }); expect(await K.resolve('hw_m2_plus_r2a')).toEqual({ id: 'b2n-plus', bet: 4 }); expect(await K.resolve('hw_m2_plus_yoq')).toEqual({ id: 'b2-plus', bet: 0 });
+    await K.opened('g2', 'b2n-plus', 2); expect(await K.openTopics(['g2'])).toEqual(['t2_12']); expect((await K.overview('g2')).books[1].next).toBe(2);
+  } finally { fs.unlinkSync(f); K._reset(); }
+});
