@@ -14,9 +14,11 @@ const activity = require('../services/activity');
  *    berilgan kalit bilan brauzerda) kiradi.
  * Video to'g'ridan-to'g'ri ustoz ↔ o'quvchi o'rtasida yuradi (WebRTC),
  * server faqat ularni bir-biriga tanishtiradi va video o'tmaydi.
+ * Mobil internet bunga yo'l qo'ymasa, faqat ovoz shu ulanishning o'zidan o'tadi (ovoz.js, siqilgan: 8 KB/s).
  */
 
 const PATH = '/class/ws';
+const PRESENT_EVERY = 5000; const GONE = 32000; const GONE_HIDDEN = 150000; const SIT = 30 * 60000;
 const findStudent = async (telegramId) => {
   const { supabase } = require('../config/database');
   const { data, error } = await supabase.from('students').select('id, name, status, telegram_id').eq('telegram_id', telegramId).maybeSingle();
@@ -87,7 +89,7 @@ const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: ro
 
 // Xabarlar chegarasi. Video tanishtiruv (sig) alohida hisoblanadi: to'la guruh birdan ulanganda
 // ustozdan sekundiga yuzlab "sig" chiqadi, ular tashlab yuborilsa ba'zi o'quvchilarning videosi ulanmay qolardi.
-const LIMITS = { sig: { burst: 3000, rate: 600 }, other: { burst: 120, rate: 40 } };
+const LIMITS = { sig: { burst: 3000, rate: 600 }, voice: { burst: 60, rate: 25 }, other: { burst: 120, rate: 40 } };
 const limited = (ws, kind) => {
   const { burst, rate } = LIMITS[kind];
   const t = Date.now();
@@ -122,6 +124,18 @@ const freshMembers = async (room) => {
     const g = await require('../services/groups').get(room.groupId);
     if (g) room.memberIds = new Set(g.memberIds.map(String));
   } catch (e) { logger.warn(`Guruh ro'yxati yangilanmadi: ${e.message}`); }
+};
+
+// ---------------- Ovozning zaxira yo'li ----------------
+// Ustozga: qaysi o'quvchilarga ovoz shu yo'ldan ketishi kerak
+const voiceNeed = (room) => toPid(room, 'host', { t: 'vneed', list: [...room.people.values()].filter((p) => p.voice).map((p) => p.pid) });
+const VOICE_MAX = 1200; const VOICE_LAG = 48 * 1024; // orqada qolgan telefonga eski ovoz yig'ilmaydi
+const voice = (ws, data) => {
+  const room = ws.room; if (!room || room.closed || data.length < 8 || data.length > VOICE_MAX || limited(ws, 'voice')) return;
+  const host = ws.pid === 'host'; if (!host && !room.people.get(ws.pid)?.voice) return;
+  const pid = Buffer.from(ws.pid, 'latin1'); if (pid.length > 120) return;
+  const out = Buffer.concat([Buffer.from([pid.length]), pid, data]);
+  for (const p of host ? [...room.people.values()].filter((x) => x.voice) : [room.people.get('host')]) for (const s of p?.sockets || []) if (s.readyState === 1 && s.bufferedAmount < VOICE_LAG) s.send(out, { binary: true });
 };
 
 const handlers = {
@@ -182,7 +196,7 @@ const handlers = {
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
     if (room.wall && W.isStudent(who.pid)) toStaff(room, { t: 'wcell', cell: W.cell(room.wall.boards.get(who.pid), room.wall) });
-    if (who.pid === 'host') toRoom(room, { t: 'host', on: true }, ws);
+    if (who.pid === 'host') { toRoom(room, { t: 'host', on: true }, ws); voiceNeed(room); }
   },
 
   move(ws, m) {
@@ -290,7 +304,12 @@ const handlers = {
 
   // Sahifa vaqti-vaqti bilan "tirikman" yuboradi: faol vaqt hisobi, xona yopilib qolmasligi va
   // telefon jim uzilishni o'zi sezishi uchun (javob kelmasa qayta ulanadi)
-  ping(ws) { ws.room.touched = Date.now(); send(ws, { t: 'pong' }); },
+  // h: oyna yashirin (kompyuterda boshqa oynaga o'tilgan): brauzer taymerni sekinlashtiradi, shunga ko'proq kutamiz
+  ping(ws, m) { ws.room.touched = Date.now(); ws.hiddenTab = !!m.h; send(ws, { t: 'pong' }); },
+  // To'g'ridan-to'g'ri ulanmagan o'quvchi ovozni zaxira yo'ldan so'raydi (yoki ulangach, bekor qiladi)
+  voice(ws, m) { const p = ws.room.people.get(ws.pid); if (!p || !W.isStudent(ws.pid) || !!p.voice === !!m.on) return; p.voice = !!m.on; voiceNeed(ws.room); },
+  // Sahifa yopilyapti yoki telefon yig'ib qo'yildi: darrov ro'yxatdan chiqadi
+  bye(ws) { ws.close(1000, 'bye'); onClose(ws); },
 
   end(ws) {
     if (ws.pid !== 'host') return;
@@ -301,8 +320,9 @@ const handlers = {
 const onClose = (ws) => {
   const room = ws.room;
   if (!room || room.closed) return;
+  ws.room = null; // ikkinchi marta chaqirilsa, qayta kirgan o'quvchini chiqarib yubormasin
   if (R.leave(room, ws.pid, ws)) {
-    toRoom(room, peopleMsg(room));
+    toRoom(room, peopleMsg(room)); voiceNeed(room);
     const b = room.wall?.boards.get(ws.pid);
     if (b) toStaff(room, { t: 'wcell', cell: W.cell(b, room.wall) });
     toRoom(room, boardMsg(room));
@@ -324,7 +344,10 @@ const attach = (server) => {
     ws.budget = {};
     ws.warned = 0;
     ws.on('pong', () => { ws.alive = true; });
-    ws.on('message', async (raw) => {
+    ws.seen = Date.now();
+    ws.on('message', async (raw, isBinary) => {
+      ws.seen = Date.now();
+      if (isBinary) return voice(ws, raw);
       let m;
       try { m = JSON.parse(raw); } catch (_) { return; }
       const fn = Object.hasOwn(handlers, String(m?.t)) ? handlers[m.t] : null;
@@ -359,6 +382,19 @@ const attach = (server) => {
     }
   }, 30000);
   ping.unref?.();
+
+  // Sahifa har 12 soniyada "tirikman" deydi. Telefon yopilgan yoki uzilgan o'quvchi ro'yxatda osilib qolmasin.
+  // Shu yerda jonli darsda o'tirgan daqiqalar ham sanaladi: 30 daqiqadan keyin dars tangasi o'zi tushadi
+  const present = setInterval(() => {
+    const t = Date.now();
+    for (const ws of wss.clients) {
+      if (ws.room && t - ws.seen > (ws.hiddenTab ? GONE_HIDDEN : GONE)) { ws.terminate(); continue; }
+      const room = ws.room; if (!room?.groupId || room.prep || !W.isStudent(ws.pid) || !room.people.has('host')) continue;
+      room.sat = room.sat || new Map(); const ms = (room.sat.get(ws.pid) || 0) + PRESENT_EVERY; room.sat.set(ws.pid, ms);
+      if (ms >= SIT && ms - PRESENT_EVERY < SIT) require('../services/tanga').lesson(ws.pid.slice(2), { id: room.groupId, name: room.groupName || 'Jonli dars' }).then((n) => { if (n) send(ws, { t: 'coin', n }); });
+    }
+  }, PRESENT_EVERY);
+  present.unref?.();
 
   // O'yin serveri (/ws) va dars xonasi (/class/ws) bitta portda ishlaydi.
   // Ikkalasi ham "upgrade" so'rovini tinglaydi, shuning uchun so'rovni
