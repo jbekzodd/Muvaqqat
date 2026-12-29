@@ -134,7 +134,7 @@ const readChapters = (raw) => {
 // ---------------- Studiya ----------------
 const create = () => {
   const free = freeChapter();
-  return { id: rid(), title: '', source: 'free', savedId: null, chapters: [free], cur: free, node: free.root, news: { staff: [], students: [] }, dirty: false };
+  return { id: rid(), title: '', source: 'free', savedId: null, topic: '', chapters: [free], cur: free, node: free.root, news: { staff: [], students: [] }, dirty: false };
 };
 
 const show = (st, n) => {
@@ -145,6 +145,7 @@ const show = (st, n) => {
 const chapterOf = (st, id) => st.chapters.find((c) => c.id === String(id || '')) || fail('Bu bob topilmadi.');
 const nodeOf = (ch, id) => ch.byId.get(String(id ?? '')) || fail('Bu yurish topilmadi.');
 
+const topicKey = (t) => (/^[a-z0-9-]{2,20}:\d{1,2}$/.test(t || '') ? t : '');
 const go = (st, ch, n = ch.root) => { st.cur = ch; show(st, n); };
 
 // Butun studiyani ochish. append: hozirgilarning oxiriga qo'shish
@@ -162,6 +163,7 @@ const replace = (room, pid, raw, { append = false } = {}) => {
     st.title = line(raw.title, MAX.title) || 'Nomsiz studiya';
     st.source = ['book', 'saved', 'file'].includes(raw.source) ? raw.source : 'file';
     st.savedId = raw.savedId || null;
+    st.topic = topicKey(raw.topic); // LIVO kitobi mavzusi bo'lsa: "b2-plus:3"
     st.dirty = false;
   }
   // Server qayta yongandan keyin tiklashda ustoz turgan joy ham qaytadi
@@ -193,7 +195,7 @@ const dump = (room) => {
   const st = room.study;
   const list = st.chapters.filter((c) => !c.free);
   return {
-    livo: 1, sid: st.id, title: st.title, source: st.source, savedId: st.savedId, chapters: list.map(outChapter),
+    livo: 1, sid: st.id, title: st.title, source: st.source, savedId: st.savedId, ...(st.topic ? { topic: st.topic } : {}), chapters: list.map(outChapter),
     at: { ch: list.indexOf(st.cur), path: pathOf(st.node).slice(1).map((n) => n.uci) }
   };
 };
@@ -376,7 +378,7 @@ const view = (room, staff) => {
   const st = room.study;
   const real = st.chapters.filter((c) => !c.free);
   return {
-    id: st.id, title: st.title, source: st.source, saved: !!st.savedId, dirty: staff && st.dirty,
+    id: st.id, title: st.title, source: st.source, topic: staff ? st.topic : '', saved: !!st.savedId, dirty: staff && st.dirty,
     place: { n: real.indexOf(st.cur) + 1, of: real.length },
     // O'quvchiga boblar ro'yxati emas, faqat ochiq bob ketadi: keyingi mashqlar oldindan ko'rinmasin
     chapters: staff ? st.chapters.map((c) => ({ id: c.id, title: c.title, group: c.group, free: c.free, task: !!(c.task || c.answer) })) : [],

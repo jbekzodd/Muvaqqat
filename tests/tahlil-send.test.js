@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 process.env.TAHLIL_DIR = path.join(os.tmpdir(), `livo-tahlil-send-${process.pid}`);
 process.env.EXT_POLL = 'off';
+process.env.TAHLIL_CLIP = 'off'; // animatsiya tests/clip.test.js da
+process.env.TAHLIL_VIDEO = 'full';
 
 jest.mock('../src/config/database', () => ({ supabase: { from: () => ({ select: () => ({ limit: async () => ({ error: { message: 'yo\'q' } }) }) }) } }));
 jest.mock('../src/services/staff', () => ({ byTelegramId: async () => null, list: async () => [] }));

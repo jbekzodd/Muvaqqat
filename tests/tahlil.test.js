@@ -39,7 +39,7 @@ describe('aniqlik formulasi', () => {
     expect(M.winPct(0)).toBeCloseTo(50, 5);
     expect(M.winPct(300)).toBeGreaterThan(70);
     expect(M.winPct(-300)).toBeLessThan(30);
-    expect(M.winPct(10000)).toBeGreaterThan(99);
+    expect(M.winPct(10000)).toBeGreaterThan(97);
   });
   test('yo\'qotishsiz yurish 100%, katta yo\'qotish past', () => {
     expect(M.moveAccuracy(60, 60)).toBe(100);

@@ -10,8 +10,8 @@ export const plyOfFen = (fen) => {
 };
 
 // Baho oqlar nuqtai nazaridan santipeshkada; mat ±10000 (Lichess formulasi)
-export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
-export const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+const Acc = globalThis.LivoAcc; // public/review/accuracy.js: foiz va belgilar hamma joyda bitta formula bilan
+export const winChance = (cp) => Acc.winPct(cp);
 export const fmtScore = (e) => {
   if (!e) return '';
   if (e.mate !== null && e.mate !== undefined) return (e.mate > 0 ? '#' : '#-') + Math.abs(e.mate);
@@ -129,20 +129,17 @@ export function classify(n, isBook) {
   const before = white ? winChance(a.cp) : 100 - winChance(a.cp);
   const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
   const loss = Math.max(0, before - after);
-  let kind = 'good';
-  if (a.best && n.uci === a.best) kind = 'best';
-  else if (loss >= 30) kind = 'blunder';
-  else if (loss >= 20) kind = 'mistake';
-  else if (loss >= 10) kind = 'inaccuracy';
-  n.kind = kind; n.loss = loss;
+  n.kind = a.best && n.uci === a.best ? 'best' : Acc.kindOf(loss); n.loss = loss;
 }
 
 export function accuracy(nodes, color) {
   const list = nodes.filter((n) => n.color === color && n.loss !== null && n.kind);
   if (!list.length) return null;
   const count = (k) => list.filter((n) => n.kind === k).length;
+  const evs = [nodes[0].parent, ...nodes].map((n) => n.ev); const cut = evs.findIndex((e) => !e);
+  const cps = (cut < 0 ? evs : evs.slice(0, cut)).map((e) => e.cp);
   return {
-    acc: list.reduce((s, n) => s + moveAccuracy(n.loss), 0) / list.length,
+    acc: Acc.sideAccuracy(cps, color, (i) => nodes[i].color),
     inaccuracy: count('inaccuracy'), mistake: count('mistake'), blunder: count('blunder'), best: count('best')
   };
 }

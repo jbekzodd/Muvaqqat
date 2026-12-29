@@ -106,6 +106,13 @@ test('trim bo\'sh dvigatellarni yopadi, ishlayotganiga tegmaydi', async () => {
   expect(await busy).toBe('e2e4');
 });
 
+test('trim(all) oxirgi bo\'sh dvigatelni ham yopadi, keyingi topshiriq uni qayta ochadi', async () => {
+  const f = farm(); const p = make({ size: 1, launch: f.launch });
+  await p.run(job(5)); p.trim(true); expect(p.stats().live).toBe(0);
+  expect(await p.run(job(5))).toBe('e2e4'); expect(p.stats().live).toBe(1);
+  const busy = p.run(job(40)); p.trim(true); expect(await busy).toBe('e2e4');
+});
+
 test('xotira hisobi: 512 MB serverda 3 ta dvigatel sig\'adi, 4-si ochilmaydi', () => {
   const { fits } = require('../src/play/engine');
   const MB = 1048576; const lim = 512 * MB; const rss = 130 * MB;

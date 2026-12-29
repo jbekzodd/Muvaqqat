@@ -142,8 +142,95 @@ const groupCard = async (ctx) => {
     [
       [Markup.button.callback('✉️ Guruhga xabar', `mg:${g.id}`), Markup.button.callback('📝 Vazifa', `ghw:${g.id}`)],
       [Markup.button.callback('✅ Davomat', `att:${g.id}`)],
+      ...(members.length ? [[Markup.button.callback('🏆 Musobaqa tangasi', `mt:${g.id}`)]] : []),
+      ...(staffSvc.can(ctx.staff, 'groups') ? [[Markup.button.callback("➕ O'quvchi qo'shish", `gm:${g.id}`)]] : []),
       back('st_groups', '◀️ Guruhlar')
     ]);
+};
+
+// ---------------- Musobaqa tangasi: o'quvchi natijasini ustozga yuboradi, tangani ustoz o'zi beradi ----------------
+// O'quvchi -> bosqich va o'rin -> tasdiq. Tasdiq bir marta ishlaydi; xato bo'lsa, shu yerda bekor qilinadi
+const Tanga = require('../../services/tanga');
+const prizes = new Map(); // telegramId -> { group, students, s, level, place, id, done }
+const prizeOpen = async (ctx) => {
+  await answer(ctx);
+  const g = await G.get(ctx.match[1]);
+  if (!g || !canGroup(ctx.staff, g)) return deny(ctx);
+  const students = (await G.members(g.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  prizes.set(ctx.from.id, { group: { id: g.id, name: g.name }, students });
+  return show(ctx, `🏆 <b>Musobaqa tangasi</b> · ${esc(g.name)}\nKim sovrinli o'rin oldi?`,
+    [...students.slice(0, 60).map((s, i) => [Markup.button.callback(String(s.name).slice(0, 60), `mts:${i}`)]), back(`stg:${g.id}`, '◀️ Guruhga qaytish')]);
+};
+const MEDAL = ['🥇', '🥈', '🥉'];
+const prizePick = async (ctx) => {
+  const st = prizes.get(ctx.from.id); const s = st?.students[Number(ctx.match[1])];
+  if (!s) { await answer(ctx, 'Eskirgan, qayta oching'); return; }
+  st.s = s; await answer(ctx);
+  return show(ctx, `🏆 <b>${esc(s.name)}</b>\nQaysi bosqich va nechanchi o'rin?`,
+    [...Object.entries(Tanga.PRIZES).flatMap(([k, p]) => p.a.map((n, i) => [Markup.button.callback(`${MEDAL[i]} ${p.name}, ${i + 1}-o'rin: +${n} tanga`, `mtp:${k}${i + 1}`)])), back(`mt:${st.group.id}`, '◀️ Boshqa o\'quvchi')]);
+};
+const prizeAsk = async (ctx) => {
+  const st = prizes.get(ctx.from.id); if (!st?.s) { await answer(ctx, 'Eskirgan, qayta oching'); return; }
+  st.level = ctx.match[1]; st.place = Number(ctx.match[2]); st.id = `${Date.now().toString(36)}`; st.done = false; await answer(ctx);
+  const n = Tanga.prizeOf(st.level, st.place);
+  return show(ctx, `<b>${esc(st.s.name)}</b>: ${Tanga.PRIZES[st.level].name} musobaqasi, ${st.place}-o'rin.\n<b>+${n} tanga</b> beriladi va o'quvchiga xabar boradi.`,
+    [[Markup.button.callback(`✅ Ha, ${n} tanga berilsin`, `mto:${st.id}`)], [Markup.button.callback('✖️ Bekor qilish', `mt:${st.group.id}`)]]);
+};
+const prizeGive = async (ctx) => {
+  const st = prizes.get(ctx.from.id);
+  if (!st?.s || st.id !== ctx.match[1] || st.done) { await answer(ctx, st?.done ? 'Berilgan' : 'Eskirgan, qayta oching'); return; }
+  st.done = true; let n = 0;
+  try { n = await Tanga.prize(st.s.id, st.level, st.place, st.id); } catch (e) { logger.warn(`Musobaqa tangasi: ${e.message}`); }
+  if (!n) { st.done = false; await answer(ctx, "Berilmadi, birozdan keyin qayta bosing"); return; }
+  await answer(ctx, `+${n} tanga berildi`);
+  if (st.s.telegram_id) ctx.telegram.sendMessage(st.s.telegram_id, `🏆 <b>Tabriklaymiz!</b>\n${Tanga.PRIZES[st.level].name} musobaqasida ${st.place}-o'rin uchun ustoz sizga <b>+${n} tanga</b> berdi.`, { parse_mode: 'HTML' }).catch(() => {});
+  return show(ctx, `✅ <b>${esc(st.s.name)}</b>: +${n} tanga berildi.`, [[Markup.button.callback('↩️ Xato berdim, qaytarib olish', `mtx:${st.id}`)], back(`mt:${st.group.id}`, '🏆 Yana berish'), back(`stg:${st.group.id}`, '◀️ Guruhga qaytish')]);
+};
+const prizeUndo = async (ctx) => {
+  const st = prizes.get(ctx.from.id);
+  if (!st?.done || st.id !== ctx.match[1]) { await answer(ctx, 'Eskirgan'); return; }
+  let n = 0; try { n = await Tanga.unprize(st.s.id, st.level, st.place, st.id); } catch (e) { logger.warn(`Musobaqa tangasi: ${e.message}`); }
+  if (!n) { await answer(ctx, 'Qaytarilmadi, qayta bosing'); return; }
+  st.done = false; st.id = null; await answer(ctx, 'Qaytarib olindi');
+  return show(ctx, `↩️ <b>${esc(st.s.name)}</b>: ${n} tanga qaytarib olindi.`, [back(`mt:${st.group.id}`, '🏆 Yana berish'), back(`stg:${st.group.id}`, '◀️ Guruhga qaytish')]);
+};
+
+// ---------------- Guruhga o'quvchi qo'shish: ismni bosish — qo'shadi yoki chiqaradi, darrov saqlanadi ----------------
+const picks = new Map(); // telegramId -> { groupId, name, students, on, page }
+const PER = 20;
+
+const memRender = (ctx, st) => {
+  const pages = Math.max(1, Math.ceil(st.students.length / PER)); st.page = Math.min(st.page, pages - 1);
+  const rows = st.students.slice(st.page * PER, (st.page + 1) * PER).map((s, i) => [Markup.button.callback(`${st.on.has(s.id) ? '✅' : '➕'} ${s.name}`.slice(0, 60), `gmt:${st.page * PER + i}`)]);
+  if (pages > 1) rows.push([...(st.page ? [Markup.button.callback('◀️', `gmp:${st.page - 1}`)] : []), ...(st.page < pages - 1 ? [Markup.button.callback('▶️', `gmp:${st.page + 1}`)] : [])]);
+  rows.push(back(`stg:${st.groupId}`, '◀️ Guruhga qaytish'));
+  return show(ctx, `➕ <b>${esc(st.name)}</b> guruhi\nIsmni bossangiz, o'quvchi guruhga qo'shiladi. ✅ turganini bossangiz, chiqariladi. Darrov saqlanadi.\n\nGuruhda: ${st.on.size} o'quvchi`, rows);
+};
+const memOpen = async (ctx) => {
+  await answer(ctx);
+  if (!staffSvc.can(ctx.staff, 'groups')) return deny(ctx);
+  const g = await G.get(ctx.match[1]);
+  if (!g) return deny(ctx);
+  const on = new Set(g.memberIds);
+  const students = (await Student.findAll()).filter((s) => on.has(s.id) || s.status === 'approved' || !s.status)
+    .sort((a, b) => on.has(b.id) - on.has(a.id) || String(a.name).localeCompare(String(b.name)));
+  if (!students.length) return show(ctx, "Hali tasdiqlangan o'quvchi yo'q.", [back(`stg:${g.id}`, '◀️ Guruhga qaytish')]);
+  const st = { groupId: g.id, name: g.name, students, on, page: 0 };
+  picks.set(ctx.from.id, st);
+  return memRender(ctx, st);
+};
+const memToggle = async (ctx) => {
+  const st = picks.get(ctx.from.id); const s = st?.students[Number(ctx.match[1])];
+  if (!s || !staffSvc.can(ctx.staff, 'groups')) return answer(ctx, 'Eskirgan — guruhni qayta oching');
+  const add = !st.on.has(s.id);
+  try { await G.setMember(st.groupId, s.id, add); } catch (e) { logger.warn(`Guruhga qo'shish: ${e.message}`); return answer(ctx, "Saqlanmadi, qayta bosing"); }
+  if (add) st.on.add(s.id); else st.on.delete(s.id);
+  await answer(ctx, add ? `${s.name} qo'shildi` : `${s.name} chiqarildi`);
+  return memRender(ctx, st);
+};
+const memPage = async (ctx) => {
+  await answer(ctx); const st = picks.get(ctx.from.id); if (!st) return undefined;
+  st.page = Number(ctx.match[1]); return memRender(ctx, st);
 };
 
 // ---------------- Xabar yuborish (ustoz → o'quvchi) ----------------
@@ -390,7 +477,7 @@ const studentSchedule = async (ctx) => {
 };
 
 module.exports = {
-  middleware, relayMiddleware, loadStaff, forget, menu, help, today, groupsList, groupCard,
+  middleware, relayMiddleware, loadStaff, forget, menu, help, today, groupsList, groupCard, prizeOpen, prizePick, prizeAsk, prizeGive, prizeUndo, memOpen, memToggle, memPage,
   msgStart, pickStudent, msgGroup, msgOne, replyToStudent, writeStart, replyToStaff, relayCancel, inbox,
   hwStart, attPickGroup, attOpen, attToggle, attSave, attClose, videoHelp, studentSchedule, isBoss, canGroup
 };

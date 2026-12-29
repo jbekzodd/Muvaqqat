@@ -437,6 +437,7 @@ const view = async (g) => {
     creatorId: g.creatorId,
     timeBase: g.timeBase,
     inc: g.inc,
+    finishedAt: g.finishedAt || null,
     fen: g.chess.fen(),
     moves: g.moves,
     lastMove: last ? [last.from, last.to] : null,

@@ -40,7 +40,7 @@
     { id: 'zor', e: '🔥♞', t: "Zo'r yurish!", bg: '#f97316' },
     { id: 'oylayapman', e: '🤔♜', t: "O'ylayapman…", bg: '#8b5cf6' },
     { id: 'shoh', e: '👑⚠️', t: 'Shohga ehtiyot!', bg: '#ef4444' },
-    { id: 'ferz', e: '😮♛', t: 'Ferz ketdi!', bg: '#ec4899' },
+    { id: 'ferz', e: '😮♛', t: 'Farzin ketdi!', bg: '#ec4899' },
     { id: 'vaqt', e: '⏰😅', t: 'Vaqt oz qoldi', bg: '#eab308' },
     { id: 'gg', e: '🤝🏆', t: "Yaxshi o'yin!", bg: '#14b8a6' }
   ];
@@ -173,7 +173,27 @@
     return rows.join('/') + ' w - - 0 1';
   };
 
+  // ---- Tahlil kutilyapti: o'sayotgan LIVO oti va foiz (o'yin yakuni oynasi va tahlil sahifasi) ----
+  // box ichida bir marta chiziladi, keyin faqat raqam va chiziq yangilanadi: ot animatsiyasi uzilmaydi
+  const WAIT_CSS = `.lv-wait{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 8px;border-radius:16px;background:var(--surface-2,#14241b);text-align:left}
+.lv-wait img{width:76px;height:76px;flex:none;object-fit:contain}.lv-wait>div{flex:1;min-width:0}.lv-wait .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lv-wait .t{font-size:14px;font-weight:700;color:var(--muted,#9db3a5);line-height:1.3}.lv-wait .p{font-size:22px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.lv-wait .b{height:8px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}.lv-wait .b i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#9af06f,#22b92f);transition:width 1s linear}`;
+  const waitView = (box, { ahead = 0, pct = null } = {}) => {
+    if (!document.getElementById('lvWaitCss')) { const s = document.createElement('style'); s.id = 'lvWaitCss'; s.textContent = WAIT_CSS; document.head.append(s); }
+    let w = box.querySelector('.lv-wait');
+    if (!w) {
+      box.innerHTML = '<div class="lv-wait" role="progressbar" aria-label="Tahlil tayyorlanmoqda" aria-valuemin="0" aria-valuemax="100"><img src="/play/ot-kutish.webp" alt="" width="76" height="76"><div><div class="r"><span class="t"></span><b class="p"></b></div><div class="b"><i></i></div></div></div>';
+      w = box.querySelector('.lv-wait');
+    }
+    const n = ahead > 0 ? 0 : Math.max(Number(w.dataset.n) || 0, Math.min(99, Math.round(pct || 0))); // orqaga qaytmaydi
+    w.dataset.n = n; w.setAttribute('aria-valuenow', n);
+    w.querySelector('.t').textContent = ahead > 0 ? `Tahlil navbatda: oldingizda ${Number(ahead)} ta partiya` : 'Tahlil tayyorlanmoqda';
+    w.querySelector('.p').textContent = ahead > 0 ? '' : n + '%'; w.querySelector('.b i').style.width = n + '%';
+  };
+
   return {
+    waitView,
     MINUTES, INCS, PICKER, TIME_CONTROLS, isValidTc, normalizeTc, tcKind,
     QUICK, STICKERS, stickerById, CHAT_LIMIT, createChatLimiter,
     START_LINES, pickStartLine,

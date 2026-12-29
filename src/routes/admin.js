@@ -459,6 +459,13 @@ router.delete('/staff/:id', need('staff'), async (req, res) => {
 
 const canGroup = (s, g) => staffSvc.can(s, 'groups') || (g && g.teacher_id === s.id);
 
+// Kitob mavzulari: guruh qayerda, "o'tildi", uyga vazifa natijalari (dars xonasisiz ham)
+const D = require('../services/darsYoli');
+router.get('/kitob', async (req, res) => res.json({ success: true, ...(await D.panel(req.staff, { groupId: req.query.groupId || null, fixed: true })) }));
+router.post('/kitob/done', async (req, res) => res.json({ success: true, ...(await D.done(req.staff, req.body || {})) }));
+router.post('/kitob/undo', async (req, res) => { await D.undo(req.staff, req.body || {}); res.json({ success: true }); });
+router.get('/kitob/results', async (req, res) => res.json({ success: true, ...(await D.results(req.staff, req.query)) }));
+
 router.get('/groups', async (req, res) => {
   const all = staffSvc.can(req.staff, 'groups');
   const list = await G.list({ teacherId: all ? null : req.staff.id });

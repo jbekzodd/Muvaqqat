@@ -4,6 +4,47 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-29', title: "Play: yangi ko'rinish", items: [
+    "Bosh ekranda har kuni bir yurishda mat masalasi, ostida vaqtlar. Vaqtni bossangiz, o'yin boshlanadi.",
+    "Donalar va doska yangidan chizildi: uch xil dona, to'rt xil doska va 3D ko'rinish bor.",
+    "O'yin tugagach natija butun ekranda chiqadi, o'z kuyimiz bilan. Ovozini shu yerning o'zida o'chirsa bo'ladi.",
+    "Botlarning reytingi har reytingli o'yindan keyin o'zgaradi, o'yin orasida qisqa gap yozadi. Gapini sozlamadan o'chirsa bo'ladi.",
+    "Profilda sokin musiqa bor, sozlamadan yoqiladi va o'chiriladi.",
+    "Yurishlar yozuvida harf o'rniga dona rasmi turadi.",
+  ] },
+  { date: '2026-12-29', title: "Tangalar tartibi va barqaror jonli dars", items: [
+    "Tanga ustiga bosilsa, nima uchun nechta tanga berilishi, bugun nechta yig'ilgani va qayerdan olingani ko'rinadi.",
+    "Tanga darsga qatnashish, uy vazifa, to'liq yechilgan mavzu, dars videosi va masalalar uchun beriladi. Reytingda shu oyda yig'ilgan tangalar turadi.",
+    "Internet kamerani o'tkazmasa ham, ustoz va o'quvchi bir-birini eshitadi: ovoz zaxira yo'l bilan boradi.",
+    "Darsdan chiqqan o'quvchi ro'yxatda qolib ketmaydi, qaytib kirsa o'z joyidan davom etadi.",
+    "\"Xatolarim\" va partiya tahlili tezroq ochiladi.",
+    "Kompyuterda o'yin paytidagi chat doskaning yonida to'liq ko'rinadi.",
+  ] },
+  { date: '2026-12-29', title: "Darsda har kim o'z tezligida yechadi", items: [
+    "Jonli darsda kitob mashqlari har o'quvchining o'z ekranida ochiladi. Javob darrov tekshiriladi, keyingi mashq o'zi chiqadi.",
+    "Yechilganlari saqlanadi: keyingi darsda yoki uyda har kim o'zi qolgan mashqdan davom etadi.",
+    "Ustoz kim nechta yechganini va kimga yordam kerakligini darsning o'zida ko'radi.",
+    "Rasmdagi javob strelka yoki doira bilan chizilgan bo'lsa ham o'qiladi. Aniq ko'rinmasa, bot \"xato\" demaydi, qayta so'raydi.",
+  ] },
+  { date: '2026-12-28', title: "Jonli darsni yozib olish", items: [
+    "Ustoz jonli darsni yozib oladi: doska, yurishlar, kameralar va ovoz bitta videoda.",
+    "Yozuv dars tugagach Telegram'ga keladi. Tushunmay qolgan mavzuni guruh o'quvchilari qayta ko'rib oladi.",
+    "Dars yozuvi shartlari ro'yxatdan o'tishda va ilovaning Profil bo'limida turadi.",
+  ] },
+  { date: '2026-12-27', title: "Donani bosib yurish, tahlil foizi va kitobdan uyga vazifa", items: [
+    "Donani surish ham, bosib keyin katakni bosish ham birdek ishlaydi.",
+    "O'yin kartasidan kirganda Telegram'ning yuborish oynasi endi o'zi ochilmaydi.",
+    "Partiya tahlil bo'layotganda ot animatsiyasi va necha foizi tayyorligi ko'rinadi.",
+    "Kitobdagi QR kod orqali uyga vazifa: mashqlar ilovada ochiladi, javoblar darrov tekshiriladi.",
+  ] },
+  { date: '2026-12-26', title: "Xatolarim va partiya videosi", items: [
+    "Yangi bo'lim \"Xatolarim\": o'z partiyalaringizdagi xatolar masala bo'lib chiqadi. Uch urinish, yordam va o'zbekcha izoh bor. Har kim faqat o'zinikini ko'radi.",
+    "O'yindan keyin Telegram'ga butun partiya ovozli video bo'lib keladi: yurish tovushlari, xato va ajoyib yurishga effekt, oxirida natija kuyi. Tagida xulosa va \"Tahlilni ochish\" tugmasi.",
+    "Aniqlik foizi Lichess formulasi bilan hisoblanadi: Telegram'da, tahlil sahifasida va doskada bir xil.",
+    "Baho grafigida eng muhim burilish nuqtalari raqam bilan belgilangan, bossangiz o'sha yurish ochiladi.",
+    "Tahlil ro'yxatida Chess.com, Lichess va LIVO partiyalari o'ynalgan vaqti bilan. Hammasi LIVO ichida ochiladi.",
+    "Bosh ekranda Chess.com hisobini ham ulash mumkin.",
+  ] },
   { date: '2026-12-26', title: "Yangi dars xonasi", items: [
     "Jonli darsda studiya: boblar, variantlar, izohlar, doska tahriri, tahlil taxtasi va debyutlar bazasi.",
     "Hammaga bitta savol: har o'quvchi o'z doskasida javob beradi, keyin javoblar birga ko'riladi.",
@@ -73,10 +114,12 @@ const UPDATES = [
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (d) => { const [y, m, dd] = d.split('-'); return `${+dd}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][+m - 1]}, ${y}`; };
 
-const render = () => `<!doctype html>
+const render = ({ site = '' } = {}) => `<!doctype html>
 <html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Yangilanishlar — LIVO Chess</title>
-<meta name="description" content="LIVO Chess Maktab va LIVO Chess Play'dagi yangiliklar: har bir yangilanish ro'yxati.">
+<title>Yangilanishlar — LIVO Chess: shaxmat boti va onlayn o'yin yangiliklari</title>
+<meta name="description" content="LIVO Chess Maktab va LIVO Chess Play'dagi yangiliklar: partiya tahlili, onlayn o'yin, masalalar va dars xonasiga nima qo'shilgani.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="${esc(site)}/yangilanishlar">
 <link rel="icon" href="/brand/favicon-64.png">
 <style>
   :root { --bg:#07110a; --surface:#0e1a12; --line:#213426; --text:#eef3ef; --muted:#8fa596; --lime:#5bea3a; }
@@ -90,7 +133,7 @@ const render = () => `<!doctype html>
   ul { margin:0; padding-left:20px; } li { margin:4px 0; }
 </style></head>
 <body><main>
-  <a class="brand" href="/"><img src="/brand/logo-play.png" alt="LIVO Chess" width="40" height="40">LIVO Chess</a>
+  <a class="brand" href="/"><img src="/brand/logo-156.webp" alt="LIVO Chess" width="40" height="40">LIVO Chess</a>
   <h1>Yangilanishlar</h1>
   <p class="sub">LIVO Chess Maktab va LIVO Chess Play'ga nima qo'shildi.</p>
 ${UPDATES.map((u) => `  <section class="u"><time datetime="${u.date}">${fmt(u.date)}</time><h2>${esc(u.title)}</h2><ul>${u.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('\n')}

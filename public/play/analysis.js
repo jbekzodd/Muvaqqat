@@ -90,10 +90,13 @@
     const P = S.T.plies; const n = P.length; if (n < 4) return '';
     const x = (i) => ((i + 1) / n * 300).toFixed(1); const y = (cp) => (60 - wp(cp) * 0.6).toFixed(1);
     const area = `<svg class="gr" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 L0 ${y(20)} ${P.map((m, i) => `L${x(i)} ${y(m.evalAfter)}`).join(' ')} L300 60 Z" fill="#e7e0cb"/><path d="M0 30H300" stroke="#7d9185" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/></svg>`;
-    const dots = P.map((m, i) => (['blunder', 'brilliant'].includes(m.cls) ? `<span class="gd" style="left:${((i + 1) / n * 100).toFixed(2)}%;top:${Math.min(84, Math.max(16, y(m.evalAfter) / 0.6)).toFixed(1)}%">${U.mark(m.cls)}</span>` : '')).join('');
+    const tur = S.T.turning || [];
+    const dots = P.map((m, i) => (['blunder', 'brilliant'].includes(m.cls) && !tur.includes(i) ? `<span class="gd" style="left:${((i + 1) / n * 100).toFixed(2)}%;top:${Math.min(84, Math.max(16, y(m.evalAfter) / 0.6)).toFixed(1)}%">${U.mark(m.cls)}</span>` : '')).join('');
+    const turn = tur.map((i, k) => { const m = P[i]; const c = ['inaccuracy', 'mistake', 'blunder'].includes(m.cls) ? m.cls : '';
+      return `<button class="tp" data-t="${i}" aria-label="${k + 1}-burilish nuqtasi: ${moveNo(i, m.san)}" style="left:clamp(12px,${((i + 1) / n * 100).toFixed(2)}%,calc(100% - 12px));top:clamp(12px,${(100 - wp(m.evalAfter)).toFixed(1)}%,calc(100% - 12px))"><i class="${c}">${k + 1}</i></button>`; }).join('');
     const mx = Math.max(1, ...P.map((m) => m.ms || 0)); const has = P.filter((m) => m.ms != null).length > 5;
     const bars = has ? `<div class="gt">${P.map((m, i) => `<i data-t="${i}" class="${i % 2 ? '' : 'w'}" style="--h:${Math.max(4, Math.sqrt((m.ms || 0) / mx) * 100).toFixed(0)}%"></i>`).join('')}</div>` : '';
-    return `<div class="gw" id="lvG" role="img" aria-label="Baho va o'ylash vaqti grafigi"><div class="ga">${area}${dots}</div>${bars}<b id="lvC"></b></div>`;
+    return `<div class="gw" id="lvG" role="img" aria-label="Baho va o'ylash vaqti grafigi"><div class="ga">${area}${dots}${turn}</div>${bars}<b id="lvC"></b></div>`;
   };
   const moveNo = (ply, san) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}${san}`;
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
@@ -124,10 +127,11 @@
   #lvT .nav button{background:var(--surface-2,#1e2922);border-radius:16px;min-height:56px;font:700 17px/1.2 inherit;display:grid;place-items:center}
   #lvT .nav button[data-j="bad"]{background:var(--go,#5bea3a);color:var(--go-ink,#07210c);font-weight:800;font-size:17px;white-space:nowrap}
   #lvT .jp button{color:var(--muted,#a3b0a6);font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:4px}
-  #lvT .ml{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:8px}#lvT .ml button{border-radius:10px;padding:0 9px;min-height:42px;font:650 16px/1 inherit;display:inline-flex;align-items:center}
+  #lvT .ml{display:flex;flex-wrap:wrap;gap:2px;max-height:222px;overflow:auto;position:relative;scrollbar-width:thin;margin-bottom:8px}#lvT .ml button{border-radius:10px;padding:0 9px;min-height:42px;font:650 16px/1 inherit;display:inline-flex;align-items:center}
   #lvT .ml button.on{background:var(--ivory,#f5efdf);color:var(--ivory-ink,#14201a)}#lvT .ml .bm{width:20px;height:20px;margin-left:5px}#lvT .ml em{font-style:normal;color:var(--muted,#a3b0a6);margin-right:4px}#lvT .ml .on em,#lvT .ml .on i{color:#3c4a41}
   #lvT .ml i{font:600 13px/1 inherit;font-style:normal;color:var(--muted,#a3b0a6);margin-left:6px}#lvT .why{margin-top:8px;font-size:16px;line-height:1.45}#lvT .tm{margin-top:6px;font-size:14px;color:var(--muted,#a3b0a6)}
   #lvT .gw{position:relative;margin:10px 0 6px;cursor:pointer}#lvT .ga{position:relative;height:78px}#lvT .gr{display:block;width:100%;height:78px;border-radius:12px 12px 4px 4px;background:var(--surface,#131b16)}#lvT .gd{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px}#lvT .gd .bm{width:22px;height:22px;display:block}
+  #lvT .tp{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;background:none;display:grid;place-items:center;z-index:2}#lvT .tp i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 inherit;font-style:normal;background:#2a332d;color:#f5efdf;box-shadow:0 0 0 2px var(--bg,#0a100d)}#lvT .tp .inaccuracy{background:#f2c23e;color:#2b1f00}#lvT .tp .mistake{background:#f58a2b;color:#2c1200}#lvT .tp .blunder{background:#e8432e;color:#fff}
   #lvT .gt{display:flex;height:48px;margin-top:3px;background:var(--surface,#131b16);border-radius:4px 4px 12px 12px;overflow:hidden;padding:6px 0 0}#lvT .gt i{flex:1;display:flex;align-items:flex-end;padding:0 min(3px,12%)}#lvT .gt i::before{content:"";width:100%;height:var(--h);background:#6f8276;border-radius:3px 3px 0 0}#lvT .gt .w::before{background:#e7e0cb}#lvT .gt .on::before{background:var(--go,#5bea3a)}
   #lvC{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--go,#5bea3a);pointer-events:none}
   #lvT .lock{background:var(--surface,#131b16);border-radius:20px;padding:16px;margin:12px 0;font-weight:600;line-height:1.45}
@@ -137,7 +141,7 @@
     #lvT .g2{display:grid;grid-template-columns:min(620px,calc(100vh - 190px)) minmax(320px,1fr);gap:28px;align-items:start}
     #lvT .bw{margin:0;border-radius:14px;overflow:hidden}
     #lvT .g2>div:last-child{display:flex;flex-direction:column;height:min(720px,calc(100vh - 100px))}
-    #lvT .ml{flex:1;min-height:60px;overflow:auto;align-content:start;scrollbar-width:thin}#lvT .nav{margin:0;padding:12px 0 0;border:0;position:static}
+    #lvT .ml{flex:1;max-height:none;min-height:60px;overflow:auto;align-content:start;scrollbar-width:thin}#lvT .nav{margin:0;padding:12px 0 0;border:0;position:static}
   }`;
 
   const auth = () => {
@@ -183,17 +187,17 @@
   const open = async (id, tries = 0) => {
     if (!document.getElementById('lvTcss')) { const st = document.createElement('style'); st.id = 'lvTcss'; st.textContent = css; document.head.append(st); }
     if (!root) { root = document.createElement('div'); root.id = 'lvT'; document.body.append(root); }
-    root.innerHTML = `<div class="w"><div class="hd"><b>LIVO tahlil</b><button class="x" aria-label="Yopish">${IC('x')}</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
-    root.querySelector('.x').onclick = close;
+    if (!root.querySelector('.lv-wait') || root.dataset.id !== id) root.innerHTML = `<div class="w"><div class="hd"><b>LIVO tahlil</b><button class="x" aria-label="Yopish">${IC('x')}</button></div><div class="msg">Tahlil yuklanmoqda…</div></div>`;
+    root.dataset.id = id; root.querySelector('.x').onclick = close;
     let r;
     try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: auth() })).json(); } catch (_) { r = null; }
     if (!root) return;
     if (!r?.success) {
       const wait = r?.code === 'none' && (r.ahead != null || tries < 12); // navbatda tursa, kutib turaveramiz
-      root.querySelector('.msg').innerHTML = wait
-        ? (r.ahead > 0 ? `⏳ Navbatdasiz: oldingizda ${Number(r.ahead)} ta partiya bor. Sahifa o'zi yangilanadi.` : "⏳ Tahlil tayyorlanmoqda. Odatda 1–2 daqiqa ketadi — sahifa o'zi yangilanadi.")
-        : '❗ ' + esc(r?.message || "Tahlil ochilmadi. Birozdan keyin qayta urinib ko'ring.");
-      if (wait) setTimeout(() => { if (root) open(id, tries + 1); }, 10000);
+      const msg = root.querySelector('.msg');
+      if (wait && window.LivoKit?.waitView) window.LivoKit.waitView(msg, r);
+      else msg.innerHTML = wait ? "⏳ Tahlil tayyorlanmoqda, sahifa o'zi yangilanadi." : '❗ ' + esc(r?.message || "Tahlil ochilmadi. Birozdan keyin qayta urinib ko'ring.");
+      if (wait) setTimeout(() => { if (root) open(id, tries + 1); }, r.pct != null ? 2000 : 8000);
       return;
     }
     const T = r.tahlil;
@@ -218,7 +222,7 @@
       return `<div class="pl"><span class="sd ${c}0"></span><div class="n">${esc(n.name)}<small>${n.rating || ''}</small></div><div class="ch">${chips(s.counts)}</div><div class="acc">${s.acc != null ? s.acc + '%' : '—'}</div></div>`;
     };
     const top = S.flip ? 'w' : 'b'; const bot = S.flip ? 'b' : 'w';
-    let body = `<div class="hd"><b>LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}</small></b><button class="x" aria-label="Yopish">${IC('x')}</button></div>`;
+    let body = `<div class="hd"><b>LIVO tahlil<br><small>${esc(T.resultText)} · ${esc(T.reasonText.toLowerCase())}${T.tc ? ' · ' + esc(T.tc) : ''}${T.at ? `<br>${esc(SITE[T.source] || 'LIVO Chess Play')} · ${esc(when(T.at))}` : ''}</small></b><button class="x" aria-label="Yopish">${IC('x')}</button></div>`;
     if (T.locked) {
       body += pl('w') + pl('b') +
         `<div class="lock">Bugungi bepul to'liq tahlil ishlatilgan. Yurishlar belgilari va yaxshiroq yurishlar LIVO Pro'da cheksiz ochiq.</div>` +
@@ -236,6 +240,7 @@
     root.querySelector('.x').onclick = close;
     root.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => go({ first: -1, prev: S.i - 1, next: S.i + 1, last: T.plies.length - 1 }[b.dataset.n]); });
     const gr = root.querySelector('#lvG'); if (gr) gr.onclick = (e) => { const r = gr.getBoundingClientRect(); go(Math.max(-1, Math.min(T.plies.length - 1, Math.round((e.clientX - r.left) / r.width * T.plies.length) - 1))); };
+    root.querySelectorAll('[data-t]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); go(Number(b.dataset.t)); }; });
     root.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => go(Number(b.dataset.i)); });
     root.querySelector('[data-j="bad"]').onclick = () => {
       const bad = (i) => ['mistake', 'blunder', 'inaccuracy'].includes(T.plies[i]?.cls);
@@ -253,6 +258,8 @@
     paint();
   };
 
+  const SITE = { lichess: 'Lichess', chesscom: 'Chess.com' };
+  const when = (at) => { const d = new Date(at + 5 * 36e5); return `${d.getUTCDate()}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; }; // Toshkent vaqti
   const go = (i) => { if (!S) return; S.i = Math.max(-1, Math.min(S.T.plies.length - 1, i)); paint(); };
 
   const pos = (sq) => {
@@ -297,9 +304,8 @@
     }
     const cur = root.querySelector('#lvC'); if (cur) { cur.style.left = (S.i + 1) / T.plies.length * 100 + '%'; root.querySelectorAll('.gt i').forEach((x) => x.classList.toggle('on', Number(x.dataset.t) === S.i)); }
     root.querySelectorAll('#lvM button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === S.i));
-    // Faqat ro'yxatning o'zi aylanadi: telefonda butun oyna sakrab ketmasin
-    const ml = root.querySelector('#lvM'); const on = ml.querySelector('button.on');
-    if (on && ml.scrollHeight > ml.clientHeight + 4) ml.scrollTop = Math.max(0, on.offsetTop - ml.offsetTop - ml.clientHeight / 2);
+    // Faqat ro'yxatning o'zi suriladi: doska ko'zdan qochmaydi
+    const ml = root.querySelector('#lvM'); const on = ml?.querySelector('button.on'); if (on) { const a = on.offsetTop - ml.offsetTop; if (a < ml.scrollTop || a + on.offsetHeight > ml.scrollTop + ml.clientHeight) ml.scrollTop = a - ml.clientHeight / 2 + on.offsetHeight / 2; }
   };
 
   document.addEventListener('keydown', (e) => {

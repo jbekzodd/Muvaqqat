@@ -244,7 +244,8 @@ const askPhone = async (ctx, name) => {
   return ctx.reply(
     (name ? `♞ <b>Assalomu alaykum, ${name}!</b>\n\n<b>LIVO Chess</b> — shaxmat o'quvchilari uchun bot.\n\n` : '') +
     `📱 Ro'yxatdan o'tish uchun pastdagi <b>"Raqamni yuborish"</b> tugmasini bosing.\n\n` +
-    `Ustozingiz sizni telefon raqamingiz bilan qo'shgan bo'lsa, bot sizni darhol taniydi.`,
+    `Ustozingiz sizni telefon raqamingiz bilan qo'shgan bo'lsa, bot sizni darhol taniydi.\n\n` +
+    `🔴 Jonli darslar kamera va ovoz bilan yozib olinadi va faqat guruhingizga, mavzuni qayta ko'rish uchun yuboriladi. Raqamni yuborib, <b>dars yozuvi shartlariga</b> rozi bo'lasiz (18 yoshgacha bo'lsa, ota-ona roziligi bilan). To'liq matni: ilova → Profil → Dars yozuvi shartlari.`,
     { parse_mode: 'HTML', ...phoneKeyboard });
 };
 
@@ -332,6 +333,7 @@ const contactHandler = async (ctx) => {
     status: 'pending'
   });
   logger.info(`Yangi o'quvchi (tasdiq kutmoqda): ${student.name} (${ctx.from.id})`);
+  await require('../../services/rozilik').accept(student.id).catch((e) => logger.warn(`Shartlar qabuli yozilmadi: ${e.message}`));
   await referrals.claim(ctx.from.id, student);
   notifyTeacher(
     `🆕 <b>Yangi o'quvchi</b>\n\n${who(student.name)}${uname}\nTelefon: ${esc(phone)}\n\n` +

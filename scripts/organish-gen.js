@@ -479,10 +479,18 @@ const TOPICS = [
     ] }
 ];
 
-// Bosqichlar (boblar). Hozir 1-bosqich to'liq; keyingilari ustoz ochganda qo'shiladi.
+// 2-bosqich: scripts/organish-b2.js. 'misol' va 'no' saytga chiqmaydi (darsdagi studiya uchun)
+const B1 = TOPICS.map((t) => t.id);
+const B2 = require('./organish-b2')(Q);
+for (const { misol, no, ...t } of B2) {
+  const c = new Chess(misol.fen); for (const m of misol.moves) if (c.move(m).san !== m) throw new Error(`misol ${no}: ${m}`);
+  TOPICS.push(t);
+}
+
+// Bosqichlar (boblar). 1 va 2-bosqich to'liq; keyingilari ustoz ochganda qo'shiladi.
 const CHAPTERS = [
-  { id: 'b1', t: '1-bosqich', sub: "Doska, donalar, hujum va himoya, shax va mat, o'yin qoidalari", topics: TOPICS.map((t) => t.id) },
-  { id: 'b2', t: '2-bosqich', sub: 'Tez orada', topics: [] },
+  { id: 'b1', t: '1-bosqich', sub: "Doska, donalar, hujum va himoya, shax va mat, o'yin qoidalari", topics: B1 },
+  { id: 'b2', t: '2-bosqich', sub: "Mat, bog'lash, qo'sh hujum, piyoda endshpili, debyutdagi xato", topics: B2.map((t) => t.id) },
   { id: 'b3', t: '3-bosqich', sub: 'Tez orada', topics: [] }
 ];
 // Mavzu belgisi: dona rasmi yoki oddiy belgi
@@ -493,7 +501,7 @@ const ICONS = {
   t_takror2: 'star', t_ikki: 'rook black', t_pat: 'king white', t_ferzmat: 'queen white', t_takror3: 'star',
   t_piyoda2: 'pawn black', t_notatsiya: 'pen', t_moddiy: 'queen black'
 };
-for (const t of TOPICS) t.ic = ICONS[t.id] || 'star';
+for (const t of TOPICS) t.ic = ICONS[t.id] || t.ic || 'star';
 
 // Tekshiruv va chiqish
 let n = 0;

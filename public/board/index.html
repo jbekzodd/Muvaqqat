@@ -10,6 +10,7 @@
 <title>Tahlil doskasi — LIVO Chess</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
+<script src="/brand/tg-oyna.js?v=1"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -392,8 +393,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/review/accuracy.js"></script>
 <script type="module">
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { START_FEN, epdOf, winChance, fmtScore, createTree, parsePgn, toPgn, classify, accuracy, parseInfo } from './tree.js';
 

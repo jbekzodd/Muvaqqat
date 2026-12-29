@@ -13,6 +13,9 @@ const logger = require('../utils/logger');
 const router = express.Router();
 const FILE = path.join(__dirname, '..', '..', 'public', 'home', 'index.html');
 const PUBLIC_PAGES = ['/', ...Object.values(course.PATHS), '/yangilanishlar'];
+// Sahifa matni oxirgi marta o'zgargan kun (Google sitemap'dagi lastmod'ga qaraydi). Matn o'zgarsa, sanani ham yangilang
+const LASTMOD = { '/': '2026-12-27', '/yangilanishlar': require('../site/updates').UPDATES[0].date };
+const COURSE_LASTMOD = '2026-12-27';
 const PRIVATE = ['/api/', '/admin', '/app', '/play', '/class', '/review', '/board'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -113,7 +116,7 @@ router.post('/api/site/ariza', express.json({ limit: '10kb' }), async (req, res)
 
 // ---------- Yangilanishlar ----------
 router.get('/yangilanishlar', (req, res) => {
-  res.type('html').send(require('../site/updates').render());
+  res.type('html').send(require('../site/updates').render({ site: siteUrl(req) }));
 });
 
 router.get('/llms.txt', async (req, res) => {
@@ -164,7 +167,7 @@ router.get('/sitemap.xml', (req, res) => {
   const site = esc(siteUrl(req));
   const alts = Object.entries(course.PATHS).map(([k, p]) => `<xhtml:link rel="alternate" hreflang="${k === 'uz-Latn' ? 'uz' : k}" href="${site}${p}"/>`).join('');
   const isCourse = new Set(Object.values(course.PATHS));
-  const urls = PUBLIC_PAGES.map((p) => `  <url><loc>${site}${p}</loc>${isCourse.has(p) ? alts : ''}<changefreq>weekly</changefreq><priority>${p === '/' || p === course.PATHS['uz-Latn'] ? '1.0' : '0.8'}</priority></url>`).join('\n');
+  const urls = PUBLIC_PAGES.map((p) => `  <url><loc>${site}${p}</loc>${isCourse.has(p) ? alts : ''}<lastmod>${LASTMOD[p] || COURSE_LASTMOD}</lastmod></url>`).join('\n');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`);
 });
 

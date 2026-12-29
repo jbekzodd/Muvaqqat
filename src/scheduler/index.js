@@ -33,6 +33,7 @@ const startScheduler = () => {
 
     // Har 30 daqiqada: 24 soatdan oshgan himoyalangan videolarni chatdan o'chirish
     registerTask('*/30 * * * *', 'Cleanup Videos', require('../services/school').cleanupDeliveries);
+    registerTask('20 4 * * *', 'Dars yozuvlari muddati', require('../class/yozuv').cleanup);
 
     logger.success('✅ Scheduler ishga tushdi');
   } catch (error) {

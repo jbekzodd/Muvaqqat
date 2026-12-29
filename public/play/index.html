@@ -2,6 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <link href="/brand/doska.css?v=1" rel="stylesheet">
 <script src="/brand/livo-uslub.js?v=1"></script>
@@ -9,6 +10,7 @@
 <title>LIVO Chess Play</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
+<script src="/brand/tg-oyna.js?v=1"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
@@ -448,8 +450,9 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   #s-game.wide #gPlay { flex-direction: row; gap: 16px; align-items: flex-start; }
   #s-game.wide .gpin { margin-top: 0; width: var(--bsz); }
   #s-game.wide .glow { width: var(--side-w); height: 100%; flex: none; }
-  #s-game.wide .gchat { left: auto; right: max(12px, calc((100vw - 1100px) / 2 + 12px)); width: var(--side-w); top: 64px; border-radius: 18px; border-bottom: 1px solid var(--line); }
-  #s-game.wide .gcompose { left: auto; right: max(12px, calc((100vw - 1100px) / 2 + 12px)); width: var(--side-w); box-sizing: border-box; border-radius: 18px 18px 0 0; border: 1px solid var(--line); }
+  /* #s-game transform bilan turgani uchun ichidagi fixed oyna ekranga emas, shu blokka nisbatan joylashadi */
+  #s-game.wide .gchat { left: auto; right: var(--chat-r, 12px); width: var(--chat-w, var(--side-w)); top: 64px; border-radius: 18px; border-bottom: 1px solid var(--line); }
+  #s-game.wide .gcompose { left: auto; right: var(--chat-r, 12px); width: var(--chat-w, var(--side-w)); box-sizing: border-box; border-radius: 18px 18px 0 0; border: 1px solid var(--line); }
   .glow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .gchat { position: fixed; z-index: 2; left: 0; right: 0; top: var(--pin-b, 55%); bottom: calc(var(--kb, 0px) + var(--cmp-h, 110px)); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--line); border-bottom: none; border-radius: 18px 18px 0 0; padding: 0 12px; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
@@ -585,6 +588,7 @@ document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault()
   .toast { position: fixed; left: 50%; top: 14px; z-index: 60; transform: translate(-50%, -160%); padding: 11px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; transition: transform .3s ease; max-width: 90vw; text-align: center; }
   .toast.show { transform: translate(-50%, 0); }
   .conn a { display: inline-block; margin-left: 6px; padding: 5px 12px; border-radius: 99px; background: #111; color: #fff; text-decoration: none; }
+  body.watch { padding-top: 38px; }
   .conn { position: fixed; left: 0; right: 0; top: 0; z-index: 35; text-align: center; font-size: 12px; font-weight: 800; padding: 4px; background: var(--gold); color: #111; }
   .empty { text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
   .empty .e { font-size: 34px; display: block; margin-bottom: 6px; }
@@ -1417,7 +1421,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 </aside>
 <div class="toast" id="toast"></div>
 <script type="module">
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { voice } from '/play/voice.js';
 import { initMusic, initBosh, initUch, party, countUp, chooserHTML, fig, mark, ICON } from '/play/uslub.js?v=1';
@@ -1610,7 +1614,7 @@ const gameToken = (() => {
 
 // Telegram'siz oddiy brauzer: "Ulanmoqda…" o'rniga nima qilish kerakligi aytiladi
 const NO_TG = !tg?.initData && !gameToken && !devName;
-const connOpenTg = () => { spectator = true; const c = $('conn'); c.hidden = false; c.innerHTML = '<span>Tomosha qilyapsiz. O\'ynash uchun:</span> <a href="https://t.me/LivoChessPlay_bot" target="_blank" rel="noopener">Telegram\'da ochish</a>'; };
+const connOpenTg = () => { spectator = true; document.body.classList.add('watch'); const c = $('conn'); c.hidden = false; c.innerHTML = '<span>Tomosha qilyapsiz. O\'ynash uchun:</span> <a href="https://t.me/LivoChessPlay_bot" target="_blank" rel="noopener">Telegram\'da ochish</a>'; };
 if (NO_TG) connOpenTg();
 const connect = () => {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
@@ -1769,7 +1773,7 @@ handlers.onlinelist = (m) => {
 let CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
 let pickedTc = window.LivoKit.normalizeTc(store.get('tc', [300, 0]));
 handlers.me = (m) => {
-  me = m.player; $('conn').hidden = true;
+  me = m.player; $('conn').hidden = true; document.body.classList.remove('watch');
   $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
   $('coinN').textContent = me.coins ?? 0;
   if (me.equip?.board) document.body.dataset.board = me.equip.board.replace('board-', '');
@@ -3019,9 +3023,8 @@ const goPoll = async (id, mine) => {
   try { r = await (await fetch('/api/play/tahlil/' + encodeURIComponent(id), { headers: evHead() })).json(); } catch (_) {}
   if (gov.id !== id) return;
   if (r?.success && r.tahlil) { $('goStats').innerHTML = goStats(r.tahlil, mine); return; }
-  if (r?.ahead > 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil navbatda: oldingizda ${Number(r.ahead)} ta partiya</div>`;
-  else if (r?.ahead === 0) $('goStats').innerHTML = `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>`;
-  if (r?.ahead != null || ++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), 6000);
+  if (r?.ahead != null) window.LivoKit.waitView($('goStats'), r);
+  if (r?.ahead != null || ++gov.tries < 25) gov.poll = setTimeout(() => goPoll(id, mine), r?.pct != null ? 2000 : 6000);
   else $('goStats').innerHTML = `<div class="go-wait">Tahlil hali tayyor emas — u Telegram'dagi botga yuboriladi.</div>`;
 };
 const renderOver = (st, mine, cls, first) => {
@@ -3031,8 +3034,8 @@ const renderOver = (st, mine, cls, first) => {
   if (gov.id !== st.id) {
     if (first) return; // eski tugagan o'yinni qayta ochganda chiqarmaymiz
     gov.id = st.id; gov.tries = 0; box.hidden = false;
-    $('goStats').innerHTML = long ? `<div class="go-wait"><span class="spin"></span>Tahlil tayyorlanmoqda…</div>` : '';
-    if (long) gov.poll = setTimeout(() => goPoll(st.id, mine), 3000);
+    $('goStats').innerHTML = '';
+    if (long) { window.LivoKit.waitView($('goStats')); gov.poll = setTimeout(() => goPoll(st.id, mine), 1500); }
   }
   if (box.hidden) return;
   const kind = st.result === '1/2-1/2' ? 'draw' : cls === 'win' ? 'win' : 'loss';
@@ -3075,7 +3078,7 @@ $('rAnalyse').onclick = () => {
   const st = game.state;
   if (!st?.moves?.length) { toast("Tahlil uchun yurishlar yo'q"); return; }
   const side = (p) => ({ name: p?.name || '?', rating: p?.rating || null });
-  try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, clocks: st.lefts ? { base: st.timeBase, inc: st.inc, left: st.lefts.map((x) => (x == null ? null : x / 1000)) } : null, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
+  try { sessionStorage.setItem('livo_review', JSON.stringify({ pgn: st.pgn, site: 'LIVO Chess Play', tc: st.timeBase ? `${Math.round(st.timeBase / 60 * 10) / 10}+${st.inc || 0}` : null, at: st.finishedAt || null, clocks: st.lefts ? { base: st.timeBase, inc: st.inc, left: st.lefts.map((x) => (x == null ? null : x / 1000)) } : null, white: side(st.white), black: side(st.black), orientation: game.color || 'white' })); } catch (_) {}
   // Jonli ovozli tahlil uchun kirish ma'lumoti (faqat shu brauzer sessiyasida)
   try { sessionStorage.setItem('livo_auth', JSON.stringify({ initData: tg?.initData || '', gt: tg?.initData ? '' : (gameToken || '') })); } catch (_) {}
   location.href = '/review/';
@@ -3200,6 +3203,8 @@ function gameLayout() {
   }
   s.style.setProperty('--gofs', ofs + 'px');
   if (s.style.getPropertyValue('--bsz') !== bsz + 'px') { s.style.setProperty('--bsz', bsz + 'px'); document.body.dispatchEvent(new Event('chessground.resize')); }
+  // Chat yurishlar ustuni ustida turadi: o'rni va eni o'sha ustundan o'lchanadi, doskaga hech qachon chiqmaydi
+  if (wideOn) { const a = s.getBoundingClientRect(), b = s.querySelector('.glow').getBoundingClientRect(); if (b.width) { s.style.setProperty('--chat-r', Math.max(0, Math.round(a.right - b.right)) + 'px'); s.style.setProperty('--chat-w', Math.floor(b.width) + 'px'); } }
   const vh = vv ? vv.height : window.innerHeight;
   const kb = typing ? Math.max(0, Math.round(H - vh)) : 0;
   s.style.setProperty('--kb', kb + 'px');
@@ -3217,6 +3222,8 @@ try { tg?.onEvent?.('viewportChanged', gameLayout); } catch (_) {}
 $('chatInput').addEventListener('focus', () => { gameLayout(); setTimeout(gameLayout, 250); setTimeout(gameLayout, 600); });
 $('chatInput').addEventListener('blur', () => setTimeout(gameLayout, 50));
 try { new ResizeObserver(() => gameLayout()).observe($('chatCompose')); } catch (_) {}
+// Chat oynasi kichrayganda (klaviatura, stikerlar) oxirgi xabar ko'rinib turadi
+try { let mh = 0; new ResizeObserver(() => { const m = $('msgs'); if (m.scrollHeight - m.scrollTop - Math.max(mh, m.clientHeight) < 40) m.scrollTop = 1e6; mh = m.clientHeight; }).observe($('msgs')); } catch (_) {}
 
 // ================= Turnir jadvali (kirishsiz ham ochiladi) =================
 let tour = null, tourTab = 'table', tourTimer = null;
@@ -3641,7 +3648,7 @@ const openCoins = () => {
     ['Durang', '+2', ''],
     ["Mag'lubiyat (oxirigacha o'ynalsa)", '+1', ''],
     ['Kundalikdagi ish bajarilsa', '+1', 'kuniga 3 tagacha'],
-    ['Maktab ilovasida masala yordamsiz yechilsa', '+1', 'kuniga 10 tagacha']
+    ['Maktab ilovasidagi tangalar alohida', '🪙', "dars, uy vazifa va mavzular uchun"]
   ];
   const spend = [['🎨', 'Doskalar', "Marmar, yog'och, oltin, olmos va boshqalar"], ['♞', 'Donalar', "Turli dona to'plamlari"], ['🎁', "Sovg'a", "O'zingizdagi skinni do'stingizga sovg'a qilish"]];
   const sh = openSheet(`<h3>🪙 Tangalar</h3>

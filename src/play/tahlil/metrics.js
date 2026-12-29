@@ -2,7 +2,7 @@
  * O'yin tahlili uchun sof hisob-kitoblar (dvigatelsiz, test qilinadi).
  *
  * Baholar: santipeshka (cp), navbatdagi tomon nuqtai nazaridan; mat ±10000 atrofida.
- * G'alaba ehtimoli va aniqlik formulasi — ochiq (lichess) usulga yaqin:
+ * G'alaba ehtimoli va aniqlik formulasi — Lichess'ning ochiq formulasi:
  *   win% = 50 + 50·(2/(1+e^(−0.00368208·cp)) − 1)
  *   yurish aniqligi = 103.1668·e^(−0.04354·(win%oldin − win%keyin)) − 3.1669 (+1), 0..100
  *   partiya aniqligi = (o'zgaruvchanlik bo'yicha o'rtacha + garmonik o'rtacha) / 2
@@ -10,42 +10,14 @@
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const MATE = 9000;
-// Mat baholari win% uchun ±1500 ga qisqartiriladi (≈99.6%)
-const capCp = (cp) => (cp >= MATE ? 1500 : cp <= -MATE ? -1500 : clamp(cp, -1500, 1500));
-
-const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * capCp(cp))) - 1);
-
-const moveAccuracy = (wpBefore, wpAfter) => {
-  const loss = Math.max(0, wpBefore - wpAfter);
-  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * loss) - 3.166924740191411;
-  return clamp(raw + 1, 0, 100);
-};
+// Formula brauzer bilan bitta faylda: public/review/accuracy.js
+const { winPct, moveAccuracy, gameAccuracy } = require('../../../public/review/accuracy');
 
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const stdev = (xs) => {
   if (xs.length < 2) return 0;
   const m = mean(xs);
   return Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / xs.length);
-};
-
-/**
- * Bitta o'yinchining partiya aniqligi.
- * wps — butun partiyadagi oq uchun win% ketma-ketligi (pozitsiyalar, n+1 ta),
- * moves — shu o'yinchining yurishlari: [{ ply, acc }] (ply = 0 dan).
- */
-const gameAccuracy = (wps, moves) => {
-  if (!moves.length) return null;
-  const win = clamp(Math.floor(wps.length / 10), 2, 8);
-  // Har yurish atrofidagi win% o'zgaruvchanligi — og'irlik (keskin joyda xato ko'proq "og'iradi")
-  const weightAt = (ply) => {
-    const from = clamp(ply - Math.floor(win / 2), 0, Math.max(0, wps.length - win));
-    return clamp(stdev(wps.slice(from, from + win)), 0.5, 12);
-  };
-  let ws = 0; let sum = 0;
-  for (const m of moves) { const w = weightAt(m.ply); ws += w; sum += w * m.acc; }
-  const weighted = sum / ws;
-  const harmonic = moves.length / moves.reduce((a, m) => a + 1 / Math.max(m.acc, 1), 0);
-  return clamp((weighted + harmonic) / 2, 0, 100);
 };
 
 // ---------------- Yurish sifati ----------------

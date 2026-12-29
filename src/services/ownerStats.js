@@ -44,7 +44,8 @@ const buckets = (d, now) => {
   const people = d.players.filter((p) => !p.is_bot);
   const gamesWeek = d.games.filter((g) => new Date(g.created_at).getTime() >= week);
   const attWeek = d.att.filter((a) => a.day >= w);
-  const coinsWeek = d.coins.filter((c) => new Date(c.created_at).getTime() >= week && Number(c.amount) > 0);
+  const hidden = new Set(d.students.filter(require('../play/hidden').isHiddenStudent).map((s) => String(s.id))); // ustozning sinov akkauntlari
+  const coinsWeek = d.coins.filter((c) => new Date(c.created_at).getTime() >= week && Number(c.amount) > 0 && !hidden.has(String(c.student_id)));
   return {
     'students.total': approved,
     'students.pending': students.filter((s) => s.status === 'pending'),

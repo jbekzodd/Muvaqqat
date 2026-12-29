@@ -90,12 +90,12 @@ const pump = () => {
     if (i < 0) return;
     const [job] = queue.splice(i, 1);
     active.add(job);
-    (job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { active.delete(job); setImmediate(pump); setImmediate(pumpVideo); });
+    (job.run ? job.run() : job.ext ? processExternal(job) : process_(job)).catch((e) => logger.warn(`Tahlil (${job.id}): ${e.message}`)).finally(() => { active.delete(job); setImmediate(pump); setImmediate(pumpVideo); });
   }
 };
 // Foydalanuvchiga aytiladigan son: hali boshlanmagan bo'lsa, oldindagi partiyalar
 const waitingFor = (id) => (queue.some((j) => j.id === id) ? aheadOf(id) : 0);
-const peopleOf = (j) => (j.ext ? [j.playerId] : [j.whiteId, j.blackId]).filter(Boolean);
+const peopleOf = (j) => (j.ext || j.run ? [j.playerId] : [j.whiteId, j.blackId]).filter(Boolean);
 
 // Partiya navbatdami: oldinda nechta partiya bor (0 — hozir tahlil qilinyapti). Navbatda bo'lmasa null
 const aheadOf = (id) => {
@@ -103,6 +103,9 @@ const aheadOf = (id) => {
   const i = queue.findIndex((j) => j.id === id);
   return i < 0 ? null : active.size + i;
 };
+
+// Hozir tahlil qilinayotgan partiya necha foiz bo'ldi (0-99). Tahlil saqlangach yoki navbatda bo'lsa null
+const pctOf = (id) => { const j = [...active].find((x) => x.id === id && !x.run); return j && !j.saved ? j.pct || 0 : null; };
 
 const engineFn = (key) => {
   const E = require('../engine');
@@ -117,7 +120,7 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
   const humans = humanIds(job, ps);
   if (!humans.length) return null;
   const t0 = Date.now();
-  const an = await A.analyse(job, engine, engineOpts());
+  const an = await A.analyse(job, engine, { ...engineOpts(), onPct: (n) => { job.pct = n; } });
   const km = A.keyMoments(an);
   const w = ps.get(job.whiteId) || {}; const b = ps.get(job.blackId) || {};
   const names = {
@@ -128,7 +131,7 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
     v: 1, gameId: job.id, at: job.at, result: job.result, reason: job.reason, tc: tcText(job), clock: job.timeBase ? { base: job.timeBase, inc: job.inc || 0 } : null, rated: !!job.rated,
     startFen: job.startFen || null, names, km, focus: job.focus, full: [], ...an
   };
-  store.saveAnalysis(job.id, record);
+  store.saveAnalysis(job.id, record); job.saved = true;
   logger.info(`📊 Tahlil tayyor: ${job.id} (${an.plies.length} yarim yurish, ${Math.round((Date.now() - t0) / 1000)} s)`);
 
   // Profil va g'irrom bahosi — faqat odamlar
@@ -145,12 +148,16 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
       ratingBefore: me ? me.rating - ((c === 'w' ? job.whiteDelta : job.blackDelta) || 0) : null
     };
     store.addProfile(id, entry);
+    if (me) mistakes(me, record, c);
     if (!opp.is_bot) await review(me).catch((e) => logger.warn(`G'irrom bahosi: ${e.message}`));
   }
 
   if (notify) await sendAll(job, record, ps, humans).catch((e) => logger.warn(`Tahlil xabari: ${e.message}`));
   return record;
 };
+
+// Xatolardan shaxsiy masalalar (Maktab ilovasi, "Xatolarim")
+const mistakes = (me, record, c) => { require('../../services/xatolar').fromAnalysis(me, record, c).catch((e) => logger.warn(`Xatolarim: ${e.message}`)); };
 
 // ---------------- Max: Lichess / Chess.com partiyalari ----------------
 const X = require('./external');
@@ -193,15 +200,16 @@ const processExternal = async (job, { engine = engineFn(job.id), notify = true }
   }
   if (!ent.unlimited && !job.free) store.useOne(me.id);
   const t0 = Date.now();
-  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, engineOpts());
+  const an = await A.analyse({ startFen: g.startFen, moves: g.moves, times: g.times, lefts: g.lefts }, engine, { ...engineOpts(), onPct: (n) => { job.pct = n; } });
   const km = A.keyMoments(an);
   const names = { w: { name: g.white.name, rating: g.white.rating }, b: { name: g.black.name, rating: g.black.rating } };
   const record = {
     v: 1, gameId: job.id, at: job.at, result: g.result, reason: g.reason, tc: g.tc, clock: g.clock || null, rated: g.rated,
     startFen: g.startFen || null, names, km, focus: {}, full: [job.playerId], source: g.source, url: g.url, ...an
   };
-  store.saveAnalysis(job.id, record);
+  store.saveAnalysis(job.id, record); job.saved = true;
   logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name}): ${an.plies.length} yarim yurish, tahlil ${Math.round((Date.now() - t0) / 1000)} s, partiya tugaganidan beri ${Math.round((Date.now() - job.at) / 1000)} s`);
+  mistakes(me, record, g.me);
   if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
   return record;
 };
@@ -212,19 +220,47 @@ const extHead = (g, viewer) => {
   return `🌐 Siz ${X.SITES[g.source].name}'da <b>${CAP.esc(opp.name)}</b>${opp.rating ? ` (${opp.rating})` : ''} bilan o'ynadingiz va ${sc}.`;
 };
 
-// Asosiy xabar: rasmli karta + qisqa matn. Rasm chizilmasa yoki ketmasa — to'liq matnli xabar (tahlil baribir yetib boradi).
+// Asosiy xabar: butun partiya videosi (oxirida tahlil kartasi), tagida qisqa xulosa va tugmalar.
+// Video tayyor bo'lmasa yoki ketmasa: kartaning rasmi (ikki marta urinamiz). Quruq matn faqat Telegram rasmni ham qabul qilmasa ketadi.
 const PHOTO_TIMEOUT = Number(process.env.TAHLIL_PHOTO_TIMEOUT_MS) || 20000;
+const CLIP_TIMEOUT = Number(process.env.TAHLIL_CLIP_TIMEOUT_MS) || 90000;
+// Fayl yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan), uzoq kutmay keyingi yo'lga o'tamiz
+const within = (promise, ms, what) => {
+  promise.catch?.(() => {});
+  let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} osilib qoldi`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(t));
+};
+// Bitta video 1080x1440 da 512 MB li serverga sig'maydi (27-dekabrda server shundan o'chib yongan).
+// Shuning uchun videolar birma-bir tayyorlanadi, kichik serverda o'lchami 720x960 bo'ladi.
+let clipChain = Promise.resolve();
+const sendClip = (...a) => { const p = clipChain.then(() => sendClipNow(...a)); clipChain = p.catch(() => {}); return p; };
+// Partiya videosi (ovozli). Bo'lmasa null qaytadi (chaqiruvchi keyingi yo'lga o'tadi)
+const sendClipNow = async (chatId, record, { viewer, card = null, plain = false, extra, ...more }) => {
+  if (!telegram.sendVideo || !telegram.sendAnimation || process.env.TAHLIL_CLIP === 'off') return null;
+  const E = require('../engine'); let clip = null;
+  try {
+    E.setTight?.(true); const t0 = Date.now();
+    clip = await require(process.env.TAHLIL_CLIP_ISHCHI === 'off' ? './clip' : './clipIsh').render(record, { viewer, card, plain, outDir: path.join(store.DIR, 'video'), name: `${record.gameId}-${viewer}-klip`, timeout: CLIP_TIMEOUT, ...(E.small?.() ? { maxScale: 1.2 } : {}), ...more });
+    const opt = { ...extra, width: clip.width, height: clip.height, duration: Math.round(clip.duration), thumbnail: { source: clip.thumb } }; const file = { source: clip.mp4, filename: 'livo-partiya.mp4' };
+    // Ovozli bo'lsa oddiy video, ovozsiz qolsa GIF kabi animatsiya bo'lib ketadi
+    const sent = await within(clip.sound ? telegram.sendVideo(chatId, file, { ...opt, supports_streaming: true }) : telegram.sendAnimation(chatId, file, opt), PHOTO_TIMEOUT * 3, 'video yuborish');
+    logger.info(`🎬 Partiya videosi yuborildi: ${record.gameId} (${Math.round((Date.now() - t0) / 1000)} s)`);
+    return sent;
+  } catch (e) { logger.warn(`Partiya videosi (${record.gameId}): ${e.message}`); return null; } finally {
+    E.setTight?.(false);
+    for (const f of [clip?.mp4, clip?.thumb]) if (f) fs.unlink(f, () => {});
+  }
+};
 const sendReport = async (chatId, record, { viewer, head, kb }) => {
   const base = { an: record, km: record.km, names: record.names, result: record.result, reason: record.reason, viewer, head };
-  if (telegram.sendPhoto && process.env.TAHLIL_CARD !== 'off') {
-    try {
-      const img = await require('./card').render(record, { viewer });
-      // Rasm yuklash osilib qolsa (Node 26 + Telegraf'da shunday bo'lgan: 1 daqiqa kutib, rasmsiz kelardi), uzoq kutmay matnni yuboramiz
-      const sent = telegram.sendPhoto(chatId, { source: img }, { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb });
-      sent.catch?.(() => {});
-      let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('rasm yuborish osilib qoldi')), PHOTO_TIMEOUT); });
-      return await Promise.race([sent, late]).finally(() => clearTimeout(t));
-    } catch (e) { logger.warn(`Tahlil kartasi (${record.gameId}): ${e.message}`); }
+  const extra = { caption: CAP.cardCaption(base), parse_mode: 'HTML', reply_markup: kb };
+  const warn = (what) => (e) => { logger.warn(`${what} (${record.gameId}): ${e.message}`); return null; };
+  const img = process.env.TAHLIL_CARD === 'off' ? null : await require('./card').render(record, { viewer }).catch(warn('Tahlil kartasi'));
+  const sent = await sendClip(chatId, record, { viewer, card: img, extra });
+  if (sent) return sent;
+  if (img && telegram.sendPhoto) for (let k = 0; k < 2; k++) {
+    const sent = await within(telegram.sendPhoto(chatId, { source: img }, extra), PHOTO_TIMEOUT, 'rasm yuborish').catch(warn('Tahlil rasmi'));
+    if (sent) return sent;
   }
   return telegram.sendMessage(chatId, CAP.fullCaption({ ...base, tc: record.tc }), { parse_mode: 'HTML', reply_markup: kb });
 };
@@ -232,7 +268,7 @@ const sendReport = async (chatId, record, { viewer, head, kb }) => {
 const sendExternal = async (me, record, g, { video = true } = {}) => {
   if (!telegram || !me.telegram_id) return;
   const viewer = g.me;
-  const kb = { inline_keyboard: [[openBtn(record.gameId)], ...(g.url ? [[{ text: `♟ ${X.SITES[g.source].name}'da ochish`, url: g.url }]] : [])] };
+  const kb = { inline_keyboard: [[openBtn(record.gameId)]] }; // tahlil faqat LIVO ichida ochiladi, boshqa saytga havola qo'yilmaydi
   const sent = await sendReport(me.telegram_id, record, { viewer, head: extHead(g, viewer), kb }).catch((e) => { logger.warn(`Tashqi tahlil xabari: ${e.message}`); return null; });
   if (video && sent) queueVideo({ record, chatId: me.telegram_id, viewer, replyTo: sent.message_id, kb });
 };
@@ -244,7 +280,7 @@ const videoQueue = [];
 let videoRunning = false;
 const VIDEO_MAX = 20;
 const queueVideo = (job) => {
-  if (process.env.TAHLIL_VIDEO === 'off') return;
+  if (process.env.TAHLIL_VIDEO !== 'full') return; // partiya animatsiyasi asosiy xabarning o'zida; alohida uzun video faqat shu sozlama bilan
   if (videoQueue.length >= VIDEO_MAX) { logger.warn(`Video navbati to'la — ${job.record.gameId} videosiz qoldi`); return; }
   videoQueue.push(job);
   pumpVideo();
@@ -275,7 +311,7 @@ const sendVideoFor = async ({ record, chatId, viewer, replyTo, kb }) => {
   }
 };
 
-const phaseAcc = (an, c) => require('./card').phaseAcc(an.plies, c);
+const phaseAcc = (an, c) => require('./card').phaseAcc(an.plies, c, an.evals);
 
 // ---------------- G'irrom bahosi ----------------
 const review = async (player) => {
@@ -374,13 +410,14 @@ const buttons = (gameId) => ({
 
 const sendAll = async (job, record, ps, humans) => {
   if (!telegram) return;
+  await require('./words').ready(record);
   for (const id of humans) {
     const p = ps.get(id); if (!p?.telegram_id) continue;
     const viewer = id === job.whiteId ? 'w' : 'b';
     const ent = await entitled(p);
     if (!ent.full) {
-      await telegram.sendMessage(p.telegram_id, CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }),
-        { parse_mode: 'HTML', reply_markup: buttons(job.id) }).catch(() => {});
+      const short = CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }); const opt = { parse_mode: 'HTML', reply_markup: buttons(job.id) };
+      if (!(await sendClip(p.telegram_id, record, { viewer, plain: true, extra: { ...opt, caption: short } }))) await telegram.sendMessage(p.telegram_id, short, opt).catch(() => {});
       continue;
     }
     if (!ent.unlimited) store.useOne(id);
@@ -395,18 +432,19 @@ const sendAll = async (job, record, ps, humans) => {
 
 // ---------------- Mijoz uchun ko'rinish ----------------
 // To'liq yurishlar faqat to'liq tahlil olgan o'yinchiga, Pro'ga yoki adminga; qolganlarga qisqa xulosa
+const LA = require('../../../public/review/accuracy');
 const viewFor = async (gameId, player) => {
   const r = await store.getAnalysis(gameId);
   if (!r) return null;
-  let full = !!player && ((r.full || []).includes(player.id) || P.isPro(player));
+  let full = !!r.open || !!player && ((r.full || []).includes(player.id) || P.isPro(player));
   if (player && !full) full = await isAdminTg(player.telegram_id);
   const base = {
-    gameId: r.gameId, result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
+    gameId: r.gameId, at: r.at || null, source: r.source || 'livo', result: r.result, reason: r.reason, tc: r.tc, clock: r.clock || null, opening: r.opening, names: r.names,
     white: r.white, black: r.black, km: r.km, startFen: r.startFen, resultText: CAP.resultText(r.result), reasonText: CAP.reasonText(r.reason)
   };
   if (!full) return { ...base, locked: true, plies: r.plies.map((m) => ({ san: m.san, color: m.color })) };
-  const words = require('./words').wordsOf(r);
-  return { ...base, locked: false, plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
+  const words = await require('./words').ready(r);
+  return { ...base, locked: false, turning: LA.turning([r.plies[0]?.evalBefore ?? 20, ...r.plies.map((m) => m.evalAfter)].map(LA.winPct)), plies: r.plies.map((m, i) => ({ why: words[i]?.text || '', san: m.san, uci: m.uci, color: m.color, cls: m.cls, acc: m.acc, best: m.best, bestSan: m.bestSan, evalAfter: m.evalAfter, from: m.from, to: m.to, ms: m.ms, left: m.left })), evals: r.evals };
 };
 
 // Admin: chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel bilan) — navbat bo'sh paytda
@@ -566,9 +604,11 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   bot.on('text', async (ctx, next) => {
     const w = ctx.chat?.type === 'private' && waitingNick.get(ctx.from.id);
     const t = String(ctx.message.text || '').trim();
-    if (!w || t.startsWith('/') || Date.now() - w.at > NICK_TTL) return next();
+    if (!w || t.startsWith('/') || Date.now() - w.at > NICK_TTL || G.isGame(ctx.message)) return next();
     return safe(async () => linkNick(ctx, await P.ensurePlayer(ctx.from), w.site, t))(ctx);
   });
+  // Guruhda /livo (partiyaga javob qilib) va shaxsiy chatga tashlangan PGN
+  G.registerBot(bot, { safe });
   bot.action(/^tz:([\w-]{4,40})$/, safe(async (ctx) => {
     await answer(ctx);
     await sendCard(ctx, '#tahlil=' + ctx.match[1]);
@@ -583,6 +623,14 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
   }));
 };
 
+// ---------------- /livo: istalgan partiya (PGN yoki havola) ----------------
+const G = require('./guruh');
+G.setup({
+  tg: () => telegram, bot: () => botUsername, engine: (id) => engineFn(id), opts: engineOpts, sendClip, within, entitled,
+  isMax: async (p) => P.isMax(p) || (await isAdminTg(p.telegram_id)),
+  push: (job) => { if (!enabled || queue.length >= QUEUE_MAX) return false; queue.push(job); pump(); return true; }, ahead: waitingFor
+});
+
 const init = ({ telegram: tg, username, url }) => {
   webUrl = /^https:\/\//.test(url || '') ? url : '';
   telegram = tg; botUsername = username || null;
@@ -596,6 +644,6 @@ const init = ({ telegram: tg, username, url }) => {
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
-  init, registerBot, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
-  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
+  init, registerBot, openBtn, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
+  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, pctOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

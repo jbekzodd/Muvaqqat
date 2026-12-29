@@ -65,9 +65,12 @@ const analyse = async (game, engine, opts = {}) => {
   const fens = [plies[0]?.before || chess.fen(), ...plies.map((p) => p.after)];
   const cache = new Map();
   const evals = [];
+  // Foiz: bajarilgan ish / hamma ish. Chuqur tekshiruv sekinroq, shuning uchun vaqti bo'yicha ko'proq og'irlik oladi
+  const rf = opts.refine; const all = fens.length * movetime + (rf ? ((rf.max ?? 12) + (rf.edge ?? 5)) * (rf.movetime ?? 1000) : 0); let spent = 0;
+  const step = (ms) => { spent += ms; opts.onPct?.(Math.min(99, Math.floor(spent * 100 / all))); };
   for (let i = 0; i < fens.length; i++) {
     const t = i > 0 ? plies[i - 1].terminal : null;
-    if (t != null) { evals.push({ move: null, score: t }); continue; }
+    if (t != null) { evals.push({ move: null, score: t }); step(movetime); continue; }
     const key = bookKey(fens[i]);
     let r = cache.get(key);
     if (!r) {
@@ -76,7 +79,11 @@ const analyse = async (game, engine, opts = {}) => {
     }
     evals.push(r && r.score != null ? r : { move: null, score: null });
     opts.onProgress?.(i + 1, fens.length);
+    step(movetime);
   }
+  // Dvigatel ishlamay qolgan bo'lsa, "100% aniq, xatosiz" degan yolg'on xulosa chiqmasin
+  const missed = evals.filter((e) => e.score == null).length;
+  if (missed > 2 && missed > evals.length / 4) throw new Error(`dvigatel javob bermadi (${missed}/${evals.length} pozitsiya)`);
   // Oq uchun baho
   const white = evals.map((e, i) => {
     if (e.score == null) return null;
@@ -100,6 +107,7 @@ const analyse = async (game, engine, opts = {}) => {
       deep.add(i);
       const r = await engine(fens[i], { movetime: mt, depth: dp, fresh: false }).catch(() => null);
       if (r && r.score != null) { evals[i] = r; white[i] = fens[i].split(' ')[1] === 'w' ? r.score : -r.score; }
+      step(mt);
     };
     // "Ajoyib" maqtovi ham tekshirilsin: qurbonlik aslida xato bo'lib chiqishi mumkin (ko'pi bilan 2 ta)
     const praise = plies.map((p, i) => i).filter((i) => i >= 6 && Math.abs(lossAt(i)) < 3 && sacOf(plies[i]) && !bookName(plies[i].after)).slice(0, 2);
@@ -123,6 +131,7 @@ const analyse = async (game, engine, opts = {}) => {
       if (c.isGameOver()) continue;
       const r = await engine(c.fen(), { movetime: mt, depth: dp, fresh: false }).catch(() => null);
       if (r && r.score != null && -r.score < white[i] * g) white[i] = -r.score * g;
+      step(mt);
     }
   }
   const wpsWhite = white.map(M.winPct);

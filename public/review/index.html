@@ -10,6 +10,7 @@
 <title>Partiya tahlili</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
+<script src="/brand/tg-oyna.js?v=1"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +42,7 @@
   .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .pl { padding: 12px; }
   .pl .nm { display: flex; align-items: center; gap: 7px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .nm .nn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pl .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid #555; }
   .pl .dot.w { background: #f2f2f2; } .pl .dot.b { background: #111; }
   .pl .acc { font-size: 26px; font-weight: 800; margin-top: 6px; line-height: 1; }
@@ -85,7 +87,11 @@
   .tag.best { background: var(--best); } .tag.good { background: #8fd19e; } .tag.inaccuracy { background: var(--inacc); }
   .tag.mistake { background: var(--mistake); } .tag.blunder { background: var(--blunder); color: #fff; }
 
-  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #0a2a12; border: 1px solid var(--line); cursor: pointer; margin-bottom: 12px; }
+  .gwrap { position: relative; margin-bottom: 12px; }
+  .graph { width: 100%; height: 72px; display: block; border-radius: 10px; background: #0a2a12; border: 1px solid var(--line); cursor: pointer; }
+  .gwrap .tp { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+  .gwrap .tp i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; line-height: 1; font-weight: 800; font-style: normal; color: #fff; background: #3c4a41; border: 2px solid #fff; box-shadow: 0 1px 4px #0008; }
+  .gwrap .tp.on i { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .label { margin: 18px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
   .moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 4px; font-size: 14px; }
@@ -200,6 +206,7 @@
       <div class="card pl" id="plB"></div>
     </div>
     <div class="progress" id="progBox"><div id="prog"></div><span class="dust" id="progDust"><i></i><i></i><i></i></span><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
+    <p class="muted" id="played" style="margin:0 0 8px;font-size:14px;font-weight:700" hidden></p>
     <div class="status" id="status">Stockfish 19 yuklanmoqda…</div>
 
     <div class="evalbar"><div class="w" id="evalW"></div><span class="l" id="evalL"></span><span class="r" id="evalR"></span></div>
@@ -216,7 +223,7 @@
 
     <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
-    <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg>
+    <div class="gwrap"><svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none"></svg><div id="turns"></div></div>
 
     <div id="timeBox" hidden><div class="label">Vaqt sarfi</div><div class="card"><svg class="tgraph" id="tgraph" viewBox="0 0 300 80" preserveAspectRatio="none"></svg><div class="tends"><span id="tTop"></span><span>har yurishga ketgan vaqt</span></div><div id="paces"></div></div></div>
 
@@ -237,8 +244,9 @@
 </div>
 
 <script src="/review/explain.js"></script>
+<script src="/review/accuracy.js"></script>
 <script type="module">
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.1.1/+esm';
+import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { voice, openingKey } from '/play/voice.js';
 import { readClocks, fromLeft, paceOf, paceText, fmtTime } from '/review/clock.js';
@@ -284,12 +292,16 @@ const names = {
 const orientation = input.orientation || (new URLSearchParams(location.hash.slice(1)).get('o') === 'black' ? 'black' : 'white');
 const startMoveNo = Number(fens[0].split(' ')[5]) || 1;
 const blackFirst = fens[0].split(' ')[1] === 'b';
+// Partiya qayerda, qanday vaqt bilan va qachon o'ynalgan
+const playedAt = (at) => { const d = new Date(at || NaN); if (Number.isNaN(d.getTime())) return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][p.month - 1]} ${p.year}, ${p.hour}:${p.minute}`; };
+$('played').textContent = [input.site, input.tc, playedAt(input.at)].filter(Boolean).join(' · '); $('played').hidden = !$('played').textContent;
 $('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 19';
 
 // ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
-const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
-const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+const { winPct: winChance, sideAccuracy, kindOf, turning } = window.LivoAcc; // Telegram'dagi tahlil bilan bitta formula
 const LABEL = { best: 'Eng yaxshi', good: 'Yaxshi', inaccuracy: 'Noaniqlik', mistake: 'Xato', blunder: "Qo'pol xato" };
 const U = window.LivoUslub; // donali yozuv va belgilar (brand/livo-uslub.js)
 const SYMBOL = { inaccuracy: U.mark('inaccuracy'), mistake: U.mark('mistake'), blunder: U.mark('blunder') };
@@ -312,7 +324,10 @@ const terminal = (fen) => {
 };
 
 // cap: ikki tomoni har xil chuqurlikda baholangan bo'lsa, farq birinchi (bir xil chuqurlikdagi) hisobdan oshirilmaydi
-const classify = (i, cap = null) => {
+// checked: ikki tomoni ham chuqur tekshirilgan
+let BOOK = {}; fetch('/board/openings.json').then((r) => r.json()).then((b) => { BOOK = b; }).catch(() => {});
+const named = (fen) => { const k = fen.split(' ').slice(0, 4).join(' '); return !!(BOOK[k] || BOOK[k.replace(/ [a-h][36]$/, ' -')]); };
+const classify = (i, cap = null, checked = false) => {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return;
   const white = moves[i].color === 'w';
@@ -320,11 +335,8 @@ const classify = (i, cap = null) => {
   const after = white ? winChance(b.cp) : 100 - winChance(b.cp);
   const loss = Math.min(cap ?? 100, Math.max(0, before - after));
   const uci = moves[i].from + moves[i].to + (moves[i].promotion || '');
-  let kind = 'good';
-  if (a.best && uci === a.best) kind = 'best';
-  else if (loss >= 30) kind = 'blunder';
-  else if (loss >= 20) kind = 'mistake';
-  else if (loss >= 10) kind = 'inaccuracy';
+  let kind = a.best && uci === a.best ? 'best' : kindOf(loss, checked);
+  if (loss < 15 && kind !== 'best' && i < 30 && named(fens[i + 1])) kind = 'good'; // nomlangan nazariya yurishi (masalan gambit) xato emas
   verdict[i] = { kind, loss };
 };
 
@@ -379,6 +391,7 @@ const run = async () => {
   }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}`;
   $('progBox').classList.add('done');
+  for (let i = 0; i < Math.min(30, moves.length); i++) classify(i); // nazariya ro'yxati endi yuklangan
   renderSummary(); renderMoments();
   runDone = true; startLines();
   $('vBar').hidden = false;
@@ -395,11 +408,26 @@ const deepPass = async () => {
     for (let k = 0; k < todo.length; k++) {
       $('status').textContent = `Tahlil tayyor. Muhim yurishlar chuqur tekshirilyapti: ${k + 1}/${todo.length}`;
       const i = todo[k]; const e = await analysePosition(fens[i], w, DEEP.depth, DEEP.movetime);
-      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null); }
+      if (e.pv?.length) { evals[i] = e; for (const q of [i - 1, i]) if (q >= 0 && q < moves.length) classify(q, deep.has(q) !== deep.has(q + 1) ? was[q] : null, deep.has(q) && deep.has(q + 1)); }
     }
   } finally { w.terminate(); }
   $('status').textContent = `Tahlil tayyor · chuqurlik ${DEPTH}, muhim yurishlar ${DEEP.depth}`;
-  renderSummary(); renderMoments(); renderMoves(); if (!variant) showPly(ply, false);
+  renderSummary(); renderMoments(); renderMoves(); renderGraph(); if (!variant) showPly(ply, false);
+  keepMistakes();
+};
+// O'quvchining o'z xatolari "Xatolarim" masalalariga qo'shiladi: ilova keyingi ochilishida serverga yuboradi
+const keepMistakes = () => {
+  if (!input.owner || !input.id) return;
+  const mine = orientation === 'white' ? 'w' : 'b'; const uciOf = (m) => m.from + m.to + (m.promotion || '');
+  const items = verdict.map((v, i) => ({ v, i })).filter(({ v, i }) => v && i >= 4 && moves[i].color === mine && ['mistake', 'blunder'].includes(v.kind) && evals[i].best && evals[i].best !== uciOf(moves[i]))
+    .sort((a, b) => b.v.loss - a.v.loss).filter((x, k, l) => l.slice(0, k).every((y) => Math.abs(y.i - x.i) >= 4)).slice(0, 3).map(({ i }) => ({ ply: i, fen: fens[i], move: uciOf(moves[i]), best: evals[i].best, pv: evals[i].pv?.slice(0, 7), pvR: evals[i + 1].pv?.slice(0, 7), before: evals[i].cp, after: evals[i + 1].cp,
+      prev: moves[i - 1] ? { from: moves[i - 1].from, to: moves[i - 1].to, captured: moves[i - 1].captured } : null }));
+  if (!items.length) return;
+  try {
+    const q = JSON.parse(localStorage.getItem('livo_xatoNew') || '[]').filter((x) => !(x.owner === input.owner && x.game === input.id));
+    q.push({ owner: input.owner, game: input.id, site: input.source, at: input.at, opponent: names[orientation === 'white' ? 'black' : 'white'].name, items });
+    localStorage.setItem('livo_xatoNew', JSON.stringify(q.slice(-10)));
+  } catch (_) { /* xotira to'la bo'lsa, masala qo'shilmaydi */ }
 };
 
 // ---------------- Doska va ko'rinish ----------------
@@ -596,6 +624,14 @@ const renderGraph = () => {
   const cx = ply / Math.max(1, fens.length - 1) * W;
   html += `<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`;
   svg.innerHTML = html;
+  // Burilish nuqtalari: raqamli belgini bossangiz, o'sha yurish ochiladi
+  const w = runDone ? evals.map((e) => winChance(e.cp)) : [];
+  $('turns').replaceChildren(...(runDone ? turning(w) : []).map((i, k) => {
+    const b = document.createElement('button'); b.className = 'tp' + (ply === i + 1 ? ' on' : ''); const d = document.createElement('i'); d.textContent = k + 1; b.append(d);
+    b.style.left = `clamp(12px, ${((i + 1) / Math.max(1, fens.length - 1) * 100).toFixed(2)}%, calc(100% - 12px))`; b.style.top = `${Math.max(12, Math.min(60, H - w[i + 1] / 100 * H))}px`;
+    const kind = verdict[i]?.kind; if (kind === 'inaccuracy') d.style.background = 'var(--inacc)'; else if (['mistake', 'blunder'].includes(kind)) d.style.background = `var(--${kind})`;
+    b.setAttribute('aria-label', `${k + 1}-burilish nuqtasi: ${moveNo(i)} ${moves[i].san}`); b.onclick = () => showPly(i + 1); return b;
+  }));
 };
 $('tgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); showPly(Math.min(moves.length, Math.floor((e.clientX - r.left) / r.width * moves.length) + 1)); };
 $('graph').onclick = (e) => {
@@ -605,7 +641,8 @@ $('graph').onclick = (e) => {
 
 const sideStats = (color) => {
   const list = verdict.filter((v, i) => v && moves[i].color === color);
-  const acc = list.length ? list.reduce((s, v) => s + moveAccuracy(v.loss), 0) / list.length : null;
+  const n = evals.findIndex((e) => !e); const cps = evals.slice(0, n < 0 ? evals.length : n).map((e) => e.cp); // baholangan qismigacha
+  const acc = sideAccuracy(cps, color, (i) => moves[i].color);
   const count = (k) => list.filter((v) => v.kind === k).length;
   return { acc, inaccuracy: count('inaccuracy'), mistake: count('mistake'), blunder: count('blunder') };
 };
@@ -613,7 +650,7 @@ const sideStats = (color) => {
 // Aniqlik va xatolar soni (har ikki tomon uchun)
 const renderPlayer = (el, color) => {
   const p = names[color]; const s = sideStats(color === 'white' ? 'w' : 'b');
-  el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span>${esc(p.name)}${p.rating ? ` <span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
+  el.innerHTML = `<div class="nm"><span class="dot ${color === 'white' ? 'w' : 'b'}"></span><span class="nn">${esc(p.name)}</span>${p.rating ? `<span class="muted">${esc(p.rating)}</span>` : ''}</div>` +
     `<div class="acc">${s.acc === null ? '—' : Math.round(s.acc) + '%'}<small>aniqlik</small></div>` +
     `<div class="cnt"><span class="c-inacc">${U.mark('inaccuracy')} ${s.inaccuracy}</span><span class="c-mistake">${U.mark('mistake')} ${s.mistake}</span><span class="c-blunder">${U.mark('blunder')} ${s.blunder}</span></div>`;
 };

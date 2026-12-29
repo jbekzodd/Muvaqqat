@@ -20,6 +20,8 @@ bot.use(st.relayMiddleware);
 require('./handlers/parentHandler').install(bot, m.safe);
 // Do'st taklif havolasi (/start r...) — ro'yxatdan o'tishdan oldin eslab qolinadi
 require('./handlers/referralHandler').install(bot);
+// Kitobdagi QR kod (/start bet_...): uyga vazifa beti
+const betHw = require('./betHomework'); betHw.install(bot, m.safe);
 
 // ==================== COMMANDS ====================
 
@@ -96,7 +98,15 @@ const staffOnly = (fn) => m.safe(async (ctx) => {
 bot.action('st_help', staffOnly(st.help));
 bot.action('st_today', staffOnly(st.today));
 bot.action('st_groups', staffOnly(st.groupsList));
+bot.action(/^gm:(.+)$/, staffOnly(st.memOpen));
+bot.action(/^gmt:(\d+)$/, staffOnly(st.memToggle));
+bot.action(/^gmp:(\d+)$/, staffOnly(st.memPage));
 bot.action(/^stg:(.+)$/, staffOnly(st.groupCard));
+bot.action(/^mt:(.+)$/, staffOnly(st.prizeOpen));            // musobaqa tangasi: o'quvchi -> o'rin -> tasdiq
+bot.action(/^mts:(\d+)$/, staffOnly(st.prizePick));
+bot.action(/^mtp:([tv])([123])$/, staffOnly(st.prizeAsk));
+bot.action(/^mto:([a-z0-9]+)$/, staffOnly(st.prizeGive));
+bot.action(/^mtx:([a-z0-9]+)$/, staffOnly(st.prizeUndo));
 bot.action('st_msg', staffOnly(st.msgStart));
 bot.action('mpick', staffOnly(st.pickStudent));
 bot.action(/^mg:(.+)$/, staffOnly(st.msgGroup));
@@ -123,6 +133,19 @@ bot.action('admin_add_lesson', m.safe(m.addLessonStart));
 bot.action('admin_add_student', m.safe(m.addStudentStart));
 bot.action(/^appr:(.+)$/, m.safe(m.approveStudentHandler));   // yangi o'quvchini tasdiqlash
 bot.action(/^rejs:(.+)$/, m.safe(m.rejectStudentHandler));
+// Dars yozuvi: ustoz ko'rib chiqib, o'quvchilarga yuboradi yoki yubormaydi
+bot.action(/^yz:([yn]):([a-f0-9]{12})$/, m.safe(async (ctx) => {
+  const yes = ctx.match[1] === 'y';
+  await ctx.answerCbQuery(yes ? 'Yuborilyapti…' : '').catch(() => {});
+  const say = (t) => ctx.editMessageText(t, { parse_mode: 'HTML' }).catch(() => ctx.reply(t, { parse_mode: 'HTML' }));
+  try {
+    const r = await require('../class/yozuv').decide(ctx.staff, ctx.match[2], yes);
+    if (r.no) return say("Dars yozuvi o'quvchilarga yuborilmadi. U shu chatda va saytdagi “Video darslar”da qoralama bo'lib turadi.");
+    if (r.again) return say(`Bu yozuv allaqachon ${r.sent} o'quvchiga yuborilgan.`);
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    return say(`📤 Dars yozuvi ${r.sent} o'quvchiga ketdi.${r.missed.length ? `\n\nKetmadi: ${esc(r.missed.join(', '))}. Ular botni ochmagan bo'lishi mumkin, videoni ilovadagi “Video darslar”dan ko'radi.` : ''}`);
+  } catch (e) { if (!e.expose) throw e; return ctx.reply(e.message); }
+}));
 bot.action(/^admin_pro(?::(\d+))?$/, m.safe(m.proStart));
 bot.action(/^pro_s:(.+)$/, m.safe(m.proPickDays));
 bot.action(/^pro_d:(.+):(\d+)$/, m.safe(m.proGive));
@@ -138,7 +161,7 @@ bot.on('contact', m.safe(m.contactHandler));
 
 // ==================== AI YORDAMCHI: RASM (masala / daftar) ====================
 
-bot.on('photo', m.safe(async (ctx) => { if (await groupHw.handle(ctx)) return; if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
+bot.on('photo', m.safe(async (ctx) => { if (await groupHw.handle(ctx)) return; if (await betHw.handle(ctx)) return; if (await hwPhoto.handle(ctx)) return; await aiBot.handle(ctx); }));
 
 // ==================== VIDEO DARS (ustoz yuboradi) ====================
 
@@ -191,7 +214,7 @@ bot.catch(async (err, ctx) => {
 // ==================== BOT INITIALIZATION ====================
 
 const initializeBot = async () => {
-  await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+  await require('../utils/telegramReady').telegramReady(bot.telegram, 'Maktab boti');
   require('../utils/botAvatar').setBotAvatarOnce(bot.telegram, 'maktab');
 
   await bot.telegram.setMyCommands([

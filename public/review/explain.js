@@ -8,11 +8,21 @@
   const other = (c) => (c === 'w' ? 'b' : 'w');
   const uci = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
 
+  // Navbatdagi tomonning olish yurishlari. Faqat raqib donasiga hujum qilayotgan donalar yurishi hosil qilinadi:
+  // hamma yurishni hosil qilish sekin, 80 yurishli partiya izohi kichik serverni yarim daqiqa band qilardi
+  const captures = (c, targets) => {
+    const me = c.turn(); const from = new Set(); const ep = c.fen().split(' ')[3];
+    for (const q of targets) for (const a of c.attackers(q, me)) from.add(a);
+    if (ep !== '-') for (const a of c.attackers(ep, me)) from.add(a);
+    return [...from].sort((a, b) => b[1] - a[1] || (a < b ? -1 : 1)).flatMap((q) => c.moves({ square: q, verbose: true })).filter((m) => m.captured);
+  };
+  const enemy = (c, min = 1) => { const foe = other(c.turn()); const out = []; for (const r of c.board()) for (const p of r) if (p && p.color === foe && p.type !== 'k' && VAL[p.type] >= min) out.push(p.square); return out; };
+
   // sq katagida navbatdagi tomon eng arzon dona bilan olib, almashinuvni davom ettirsa, qancha yutadi (0 dan kam bo'lmaydi: olmaslik ham mumkin)
   const swap = (Chess, fen, sq, left = 12) => {
     if (!left) return 0;
     const c = new Chess(fen);
-    const m = c.moves({ verbose: true }).filter((x) => x.to === sq && x.captured).sort((a, b) => VAL[a.piece] - VAL[b.piece])[0];
+    const m = captures(c, [sq]).filter((x) => x.to === sq).sort((a, b) => VAL[a.piece] - VAL[b.piece])[0];
     if (!m) return 0;
     return Math.max(0, VAL[m.captured] - swap(Chess, m.after, sq, left - 1));
   };
@@ -25,19 +35,19 @@
     try {
       if (new Chess(fen).inCheck()) return [];
       const best = new Map();
-      for (const m of new Chess(flip(fen)).moves({ verbose: true })) if (m.captured && VAL[m.captured] >= 3) { const g = net(Chess, m); if (g >= 2 && g > (best.get(m.to)?.g || 0)) best.set(m.to, { g, sq: m.to, piece: m.captured }); }
+      const c = new Chess(flip(fen));
+      for (const m of captures(c, enemy(c, 3))) if (VAL[m.captured] >= 3) { const g = net(Chess, m); if (g >= 2 && g > (best.get(m.to)?.g || 0)) best.set(m.to, { g, sq: m.to, piece: m.captured }); }
       return [...best.values()].sort((a, b) => b.g - a.g);
     } catch (_) { return []; }
   };
   // Qo'sh hujum: yurgan dona xavfsiz va kamida ikki qimmat yoki himoyasiz donaga hujum qilyapti
   const fork = (Chess, m) => {
-    if (swap(Chess, m.after, m.to) > 0) return null;
     const c = new Chess(m.after); const foe = other(m.color); const piece = m.promotion || m.piece; const hit = [];
     for (const row of c.board()) for (const p of row) {
       if (!p || p.color !== foe || p.type === 'p' || !c.attackers(p.square, m.color).includes(m.to)) continue;
       if (p.type === 'k' || VAL[p.type] > VAL[piece] || !c.attackers(p.square, foe).length) hit.push(p.type);
     }
-    return hit.length >= 2 ? hit.sort((a, b) => VAL[b] - VAL[a]).slice(0, 2) : null;
+    return hit.length >= 2 && !(swap(Chess, m.after, m.to) > 0) ? hit.sort((a, b) => VAL[b] - VAL[a]).slice(0, 2) : null;
   };
   const material = (c, side) => c.board().flat().reduce((a, p) => a + (p && p.type !== 'k' ? VAL[p.type] * (p.color === side ? 1 : -1) : 0), 0);
   // Variant oxirida dona yutiladimi: yurgan tomon foydasi 2 dan kam bo'lmasa va raqib uni darrov qaytarib ololmasa
@@ -47,7 +57,7 @@
       for (let i = 0; i < Math.min(7, (pv || []).length); i++) {
         const m = c.move(uci(pv[i])); sans.push(m.san);
         if (i % 2 || i < 2) continue; // bir yurishli yutuq idea() da aytiladi
-        const back = c.isGameOver() ? 0 : Math.max(0, ...c.moves({ verbose: true }).filter((x) => x.captured).map((x) => net(Chess, x)));
+        const back = c.isGameOver() ? 0 : Math.max(0, ...captures(c, enemy(c)).map((x) => net(Chess, x)));
         const g = material(c, side) - base - back;
         if (g >= 2) return { line: sans.join(' '), what: g >= 3 ? 'dona' : 'material' };
       }

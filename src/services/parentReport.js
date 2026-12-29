@@ -124,7 +124,9 @@ const build = async (student, now = Date.now(), { prev = undefined, online = tru
   }
 
   const coins = (coinRes.data || []);
-  const puzzles = coins.filter((c) => c.reason === 'puzzle').length;
+  // Yechilgan masalalar kunma-kun play_kv da (tanga.js); 'puzzle' — eski qoidadagi yozuvlar
+  const solved = await require('./tanga').solvedOf(student.id).catch(() => ({ pz: {} }));
+  const puzzles = coins.filter((c) => c.reason === 'puzzle').length + Object.entries(solved.pz).reduce((a, [d, n]) => a + (d > tashDay(since) ? n : 0), 0);
   const coinsWeek = coins.reduce((s, c) => s + (Number(c.amount) > 0 ? Number(c.amount) : 0), 0);
 
   const att = { present: 0, late: 0, absent: 0 };

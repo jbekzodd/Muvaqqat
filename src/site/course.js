@@ -347,7 +347,7 @@ ${alt}
 <meta property="og:image" content="${esc(site)}/brand/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 ${verify}
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
@@ -386,7 +386,7 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
 </head>
 <body>
 <main>
-  <nav><a class="brand" href="/"><img src="/brand/logo-play.png" alt="LIVO Chess" width="40" height="40">LIVO Chess</a><span>${langs}</span></nav>
+  <nav><a class="brand" href="/"><img src="/brand/logo-156.webp" alt="LIVO Chess" width="40" height="40">LIVO Chess</a><span>${langs}</span></nav>
   <h1>${esc(t.h1)}</h1>
   <p class="lead">${esc(t.lead)}</p>
   <div class="btns">${btns}</div>

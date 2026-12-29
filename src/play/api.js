@@ -68,8 +68,11 @@ router.get('/tahlil/:id', async (req, res) => {
   try {
     const { verifyInitData } = require('./auth');
     const user = verifyInitData(req.get('x-init-data')) || require('./gamecard').verify(req.get('x-game-token'))?.u || require('./auth').devUser(req.get('x-dev'));
-    const player = user ? await require('./players').ensurePlayer(user).catch(() => null) : null;
     const T = require('./tahlil');
+    // Hozir tahlil qilinyapti: foizi xotirada turadi, bazaga so'rov ketmaydi (sahifa buni tez-tez so'raydi)
+    const pct = T.pctOf(String(req.params.id));
+    if (pct != null) return res.status(404).json({ success: false, code: 'none', ahead: 0, pct, message: "Bu partiya tahlili hali tayyor emas" });
+    const player = user ? await require('./players').ensurePlayer(user).catch(() => null) : null;
     const view = await T.viewFor(String(req.params.id), player);
     // ahead: navbatda bo'lsa oldindagi partiyalar soni (sahifa shuni ko'rsatib kutadi)
     if (!view) return res.status(404).json({ success: false, code: 'none', ahead: T.aheadOf(String(req.params.id)), message: "Bu partiya tahlili hali tayyor emas" });

@@ -1,5 +1,6 @@
 const { supabase } = require('../config/database');
 const groups = require('./groups');
+const { isHiddenStudent } = require('../play/hidden');
 
 /**
  * "Guruhdagi o'rnim": guruh ichidagi reyting.
@@ -29,7 +30,8 @@ const inWeek = (d, now = Date.now()) => {
 };
 
 // Bitta guruh uchun to'liq jadval
-const board = async (group) => {
+// Sinov akkauntlari (JB va boshqalar) guruh reytingida ko'rinmaydi; o'zi kirsa, faqat o'ziga ko'rinadi
+const board = async (group, me = null) => {
   const ids = group.memberIds || [];
   if (!ids.length) return { id: group.id, name: group.name, schedule: groups.scheduleText(group), rows: [] };
   const [{ data: studs }, { data: hws }, { data: att }] = await Promise.all([
@@ -39,7 +41,7 @@ const board = async (group) => {
   ]);
   const now = Date.now();
   const t = today();
-  const rows = (studs || []).map((s) => {
+  const rows = (studs || []).filter((s) => s.id === me || !isHiddenStudent(s)).map((s) => {
     const mine = (hws || []).filter((h) => h.student_id === s.id);
     const done = mine.filter((h) => h.status === 'completed').length;
     const late = mine.filter((h) => h.status !== 'completed' && h.due_date && new Date(h.due_date).getTime() < now).length;
@@ -71,7 +73,7 @@ const board = async (group) => {
 const forStudent = async (studentId) => {
   const mine = await groups.groupsOfStudent(studentId);
   const out = [];
-  for (const g of mine) out.push(await board(await groups.get(g.id)));
+  for (const g of mine) out.push(await board(await groups.get(g.id), studentId));
   return out;
 };
 

@@ -9,3 +9,5 @@
 
 Birovning kuyi, yozuvi yoki tovush namunasi ishlatilmagan, shuning uchun hech kimdan ruxsat kerak emas.
 move, capture, castle, check va pop fayllari bu ishdan oldin ham bor edi.
+
+Partiya videosidagi yurish, olish, rokirovka, shoh, xato ("bang"), ajoyib yurish ("ring") va taslim tovushlari fayl emas: ular src/play/tahlil/sound.js da formula bilan yaratiladi, o'zimizniki.

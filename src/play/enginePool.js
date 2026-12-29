@@ -118,8 +118,9 @@ const createPool = ({ size = 1, lowMax = Math.max(1, size - 1), launch, idleMs =
     pump();
   });
 
-  // Ortiqcha bo'sh dvigatellarni darrov yopadi (xotira boshqa ishga kerak bo'lganda)
-  const trim = () => { for (const w of [...workers]) if (workers.size > 1 && !w.job && !w.starting) drop(w, 'bekor'); };
+  // Ortiqcha bo'sh dvigatellarni darrov yopadi (xotira boshqa ishga kerak bo'lganda). all: oxirgi bo'shini ham;
+  // keyingi topshiriq kelsa, dvigatel o'zi qayta ochiladi
+  const trim = (all = false) => { for (const w of [...workers]) if ((all || workers.size > 1) && !w.job && !w.starting) drop(w, 'bekor'); };
 
   const start = () => {
     const w = [...workers][0] || grow();

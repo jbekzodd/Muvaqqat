@@ -4,6 +4,8 @@ const R = require('../class/rooms');
 const C = require('../class/ws');
 const S = require('../class/study');
 const L = require('../class/library');
+const Y = require('../class/yozuv');
+const B = require('../class/bet');
 
 /**
  * Dars xonasidagi fayllar: /api/class/:code/files
@@ -113,6 +115,63 @@ router.delete('/:code/library/:id', async (req, res) => {
   res.json({ success: true });
 });
 
+// ---------- Kitob mavzulari: guruh yo'li, mavzuni ochish, "o'tildi" ----------
+const D = require('../services/darsYoli');
+const kitob = async (req, res) => {
+  const room = host(req, res); if (!room) return null;
+  const staff = await require('../services/staff').byId(room.hostId);
+  if (!staff) { fail(res, 403, "Ruxsat yo'q."); return null; }
+  return { room, staff, groupId: room.groupId || req.body?.groupId || req.query.groupId || null };
+};
+router.get('/:code/kitob', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, live: !x.room.prep, ...(await D.panel(x.staff, { groupId: x.groupId, fixed: !!x.room.groupId })) });
+});
+router.post('/:code/kitob/open', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  const { book, no, asl, append } = req.body || {};
+  S.replace(x.room, 'host', await D.study(x.staff, { book, no, asl: asl === true }), { append: append === true });
+  C.studyOut(x.room);
+  // Tayyorgarlikda ochish "darsda ochildi" deb hisoblanmaydi
+  if (!x.room.prep && x.groupId) await D.opened(x.staff, { groupId: x.groupId, book, no });
+  res.json({ success: true });
+});
+router.post('/:code/kitob/done', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, ...(await D.done(x.staff, { ...req.body, groupId: x.groupId })) });
+});
+router.post('/:code/kitob/undo', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  await D.undo(x.staff, { ...req.body, groupId: x.groupId }); res.json({ success: true });
+});
+router.get('/:code/kitob/results', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  res.json({ success: true, ...(await D.results(x.staff, { groupId: x.groupId, book: req.query.book, no: req.query.no })) });
+});
+
+// ---------- Darsda yechish: har o'quvchi kitob mashqlarini o'z tezligida yechadi ----------
+router.post('/:code/kitob/solve', async (req, res) => {
+  const x = await kitob(req, res); if (!x) return;
+  await B.start(x.room, req.body); C.betOut(x.room);
+  if (x.groupId) await D.opened(x.staff, { groupId: x.groupId, book: x.room.bet.book, no: x.room.bet.no });
+  res.json({ success: true, online: x.room.bet.rows.size });
+});
+const solver = (req, res) => {
+  const ctx = roomAnd(req, res); if (!ctx) return null;
+  if (!ctx.pid.startsWith('s:')) { fail(res, 403, "Bu sahifa o'quvchilar uchun."); return null; }
+  return ctx;
+};
+router.get('/:code/bet', async (req, res) => {
+  const x = solver(req, res); if (!x) return;
+  const r = await B.page(x.room, x.pid, String(req.query.p || '')); C.betRow(x.room, x.pid);
+  res.set('Cache-Control', 'no-store').json({ success: true, ...r });
+});
+router.post('/:code/bet', async (req, res) => {
+  const x = solver(req, res); if (!x) return;
+  const r = await B.answer(x.room, x.pid, req.body || {}); C.betRow(x.room, x.pid);
+  res.json({ success: true, result: r });
+});
+
 router.get('/:code/study', (req, res) => {
   const room = host(req, res);
   if (room) res.set('Cache-Control', 'no-store').json({ success: true, study: S.dump(room) });
@@ -126,6 +185,30 @@ router.post('/:code/study', bigText, (req, res) => {
   S.replace(room, 'host', raw, { append: req.query.append === '1' });
   C.studyOut(room);
   res.json({ success: true });
+});
+
+// ---------- Dars yozuvi (faqat ustoz) ----------
+// Oxirgi bo'lak dars yopilgandan keyin ham kelishi mumkin: shuning uchun xona emas, ustoz kalitining imzosi tekshiriladi
+const recHost = (req, res) => {
+  const p = R.verify(req.get('x-class-key'));
+  if (!p || p.p !== 'host' || !p.r || p.r.pr || p.c !== req.params.code) { fail(res, 403, "Ruxsat yo'q."); return null; }
+  return p.r;
+};
+router.post('/:code/yozuv', async (req, res, next) => {
+  const h = recHost(req, res);
+  if (!h) { req.resume(); return; }
+  if (Number(req.get('content-length')) > Y.PART_MAX) { req.resume(); return fail(res, 413, "Bo'lak juda katta."); }
+  const room = R.get(req.params.code);
+  const people = room ? [...room.people.keys()].filter((x) => x.startsWith('s:')).map((x) => x.slice(2)) : [];
+  if (room) room.touched = Date.now();
+  try { res.json({ success: true, ...await Y.part(req, h, { id: String(req.query.id || ''), no: Number(req.query.no), dur: Number(req.query.dur) || 0, aac: req.query.aac === '1', people }) }); }
+  catch (e) { if (!e.expose) logger.error(`Dars yozuvi: ${e.message}`); if (!res.headersSent) fail(res, e.status || 500, e.expose ? e.message : 'Yuborilmadi. Qayta urinib ko\'ring.'); else next(e); }
+});
+router.post('/:code/yozuv/tugadi', async (req, res) => {
+  const h = recHost(req, res);
+  if (!h) return;
+  try { res.json({ success: true, ...await Y.finish(h, String(req.query.id || '')) }); }
+  catch (e) { if (!e.expose) logger.error(`Dars yozuvi: ${e.message}`); fail(res, e.status || 500, e.expose ? e.message : 'Xatolik yuz berdi.'); }
 });
 
 // Xato bo'lsa (fayl katta, turi noto'g'ri) aniq sababini qaytarish
