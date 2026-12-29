@@ -77,9 +77,11 @@ const give = (sid, key, reason, { amount = AMOUNT[reason], note = null } = {}) =
 });
 /** Xato berilganini qaytarib olish (ustoz davomatni tuzatganda yoki sovrinni bekor qilganda) */
 const take = (sid, key, reason, { amount = AMOUNT[reason], note = null } = {}) => inLine(sid, async () => {
-  const { data, error } = await supabase.from('reminder_log').delete().eq('key', `tanga:${sid}:${key}`).select('key');
+  const k = `tanga:${sid}:${key}`;
+  const { data, error } = await supabase.from('reminder_log').select('key').eq('key', k).maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data?.length) return 0;
+  if (!data) return 0;
+  const del = await supabase.from('reminder_log').delete().eq('key', k); if (del.error) throw new Error(del.error.message);
   await add(sid, -amount);
   await supabase.from('coin_log').insert({ student_id: sid, amount: -amount, reason, note });
   return amount;

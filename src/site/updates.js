@@ -4,6 +4,13 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-29', title: "Tangalar tartibi va barqaror jonli dars", items: [
+    "Tanga ustiga bosilsa, nima uchun nechta tanga berilishi, bugun nechta yig'ilgani va qayerdan olingani ko'rinadi.",
+    "Tanga darsga qatnashish, uy vazifa, to'liq yechilgan mavzu, dars videosi va masalalar uchun beriladi. Reytingda shu oyda yig'ilgan tangalar turadi.",
+    "Internet kamerani o'tkazmasa ham, ustoz va o'quvchi bir-birini eshitadi: ovoz zaxira yo'l bilan boradi.",
+    "Darsdan chiqqan o'quvchi ro'yxatda qolib ketmaydi, qaytib kirsa o'z joyidan davom etadi.",
+    "\"Xatolarim\" va partiya tahlili tezroq ochiladi.",
+  ] },
   { date: '2026-12-29', title: "Darsda har kim o'z tezligida yechadi", items: [
     "Jonli darsda kitob mashqlari har o'quvchining o'z ekranida ochiladi. Javob darrov tekshiriladi, keyingi mashq o'zi chiqadi.",
     "Yechilganlari saqlanadi: keyingi darsda yoki uyda har kim o'zi qolgan mashqdan davom etadi.",
