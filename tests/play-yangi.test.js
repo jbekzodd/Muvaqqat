@@ -25,7 +25,7 @@ describe('kunlik eslatma', () => {
     const kunlar = []; for (let i = 0; i < 90; i++) if (E.tanla(x, E.kun(Date.parse('2026-12-01') + i * 864e5))) kunlar.push(i); expect(kunlar).toEqual(E.KUNLAR);
   });
   test("matn qoidalari: tugma 24 belgidan oshmaydi, bitta undov, narx va Step yo'q, rasmi bor", () => {
-    const hammasi = [E.tanla({ d: '2026-12-01', s: 4, tg: 5 }, '2026-12-02'), E.tanla({ d: '2026-12-01', s: 1, tg: 5 }, '2026-12-02', 3), ...E.KUNLAR.map((n) => E.tanla({ d: '2026-12-01', s: 1, tg: 5 }, E.kun(Date.parse('2026-12-01') + n * 864e5)))];
+    const hammasi = [...Object.values(E.BOSQICH).flatMap((f) => f(12)), E.debyut(3)];
     for (const m of hammasi) { expect([...m.tugma].length).toBeLessThanOrEqual(24); expect((m.matn.match(/!/g) || []).length).toBeLessThanOrEqual(1); expect(m.matn).not.toMatch(/so'm|\$|Step|BEKZODCHESS/i); expect(fs.existsSync(path.join(__dirname, `../public/play/eslatma/${m.rasm}.jpg`))).toBe(true); }
   });
   test("kuniga bitta: ikkinchi ishga tushishda takrorlanmaydi; botni to'xtatgan odam o'chiriladi", async () => {
@@ -83,8 +83,28 @@ test("do'kondagi har dona doskada ham ko'rinadi: server ruxsati va rasm fayli bo
   }
 });
 
-test('/eslatma namunasi: 4 ta har xil xabar, faqat bitta chatga', async () => {
-  const chiqdi = []; const telegram = { sendPhoto: async (tg, _p, o) => { chiqdi.push([tg, o.caption]); return {}; } };
-  expect(await E.namuna(telegram, 'https://x.uz', 77)).toBe(4);
-  expect(chiqdi.map((x) => x[0])).toEqual([77, 77, 77, 77]); expect(new Set(chiqdi.map((x) => x[1])).size).toBe(4);
+test('/eslatma namunasi: har kayfiyatdan bittadan, faqat bitta chatga; keyingi safar matnlar boshqa', async () => {
+  const ol = async () => { const c = []; await E.namuna({ sendPhoto: async (tg, _p, o) => { c.push([tg, o.caption]); return {}; } }, 'https://x.uz', 77); return c; };
+  const a = await ol(); const b = await ol();
+  expect(a.length).toBe(7); expect(a.every((x) => x[0] === 77)).toBe(true); expect(new Set(a.map((x) => x[1])).size).toBe(7); expect(a.some((x, i) => x[1] === b[i][1])).toBe(false);
+});
+
+test("eslatma matnlari almashadi: yuborilgandan keyin keyingisi keladi, bir aylanib boshidan", async () => {
+  const matn = []; const telegram = { sendPhoto: async (_t, _p, o) => { matn.push(o.caption); } }; const kecha = E.kun(Date.now() - 864e5);
+  for (let i = 0; i < 4; i++) { mockLog.clear(); mockKv.set('tashrif:a', { ...(mockKv.get('tashrif:a') || {}), d: kecha, s: 1, tg: 11 }); await E.tick({ telegram, base: 'https://x.uz', pauza: 0 }); }
+  expect(new Set(matn.slice(0, 3)).size).toBe(3); expect(matn[3]).toBe(matn[0]);
+});
+
+test("21:00 dagi xabar faqat 3 kundan beri qoldirmay kirib, bugun kirmaganlarga; bot kun sari jahli chiqadi", async () => {
+  const x = { d: '2026-12-01', s: 5, tg: 5 };
+  expect(E.tanla(x, '2026-12-02', 0, true).b).toBe('kech'); expect(E.tanla({ ...x, s: 2 }, '2026-12-02', 0, true)).toBeNull(); expect(E.tanla(x, '2026-12-01', 0, true)).toBeNull(); expect(E.tanla(x, '2026-12-03', 0, true)).toBeNull();
+  expect([2, 3, 5, 8, 14].map((n) => E.tanla(x, E.kun(Date.parse('2026-12-01') + n * 864e5)).rasm)).toEqual(['uyqu', 'xafa', 'jahl', 'portladi', 'yosh']);
+  const got = []; const telegram = { sendPhoto: async (tg) => { got.push(tg); } }; const kecha = E.kun(Date.now() - 864e5);
+  mockKv.set('tashrif:a', { d: kecha, s: 4, tg: 1 }); mockKv.set('tashrif:b', { d: kecha, s: 1, tg: 2 }); const opt = { telegram, base: 'https://x.uz', pauza: 0 };
+  await E.tick(opt); await E.tick({ ...opt, kech: true }); await E.tick({ ...opt, kech: true }); expect(got).toEqual([1, 2, 1]);
+});
+
+test("qaytgan odam: necha kun yo'q bo'lgani birinchi kirishda bir marta aytiladi, bazaga yozilmaydi", async () => {
+  mockKv.set('tashrif:p', { d: E.kun(Date.now() - 6 * 864e5), s: 1, tg: 9, o: { 5: 1 } });
+  expect((await E.seen({ id: 'p', telegram_id: 9 })).yoq).toBe(6); expect((await E.seen({ id: 'p', telegram_id: 9 })).yoq).toBe(0); expect(mockKv.get('tashrif:p')).toEqual({ d: E.kun(), s: 1, tg: 9, o: { 5: 1 } });
 });

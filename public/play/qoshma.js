@@ -123,6 +123,13 @@ export const initQoshma = (L) => {
     document.body.appendChild(el); sound('win'); haptic('success'); const [a, b] = el.querySelectorAll('button'); a.onclick = () => { el.remove(); openLook(); }; b.onclick = () => el.remove();
   };
 
+  // ---------------- 3 kun va undan ko'p yo'q bo'lib qaytganda: bot yarashadi ----------------
+  const checkYarash = () => {
+    const n = L.me()?.yoq || 0; if (n < 3 || document.querySelector('.svg-o')) return; L.me().yoq = 0;
+    const el = document.createElement('div'); el.className = 'svg-o yarash'; el.innerHTML = `<div class="svg-c"><div class="svg-n"></div><img class="svg-t" src="/play/donalar/samarqand-knight-w.svg" alt=""><h2>Mayli, yarashdik</h2><strong>${n} kun kutdim</strong><p>Donalar terilgan, joyingiz saqlangan. Endi uzoq yo'qolib ketmang.</p><button class="lobgo">Yarashdik</button></div>`;
+    document.body.appendChild(el); sound('start'); haptic('success'); el.querySelector('button').onclick = () => el.remove();
+  };
+
   // ---------------- Vaziyat qo'yish va kompyuterga qarshi davom ettirish ----------------
   const START = new Chess().fen(); const ROLE = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k' };
   const vz = { cg: null, pick: null, turn: 'w', side: 'white', level: store.get('vzLevel', 20) };
@@ -205,7 +212,7 @@ export const initQoshma = (L) => {
   // ---------------- Profil sahifasidagi tugmalar ----------------
   $('pEdit').onclick = () => { haptic('move'); openEdit(); }; $('pKarta').onclick = () => { haptic('move'); openKarta(); }; $('pLook').onclick = () => { haptic('move'); openLook(); };
   $('tRep').onclick = () => { haptic('move'); L.setPane('rep'); }; $('tVaz').onclick = () => { haptic('move'); L.setPane('vaz'); };
-  const onMe = () => { got(L.me().profil); checkGift(); send({ t: 'repertuar' }); };
+  const onMe = () => { got(L.me().profil); checkGift(); checkYarash(); send({ t: 'repertuar' }); };
   const ega = (id, player) => { haptic('move'); send({ t: 'egavideo', id, player }); };
   applyFon();
   return { onMe, gameLook, drawEye, flag, openKarta, openVaz, openRep, openLook, openEdit, peshqadam, ega, unvon: K.unvonOf };
