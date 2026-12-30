@@ -20,7 +20,7 @@
   #livoStart .ui { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); padding: 0 20px; display: grid; gap: 10px; max-width: 440px; margin: 0 auto; z-index: 8; }
   #livoStart .ui button { opacity: 0; transform: translateY(18px); transition: opacity .45s, transform .45s; border-radius: 16px; padding: 16px; font: inherit; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer;
     background: #262f57; border: 2px solid #333d6b; box-shadow: 0 4px 0 #090d1d; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
-  #livoStart .ui button.main { background: #f6bf4b; color: #2b1d06; border: 0; box-shadow: 0 5px 0 #b5811f; font-weight: 900; font-size: 18px; }
+  #livoStart .ui button.main { background: #35dfb4; color: #06231d; border: 0; box-shadow: 0 5px 0 #15906f; font-weight: 900; font-size: 18px; }
   #livoStart .ui button.on { opacity: 1; transform: none; pointer-events: auto; }
   #livoStart .title { position: absolute; left: 0; right: 0; top: calc(14% + env(safe-area-inset-top)); text-align: center; z-index: 8; opacity: 0; transform: translateY(-10px); transition: opacity .6s, transform .6s; }
   #livoStart .title.on { opacity: 1; transform: none; }

@@ -82,3 +82,9 @@ test("do'kondagi har dona doskada ham ko'rinadi: server ruxsati va rasm fayli bo
     for (const c of 'wb') expect([it.id, fs.existsSync(path.join(__dirname, `../public/play/skins/${it.id}-${c}.svg`))]).toEqual([it.id, true]);
   }
 });
+
+test('/eslatma namunasi: 4 ta har xil xabar, faqat bitta chatga', async () => {
+  const chiqdi = []; const telegram = { sendPhoto: async (tg, _p, o) => { chiqdi.push([tg, o.caption]); return {}; } };
+  expect(await E.namuna(telegram, 'https://x.uz', 77)).toBe(4);
+  expect(chiqdi.map((x) => x[0])).toEqual([77, 77, 77, 77]); expect(new Set(chiqdi.map((x) => x[1])).size).toBe(4);
+});

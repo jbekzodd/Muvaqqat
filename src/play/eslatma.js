@@ -78,6 +78,13 @@ const tugmalar = (bot, safe, answer) => {
     await ctx.editMessageReplyMarkup({ inline_keyboard: [...rows, [on ? { text: '🔕 Eslatma kerak emas', callback_data: 'esl:0', style: 'danger' } : { text: '🔔 Eslatmani yoqish', callback_data: 'esl:1', style: 'primary' }]] }).catch(() => {});
   }));
 };
+// Ega uchun namuna: 4 xil eslatma faqat buyruqni yozgan odamning o'ziga boradi (ESLATMA o'chiq bo'lsa ham)
+const namuna = async (telegram, base, tg) => {
+  const bugun = kun(); const oldin = (n) => kun(Date.now() - n * 864e5);
+  const l = [tanla({ d: oldin(1), s: 4, tg }, bugun), tanla({ d: oldin(1), s: 1, tg }, bugun), tanla({ d: oldin(2), s: 1, tg }, bugun), tanla({ d: oldin(3), s: 1, tg }, bugun)];
+  for (const x of l) await yubor(telegram, base, tg, x);
+  return l.length;
+};
 const start = (opt) => require('../config/scheduler').registerTask('30 18 * * *', 'Play eslatmasi', () => tick(opt));
 
-module.exports = { yoqilgan, KUNLAR, kun, farq, keldi, tanla, seen, setOff, tick, tugmalar, start };
+module.exports = { yoqilgan, KUNLAR, kun, farq, keldi, tanla, seen, setOff, tick, namuna, tugmalar, start };

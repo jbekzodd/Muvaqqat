@@ -573,6 +573,11 @@ if (bot) {
   bot.command(['reyting', 'top'], safe(ratingHandler));
   bot.command(['vaqt', 'match'], safe(vaqtCommand));
   bot.command('pro', safe(proCommand));
+  bot.command('eslatma', safe(async (ctx) => {
+    if (!T.isApprover(ctx.from)) return ctx.reply("Bu buyruq faqat LIVO Chess ma'muriyati uchun.");
+    if (ctx.chat.type !== 'private') return ctx.reply("❗ Bu buyruqni menga shaxsiy chatda yozing.");
+    return require('./eslatma').namuna(ctx.telegram, baseUrl(), ctx.from.id);
+  }));
   bot.command('promo', safe(promoCommand));
   bot.command('kod', safe(kodCommand));
 
