@@ -40,14 +40,14 @@ const UPDATES = [
   { date: '2026-12-26', title: "Yangi dars xonasi", items: [
     "Jonli darsda studiya: boblar, variantlar, izohlar, doska tahriri, tahlil taxtasi va debyutlar bazasi.",
     "Hammaga bitta savol: har o'quvchi o'z doskasida javob beradi, keyin javoblar birga ko'riladi.",
-    "Tahlil navbati qotib qolmaydi: osilgan dvigatel o'zi almashadi, bot yurishi tahlilni kutmaydi.",
+    "Tahlil navbati qotib qolmaydi: osilgan dastur o'zi almashadi, bot yurishi tahlilni kutmaydi.",
   ] },
   { date: '2026-12-26', title: "O'rganish natijalari va tez ochilish", items: [
     "O'rganish testlari natijasi saqlanadi: ustoz ko'radi, o'quvchi boshqa telefondan kirsa ham o'rni yo'qolmaydi.",
     "Tugagan o'yin ochilganda doska darrov ko'rinadi.",
     "Sayt bosh sahifasining tepasida bepul diagnostika darsiga yozilish tugmasi.",
   ] },
-  { date: '2026-12-25', title: "Vaqt tahlili va chuqurroq dvigatel", items: [
+  { date: '2026-12-25', title: "Vaqt tahlili va chuqurroq kompyuter tahlili", items: [
     "Har yurishga ketgan vaqt yurish yonida ko'rinadi, vaqt sarfi alohida chizmada.",
     "Telegram xabarida o'yin sur'ati: tez o'ynadingiz, o'rta me'yorda yoki ko'p o'ylayapsiz. Partiyaning vaqtiga qarab baholanadi.",
     "Chess.com partiyalari Maktabdagi tahlilda ham ochiladi, yangi partiya tezroq topiladi.",
@@ -73,7 +73,7 @@ const UPDATES = [
   { date: '2026-12-24', title: "Tez tahlil, Stockfish 19 va yangi testlar", items: [
     "Chess.com va Lichess'dagi partiyalaringiz tahlili botga o'zi keladi: aniqlik, yurishlar jadvali va eng muhim xato bitta rasmda. Hisobni /ulash orqali ulaysiz (LIVO Max).",
     "\"Oxirgi partiyam\" tugmasi: oxirgi partiyangizni xohlagan paytda tahlil qildirasiz.",
-    "Dvigatel yangilandi: tahlil va botlar endi Stockfish 19 bilan ishlaydi.",
+    "Stockfish yangilandi: tahlil va botlar endi Stockfish 19 bilan ishlaydi.",
     "Maktab ilovasida O'rganish bo'limi yangilandi: har mavzuda test bor.",
     "LIVO Chess Play'da promo kod kiritish mumkin.",
     "Ochiq o'yinlar ro'yxati, bir nechta oldindan yurish va o'yindan keyin erkin doska.",
@@ -99,7 +99,7 @@ const UPDATES = [
   { date: '2026-12-12', title: 'Yangi dizayn va logotip', items: [
     "To'q yashil dizayn, yangi ot logotipi, kirish animatsiyasi.",
     "O'quvchilar uchun kuniga 50 ta masala, uy vazifasini rasm bilan yuborish.",
-    "Tahlil doskasida 3 ta dvigatel varianti.",
+    "Tahlil doskasida 3 ta kompyuter varianti.",
   ] },
 ];
 

@@ -3,9 +3,9 @@ const logger = require('../utils/logger');
 
 /**
  * Skinlar do'koni. Faqat LIVO tangalari bilan (haqiqiy pul yo'q).
- * Shoh, farzin va nishon hammaga ko'rinadi; doska rangi faqat egasiga.
- * Tangalar odam bilan o'yindan keladi: yutish 3, durang 2, mag'lubiyat 1 (kamida 20 yurish),
- * kundalik ish +1 (kuniga 3 tagacha). Hammasi bo'lib kuniga ko'pi bilan 15. Bot bilan o'yin tanga bermaydi.
+ * Shoh, ferz va nishon hammaga ko'rinadi; doska rangi faqat egasiga.
+ * Tangalar odam bilan o'yindan keladi: g'alaba 1 (kamida 20 yurish), aniqligi 90% dan yuqori o'yin 1,
+ * kundalik ish 1. Hammasi bo'lib kuniga ko'pi bilan 3. Bot bilan o'yin tanga bermaydi.
  * Bir raqib bilan kuniga faqat bitta o'yin tanga beradi.
  */
 
@@ -14,12 +14,13 @@ const ITEMS = [
   { id: 'king-gul', slot: 'king', name: 'Gul shoh', price: 400 },
   { id: 'king-zumrad', slot: 'king', name: 'Zumrad shoh', price: 400 },
   { id: 'king-olmos', slot: 'king', name: 'Olmos shoh', price: 500 },
-  { id: 'queen-oltin', slot: 'queen', name: 'Oltin farzin', price: 250 },
-  { id: 'queen-gul', slot: 'queen', name: 'Gul farzin', price: 300 },
-  { id: 'queen-zumrad', slot: 'queen', name: 'Zumrad farzin', price: 350 },
-  { id: 'queen-olmos', slot: 'queen', name: 'Olmos farzin', price: 450 },
+  { id: 'queen-oltin', slot: 'queen', name: 'Oltin ferz', price: 250 },
+  { id: 'queen-gul', slot: 'queen', name: 'Gul ferz', price: 300 },
+  { id: 'queen-zumrad', slot: 'queen', name: 'Zumrad ferz', price: 350 },
+  { id: 'queen-olmos', slot: 'queen', name: 'Olmos ferz', price: 450 },
   { id: 'knight-oltin', slot: 'knight', name: 'Oltin ot', price: 300 },
   { id: 'knight-olmos', slot: 'knight', name: 'Olmos ot', price: 450 },
+  { id: 'knight-livo', slot: 'knight', name: 'LIVO oti', price: 600 },
   { id: 'board-yongoq', slot: 'board', name: "Yong'oq doska", price: 150 },
   { id: 'board-muz', slot: 'board', name: 'Muz doska', price: 150 },
   { id: 'board-zumrad', slot: 'board', name: 'Zumrad doska', price: 200 },
@@ -31,8 +32,9 @@ const ITEMS = [
 ];
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
 const SLOTS = ['king', 'queen', 'knight', 'board', 'badge'];
-const REWARD = { win: 3, draw: 2, loss: 1 };
-const DAILY_CAP = 15;
+const REWARD = { win: 1, draw: 0, loss: 0 };
+const DAILY_CAP = 3;
+const ACC_MIN = 90; const ACC_MOVES = 15; // aniqlik mukofoti: 90% dan yuqori va kamida 15 ta baholangan yurish
 const MIN_PLIES = 40; // 20 yurish
 
 const fail = (m) => { const e = new Error(m); e.expose = true; throw e; };
@@ -114,11 +116,25 @@ const award = async (g) => {
       const add = Math.min(REWARD[kind], Math.max(0, DAILY_CAP - done));
       if (!add) continue;
       const n = await save(p, { coins: (p.coins ?? 0) + add, coins_day: d, coins_today: done + add }, p.coins);
+      require('./hamyon').note(id, add);
       got.push({ playerId: id, add, coins: n.coins });
     } catch (e) { logger.warn(`Tanga: ${e.message}`); }
   }
   return got;
 };
+
+// Bitta tanga, umumiy kunlik chegara ichida. key takrorlansa berilmaydi
+const giveOne = async (playerId, key) => {
+  const d = today(); const p = await fresh(playerId); const done = p.coins_day === d ? p.coins_today : 0; if (done >= DAILY_CAP) return null;
+  const { error } = await supabase.from('reminder_log').insert({ key }); if (error) return null;
+  const n = await save(p, { coins: (p.coins ?? 0) + 1, coins_day: d, coins_today: done + 1 }, p.coins); require('./hamyon').note(playerId, 1);
+  return { playerId, add: 1, coins: n.coins };
+};
+// Tahlil tayyor bo'lgach: juda aniq o'ynagan odamga
+const accuracyBonus = (playerId, gameId, s) => (s && s.acc > ACC_MIN && (s.judged ?? 0) >= ACC_MOVES ? giveOne(playerId, `coinacc:${gameId}:${playerId}`) : Promise.resolve(null));
+// Jarima: bor tangadan ko'pi olinmaydi. Qancha olinganini qaytaradi (qaytarib berish uchun)
+const fine = async (playerId, n) => { const p = await fresh(playerId); const take = Math.min(n, p.coins ?? 0); if (take > 0) await save(p, { coins: p.coins - take }, p.coins); return Math.max(0, take); };
+const refund = async (playerId, n) => { if (!(n > 0)) return; const p = await fresh(playerId); await save(p, { coins: (p.coins ?? 0) + n }, p.coins); };
 
 // Kunlik reja (chek-list): har belgilangan ish uchun tanga, bir ish kuniga bir marta,
 // kuniga ko'pi bilan PLAN_MAX ta. Takrorlanmasligi reminder_log jadvalidagi kalit bilan tekshiriladi.
@@ -137,6 +153,7 @@ const planTick = async (playerId, item) => {
   const done = p.coins_day === d ? p.coins_today : 0;
   if (done >= DAILY_CAP) return null; // kunlik chegara (o'yin va reja birga)
   const n = await save(p, { coins: (p.coins ?? 0) + PLAN_COIN, coins_day: d, coins_today: done + PLAN_COIN }, p.coins);
+  require('./hamyon').note(playerId, PLAN_COIN);
   return { add: PLAN_COIN, coins: n.coins };
 };
 
@@ -174,4 +191,4 @@ const gift = async (fromId, toId, itemId) => {
   return { from: took[0], to: b, item: it };
 };
 
-module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh, planTick, gift, GIFT_MAX };
+module.exports = { ITEMS, SLOTS, visible, state, buy, equip, award, fresh, planTick, accuracyBonus, fine, refund, DAILY_CAP, REWARD, gift, GIFT_MAX };

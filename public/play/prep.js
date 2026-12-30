@@ -12,8 +12,8 @@ const makeEngine = () => {
   let w = null; let ready = null; let on = null; let q = Promise.resolve();
   const boot = (url) => new Promise((resolve, reject) => {
     let k; try { k = new Worker(url); } catch (e) { reject(e); return; }
-    const t = setTimeout(() => { k.terminate(); reject(new Error('Dvigatel yuklanmadi')); }, 45000);
-    k.onerror = () => { clearTimeout(t); k.terminate(); reject(new Error('Dvigatel yuklanmadi')); };
+    const t = setTimeout(() => { k.terminate(); reject(new Error('Kompyuter tahlili yuklanmadi')); }, 45000);
+    k.onerror = () => { clearTimeout(t); k.terminate(); reject(new Error('Kompyuter tahlili yuklanmadi')); };
     k.onmessage = (e) => { if (String(e.data).startsWith('readyok')) { clearTimeout(t); k.onmessage = (m) => on?.(String(m.data)); w = k; resolve(); } };
     k.postMessage('uci'); k.postMessage('setoption name Hash value 16'); k.postMessage('isready');
   });
@@ -335,7 +335,7 @@ export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, seg
     const oppWhite = side === 'b'; const id = job;
     body().innerHTML = `<div class="seg" id="pvSide"><button data-v="w">Men oq</button><button data-v="b">Men qora</button></div>
       <div class="label">Tayyor variant</div><div class="card"><div class="pv-board"><div id="pvCg"></div></div><div class="pv-ctl"><button class="btn" id="pvPrev" aria-label="Oldingi yurish">‹</button><button class="btn" id="pvNext" aria-label="Keyingi yurish">›</button></div>
-      <p class="pv-say" id="pvSay">Variant tayyorlanmoqda, har yurish dvigatelda tekshirilyapti…</p><div class="pv-line" id="pvLine"></div></div>
+      <p class="pv-say" id="pvSay">Variant tayyorlanmoqda, har yurish kompyuterda tekshirilyapti…</p><div class="pv-line" id="pvLine"></div></div>
       <div class="label">Shu pozitsiyada raqibning partiyalari</div><div class="card pv-next" id="pvNextMoves"></div>
       <div class="label">Raqib ${oppWhite ? 'oq' : 'qora'} bilan nima o'ynaydi</div><div class="card">${rows(oppWhite ? S.opp.asW : S.opp.asB)}</div><p class="safe">Foiz: raqibning shu debyutdagi natijasi. Qizil: u yomon o'ynaydigan debyut.</p>`;
     body().querySelectorAll('#pvSide button').forEach((b) => b.classList.toggle('on', b.dataset.v === side));
@@ -347,7 +347,7 @@ export const initPrep = ({ $, Chess, Chessground, esc, toast, haptic, store, seg
       const c = posAt(at); const h = c.history({ verbose: true }).pop(); const cur = !free && at ? line[at - 1] : null; const nx = !free ? line[at] : null;
       cg.set({ fen: c.fen(), turnColor: c.turn() === 'w' ? 'white' : 'black', lastMove: h ? [h.from, h.to] : undefined, check: c.inCheck() });
       cg.setAutoShapes(nx ? [{ orig: nx.uci.slice(0, 2), dest: nx.uci.slice(2, 4), brush: nx.by === 'me' ? 'green' : 'blue' }] : []);
-      const say = cur ? cur.by === 'opp' ? `Raqib shunday yuradi: ${cur.n} partiyada, ${cur.share}% hollarda.` : cur.engine ? "Raqib partiyalarida uchramagan. Dvigatel shu yurishni tavsiya qiladi." : `Siz shunday yuring: raqibning shu yerdagi natijasi ${cur.oppScore}% (${cur.n} partiya).${cur.mineN >= 2 ? " O'zingiz ham o'ynagansiz." : ''}` : free ? "Raqibning partiyalaridagi yurishlarni bosib ko'ryapsiz." : line.length ? "› tugmasini bosing: yashil strelka siz uchun, ko'k raqib uchun." : "Bu rangda partiyalar kam, variant chiqmadi. Pastdagi yurishlarni bosib ko'ring.";
+      const say = cur ? cur.by === 'opp' ? `Raqib shunday yuradi: ${cur.n} partiyada, ${cur.share}% hollarda.` : cur.engine ? "Raqib partiyalarida uchramagan. Kompyuter shu yurishni tavsiya qiladi." : `Siz shunday yuring: raqibning shu yerdagi natijasi ${cur.oppScore}% (${cur.n} partiya).${cur.mineN >= 2 ? " O'zingiz ham o'ynagansiz." : ''}` : free ? "Raqibning partiyalaridagi yurishlarni bosib ko'ryapsiz." : line.length ? "› tugmasini bosing: yashil strelka siz uchun, ko'k raqib uchun." : "Bu rangda partiyalar kam, variant chiqmadi. Pastdagi yurishlarni bosib ko'ring.";
       const last = !free && at === line.length && cur?.cp != null ? ` Baho sizga ${cur.cp >= 0 ? '+' : ''}${(Math.max(-1500, Math.min(1500, cur.cp)) / 100).toFixed(1)}.` : '';
       $('pvSay').textContent = say + last;
       $('pvLine').innerHTML = (free || line.map((m) => m.san)).map((s, i) => `<button data-i="${i + 1}" class="${(!free && line[i].by === 'me') ? 'me ' : ''}${i + 1 === at ? 'on' : ''}">${i % 2 ? '' : `${i / 2 + 1}. `}${esc(s)}</button>`).join('') + (free ? '<button data-i="reset" class="me">↺ Tayyor variantga qaytish</button>' : '');

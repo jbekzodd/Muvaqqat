@@ -94,13 +94,13 @@
   const wp = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
 
   const css = `
-  #lvT{position:fixed;inset:0;z-index:9999;background:#07110a;color:#eef3ef;overflow:auto;font-family:Manrope,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
+  #lvT{position:fixed;inset:0;z-index:9999;background:#10162b;color:#f4f6f8;overflow:auto;font-family:Nunito,Manrope,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
   #lvT .w{max-width:520px;margin:0 auto;padding:14px 14px 28px}
   #lvT .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  #lvT .hd b{font-size:18px;flex:1}#lvT .hd small{color:#8fa596;font-weight:700}
-  #lvT .x{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;width:40px;height:40px;font-size:18px}
-  #lvT .pl{display:flex;align-items:center;gap:10px;background:#0e1a12;border:1px solid #213426;border-radius:14px;padding:8px 12px;margin:6px 0}
-  #lvT .pl .n{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:#8fa596;font-weight:700;margin-left:6px}
+  #lvT .hd b{font-size:18px;flex:1}#lvT .hd small{color:#a3aed4;font-weight:700}
+  #lvT .x{border:2px solid #333d6b;background:#262f57;color:#f4f6f8;border-radius:12px;width:40px;height:40px;font-size:18px}
+  #lvT .pl{display:flex;align-items:center;gap:10px;background:#1a2140;border:2px solid #333d6b;border-radius:14px;padding:8px 12px;margin:6px 0}
+  #lvT .pl .n{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvT .pl .n small{color:#a3aed4;font-weight:700;margin-left:6px}
   #lvT .acc{font-weight:800;color:#5bea3a;font-size:18px}
   #lvT .ch{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}#lvT .ch span{font:800 11px/1 inherit;padding:4px 6px;border-radius:8px;color:#06210d}
   #lvT .bw{display:flex;gap:6px;margin:8px 0}
@@ -110,16 +110,16 @@
   #lvT .hl{position:absolute;width:12.5%;height:12.5%;background:rgba(243,240,138,.55)}
   #lvT .bdg{position:absolute;width:6.4%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;font:800 11px/1 inherit;display:grid;place-items:center;color:#06210d;z-index:3;box-sizing:border-box}
   #lvT svg.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-  #lvT .info{background:#0e1a12;border:1px solid #213426;border-radius:14px;padding:10px 12px;min-height:58px}
+  #lvT .info{background:#1a2140;border:2px solid #333d6b;border-radius:14px;padding:10px 12px;min-height:58px}
   #lvT .info .t{font-weight:800;font-size:18px}#lvT .info .l{font-weight:800;font-size:14px;margin-top:3px}#lvT .info .b{color:#5bea3a;font-weight:800;margin-left:8px}
   #lvT .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-  #lvT .nav button,#lvT .jp button{border:1px solid #213426;background:#15241a;color:#eef3ef;border-radius:12px;padding:11px 0;font:800 15px/1 inherit}
+  #lvT .nav button,#lvT .jp button{border:2px solid #333d6b;background:#262f57;color:#f4f6f8;border-radius:12px;padding:11px 0;font:800 15px/1 inherit}
   #lvT .jp{display:flex;gap:6px;margin-bottom:8px}#lvT .jp button{flex:1;font-size:13px}
-  #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border:0;border-radius:8px;padding:6px 7px;font:700 13px/1 inherit;background:#15241a;color:#eef3ef}
+  #lvT .ml{display:flex;flex-wrap:wrap;gap:4px}#lvT .ml button{border:0;border-radius:8px;padding:6px 7px;font:700 13px/1 inherit;background:#262f57;color:#f4f6f8}
   #lvT #lvM{max-height:216px;overflow:auto;position:relative}#lvT .gw{position:relative}#lvT .gw .tp{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;padding:0;border:0;background:none;display:grid;place-items:center}#lvT .gw .tp i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:800;font-style:normal;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0008}
-  #lvT .ml button.on{outline:2px solid #5bea3a}#lvT .ml b{font-weight:800;margin-left:2px}#lvT .ml i{font:600 11px/1 inherit;font-style:normal;color:#9fb5a6;margin-left:5px}#lvT .why{margin-top:6px;font-size:14px;line-height:1.4;color:#dfe9e1}#lvT .gr{display:block;width:100%;height:64px;margin:8px 0;border-radius:10px;background:#16211a;cursor:pointer}#lvT .tm{margin-top:4px;font-size:13px;color:#9fb5a6}
-  #lvT .lock{background:#15241a;border:1px dashed #f5b301;border-radius:14px;padding:12px;margin:10px 0;font-weight:700;line-height:1.4}
-  #lvT .msg{color:#8fa596;font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}`;
+  #lvT .ml button.on{outline:2px solid #f6bf4b}#lvT .ml b{font-weight:800;margin-left:2px}#lvT .ml i{font:600 11px/1 inherit;font-style:normal;color:#a3aed4;margin-left:5px}#lvT .why{margin-top:6px;font-size:14px;line-height:1.4;color:#dfe5f8}#lvT .gr{display:block;width:100%;height:64px;margin:8px 0;border-radius:10px;background:#16211a;cursor:pointer}#lvT .tm{margin-top:4px;font-size:13px;color:#a3aed4}
+  #lvT .lock{background:#262f57;border:1px dashed #f5b301;border-radius:14px;padding:12px;margin:10px 0;font-weight:700;line-height:1.4}
+  #lvT .msg{color:#a3aed4;font-weight:700;text-align:center;padding:40px 10px;line-height:1.5}`;
 
   const auth = () => {
     const h = {};

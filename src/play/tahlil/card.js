@@ -50,7 +50,7 @@ const render = async (record, { viewer = 'w', neutral = false } = {}) => {
 
   // Fon
   const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0d2415'); g.addColorStop(0.45, COL.bg); g.addColorStop(1, '#061009');
+  g.addColorStop(0, '#1b2658'); g.addColorStop(0.45, COL.bg); g.addColorStop(1, '#0a0f28');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
 
   // Sarlavha
@@ -74,7 +74,7 @@ const render = async (record, { viewer = 'w', neutral = false } = {}) => {
     const px = PAD + i * (colW + 24); const py = 148; const p = record.names[c] || {};
     panel(px, py, colW, 178);
     x.beginPath(); x.arc(px + 40, py + 44, 15, 0, Math.PI * 2);
-    x.fillStyle = c === 'w' ? '#f4f4f0' : '#111513'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = COL.muted; x.stroke();
+    x.fillStyle = c === 'w' ? '#f4f4f0' : '#131a3f'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = COL.muted; x.stroke();
     x.font = '800 30px LivoX';
     text(V.fit(x, V.cleanName(p.name), colW - 96), px + 68, py + 45, '800 30px LivoX', COL.text);
     const acc = S[c].acc;
@@ -86,11 +86,11 @@ const render = async (record, { viewer = 'w', neutral = false } = {}) => {
   // Partiya borishi: oqning yutish ehtimoli
   const gx = PAD; const gy = 350; const gh = 190;
   V.roundRect(x, gx, gy, IN, gh, 24); x.save(); x.clip();
-  x.fillStyle = '#16211a'; x.fillRect(gx, gy, IN, gh);
+  x.fillStyle = '#070b20'; x.fillRect(gx, gy, IN, gh);
   const ev = record.evals; const n = Math.max(1, ev.length - 1);
   const pt = (i) => [gx + (i / n) * IN, gy + gh - (V.wpOf(ev[i]) / 100) * gh];
   x.beginPath(); x.moveTo(gx, gy + gh); for (let i = 0; i < ev.length; i++) x.lineTo(...pt(i)); x.lineTo(gx + IN, gy + gh); x.closePath();
-  x.fillStyle = '#dfe9d8'; x.fill();
+  x.fillStyle = '#e9edff'; x.fill();
   x.strokeStyle = 'rgba(120,150,130,0.55)'; x.lineWidth = 2; x.setLineDash([10, 10]);
   x.beginPath(); x.moveTo(gx, gy + gh / 2); x.lineTo(gx + IN, gy + gh / 2); x.stroke(); x.setLineDash([]);
   for (const m of record.plies) {
@@ -100,8 +100,8 @@ const render = async (record, { viewer = 'w', neutral = false } = {}) => {
     x.fillStyle = CLS_COL[m.cls]; x.fill(); x.lineWidth = 3; x.strokeStyle = COL.bg; x.stroke();
   }
   x.restore();
-  text('Oq ustun', gx + 18, gy + gh - 24, '700 20px LivoB', '#3f5a48');
-  text('Qora ustun', gx + 18, gy + 24, '700 20px LivoB', '#9fb5a6');
+  text('Oq ustun', gx + 18, gy + gh - 24, '700 20px LivoB', '#4a5790');
+  text('Qora ustun', gx + 18, gy + 24, '700 20px LivoB', '#a9b5e0');
 
   // Yurishlar jadvali
   const ty = 564; const rh = 50; const th = ROWS.length * rh + 28;
@@ -116,7 +116,7 @@ const render = async (record, { viewer = 'w', neutral = false } = {}) => {
     const lab = M.LABEL[k]; const sx = W / 2 - 98;
     // Belgi: rangli romb (o'zimizniki), ichida yurish belgisi
     x.save(); x.translate(sx + 15, cy); x.rotate(Math.PI / 4); V.roundRect(x, -13, -13, 26, 26, 7); x.fillStyle = CLS_COL[k]; x.fill(); x.restore();
-    if (M.SIGN[k]) text(M.SIGN[k], sx + 15, cy + 1, '800 17px LivoX', '#07110a', 'center');
+    if (M.SIGN[k]) text(M.SIGN[k], sx + 15, cy + 1, '800 17px LivoX', '#0b1030', 'center');
     text(lab, sx + 46, cy, '700 27px LivoB', COL.text);
   });
 

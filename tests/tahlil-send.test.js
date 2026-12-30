@@ -15,7 +15,7 @@ const mockPlayers = new Map([
 ]);
 jest.mock('../src/play/players', () => ({
   getPlayers: async (ids) => new Map(ids.filter((i) => mockPlayers.has(i)).map((i) => [i, mockPlayers.get(i)])),
-  isPro: (p) => !!p?.pro_until, hasPro: (p) => !!p?.pro_until, isMax: () => false
+  isPro: (p) => !!p?.pro_until, hasPro: (p) => !!p?.pro_until, isMax: () => false, isStudent: (p) => !!p?.student
 }));
 var mockDelay = 0;
 jest.mock('../src/play/tahlil/video', () => ({
@@ -68,5 +68,11 @@ describe('tahlil xabarlari', () => {
     // Oq (Pro) limitni tugatgan — faqat qisqa xabar, video yo'q; Qora (bepul) — bugungi 1 tasi
     expect(calls.filter((c) => c.chat === 11 && c.k === 'video')).toHaveLength(0);
     expect(calls.filter((c) => c.chat === 22 && c.k === 'video')).toHaveLength(1);
+  });
+  test("o'quvchiga kuniga 5 ta to'liq tahlil, oddiy bepul o'yinchiga 1 ta", async () => {
+    const st = { id: 'OQ', telegram_id: 900001, student: true }; const fr = { id: 'BP', telegram_id: 900002 };
+    expect((await T.entitled(st)).cap).toBe(5); expect((await T.entitled(fr)).cap).toBe(1);
+    for (let i = 0; i < 5; i++) { expect((await T.entitled(st)).full).toBe(true); store.useOne('OQ'); }
+    expect((await T.entitled(st)).full).toBe(false);
   });
 });

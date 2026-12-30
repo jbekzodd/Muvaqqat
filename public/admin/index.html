@@ -1154,9 +1154,12 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
         const body = tbl(['Vaqt', 'Rang', 'Raqib', 'Natija', 'Nazorat', 'Reyting', ''],
           shown.map((g) => {
             const b = el('button', 'primary', "Ko'rish"); b.style.padding = '5px 12px'; b.onclick = () => openGame(g, b);
+            const vb = el('button', 'btn', '🎬 Video'); vb.title = "Tahlil qilib, videosini Telegramingizga yuboradi"; vb.style.cssText = 'padding:5px 12px;margin-left:6px'; vb.disabled = g.status !== 'finished';
+            vb.onclick = async () => { vb.disabled = true; vb.textContent = '…'; try { const q = await api('POST', `/owner/game/${encodeURIComponent(g.id)}/video`, { player: pl?.id }); vb.textContent = q.ahead ? `Navbatda: ${q.ahead}` : 'Tayyorlanyapti'; } catch (e) { vb.textContent = '🎬 Video'; vb.disabled = false; alert(e.message); } };
+            const acts = el('div'); acts.style.whiteSpace = 'nowrap'; acts.append(b, vb);
             let opp = g.opponent;
             if (g.opponentId && g.opponent !== '—') { opp = el('button', 'pbtn', '👤 ' + g.opponent); opp.title = 'Raqib profilini ochish'; opp.onclick = (ev) => { ev.stopPropagation(); openProfile('player', g.opponentId); }; }
-            return [fmtTime(g.at), g.color, opp, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta, b];
+            return [fmtTime(g.at), g.color, opp, g.result + (g.reason ? ` (${g.reason})` : ''), g.control || '—', g.delta == null ? (g.rated ? '—' : 'reytingsiz') : (g.delta > 0 ? '+' : '') + g.delta, acts];
           }),
           pl ? "Bu bo'limda o'yin yo'q." : "LIVO Play'da hisobi yo'q (yoki boshqa Telegram bilan kirgan).");
         const more = el('button', 'btn', `Yana ko'rsatish (${list.length - shown.length} ta qoldi)`);

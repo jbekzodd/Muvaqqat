@@ -18,9 +18,9 @@ router.get('/', async (req, res) => {
   res.json({ success: true, flags: store.listFlags(), queue: T.queueSize(), engine: require('../engine').stats(), freePerDay: T.FREE_PER_DAY });
 });
 
-const decide = (status) => async (req, res) => {
+const decide = (status, days = null) => async (req, res) => {
   try {
-    const f = await require('./index').decide(req.params.id, status, req.staff.name);
+    const f = await require('./index').decide(req.params.id, status, req.staff.name, days);
     res.json({ success: true, flag: f });
   } catch (e) {
     res.status(e.expose ? 404 : 500).json({ success: false, message: e.expose ? e.message : 'Xatolik yuz berdi' });
@@ -28,6 +28,8 @@ const decide = (status) => async (req, res) => {
 };
 router.post('/:id/clean', decide('clean'));
 router.post('/:id/block', decide('blocked'));
+router.post('/:id/block3', decide('blocked', 3));
+router.post('/:id/block30', decide('blocked', 30));
 router.post('/:id/unblock', decide('clean'));
 
 // Chuqur qayta tekshirish (oxirgi 3 partiya, kuchliroq dvigatel) — fon rejimida

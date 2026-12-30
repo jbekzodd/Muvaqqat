@@ -5,10 +5,11 @@ const shop = require('./shop');
 
 const fail = (msg) => { const e = new Error(msg); e.expose = true; throw e; };
 
-// Kolleksiya bezagi -> do'kondagi narsa (faqat shu to'rttasi hozir kiyiladi)
+// Kolleksiya bezagi -> do'kondagi narsa (faqat shular hozir kiyiladi)
 const REWARDS = {
   'doska-yongoq': { need: 'wins', n: 10, item: 'board-yongoq' },
   'knight-oltin': { need: 'wins', n: 100, item: 'knight-oltin' },
+  'knight-livo': { need: 'wins', n: 25, item: 'knight-livo' },
   'nishon-olov': { need: 'streak', n: 7, item: 'badge-olov' },
   'king-olmos': { need: 'puzzles', n: 300, item: 'king-olmos' }
 };

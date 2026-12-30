@@ -44,6 +44,15 @@
     { id: 'vaqt', e: '⏰😅', t: 'Vaqt oz qoldi', bg: '#eab308' },
     { id: 'gg', e: '🤝🏆', t: "Yaxshi o'yin!", bg: '#14b8a6' }
   ];
+  // Tomoshabin izohida yurish o'rgatish bormi: katak (e4, Nf3, О-О) yoki "farzinni ol", "ot bilan yur" kabi maslahat
+  const PIECE_W = "(shoh|farzin|ferz|vazir|rux|ladya|tura|fil|slon|ot|piyoda|peshka|korol|kon)";
+  const DO_W = "(yur|ol|ur|qo'?y|sur|ber|qurbon|chiq|qayt|tut|himoya|hujum|bor|kir|ko'?tar|almash)";
+  const teachesMove = (text) => {
+    const t = String(text || '').toLowerCase().replace(/[ʻʼ‘’`]/g, "'").replace(/а/g, 'a').replace(/с/g, 'c').replace(/е/g, 'e').replace(/о/g, 'o').replace(/0/g, 'o');
+    if (/(^|[^a-z])[kqrbn]?[a-h]?x?\s?[a-h]\s?[-.,]?\s?[1-8](?![\d])/.test(t) || /o\s?-\s?o/.test(t) || /rak?irov?k|rokirov/.test(t)) return true;
+    if (new RegExp(`(^|[^a-z'])${PIECE_W}[a-z']*(\\s+[a-z']+){0,3}\\s+${DO_W}`).test(t)) return true;
+    return /(shoh|shax|mot)\s*(ber|qil|bor)|bir yurishda mot|(yutib|urib) ol|qurbon qil|yurma\b|ehtiyot bo'?l/.test(t);
+  };
   const stickerById = (id) => STICKERS.find((s) => s.id === id) || null;
 
   // Spam cheklovi: bitta o'yinchi bitta o'yinda 10 soniyada 5 tadan ko'p yoza olmaydi,
@@ -195,7 +204,7 @@
   return {
     waitView,
     MINUTES, INCS, PICKER, TIME_CONTROLS, isValidTc, normalizeTc, tcKind,
-    QUICK, STICKERS, stickerById, CHAT_LIMIT, createChatLimiter,
+    QUICK, STICKERS, stickerById, teachesMove, CHAT_LIMIT, createChatLimiter,
     START_LINES, pickStartLine,
     CG_FREE_SEC, CG_LEVELS, cgSeconds, cgGoalText, cgRecord,
     ROAD, PIECE_NAMES, roadDanger, roadMoves, roadSolve, roadFen

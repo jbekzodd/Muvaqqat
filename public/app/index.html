@@ -523,6 +523,8 @@
   .wdl { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 6px 0 4px; background: var(--surface-2); }
   .wdl i { display: block; } .wdl .w { background: var(--ok); } .wdl .d { background: #9aa3b2; } .wdl .l { background: var(--bad); }
   .wdl-leg { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .coin-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 16px; } .coin-two > div { padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line, #0002); }
+  .coin-two b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } .coin-two span { display: block; font-weight: 700; font-size: 15px; } .coin-two small { opacity: .7; font-size: 13px; }
   .coin-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .coin-row:last-child { border: 0; }
   .coin-h { font-weight: 800; margin: 14px 0 4px; }
@@ -741,7 +743,7 @@
     <div class="card engine" style="margin-top:12px">
       <div class="switch"><b style="display:flex;gap:8px;align-items:center"><svg class="i" style="width:18px;height:18px"><use href="#i-cpu"/></svg>Stockfish</b><button class="toggle on" id="engineToggle" aria-label="Stockfish"></button></div>
       <div id="engineLines" style="margin-top:10px"></div>
-      <div class="meta" id="engineMeta">Dvigatel yuklanmoqda…</div>
+      <div class="meta" id="engineMeta">Kompyuter tahlili yuklanmoqda…</div>
     </div>
     <div class="moves" id="anMoves"></div>
   </section>
@@ -932,8 +934,9 @@ const toast = (text) => {
 const haptic = (type) => { try { tg?.HapticFeedback?.notificationOccurred(type); } catch (_) {} };
 
 const renderStats = () => {
-  $('coins').textContent = state.coins; $('streak').textContent = state.streak; $('pCoins').textContent = state.coins;
-  $('qCoins').textContent = state.coins; $('qStreak').textContent = state.streak; $('pStreak').textContent = state.streak;
+  const jami = state.coins + (state.play || 0); // dars tangasi + Play'dagi o'yin tangasi
+  $('coins').textContent = jami; $('streak').textContent = state.streak; $('pCoins').textContent = jami;
+  $('qCoins').textContent = jami; $('qStreak').textContent = state.streak; $('pStreak').textContent = state.streak;
   $('pSolved').textContent = state.pzSolved ?? 0;
   for (const id of ['pzRating', 'homePz', 'pPz']) $(id).textContent = state.pzRating;
   $('pzSolved').textContent = state.pzSolved;
@@ -2306,7 +2309,7 @@ const gotCoins = (n, why) => { if (n > 0) { haptic('success'); toast(`🪙 +${n}
 const loadProfile = async () => {
   if (!me) return;
   try { prof = await api('GET', '/profile'); } catch (_) { return; }
-  if (prof.coinsNow !== undefined && me && !me.student.staff) { state.coins = prof.coinsNow; renderStats(); }
+  if (prof.coinsNow !== undefined && me && !me.student.staff) { state.coins = prof.coinsNow; state.play = prof.playCoins || 0; renderStats(); }
   const g = prof.games || {};
   $('qGamesN').textContent = g.played || 0;
   $('qGamesW').textContent = g.played ? `${g.won} ta g'alaba` : "O'ynash →";
@@ -2355,7 +2358,11 @@ const showCoins = () => {
     info.push(el('div', 'coin-h', 'Bugun'), el('p', 'sub', `${c.today} / ${c.dayMax} tanga. Musobaqa sovrini bu chegaraga kirmaydi.`), bar,
       el('div', 'coin-h', "Tanga qanday yig'iladi"), box, el('p', 'sub', `Keyingi masala tangasigacha ${c.puzzles.need - c.puzzles.done} ta masala qoldi.`), el('div', 'coin-h', 'Qayerdan olgansiz'));
   }
-  openSheet(el('h3', '', `🪙 ${state.coins} tanga`), ...info, ...body);
+  // Umumiy hisob: dars tangasi (kitobga) va LIVO Chess Play'dagi o'yin tangasi (skinlarga)
+  const two = el('div', 'coin-two');
+  const cell = (n, t, d) => { const x = el('div'); x.append(el('b', '', String(n)), el('span', '', t), el('small', '', d)); return x; };
+  two.append(cell(state.coins, 'Maktabdan', 'kitobga almashadi'), cell(prof?.playCoins ?? '—', 'Play o\'yinidan', prof?.playCoins == null ? "hali o'ynamagansiz" : 'skinlarga'));
+  openSheet(el('h3', '', `🪙 ${state.coins + (state.play || 0)} tanga`), two, ...info, ...body);
   sheetKind = 'coins';
 };
 

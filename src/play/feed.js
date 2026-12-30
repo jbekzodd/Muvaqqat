@@ -165,13 +165,13 @@ const notifyMilestone = async (owners, gameId, count) => {
 
 // ---------------- Jonli o'yinlar ----------------
 const live = async (meId) => {
-  const list = games.activeGames();
+  const list = games.activeGames().filter((g) => !(games.isStuck && games.isStuck(g)) && (g.moves || []).length >= 2 && !games.pendingReady?.(g)); // ikkala tomon yurgan, haqiqatan ketayotgan o'yinlar
   const out = [];
   for (const g of list) {
     const v = await games.view(g);
     if (!v.white || !v.black || !(v.moves || []).length) continue; // hali yurish qilinmagan o'yinlarni ko'rsatmaymiz
     out.push({ id: v.id, white: meId ? v.white : anon(v.white), black: meId ? v.black : anon(v.black), fen: v.fen, lastMove: v.lastMove, plies: (v.moves || []).length,
-      base: v.timeBase, inc: v.inc, bot: !!(v.white.bot || v.black.bot) });
+      base: v.timeBase, inc: v.inc, bot: !!(v.white.bot || v.black.bot), eyes: require('./tomosha').count(v.id) });
   }
   // Odam bilan odam va kuchlilar yuqorida
   return out.sort((a, b) => (a.bot - b.bot) || ((b.white.rating + b.black.rating) - (a.white.rating + a.black.rating))).slice(0, 15);

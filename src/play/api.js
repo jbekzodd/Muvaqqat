@@ -58,6 +58,16 @@ router.get('/game/:id', async (req, res) => {
   } catch (e) { res.status(500).json({ success: false }); }
 });
 
+// Profil rasmini yuklash: ilova o'zi kesib, kichraytirib yuboradi (320x320 JPEG)
+router.post('/rasm', async (req, res) => {
+  const user = require('./auth').verifyInitData(req.get('x-init-data')) || require('./gamecard').verify(req.get('x-game-token'))?.u || require('./auth').devUser(req.get('x-dev'));
+  if (!user) return res.status(401).json({ success: false, message: 'Ilovani Telegram ichidan oching' });
+  try {
+    const p = await require('./players').ensurePlayer(user); const PR = require('./profil'); await PR.setRasm(p.id, req.body?.rasm);
+    res.json({ success: true, profil: PR.own(p.id) });
+  } catch (e) { res.status(e.expose ? 400 : 500).json({ success: false, message: e.expose ? e.message : 'Rasm saqlanmadi' }); }
+});
+
 // O'yinchining Telegram profil rasmi (bot orqali, token brauzerga chiqmaydi)
 router.get('/ava/:id', (req, res) => require('./avatars').handler(req, res).catch(() => res.status(404).end()));
 

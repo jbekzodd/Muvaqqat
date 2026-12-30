@@ -44,7 +44,7 @@ if (process.argv[2] === 'xato-izoh' && process.send) {
   const stop = (e) => { const c = p; p = null; clearTimeout(idle); if (c) c.kill('SIGKILL'); for (const w of wait.values()) { clearTimeout(w.t); w.no(e); } wait.clear(); };
   const start = () => {
     if (p) return p;
-    const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV || '' }; // kalitlar kerak emas
+    const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV || '', ...(process.env.NODE_PATH ? { NODE_PATH: process.env.NODE_PATH } : {}) }; // kalitlar kerak emas
     const c = p = fork(__filename, ['xato-izoh'], { env, execArgv: ['--max-old-space-size=64'], stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
     c.on('message', (m) => { const w = wait.get(m.n); if (!w) return; wait.delete(m.n); clearTimeout(w.t); if (m.ok) w.ok(m.ok); else w.no(new Error(m.err)); rest(); });
     const gone = (why) => { if (p === c) stop(new Error(`izoh jarayoni yopildi (${why})`)); };

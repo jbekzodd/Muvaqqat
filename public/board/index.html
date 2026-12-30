@@ -314,7 +314,7 @@
       <button id="nBook" aria-label="Debyutlar"><svg class="i"><use href="#i-book"/></svg></button>
       <button id="nMenu" aria-label="Ulashish va sozlamalar"><svg class="i"><use href="#i-menu"/></svg></button>
     </div>
-    <div class="kbd analysis-only">Klaviatura: ← → yurish, ↑ ↓ boshi va oxiri, F aylantirish, L dvigatel</div>
+    <div class="kbd analysis-only">Klaviatura: ← → yurish, ↑ ↓ boshi va oxiri, F aylantirish, L kompyuter tahlili</div>
     <div class="note analysis-only" id="note"></div>
 
     <!-- Pozitsiya tuzish -->
@@ -339,7 +339,7 @@
       <div class="hd">
         <div class="score" id="engScore">—</div>
         <div class="meta" id="engMeta">Stockfish<br>yuklanmoqda…</div>
-        <button class="sw on" id="engSw" aria-label="Dvigatelni yoqish yoki o'chirish"></button>
+        <button class="sw on" id="engSw" aria-label="Kompyuter tahlilini yoqish yoki o'chirish"></button>
       </div>
       <div id="engLines"></div>
     </div>
@@ -358,7 +358,7 @@
     </div>
     <div class="status" id="fullStatus"></div>
 
-    <p class="muted" style="font-size:12px;margin-top:14px"><span id="engFoot">Dvigatel: Stockfish</span> · debyut nomlari: Lichess ochiq bazasi · <button class="linkish" id="openMenu" style="color:var(--green);font-weight:800">Ulashish va sozlamalar</button></p>
+    <p class="muted" style="font-size:12px;margin-top:14px"><span id="engFoot">Kompyuter: Stockfish</span> · debyut nomlari: Lichess ochiq bazasi · <button class="linkish" id="openMenu" style="color:var(--green);font-weight:800">Ulashish va sozlamalar</button></p>
   </div></div>
 </div>
 <div class="sheet" id="sheet" hidden>
@@ -379,9 +379,9 @@
     </div>
     </div>
     <div data-p="set" hidden>
-      <div class="opt"><span>Dvigatel<small>Stockfish baholaydi va variant ko'rsatadi</small></span><button class="sw" id="oEng" aria-label="Dvigatel"></button></div>
+      <div class="opt"><span>Kompyuter tahlili<small>Stockfish baholaydi va variant ko'rsatadi</small></span><button class="sw" id="oEng" aria-label="Kompyuter"></button></div>
       <div class="opt"><span>Variantlar soni</span><span class="seg" id="oLines"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></span></div>
-      <div class="opt"><span>Strelkalar<small>Dvigatelning eng yaxshi yurishlari doskada</small></span><button class="sw" id="oArrows" aria-label="Strelkalar"></button></div>
+      <div class="opt"><span>Strelkalar<small>Kompyuter tahlilining eng yaxshi yurishlari doskada</small></span><button class="sw" id="oArrows" aria-label="Strelkalar"></button></div>
       <div class="opt"><span>Yurish belgilari<small>★ ✓ ?! ? ?? katakda</small></span><button class="sw" id="oBadges" aria-label="Yurish belgilari"></button></div>
       <div class="opt"><span>Baho chizig'i<small>Doska yonidagi oq-qora ustun</small></span><button class="sw" id="oBar" aria-label="Baho chizig'i"></button></div>
       <div class="opt"><span>Pozitsiya tuzish<small>Donalarni o'zingiz terib chiqing</small></span><button class="btn" id="oEdit" style="margin-left:auto">Ochish</button></div>
@@ -594,7 +594,7 @@ const engInit = () => {
       w.postMessage('setoption name Hash value 32');
       w.postMessage('setoption name MultiPV value 3');
       eng.ready = true;
-      $('engFoot').textContent = 'Dvigatel: ' + c.name;
+      $('engFoot').textContent = 'Kompyuter: ' + c.name;
       return;
     }
     eng.failed = true;
@@ -672,9 +672,9 @@ function drawEngine() {
     score = term.over; meta = term.over === 'Mat' ? 'Partiya tugadi' : 'Durang holat';
     setBar(term);
   } else if (eng.failed) {
-    score = '—'; meta = 'Dvigatel ochilmadi.<br><button class="linkish" id="engRetry" style="color:var(--green);font-weight:800">Qayta urinish</button>'; setBar(cur.ev);
+    score = '—'; meta = 'Kompyuter tahlili ochilmadi.<br><button class="linkish" id="engRetry" style="color:var(--green);font-weight:800">Qayta urinish</button>'; setBar(cur.ev);
   } else if (!eng.on) {
-    score = cur.ev ? fmtScore(cur.ev) : '—'; meta = 'Dvigatel o\'chirilgan'; vb.classList.add('off'); setBar(cur.ev);
+    score = cur.ev ? fmtScore(cur.ev) : '—'; meta = 'Kompyuter tahlili o\'chirilgan'; vb.classList.add('off'); setBar(cur.ev);
   } else if (!eng.ready) {
     meta = `${eng.name || 'Stockfish'}<br>yuklanmoqda…`; setBar(cur.ev);
   } else {
@@ -841,8 +841,8 @@ $('fullBtn').onclick = async () => {
   if (list.length < 3) { toast('Avval bir nechta yurish qiling yoki PGN oching'); return; }
   let w;
   await engInit();
-  if (!eng.url) { toast('Dvigatel ochilmadi'); return; }
-  try { w = new Worker(eng.url); } catch (_) { toast('Dvigatel ishlamadi'); return; }
+  if (!eng.url) { toast('Kompyuter tahlili ochilmadi'); return; }
+  try { w = new Worker(eng.url); } catch (_) { toast('Kompyuter tahlili ishlamadi'); return; }
   const run = fullRun = { stop: false };
   $('fullBtn').textContent = "To'xtatish"; $('progBox').hidden = false; $('progBox').classList.remove('done');
   const ask = (n) => new Promise((resolve) => {

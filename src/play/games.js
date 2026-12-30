@@ -83,6 +83,7 @@ const fromRow = (r) => {
     tournamentId: r.tournament_id,
     code: r.code || null,
     finishedAt: r.finished_at ? new Date(r.finished_at).getTime() : null,
+    createdAt: r.created_at ? new Date(r.created_at).getTime() : null,
     chess,
     joined: new Set(),
     drawOffer: null,
@@ -104,7 +105,7 @@ const get = async (id) => {
   return g;
 };
 
-const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true, code = null, ready = true, readyMs = null }) => {
+const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null, tournamentId = null, rated = true, code = null, ready = true, readyMs = null, startFen = null }) => {
   const valid = TIME_CONTROLS.some(([b, i]) => b === timeBase && i === inc);
   if (!valid) throw new Error("Bunday vaqt nazorati yo'q");
   // Do'stlik o'yinida rang tasodifiy
@@ -116,7 +117,7 @@ const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null
     whiteId, blackId, creatorId,
     status: whiteId && blackId ? 'active' : 'waiting',
     timeBase, inc,
-    startFen: null,
+    startFen,
     moves: [],
     whiteMs: timeBase * 1000,
     blackMs: timeBase * 1000,
@@ -127,7 +128,8 @@ const create = async ({ creatorId, timeBase, inc, whiteId = null, blackId = null
     tournamentId,
     code,
     finishedAt: null,
-    chess: new Chess(),
+    createdAt: Date.now(),
+    chess: new Chess(startFen || undefined),
     joined: new Set(),
     drawOffer: null,
     timer: null
@@ -310,8 +312,9 @@ const chat = async (g, player, text, sticker = null) => {
   const clean = st ? st.t : String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!clean) return;
   const watcher = !colorOf(g, player.id);
-  // Guruhga tashlangan karta o'yinida tomoshabinlar ham izoh yoza oladi
-  if (watcher && !g.cardRoom) fail("Faqat o'yinchilar yoza oladi");
+  // Tomoshabinlar ham izoh yozadi, lekin o'yin ketayotganda yurish o'rgatib bo'lmaydi
+  if (watcher && g.status === 'waiting') fail("O'yin boshlangach yozasiz");
+  if (watcher && g.status === 'active' && !st && KIT.teachesMove(clean)) fail("O'yin ketyapti: yurish aytib berish mumkin emas");
   if (!chatLimiter.take(`${g.id}:${player.id}`, Date.now(), !!st).ok) fail('Juda tez yozyapsiz, biroz kuting');
   const msg = { from: player.id, name: player.name, text: clean, at: Date.now(), ...(st ? { sticker: st.id } : {}), ...(watcher ? { watcher: true } : {}) };
   g.chat.push(msg);
@@ -432,6 +435,8 @@ const view = async (g) => {
     id: g.id,
     status: g.status,
     cardRoom: !!g.cardRoom,
+    // Kutilayotgan o'yin: kirmoqchi bo'lgan odam qaysi rangda o'ynaydi
+    seat: g.status === 'waiting' ? (g.whiteId ? 'black' : 'white') : null,
     white: publicPlayer(ps.get(g.whiteId)),
     black: publicPlayer(ps.get(g.blackId)),
     creatorId: g.creatorId,
@@ -500,9 +505,28 @@ const listForPlayer = async (playerId, limit = 15) => {
   }));
 };
 
+// Qotib qolgan o'yinlar: hech kim yurmagan (soat ham yurmaydi) yoki vaqti allaqachon tugagan. Turnirning o'z qoidasi bor
+const STUCK_MS = 10 * 60 * 1000; const LOBBY_MS = 6 * 3600 * 1000;
+const isStuck = (g, now = Date.now()) => {
+  if (g.tournamentId) return false;
+  const last = g.lastAt || g.turnStartedAt || g.createdAt || 0;
+  if (g.status === 'waiting') return now - (g.createdAt || 0) > LOBBY_MS;
+  return g.status === 'active' && (clockRunning(g) ? remaining(g, sideToMove(g), now) < -60000 : now - last > STUCK_MS);
+};
+const sweep = async (now = Date.now()) => {
+  let n = 0;
+  for (const g of [...live.values()]) {
+    if (!isStuck(g, now)) continue;
+    n++; if (g.status === 'active' && clockRunning(g)) schedule(g); else await abort(g, 'stuck');
+  }
+  if (n) logger.info(`🧹 ${n} ta qotib qolgan o'yin yopildi`);
+  return n;
+};
+if (process.env.NODE_ENV !== 'test') setInterval(() => sweep().catch((e) => logger.warn(`O'yinlarni tozalash: ${e.message}`)), 60000).unref?.();
+
 const activeGames = () => [...live.values()].filter((g) => g.status === 'active');
 
 module.exports = {
   events, get, create, join, startWatch, openLobbies, markReady, pendingReady, move, resign, offerDraw, declineDraw, chat, abort, finish, setResult, takeback, offerRematch, findByCode,
-  view, restore, listForPlayer, colorOf, activeGames, TIME_CONTROLS
+  view, restore, listForPlayer, isStuck, sweep, colorOf, activeGames, TIME_CONTROLS
 };

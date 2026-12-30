@@ -31,8 +31,8 @@ const ffmpegPath = () => {
 
 // ---------------- Ranglar ----------------
 const COL = {
-  bg: '#07110a', bg2: '#0c1d12', surface: '#0e1a12', line: '#213426', text: '#eef3ef', muted: '#8fa596',
-  green: '#12a52a', lime: '#5bea3a', gold: '#f5b301', light: '#e4eedb', dark: '#4a8a58',
+  bg: '#10173a', bg2: '#1b2658', surface: '#1a2350', line: '#34427f', text: '#f5f7ff', muted: '#a9b5e0',
+  green: '#14a86b', lime: '#45e59a', gold: '#f5b301', light: '#e4eedb', dark: '#4a8a58',
   hiLight: '#f3f08a', hiDark: '#b8c95a'
 };
 const CLS_COL = {

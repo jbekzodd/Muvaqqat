@@ -41,6 +41,14 @@ router.get('/game/:id/pgn', async (req, res) => {
   res.json({ success: true, ...r });
 });
 
+// Arxivdagi o'yin: tahlil qilinib, videosi eganing Telegramiga boradi
+router.post('/game/:id/video', async (req, res) => {
+  try {
+    const r = await require('../play/tahlil').egaVideo({ gameId: String(req.params.id).slice(0, 40), chatId: req.staff.telegram_id, player: String(req.body?.player || '').slice(0, 64) || null });
+    res.json({ success: true, ...r });
+  } catch (e) { res.status(e.expose ? 400 : 500).json({ success: false, message: e.expose ? e.message : 'Xatolik yuz berdi' }); }
+});
+
 router.get('/users', async (req, res) => {
   const list = await stats.users({
     q: String(req.query.q || '').slice(0, 64),

@@ -20,6 +20,8 @@ const MIN_PLIES = 10;
 const QUEUE_MAX = 40;
 const FREE_PER_DAY = Number(process.env.TAHLIL_FREE_PER_DAY ?? 1);
 // Pro va Max: kuniga 10 tagacha to'liq tahlil (LIVO + Lichess + Chess.com birga). Admin — cheksiz.
+// LIVO o'quvchisi (Pro bo'lmasa ham): kuniga shuncha partiyaning to'liq tahlil videosi keladi
+const STUDENT_PER_DAY = Number(process.env.TAHLIL_STUDENT_PER_DAY ?? 5);
 const PAID_PER_DAY = Number(process.env.TAHLIL_PAID_PER_DAY ?? 10);
 const ENGINE = {
   movetime: Number(process.env.TAHLIL_MOVETIME) || 120, // Stockfish 19 shu vaqtda avvalgi 250 ms dan aniqroq
@@ -135,6 +137,7 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
   logger.info(`📊 Tahlil tayyor: ${job.id} (${an.plies.length} yarim yurish, ${Math.round((Date.now() - t0) / 1000)} s)`);
 
   // Profil va g'irrom bahosi — faqat odamlar
+  const kuchlar = [];
   for (const id of humans) {
     const c = id === job.whiteId ? 'w' : 'b';
     const opp = ps.get(c === 'w' ? job.blackId : job.whiteId) || {};
@@ -147,10 +150,13 @@ const process_ = async (job, { engine = engineFn(job.id), notify = true } = {}) 
       oppRating: opp.rating || null, oppBot: !!opp.is_bot, score: sc, rated: !!job.rated, tc: record.tc,
       ratingBefore: me ? me.rating - ((c === 'w' ? job.whiteDelta : job.blackDelta) || 0) : null
     };
-    store.addProfile(id, entry);
+    store.addProfile(id, entry); if (me) kuchlar.push([id, s]);
     if (me) mistakes(me, record, c);
     if (!opp.is_bot) await review(me).catch((e) => logger.warn(`G'irrom bahosi: ${e.message}`));
   }
+
+  // 90% dan yuqori aniqlik uchun tanga: faqat odam bilan o'yinda va shubha bo'lmasa
+  if (humans.length === 2) for (const [id, s] of kuchlar) if (!['watch', 'high'].includes(store.getFlag(id)?.level)) await require('../shop').accuracyBonus(id, job.id, s).then((x) => x && games.events.emit('tanga', x)).catch((e) => logger.warn(`Aniqlik tangasi: ${e.message}`));
 
   if (notify) await sendAll(job, record, ps, humans).catch((e) => logger.warn(`Tahlil xabari: ${e.message}`));
   return record;
@@ -210,6 +216,7 @@ const processExternal = async (job, { engine = engineFn(job.id), notify = true }
   store.saveAnalysis(job.id, record); job.saved = true;
   logger.info(`📊 ${X.SITES[g.source].name} tahlili tayyor: ${job.id} (${me.name}): ${an.plies.length} yarim yurish, tahlil ${Math.round((Date.now() - t0) / 1000)} s, partiya tugaganidan beri ${Math.round((Date.now() - job.at) / 1000)} s`);
   mistakes(me, record, g.me);
+  { const s = g.me === 'b' ? an.black : an.white; try { require('../profil').addExternal(me.id, { gameId: job.id, at: job.at, src: g.source, acc: s.acc, moves: s.moves, counts: s.counts, phaseAcc: phaseAcc(an, g.me === 'b' ? 'b' : 'w') }); } catch (e) { logger.warn(`Karta kuchi: ${e.message}`); } }
   if (notify) await sendExternal(me, record, g).catch((e) => logger.warn(`Tashqi tahlil xabari: ${e.message}`));
   return record;
 };
@@ -320,6 +327,7 @@ const review = async (player) => {
   const sus = SUS.score(prof, { rating: player.rating, priorGames: Math.max(0, (player.games || 0) - prof.length) });
   const old = store.getFlag(player.id);
   if (sus.level === 'clean' && !old) return sus;
+  if (old?.status === 'blocked' && old.until && old.until <= Date.now()) { old.status = 'open'; old.until = null; }
   const flag = {
     ...(old || {}), score: sus.score, level: sus.level, reasons: sus.reasons, stats: sus.stats,
     games: prof.slice(-10).map((e) => ({ gameId: e.gameId, at: e.at, acc: e.acc, top1: e.top1, acpl: e.acpl, focus: e.focus?.count || 0, score: e.score })),
@@ -332,10 +340,25 @@ const review = async (player) => {
   const alerted = old?.alertedScore || 0;
   if (sus.level === 'high' && flag.status === 'open' && sus.score >= alerted + 10) {
     flag.alertedScore = sus.score;
+    if (process.env.JARIMA === '1') await punish(player, flag).catch((e) => logger.warn(`Jarima: ${e.message}`));
     store.setFlag(player.id, flag);
     await alertAdmins(player, sus, flag.games).catch((e) => logger.warn(`Adminga ogohlantirish: ${e.message}`));
   }
   return sus;
+};
+
+// Avtomatik chora: birinchi marta ogohlantirish va tanga jarimasi, shundan keyin ham davom etsa 3 kunlik blok.
+// 30 kunlik va butunlay bloklash faqat ega yoki admin qarori bilan. "Toza" deyilsa, jarima qaytariladi.
+const FINE = 10; const DAY = 864e5;
+const tell = async (playerId, text) => { const p = await P.getPlayer(playerId).catch(() => null); if (telegram && p?.telegram_id && !p.is_bot) await telegram.sendMessage(p.telegram_id, text, { parse_mode: 'HTML' }).catch(() => {}); };
+const punish = async (player, flag) => {
+  const took = await require('../shop').fine(player.id, FINE).catch(() => 0); flag.fined = (flag.fined || 0) + took; const coins = took ? ` Hisobingizdan ${took} tanga olindi.` : '';
+  if (!flag.warnedAt) {
+    flag.warnedAt = Date.now(); flag.auto = 'ogohlantirildi';
+    return tell(player.id, `⚠️ <b>Ogohlantirish</b>\nO'yinlaringizda kompyuter yordamiga o'xshash belgilar ko'rindi.${coins}\n\nYana takrorlansa, hisob 3 kunga to'xtatiladi. Halol o'ynagan bo'lsangiz, ustozga yozing: tekshirib, tangani qaytaramiz.`);
+  }
+  flag.status = 'blocked'; flag.until = Date.now() + 3 * DAY; flag.decidedBy = 'avtomatik'; flag.decidedAt = Date.now(); flag.auto = '3 kunga bloklandi';
+  return tell(player.id, `⛔ <b>Hisobingiz 3 kunga to'xtatildi</b>\nOgohlantirishdan keyin ham kompyuter yordamiga o'xshash o'yinlar davom etdi.${coins}\n\nNorozi bo'lsangiz, ustozga yozing.`);
 };
 
 const admins = async () => {
@@ -350,25 +373,30 @@ const isAdminTg = async (tgId) => {
 const flagButtons = (playerId) => ({
   inline_keyboard: [[
     { text: '✅ Tekshirildi — toza', callback_data: `gr:c:${playerId}`, style: 'success' },
-    { text: '⛔ Bloklash', callback_data: `gr:b:${playerId}`, style: 'danger' }
+  ], [
+    { text: '3 kunga', callback_data: `gr:3:${playerId}`, style: 'danger' },
+    { text: '30 kunga', callback_data: `gr:30:${playerId}`, style: 'danger' },
+    { text: '⛔ Butunlay', callback_data: `gr:b:${playerId}`, style: 'danger' }
   ]]
 });
 
 const alertAdmins = async (player, sus, gamesRow) => {
   if (!telegram) return;
-  const text = CAP.alertText({ player, sus, games: gamesRow });
+  const auto = store.getFlag(player.id)?.auto; const text = CAP.alertText({ player, sus, games: gamesRow }) + (auto ? `\n\n🤖 Bot o'zi: <b>${auto}</b>. Xato bo'lsa, "toza"ni bosing: jarima qaytadi.` : '');
   for (const a of await admins()) {
     await telegram.sendMessage(a.telegram_id, text, { parse_mode: 'HTML', reply_markup: flagButtons(player.id) }).catch(() => {});
   }
 };
 
 // Admin qarori (Telegram tugmasi yoki /admin sahifasi)
-const decide = async (playerId, status, by) => {
+const decide = async (playerId, status, by, days = null) => {
   const f = store.getFlag(playerId);
   if (!f) { const e = new Error('Bayroq topilmadi'); e.expose = true; throw e; }
-  const next = { ...f, status, decidedBy: by || null, decidedAt: Date.now() };
-  if (status === 'clean') next.clearedAt = f.score;
+  const next = { ...f, status, decidedBy: by || null, decidedAt: Date.now(), until: status === 'blocked' && days ? Date.now() + days * DAY : null };
+  if (status === 'clean') { next.clearedAt = f.score; next.warnedAt = null; next.auto = null; if (f.fined) { await require('../shop').refund(playerId, f.fined).then(() => { next.fined = 0; }).catch((e) => logger.warn(`Jarimani qaytarish: ${e.message}`)); } }
   store.setFlag(playerId, next);
+  if (status === 'blocked') await tell(playerId, `⛔ <b>Hisobingiz ${days ? `${days} kunga` : 'butunlay'} to'xtatildi</b>\nSababi: o'yinlarda kompyuter yordami. Savol bo'lsa, ustozga yozing.`);
+  else if (f.status === 'blocked' || f.fined) await tell(playerId, `✅ <b>Hisobingiz tekshirildi, hammasi joyida</b>\nYana o'ynashingiz mumkin.${f.fined && !next.fined ? ` ${f.fined} tanga qaytarildi.` : ''}`);
   logger.info(`🛡 G'irrom qarori: ${f.name} → ${status} (${by || '?'})`);
   return next;
 };
@@ -377,7 +405,7 @@ const decide = async (playerId, status, by) => {
 const entitled = async (player) => {
   if (await isAdminTg(player.telegram_id)) return { full: true, pro: true, unlimited: true, cap: Infinity };
   const pro = P.isPro(player) || P.hasPro(player);
-  const cap = pro ? PAID_PER_DAY : FREE_PER_DAY;
+  const cap = pro ? PAID_PER_DAY : P.isStudent(player) ? Math.max(STUDENT_PER_DAY, FREE_PER_DAY) : FREE_PER_DAY;
   return { full: store.usedToday(player.id) < cap, pro, cap };
 };
 
@@ -613,11 +641,11 @@ const registerBot = (bot, { safe, answer, sendCard }) => {
     await answer(ctx);
     await sendCard(ctx, '#tahlil=' + ctx.match[1]);
   }));
-  bot.action(/^gr:(c|b):([0-9a-f-]{36})$/, safe(async (ctx) => {
+  bot.action(/^gr:(c|b|3|30):([0-9a-f-]{36})$/, safe(async (ctx) => {
     if (!(await isAdminTg(ctx.from.id))) return answer(ctx, 'Bu tugma faqat LIVO Chess ma\'muriyati uchun.', true);
-    const f = await decide(ctx.match[2], ctx.match[1] === 'b' ? 'blocked' : 'clean', ctx.from.username || String(ctx.from.id));
-    await answer(ctx, ctx.match[1] === 'b' ? '⛔ Bloklandi' : '✅ Toza deb belgilandi');
-    const note = ctx.match[1] === 'b' ? `\n\n⛔ <b>Bloklandi</b> — ${CAP.esc(f.decidedBy)}` : `\n\n✅ <b>Tekshirildi — toza</b> — ${CAP.esc(f.decidedBy)}`;
+    const kun = Number(ctx.match[1]) || null; const blok = ctx.match[1] !== 'c'; const f = await decide(ctx.match[2], blok ? 'blocked' : 'clean', ctx.from.username || String(ctx.from.id), kun);
+    await answer(ctx, blok ? '⛔ Bloklandi' : '✅ Toza deb belgilandi');
+    const note = blok ? `\n\n⛔ <b>${kun ? `${kun} kunga` : 'Butunlay'} bloklandi</b> — ${CAP.esc(f.decidedBy)}` : `\n\n✅ <b>Tekshirildi — toza</b> — ${CAP.esc(f.decidedBy)}`;
     const msg = ctx.callbackQuery.message;
     await ctx.editMessageText(CAP.esc(msg.text || '') + note, { parse_mode: 'HTML' }).catch(() => {});
   }));
@@ -641,9 +669,12 @@ const init = ({ telegram: tg, username, url }) => {
   X.start({ isAllowed: isMaxId, onGame: async (pid, g) => { enqueueExternal(pid, g); } });
 };
 
+// Ega yoki admin: arxivdagi o'yin videosini o'z Telegramiga oladi
+const egaVideo = (a) => require('./egaga').request(a, { tg: () => telegram, engine: engineFn, opts: engineOpts, sendReport, openBtn, ahead: waitingFor, push: (job) => { if (!enabled || !telegram || queue.length >= QUEUE_MAX) return false; queue.push(job); pump(); return true; } });
+
 const setEnabled = (v) => { enabled = v; };
 
 module.exports = {
   init, registerBot, openBtn, extMenu, adoptLink, EXT_BUTTON, focus, onFinished, process_, processExternal, enqueueExternal, isMaxId, review, decide, viewFor, deepRecheck, entitled, renderFor,
-  isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, pctOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
+  egaVideo, isBlocked: store.isBlocked, setEnabled, queueSize: () => queue.length + active.size, aheadOf, pctOf, FREE_PER_DAY, PAID_PER_DAY, ENGINE
 };

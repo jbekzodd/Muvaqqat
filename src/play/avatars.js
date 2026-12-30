@@ -54,8 +54,11 @@ const handler = async (req, res) => {
   if (!/^[\w-]{1,64}$/.test(id)) return res.status(404).end();
   const telegram = require('./bot').playBot?.telegram;
   const p = await require('./players').getPlayer(id).catch(() => null);
-  if (!telegram || !p || p.is_bot || !p.telegram_id) return res.status(404).end();
-  const buf = await photo(telegram, p.telegram_id);
+  if (!p || p.is_bot) return res.status(404).end();
+  const PR = require('./profil'); await PR.load([id]).catch(() => {}); // server qayta yongan bo'lsa xotira bo'sh turadi
+  const own = PR.peek(id).rasm ? await PR.getRasm(id) : null; // o'zi yuklagan rasm
+  if (!own && (!telegram || !p.telegram_id)) return res.status(404).end();
+  const buf = own || await photo(telegram, p.telegram_id);
   if (!buf) { res.set('Cache-Control', 'public, max-age=3600'); return res.status(404).end(); }
   res.set('Cache-Control', 'public, max-age=21600');
   res.type('image/jpeg').send(buf);

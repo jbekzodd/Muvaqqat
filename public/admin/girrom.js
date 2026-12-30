@@ -63,7 +63,7 @@
         ${f.decidedBy ? `<div class="muted" style="font-size:13px">Qaror: ${esc(f.decidedBy)} · ${when(f.decidedAt)}</div>` : ''}
         <div class="acts" style="margin-top:10px">
           ${f.status !== 'clean' ? `<button class="primary" data-a="clean" data-id="${f.playerId}">✅ Tekshirildi — toza</button>` : ''}
-          ${f.status !== 'blocked' ? `<button class="danger" data-a="block" data-id="${f.playerId}">⛔ Bloklash</button>` : `<button data-a="unblock" data-id="${f.playerId}">Blokdan chiqarish</button>`}
+          ${f.status !== 'blocked' ? `<button class="danger" data-a="block" data-id="${f.playerId}">⛔ Butunlay</button><button data-a="block3" data-id="${f.playerId}">3 kunga</button><button data-a="block30" data-id="${f.playerId}">30 kunga</button>` : `<button data-a="unblock" data-id="${f.playerId}">Blokdan chiqarish</button>`}
           <button data-a="recheck" data-id="${f.playerId}">🔬 Chuqur tekshirish</button>
         </div></div>`;
     }
@@ -72,7 +72,7 @@
     box.querySelectorAll('[data-a]').forEach((b) => {
       b.onclick = async () => {
         const a = b.dataset.a;
-        if (a === 'block' && !confirm("O'yinchi bloklansinmi? U yangi o'yin boshlay olmaydi (keyin blokdan chiqarish mumkin).")) return;
+        if (a.startsWith('block') && !confirm("O'yinchi bloklansinmi? U yangi o'yin boshlay olmaydi (keyin blokdan chiqarish mumkin).")) return;
         b.disabled = true;
         try { const r = await api('POST', `/${b.dataset.id}/${a}`); if (r.message) alert(r.message); load(); } catch (e) { alert(e.message); b.disabled = false; }
       };

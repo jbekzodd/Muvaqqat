@@ -27,7 +27,9 @@ const host = { h: 't1', g: 'g1', t: 'Dars' };
 const body = (n = 5000) => Readable.from([Buffer.alloc(n)]);
 const ID = 'abcdef012345';
 
-beforeAll(() => { fs.writeFileSync(mockBin, '#!/bin/sh\nfor a; do o=$a; done\necho video > "$o"\n', { mode: 0o755 }); });
+// Soxta ffmpeg: har qanday tizimda (Windows ham) ishlaydi, oxirgi parametrdagi faylga "video" yozadi
+jest.mock('child_process', () => { const real = jest.requireActual('child_process'); return { ...real, spawn: (bin, args, opt) => (bin === mockBin ? real.spawn(process.execPath, ['-e', "require('fs').writeFileSync(process.argv[process.argv.length - 1], 'video\\n')", '--', ...args], opt) : real.spawn(bin, args, opt)) }; });
+beforeAll(() => { fs.writeFileSync(mockBin, ''); });
 afterAll(() => fs.rmSync(mockBin, { force: true }));
 beforeEach(() => { mockKv.clear(); jest.clearAllMocks(); });
 

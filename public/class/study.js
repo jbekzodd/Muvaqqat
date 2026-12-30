@@ -468,8 +468,8 @@ export function initStudy({ Chess, cg, $, el, toast, send, isHost, isStaffView, 
   const drawEng = () => {
     const box = $('engBox'); if (!eng.on) return; box.replaceChildren();
     if (eng.note) { box.append(el('p', 'muted', eng.note)); $('evbar').firstElementChild.style.height = '50%'; autoShapes(); return; }
-    if (eng.fail) { box.append(el('p', 'muted', "Dvigatel yuklanmadi. Sahifani yangilab ko'ring.")); return; }
-    if (!eng.lines[0]) { box.append(el('p', 'muted', eng.w ? 'Hisoblayapti…' : 'Dvigatel yuklanmoqda…')); return; }
+    if (eng.fail) { box.append(el('p', 'muted', "Kompyuter tahlili yuklanmadi. Sahifani yangilab ko'ring.")); return; }
+    if (!eng.lines[0]) { box.append(el('p', 'muted', eng.w ? 'Hisoblayapti…' : 'Kompyuter tahlili yuklanmoqda…')); return; }
     const f = eng.fen;
     eng.lines.filter(Boolean).forEach((l) => { const s = sanLine(f, l.pv); const b = btn('', () => { if (nodeNow().fen === f) { const u = l.pv[0]; send({ t: 'move', from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } }, 'pvl'); b.title = `${s[0]} yurishini doskada qilish`; b.append(el('span', 'sc', fmtScore(l)), el('span', 'pv', s.join(' '))); box.append(b); });
     box.append(el('p', 'small muted', `${eng.name}, ${eng.depth} chuqurlik. Yurishni bossangiz, u doskada hammaga ko'rinadi.`));

@@ -126,7 +126,7 @@ const setFlag = (playerId, flag) => {
 };
 const listFlags = () => Object.entries(load().flags).map(([playerId, f]) => ({ playerId, ...f }))
   .sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.score - a.score);
-const isBlocked = (playerId) => getFlag(playerId)?.status === 'blocked';
+const isBlocked = (playerId) => { const f = getFlag(playerId); return f?.status === 'blocked' && (!f.until || f.until > Date.now()); }; // until bo'lmasa: butunlay
 
 // ---------------- Kunlik bepul tahlil hisobi ----------------
 const today = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent kuni

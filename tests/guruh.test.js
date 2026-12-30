@@ -4,7 +4,7 @@ process.env.TAHLIL_DIR = path.join(os.tmpdir(), `livo-guruh-${process.pid}`); pr
 jest.mock('../src/config/database', () => ({ supabase: { from: () => ({ select: () => ({ limit: async () => ({ error: { message: "yo'q" } }) }) }) } }));
 jest.mock('../src/services/staff', () => ({ byTelegramId: async () => null, list: async () => [] }));
 let mockTier = 'free';
-jest.mock('../src/play/players', () => ({ ensurePlayer: async (u) => ({ id: `P${u.id}`, name: 'A', telegram_id: u.id }), byTelegram: async () => null, getPlayers: async () => new Map(), isPro: () => mockTier !== 'free', hasPro: () => mockTier !== 'free', isMax: () => mockTier === 'max' }));
+jest.mock('../src/play/players', () => ({ ensurePlayer: async (u) => ({ id: `P${u.id}`, name: 'A', telegram_id: u.id }), byTelegram: async () => null, getPlayers: async () => new Map(), isStudent: () => false, isPro: () => mockTier !== 'free', hasPro: () => mockTier !== 'free', isMax: () => mockTier === 'max' }));
 jest.mock('../src/play/engine', () => ({ analyse: async (fen) => { const { Chess } = require('chess.js'); const c = new Chess(fen); const m = c.moves({ verbose: true })[0]; const w = (c.moveNumber() - 1) * 2 + (c.turn() === 'b' ? 1 : 0) >= 7 ? -500 : 20; if (global.__engineFail) throw new Error('dvigatel'); await global.__gate; return { move: m.from + m.to, score: c.turn() === 'w' ? w : -w }; }, LOW_MAX: 1, setTight: () => {}, start: async () => {} }));
 const PGN = require('../src/play/tahlil/pgn'); const T = require('../src/play/tahlil'); const G = require('../src/play/tahlil/guruh'); const store = require('../src/play/tahlil/store');
 

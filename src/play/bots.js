@@ -20,16 +20,42 @@ const PRO_DAYS = 10;
 const PRO_MIN_MOVES = 20; // kamida 10 tadan yurish — darhol taslim bo'lib Pro olib bo'lmasin
 
 let bots = new Map(); // playerId -> { player, elo }
+
+// ---------------- Stockfish darajalari ----------------
+// Dvigatelning o'z darajasi (Skill Level 1-20). Har daraja bazada alohida bot: server qayta yonsa ham kuchi yo'qolmaydi.
+// Reyting taxminiy: Stockfish'ning UCI_Elo <-> Skill Level formulasidan. Bunday o'yin doim reytingsiz.
+const SF_MAX = 20;
+const sfTg = (n) => -1200 - n;
+const sfLevel = (p) => { const n = -1200 - Number(p?.telegram_id); return p?.is_bot && n >= 1 && n <= SF_MAX ? n : null; };
+const sfElo = (n) => {
+  const level = (e) => ((37.2473 * e - 40.8525) * e + 22.2943) * e - 0.311438;
+  if (n >= SF_MAX) return 3200;
+  let a = 0; let b = 1;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (level(m) < n) a = m; else b = m; }
+  return Math.round((1320 + 1870 * a) / 50) * 50;
+};
+let sf = new Map(); // playerId -> { player, level, elo }
+const sfList = () => [...sf.values()].sort((a, b) => a.level - b.level).map((x) => ({ id: x.player.id, level: x.level, elo: x.elo, name: x.player.name }));
+const ensureSf = async () => {
+  const have = new Set([...sf.values()].map((x) => x.level)); const miss = [];
+  for (let n = 1; n <= SF_MAX; n++) if (!have.has(n)) miss.push({ telegram_id: sfTg(n), name: `Stockfish ${n}-daraja`, is_bot: true, rating: sfElo(n) });
+  if (!miss.length) return;
+  const { error } = await supabase.from('players').insert(miss);
+  if (error && error.code !== '23505') throw error; // 23505: boshqa jarayon qo'shib ulgurgan
+  await load();
+};
+
 let tg = null;        // o'yin botining Telegram API'si (Pro xabari uchun)
 
 const load = async () => {
   const { data, error } = await supabase.from('players').select('*').eq('is_bot', true);
   if (error) throw error;
-  bots = new Map(data.map((p) => [p.id, { player: p, elo: STRENGTH[String(p.telegram_id)] || p.rating }]));
+  sf = new Map(data.filter(sfLevel).map((p) => [p.id, { player: p, level: sfLevel(p), elo: sfElo(sfLevel(p)) }]));
+  bots = new Map(data.filter((p) => !sfLevel(p)).map((p) => [p.id, { player: p, elo: STRENGTH[String(p.telegram_id)] || p.rating }]));
   return bots;
 };
 
-const isBot = (id) => bots.has(id);
+const isBot = (id) => bots.has(id) || sf.has(id);
 
 const list = async () => {
   await load();
@@ -65,14 +91,14 @@ const startGame = async (human, botId, base, inc, opts = {}) => {
   const g = await games.create({
     creatorId: human.id, timeBase: base, inc,
     whiteId: white ? human.id : botId, blackId: white ? botId : human.id,
-    rated: !opts.casual && !opts.unrated,
+    rated: !opts.casual && !opts.unrated && !opts.startFen && !sf.has(botId), startFen: opts.startFen || null,
     // Raqib topishda kelgan LIVO o'yinchisi: odam "Boshlash"ni bosguncha kutadi (o'zi tayyor)
     ready: !!opts.autoMatch
   });
   if (g.ready) g.ready.add(botId);
   g.vsBot = true;
   if (botElo) g.botElo = botElo;
-  if (opts.casual) g.hints = HINTS;
+  if (opts.casual || sf.has(botId)) g.hints = HINTS;
   g.joined.add(botId);
   maybeMove(g);
   return g;
@@ -90,12 +116,13 @@ const maybeMove = (g) => {
   const left = side === 'white' ? g.whiteMs : g.blackMs;
   // Odamga o'xshab o'ylash vaqti; dvigatel vaqti shu ichiga kiradi
   const think = ply < 2 ? 700 : Math.min(4000, Math.max(300, left / 45)) * (0.5 + Math.random());
-  const elo = g.botElo || bots.get(botId).elo;
+  const level = sf.get(botId)?.level ?? null;
+  const elo = g.botElo || (sf.get(botId) || bots.get(botId)).elo;
   setTimeout(async () => {
     try {
       if (g.status !== 'active' || g.moves.length !== ply || games.pendingReady(g)) return;
       const t0 = Date.now();
-      const uci = await engine.bestMove(g.chess.fen(), elo);
+      const uci = await engine.bestMove(g.chess.fen(), elo, { skill: level });
       const rest = think - (Date.now() - t0);
       if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       if (g.status !== 'active' || g.moves.length !== ply) return;
@@ -133,6 +160,7 @@ const onFinished = async (g) => {
 const init = async ({ telegram }) => {
   tg = telegram;
   await load().catch((e) => logger.warn(`Botlar yuklanmadi: ${e.message}`));
+  await ensureSf().catch((e) => logger.warn(`Stockfish darajalari: ${e.message}`));
   games.events.on('update', (g) => { try { maybeMove(g); } catch (_) { /* e'tiborsiz */ } });
   games.events.on('finished', (g) => { onFinished(g).catch((e) => logger.warn(`Bot Pro: ${e.message}`)); });
   // Dvigatelni oldindan tayyorlab qo'yamiz — birinchi o'yinchi kutib qolmasin
@@ -160,8 +188,8 @@ const rematch = async (g, human) => {
   const botId = [g.whiteId, g.blackId].find(isBot);
   if (!botId) return null;
   const wasWhite = g.whiteId === human.id;
-  const n = await startGame(human, g.botElo ? 'auto' : botId, g.timeBase, g.inc, { color: wasWhite ? 'black' : 'white', casual: !g.rated });
+  const n = await startGame(human, g.botElo ? 'auto' : botId, g.timeBase, g.inc, { color: g.startFen ? (wasWhite ? 'white' : 'black') : wasWhite ? 'black' : 'white', casual: !g.rated, startFen: g.startFen || null });
   return n;
 };
 
-module.exports = { init, list, load, startGame, isBot, hint, rematch, nearest, pickForMatch, PRO_DAYS };
+module.exports = { init, list, load, startGame, isBot, hint, rematch, nearest, pickForMatch, PRO_DAYS, sfList, sfElo, sfLevel, ensureSf, SF_MAX };

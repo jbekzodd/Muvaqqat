@@ -602,6 +602,7 @@ if (bot) {
     await answer(ctx, 'Bekor qilindi');
     await ctx.editMessageText('✖️ O\'yin bekor qilindi.').catch(() => {});
   }));
+  require('./eslatma').tugmalar(bot, safe, answer);
   bot.action('mno', safe(async (ctx) => { await answer(ctx, 'Mayli'); await ctx.deleteMessage().catch(() => {}); }));
 
   bot.action(/^ev:(ok|tr|no):([0-9a-f-]{36})$/, safe((ctx) => require('./events').decide(ctx, ctx.match[1], ctx.match[2])));
@@ -678,6 +679,7 @@ const startPlayBot = async () => {
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
   gamecard.init(bot.telegram);
+  require('./eslatma').start({ telegram: bot.telegram, base: baseUrl() });
   require('./tahlil').init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });
   require('./feed').init({ telegram: bot.telegram, username: bot.botInfo.username });
   refreshPodium().catch(() => {});

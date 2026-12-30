@@ -13,7 +13,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
 <script src="/intro/intro.js"></script>
-<script src="/intro/start.js"></script>
+<script src="/intro/start.js?v=2"></script>
 <script>
 // Telefonda ikki barmoq bilan kattalashtirish sahifani buzmasin: masshtab doim 1
 ['gesturestart', 'gesturechange'].forEach((e) => document.addEventListener(e, (ev) => ev.preventDefault(), { passive: false }));
@@ -21,10 +21,11 @@ document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.p
 document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
 </script>
 <script src="/play/ot3d.js" defer></script>
-<script src="/play/play-kit.js"></script>
+<script src="/play/play-kit.js?v=2"></script>
+<script src="/play/kartalar.js?v=1"></script>
 <script src="/play/analysis.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
 <style>
@@ -904,6 +905,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 .botav img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .botav i { position: absolute; left: 0; right: 0; bottom: 0; font: 800 7px/11px "Manrope", sans-serif; font-style: normal; letter-spacing: .6px; text-align: center; color: #fff; background: rgba(8, 20, 12, .72); }
 </style>
+<link href="/play/yangi.css?v=6" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -952,42 +954,38 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <section class="screen on" id="s-home">
     <div class="top">
       <button class="menubtn" id="menuBtn" aria-label="Menyu"><i></i><span class="badge" id="navUnread" hidden>0</span></button>
-      <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
-      <button class="pill coinpill" id="coinPill" title="Tangalar">🪙 <span id="coinN">0</span></button>
-      <button class="helpbtn" id="helpBtn" aria-label="Yordam">?</button>
-      <button class="pill" id="onlinePill" hidden title="Faqat siz ko'rasiz"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</button>
+      <button class="hme" id="tdMe" aria-label="Profilni ochish"><span class="av" id="tdAv">L</span></button>
+      <div class="hnm"><small><span id="hiTime">Salom</span><button class="pill" id="onlinePill" hidden title="Faqat siz ko'rasiz"><span class="live"></span><span id="online">—</span>&nbsp;onlayn</button></small><b id="tdName">O'yinchi</b></div>
+      <button class="pill coinpill" id="coinPill" title="Tangalar" aria-label="Tangalar"><img src="/play/rasm/tanga.webp" alt=""><span id="coinN">0</span></button>
+      <button class="helpbtn" id="helpBtn" aria-label="Yordam" hidden>?</button>
     </div>
 
     <!-- O'YNASH -->
     <div class="pane on" id="p-play">
-      <h1 class="big">Salom, <span id="hiName">do'stim</span>! <em>O'ynaymizmi?</em></h1>
-      <p class="sub">Raqib toping, do'stingizni chaqiring yoki botga qarshi mashq qiling.</p>
+      <button class="strip" id="tdStrip"><span class="rt" id="tdRating">—</span><span class="tx" id="tdSub">Haftalik liga</span><span class="fl off" id="stFl"><img src="/play/rasm/olov.webp" alt="Ketma-ket kunlar"><span id="stDays">0</span></span></button>
 
       <div class="news" id="news" hidden></div>
       <!-- Reklama joyi: /api/play/config banner bersa ko'rinadi (hozircha o'chiq) -->
       <a class="promo-slot" id="promoSlot" hidden target="_blank" rel="noopener"><img src="/brand/favicon-64.png" alt=""><div><b id="promoT"></b><small id="promoS"></small></div><span class="go">›</span></a>
 
-      <div class="playcard" style="margin-top:14px">
-        <h2>O'ynash</h2>
-        <p>Vaqtni tanlang, sizga darajangizga yaqin raqib topamiz.</p>
-        <div class="tcs" id="tcs"></div>
-        <button class="gobtn" id="goSeek"><svg class="i"><use href="#i-play"/></svg><span>Raqib topish<small id="goTc"></small></span></button>
-      </div>
+      <button class="big3 asosiy" id="goSeek"><span class="t" id="goTc"></span><b>Raqib topish</b><small>Darajangizga yaqin raqib bilan o'ynang</small><img class="art" src="/play/donalar/samarqand-knight-w.svg" alt=""></button>
+      <div class="vaqt"><div class="tcs" id="tcs"></div><div class="seg rtg" id="rtg" role="group" aria-label="O'yin turi"><button data-v="1">Reytingli</button><button data-v="0">Reytingsiz</button></div></div>
 
-      <div class="today" id="todayBox">
-        <button class="tdme" id="tdMe"><span class="av" id="tdAv">L</span><span><b id="tdName">O'yinchi</b><small id="tdSub">Haftalik liga</small></span><span class="tdr"><b id="tdRating">—</b><small>reyting</small></span></button>
-        <div class="tdgrid">
-          <button class="tdc fire" id="tdDaily"><span class="t">🔥 <b id="tdDays">0</b> kun ketma-ket</span><b>Kunning masalasi</b><small id="tdDailyS">Bugun boshlang: 1 ta masala</small></button>
-          <button class="tdc storm" id="tdStorm"><span class="t">⚡ Rekord: <b id="tdStormBest">0</b></span><b>Shturm</b><small>3 daqiqada nechta masala yechasiz?</small></button>
-        </div>
-        <button class="tdtour" id="tdTour" hidden><span class="ic">🏆</span><span><b id="tdTourT">Musobaqa</b><small id="tdTourS"></small></span><span class="go">›</span></button>
-        <a class="tdschool" href="/kurs" target="_blank" rel="noopener"><span class="ic">🎓</span><span><b>LIVO Chess Maktab</b><small>Ustoz bilan online darslar, 5 yoshdan. Bepul diagnostika darsi</small></span><span class="go">›</span></a>
-      </div>
+      <button class="rowc qizil" id="tFriend"><img src="/play/rasm/qilich.webp" alt=""><span><b>Do'stni jangga chaqiring</b><small>Siz belgilaysiz, do'stingiz shu doskaga qo'shiladi</small></span><span class="go">›</span></button>
       <button class="hotb" id="hotBanner" hidden></button>
-      <div class="tiles">
-        <button class="tile" id="tFriend"><span class="ic"><svg><use href="#i-users"/></svg></span><span class="arr">›</span><h4>Do'st bilan</h4><p>Ochiq o'yinlar va do'stni chaqirish</p></button>
-        <button class="tile" id="tBot"><span class="ic"><svg><use href="#i-bot"/></svg></span><span class="arr">›</span><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
+      <div id="todayBox">
+        <button class="big3 kok" id="tdDaily"><span class="t"><img src="/play/rasm/olov.webp" alt=""><span><span id="tdDays">0</span> kun ketma-ket</span></span><b>Kunning masalasi</b><small id="tdDailyS">Bugun boshlang: 1 ta masala</small><img class="art" src="/play/rasm/shoh.webp" alt=""></button>
+        <button class="big3 bin" id="tdStorm"><span class="t">Rekord: <span id="tdStormBest">0</span></span><b>Shturm</b><small>3 daqiqada nechta masala yechasiz?</small><img class="art" src="/play/rasm/shturm.webp" alt=""></button>
       </div>
+      <div class="tiles duo">
+        <button class="tile yash" id="tBot"><picture class="art"><source media="(prefers-reduced-motion: reduce)" srcset="/play/rasm/bot.webp"><img src="/play/rasm/bot-jonli.webp" alt=""></picture><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
+        <button class="tile kul" id="tPrep"><img class="art" src="/play/rasm/nishon.webp" alt=""><span class="lock" id="prepLock">MAX</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik</p></button>
+      </div>
+      <button class="rowc" id="tRep"><img src="/play/rasm/d-fil.webp" alt=""><span><b>Debyut repertuarlarim</b><small id="tRepS">O'z debyutlaringizni yig'ing</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tVaz"><img src="/play/rasm/d-rux.webp" alt=""><span><b>Vaziyatni davom ettirish</b><small>O'zingiz tering, kompyuterga qarshi o'ynang</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tdPlan"><img src="/play/rasm/reja.webp" alt=""><span><b>Bugungi vazifalar</b><small id="tdPlanS">Bajaring va tanga oling</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tdTour" hidden><img src="/play/rasm/kubok.webp" alt=""><span><b id="tdTourT">Musobaqa</b><small id="tdTourS"></small></span><span class="go">›</span></button>
+      <a class="rowc tdschool" href="/kurs" target="_blank" rel="noopener"><img src="/play/rasm/maktab.webp" alt=""><span><b>LIVO Chess Maktab</b><small>Ustoz bilan online darslar, 5 yoshdan. Bepul diagnostika darsi</small></span><span class="go">›</span></a>
       <!-- Bu ikki qator menyuda va pastki panelda bor, bosh ekranda takrorlanmasin (tugmalar JS uchun qoladi) -->
       <div class="tiles three" hidden>
         <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
@@ -999,9 +997,6 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
         <button class="tile" id="tFeed"><span class="ic"><svg><use href="#i-spark"/></svg></span><h4>Eng zo'r partiyalar</h4></button>
         <button class="tile" id="tLearn"><span class="ic"><svg><use href="#i-target"/></svg></span><h4>O'rganish yo'li</h4></button>
       </div>
-      <div class="tiles" style="grid-template-columns:1fr">
-        <button class="tile" id="tPrep" style="min-height:92px"><span class="ic"><svg><use href="#i-target"/></svg></span><span class="lock" id="prepLock">MAX</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik: debyutlari, uslubi, zaif joylari va qanday yutish mumkin</p></button>
-      </div>
     </div>
 
     <!-- BOT BILAN O'YNASH (alohida oyna) -->
@@ -1009,6 +1004,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
       <button class="backbtn" data-back>‹ Orqaga</button>
       <h1 class="big">Bot bilan <em>o'ynash</em></h1>
       <p class="sub">Bular LIVO'ning kompyuter raqiblari. Har biri o'z darajasida, odamga o'xshab o'ynaydi. Raqibni tanlang.</p>
+      <div id="sfBox"></div>
       <div class="ladder" id="ladderBox"></div>
       <button class="mylvl" id="myLevelBot"><span class="av"><svg class="i"><use href="#i-target"/></svg></span><div><b>Mening darajamda</b><small id="myLevelTxt">Bot reytingingizga moslashadi</small></div></button>
       <div id="botGroups"><div class="muted" style="margin-top:10px">Yuklanmoqda…</div></div>
@@ -1020,6 +1016,22 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
       <h1 class="big">Eng zo'r <em>partiyalar</em></h1>
       <p class="sub">LIVO o'yinchilarining so'nggi qiziq partiyalari. Yoqqanini ❤ bilan belgilang: ko'p yoqtirilgani yuqoriga chiqadi.</p>
       <div id="feedList"><div class="muted">Yuklanmoqda…</div></div>
+    </div>
+
+    <!-- DEBYUT REPERTUARLARIM -->
+    <div class="pane" id="p-rep">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Debyut repertuarlarim</h1>
+      <p class="sub">O'z variantlaringizni saqlang. Yodda qolishi uchun ilova ularni qayta so'rab turadi.</p>
+      <div id="repRoot"></div>
+    </div>
+
+    <!-- VAZIYAT QO'YISH -->
+    <div class="pane" id="p-vaz">
+      <button class="backbtn" data-back>‹ Orqaga</button>
+      <h1 class="big">Vaziyatni davom ettirish</h1>
+      <p class="sub">Donani tanlab, katakni bosing. Keyin shu vaziyatdan kompyuterga qarshi o'ynang.</p>
+      <div id="vazRoot"></div>
     </div>
 
     <!-- JONLI O'YINLAR -->
@@ -1123,8 +1135,10 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
     <!-- REJA: kunlik chek-list -->
     <div class="pane" id="p-plan">
+      <button class="backbtn" data-back="profile">‹ Profil</button>
       <h1 class="big">Bugungi <em>kundalik</em></h1>
       <p class="sub">Qolgan joydan davom eting va har kuni shu ishlarni bajaring. Har belgilangan ish uchun tanga olasiz (kuniga 3 tagacha).</p>
+      <div class="seriya" data-seriya></div>
       <button class="kcont" id="kCont"><span class="ic">♞</span><span><b id="kContT">Qolgan joydan davom eting</b><small id="kContS">Raqib toping yoki botga qarshi mashq qiling</small></span><span class="go">›</span></button>
       <div class="card plan-head"><div class="ring" id="planRing">0/0</div><div><b id="planTitle">Boshlaymiz!</b><small id="planSub">Bugun hali hech narsa belgilanmagan</small></div></div>
       <div class="label">Vazifalar</div>
@@ -1161,10 +1175,12 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
     <!-- REYTING: o'rnim, haftalik liga, eng kuchlilar -->
     <div class="pane" id="p-rating">
-      <h1 class="big"><em>Reyting</em></h1>
+      <div class="rkhero"><div class="sh"><img src="/play/rasm/kubok.webp" alt=""><div><h1>Reyting</h1><small id="rkDates">Peshqadamlar</small></div></div>
+        <div class="cd" id="rkCd" hidden><span>Hafta tugashiga</span><div><b>0</b>kun</div><div><b>00</b>soat</div><div><b>00</b>daq</div></div></div>
       <div class="rkme" id="rkMe"><span class="pl">—</span><span><b>Haftalik liga</b><small>Odam bilan o'ynab ochko yig'ing</small></span></div>
-      <div class="seg" id="rkSeg"><button data-v="league" class="on">Haftalik liga</button><button data-v="top">Eng kuchlilar</button></div>
-      <div id="rkLeague"><div class="muted">Yuklanmoqda…</div></div>
+      <div class="seg three" id="rkSeg"><button data-v="coins" class="on">Tangalar</button><button data-v="league">Liga</button><button data-v="top">Kuchlilar</button></div>
+      <div id="rkCoins"><div class="seg mini" id="rkPer"><button data-v="w" class="on">Shu hafta</button><button data-v="m">Shu oy</button></div><div id="rkCoinList"><div class="muted">Yuklanmoqda…</div></div></div>
+      <div id="rkLeague" hidden><div class="muted">Yuklanmoqda…</div></div>
       <div id="rkTop" hidden><div class="card list" id="rkTopList"><div class="muted">Yuklanmoqda…</div></div></div>
     </div>
 
@@ -1204,20 +1220,20 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
         <div class="stat"><b id="stD">0</b><span>Durang</span></div>
         <div class="stat l"><b id="stL">0</b><span>Mag'lub.</span></div>
       </div>
+      <div class="p3"><button id="pKarta"><img src="/play/rasm/toj.webp" alt=""><b>Kartam</b></button><button id="pLook"><img src="/play/donalar/samarqand-knight-w.svg" alt=""><b>Ko'rinish</b></button><button id="pEdit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><b>Tahrirlash</b></button></div>
+      <div id="pExtra"></div>
+      <button class="rowc" id="pPlan"><img src="/play/rasm/reja.webp" alt=""><span><b>Kundalik vazifalar</b><small id="pPlanS">Bugungi ishlar va oylik maqsad</small></span><span class="go">›</span></button>
+      <div class="seriya" data-seriya style="margin-top:20px"></div>
       <div class="label">Reyting o'zgarishi</div>
       <div class="card graph" id="graph"><div class="muted">Reytingli o'yinlardan keyin chiziq paydo bo'ladi.</div></div>
 
       <div class="label">Sozlamalar</div>
       <div class="card">
-        <div class="setrow"><span class="si" style="background:var(--g-green)">🎨</span><div class="tx">Taxta rangi</div>
-          <div class="boards" id="boards">
-            <button data-b="green" style="background:#75975a"></button><button data-b="blue" style="background:#7c9bb3"></button>
-            <button data-b="brown" style="background:#b58863"></button><button data-b="violet" style="background:#9a86d6"></button>
-          </div></div>
         <button class="switch" id="setSound" style="margin:10px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">🔊</span><div><b>Ovozlar</b><small>Yurish, urish, shoh va vaqt ovozi</small></div><span class="tg"></span></button>
         <button class="switch" id="setVoice" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🎙</span><div><b>Ovozli yordamchi</b><small>Bo'limlarda va tahlilda o'zbekcha ovoz</small></div><span class="tg"></span></button>
         <button class="switch" id="setPre" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-blue)">⏩</span><div><b>Bir nechta oldindan yurish</b><small>Raqib o'ylayotganda ketma-ket bir necha yurishni qo'yib qo'yasiz</small></div><span class="tg"></span></button>
         <button class="switch" id="setVibe" style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-violet)">📳</span><div><b>Tebranish</b><small>Yurishda telefon tebranadi</small></div><span class="tg"></span></button>
+        <button class="switch" id="setEsl" hidden style="margin:8px 0 0"><span class="si" style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--g-sun)">🔔</span><div><b>Kunlik eslatma</b><small>O'ynamagan kuningiz bot kechqurun bitta xabar yozadi</small></div><span class="tg"></span></button>
       </div>
 
       <div class="label">Qo'shimcha</div>
@@ -1234,19 +1250,9 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <div class="top">
       <button class="back" id="gBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
       <div style="font-weight:800" id="gTitle">O'yin</div>
-      <img class="ghorse" id="gHorse" src="/brand/livo-ot.png" alt="">
+      <img class="ghorse" id="gHorse" src="/brand/ot-asl-512.png" alt="">
+      <button class="pill geye" id="gEye" hidden><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>0</span></button>
       <div class="pill" id="gTc" style="font-size:13px">—</div>
-    </div>
-
-    <div id="gWait" class="card wait" hidden>
-      <div class="duel"><img class="w" src="/brand/livo-ot.png" alt=""><img class="b" src="/brand/livo-ot.png" alt=""></div>
-      <h3>O'yin ochildi</h3>
-      <div class="muted">O'yiningiz «Ochiq o'yinlar» ro'yxatida turibdi. Kimdir kirishi bilan doska ochiladi. Do'stingizni o'zingiz ham chaqirishingiz mumkin.</div>
-      <div class="codebox" id="gCode" hidden>—</div>
-      <div class="btns">
-        <button class="btn primary block" id="gShare"><svg class="i"><use href="#i-send"/></svg>Telegram'da do'stga yuborish</button>
-        <button class="btn danger block" id="gCancel">Bekor qilish</button>
-      </div>
     </div>
 
     <div id="gPlay">
@@ -1257,9 +1263,12 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
         <div class="cg-wrap board" id="board"></div>
         <div class="viewing" id="viewing" hidden>Oldingi yurish ko'rilmoqda</div>
         <div class="promo" id="promo" hidden><div class="box" id="promoBox"></div></div>
+        <!-- Do'st bilan bitta doska: belgilash, kutish va qo'shilish shu yerda, doskaning ustida -->
+        <div class="lob" id="lobBox" hidden></div>
       </div>
       <div class="player" id="pBottom"><div class="av"></div><div class="nm"><b></b><small></small><div class="caps"></div></div><button class="prechip" id="preChip" hidden></button><div class="clock">0:00</div></div>
       </div>
+      <div class="loblow" id="lobLow" hidden></div>
       <div class="glow" id="gLow">
       <div class="moves" id="moves"></div>
       <div class="nav">
@@ -1290,6 +1299,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
           <button class="btn sun wide" id="rRematch"><svg class="i"><use href="#i-repeat"/></svg><span>Qayta o'ynash</span></button>
           <button class="btn" id="rAnalyse"><svg class="i"><use href="#i-cpu"/></svg>Tahlil</button>
           <button class="btn" id="rNew"><svg class="i"><use href="#i-play"/></svg>Yangi raqib</button>
+          <button class="btn wide" id="rVideo" hidden>Videosini Telegramimga yuborish</button>
         </div>
       </div>
 
@@ -1356,14 +1366,15 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <button data-pane="play" class="on"><svg class="i"><use href="#i-play"/></svg>O'ynash</button>
   <button data-pane="puzzle"><svg class="i"><use href="#i-puzzle"/></svg>Masala</button>
   <button data-pane="rating"><svg class="i"><use href="#i-trophy"/></svg>Reyting</button>
-  <button data-pane="plan"><svg class="i"><use href="#i-list"/></svg>Kundalik<span class="badge" id="navPlan" hidden>!</span></button>
+  <button data-pane="profile"><svg class="i"><use href="#i-user"/></svg>Profil<span class="badge" id="navPlan" hidden>!</span></button>
 </nav>
 
 <div class="drawer-bg" id="drawerBg"></div>
 <aside class="drawer" id="drawer" aria-label="Menyu">
+  <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
   <button class="pcard" id="dProfile"><div class="av" id="mnAv">L</div><div><b id="mnName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
   <div class="pstats"><div><b id="dRating">—</b>Reyting</div><div><b id="dCoins">0</b>Tanga</div><div><b id="dGames">—</b>O'yinlar</div></div>
-  <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Kundalik pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
+  <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Profil pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
   <div class="mg-h">O'ynash</div>
   <div class="mg">
     <button class="mt" data-m="bots"><span class="ic">🤖</span>Botlar</button>
@@ -1379,6 +1390,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   </div>
   <div class="mg-h">Men</div>
   <div class="mg">
+    <button class="mt" data-m="plan"><span class="ic">✅</span>Kundalik vazifalar</button>
     <button class="mt" data-m="games"><span class="ic">📜</span>O'yinlarim</button>
     <button class="mt" data-m="friends"><span class="ic">💬</span>Do'stlar</button>
     <button class="mt" data-m="shop"><span class="ic">🪙</span>Do'kon</button>
@@ -1392,6 +1404,8 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 import { Chessground } from '/play/doska.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { voice } from '/play/voice.js';
+import { initQoshma } from '/play/qoshma.js?v=4';
+let Q = null; // tomoshabinlar, profil, kartalar, ko'rinish, vaziyat va repertuar (qoshma.js)
 
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
@@ -1436,7 +1450,8 @@ const knock = (vol = 0.9, f = 1600, dur = 0.045, at = 0) => {
     tone(f / 9, 0.06, 'sine', vol * 0.35, at);
   } catch (_) {}
 };
-const SFX = { move: 'move', capture: 'capture', castle: 'castle', check: 'check', pop: 'pop' };
+const SFX = Object.fromEntries(['move', 'move2', 'move3', 'move4', 'heavy', 'capture', 'capture2', 'castle', 'check', 'mate', 'fall', 'win', 'loss', 'draw', 'start', 'pop'].map((k) => [k, k]));
+const birov = (...l) => l[Math.floor(Math.random() * l.length)]; // bir xil ovoz ketma-ket takrorlanmasin
 const sfxBuf = {};
 const loadSfx = () => {
   if (!actx || loadSfx.on) return; loadSfx.on = true;
@@ -1458,18 +1473,25 @@ const sound = (kind) => {
   if (!settings.sound || !actx) return;
   // Yog'och dona taqillashi: qisqa shovqin + past "tuk" (o'zimizning ovozimiz)
   loadSfx();
-  if (kind === 'move') { playSfx('move') || knock(0.9, 1600, 0.045); }
+  if (kind === 'move') { playSfx(birov('move', 'move2', 'move3', 'move4')) || playSfx('move') || knock(0.9, 1600, 0.045); }
   else if (kind === 'castle') { playSfx('castle') || (knock(0.9, 1600, 0.045), knock(0.8, 1500, 0.045, 0.09)); }
-  else if (kind === 'capture') { playSfx('capture') || (knock(1.1, 1050, 0.065), knock(0.75, 1900, 0.04, 0.04)); }
+  else if (kind === 'heavy') { playSfx('heavy') || knock(1, 1200, 0.06); }
+  else if (kind === 'mate') { playSfx('mate') || (knock(1.1, 900, 0.08), tone(660, 0.3, 'sine', 0.14, 0.08)); }
+  else if (kind === 'fall') { playSfx('fall') || (knock(1, 700, 0.09), knock(0.6, 600, 0.09, 0.16)); }
+  else if (kind === 'loss') { playSfx('loss') || (tone(392, 0.2, 'sine', 0.16), tone(330, 0.3, 'sine', 0.16, 0.18)); }
+  else if (kind === 'draw') { playSfx('draw') || (tone(494, 0.2, 'sine', 0.14), tone(494, 0.25, 'sine', 0.14, 0.2)); }
+  else if (kind === 'capture') { playSfx(birov('capture', 'capture2')) || playSfx('capture') || (knock(1.1, 1050, 0.065), knock(0.75, 1900, 0.04, 0.04)); }
   else if (kind === 'check') { playSfx('check') || (knock(0.9, 1600, 0.045), tone(1320, 0.16, 'sine', 0.12, 0.07)); }
   else if (kind === 'pop') { playSfx('pop', 0.8) || (tone(880, 0.06, 'sine', 0.07), tone(1175, 0.09, 'sine', 0.06, 0.07)); }
   else if (kind === 'low') { tone(1200, 0.05, 'square', 0.08); }
-  else if (kind === 'start') { tone(523, 0.1); tone(659, 0.1, 'sine', 0.18, 0.1); tone(784, 0.16, 'sine', 0.18, 0.2); }
-  else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.11)); }
-  else if (kind === 'end') { tone(392, 0.2, 'sine', 0.16); tone(330, 0.3, 'sine', 0.16, 0.18); }
+  else if (kind === 'start') { if (playSfx('start')) return; tone(523, 0.1); tone(659, 0.1, 'sine', 0.18, 0.1); tone(784, 0.16, 'sine', 0.18, 0.2); }
+  else if (kind === 'win') { if (playSfx('win')) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.11)); }
   else if (kind === 'chat') { tone(880, 0.06, 'sine', 0.07); tone(1175, 0.09, 'sine', 0.06, 0.07); }
   else if (kind === 'notify') { tone(988, 0.08, 'sine', 0.14); tone(1318, 0.12, 'sine', 0.14, 0.09); }
 };
+
+// Yurish ovozi: mat, shoh, rokirovka, olish, og'ir dona (ferz, rux, shoh) va oddiy yurish boshqacha eshitiladi
+const yurOvoz = (m, check) => { const s = m?.san || ''; return /#/.test(s) ? 'mate' : check || /\+/.test(s) ? 'check' : /^O-O/.test(s) ? 'castle' : m?.captured ? 'capture' : 'qrk'.includes(m?.piece || '-') ? 'heavy' : 'move'; };
 
 // O'yin paytida ot vaqti-vaqti bilan yugurib chiqib ketadi va qaytib keladi
 const otQil = (cls, ms) => {
@@ -1488,7 +1510,7 @@ const otQil = (cls, ms) => {
   }, 6000 + Math.random() * 7000);
 })();
 
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07110a'); tg.setBackgroundColor('#07110a'); tg.disableVerticalSwipes?.(); } catch (_) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#10162b'); tg.setBackgroundColor('#10162b'); tg.disableVerticalSwipes?.(); } catch (_) {} }
 
 const REASONS = {
   mate: 'Mat', resign: "Taslim bo'ldi", timeout: 'Vaqt tugadi', stalemate: 'Pat', repetition: 'Uch marta takror',
@@ -1522,7 +1544,10 @@ const personaOf = (name) => {
   const keys = Object.keys(PERSONA); return PERSONA[keys[h % keys.length]];
 };
 const BOT_PH = new Set(Object.keys(PERSONA));
+// Stockfish libosi darajaga qarab: portret, doska va donalar bitta to'plamdan
+const sfKiyim = (n) => (n <= 6 ? 'zumrad' : n <= 13 ? 'samarqand' : 'olov');
 const robotAv = (name) => {
+  if (/^Stockfish/.test(name || '')) return `<span class="botav sf"><img src="/play/rasm/sf-${sfKiyim(Number(/ (\d+)-daraja/.exec(name)?.[1]) || 20)}.webp" alt="${esc(name)}" decoding="async"></span>`;
   if (BOT_PH.has(name)) return `<span class="botav"><img src="/play/bots/${String(name).toLowerCase().replace(/[^a-z]/g, '')}.webp" alt="${esc(name)}" decoding="async"><i>BOT</i></span>`;
   const p = personaOf(name);
   const H = p.hair; let back = '', front = '', extra = '';
@@ -1607,11 +1632,12 @@ const connect = () => {
 };
 
 // ================= Do'kon: skinlar LIVO tangalariga =================
-const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Farzin'], ['knight', 'Ot'], ['board', 'Doska'], ['badge', 'Nishon']];
+const SHOP_TABS = [['king', 'Shoh'], ['queen', 'Ferz'], ['knight', 'Ot'], ['board', 'Doska'], ['badge', 'Nishon']];
 const BOARD_COLORS = { 'board-yongoq': ['#e8c99b', '#9a6a3c'], 'board-muz': ['#e6f4fb', '#7fb3d1'], 'board-zumrad': ['#eaf3e2', '#5d9b6b'], 'board-tun': ['#a99cd0', '#4b3f78'] };
 let shopData = null; let shopTab = 'king'; let shopSheet = null; let shopConfirm = null; let shopGift = null; let giftTo = null;
+const skinSrc = (id, c) => `/play/skins/${id}-${c}.svg`;
 const shopPrev = (it) => {
-  if (it.slot === 'king' || it.slot === 'queen' || it.slot === 'knight') return `<img src="/play/skins/${it.id}-w.svg" alt=""><img src="/play/skins/${it.id}-b.svg" alt="">`;
+  if (it.slot === 'king' || it.slot === 'queen' || it.slot === 'knight') return `<img src="${skinSrc(it.id, 'w')}" alt=""><img src="${skinSrc(it.id, 'b')}" alt="">`;
   if (it.slot === 'board') { const [l, d] = BOARD_COLORS[it.id] || ['#eee', '#777']; return `<div class="bd" style="background:conic-gradient(${d} 0 25%, ${l} 0 50%, ${d} 0 75%, ${l} 0)"></div>`; }
   return `<span class="em">${esc(it.icon || '')}</span>`;
 };
@@ -1633,7 +1659,7 @@ const renderShop = () => {
     body.querySelector('#giftBack').onclick = () => { shopGift = null; giftTo = null; renderShop(); };
     return;
   }
-  body.innerHTML = `<p class="sub">Sizda <b>🪙 ${d.coins}</b> tanga. Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi. Bir raqib bilan kuniga faqat 1 ta o'yin tanga beradi.</p>
+  body.innerHTML = `<p class="sub">Skinlar uchun <b>${d.coins}</b> o'yin tangangiz bor.${me?.school ? ` Dars tangalaringiz (${me.school}) kitobga almashadi, skinga sarflanmaydi.` : ''} Odam bilan o'yindan keladi (kamida 20 yurish): yutish +${d.reward.win}, durang +${d.reward.draw}, mag'lubiyat +${d.reward.loss}. Kundalik ish +1. Kuniga ${d.dailyCap} tagacha, bugun ${d.earnedToday}. Bot bilan o'yin tanga bermaydi. Bir raqib bilan kuniga faqat 1 ta o'yin tanga beradi.</p>
     <div class="shop-tabs">${SHOP_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:-4px">${shopTab === 'board' ? "Doska rangi faqat sizga ko'rinadi." : shopTab === 'badge' ? "Nishon ismingiz yonida hammaga ko'rinadi." : "Siz o'ynagan har bir o'yinda raqibingiz ham ko'radi."}</p>
     <div class="shop-grid">${d.items.filter((i) => i.slot === shopTab).map((it) => {
@@ -1666,17 +1692,19 @@ const openShop = () => {
 };
 handlers.promo = (m) => {
   toast(m.text);
-  if (m.coins != null) $('coinN').textContent = m.coins;
+  if (m.coins != null) setCoins(m.coins);
   if (m.pro && me) me.pro = true;
   const inp = shopSheet?.querySelector('#promoCode'); if (inp) inp.value = '';
   if (shopSheet) send({ t: 'shop' });
 };
+// Tepada umumiy hisob turadi: o'yin tangasi va maktabdagi dars tangasi birga
+const setCoins = (n) => { if (me) me.coins = n; $('coinN').textContent = (n || 0) + (me?.school || 0); };
 $('coinPill').onclick = () => { haptic('move'); openCoins(); };
 $('helpBtn').onclick = () => { haptic('move'); helpSheet(); };
 handlers.shop = (m) => {
   shopData = m;
-  if (me) { me.coins = m.coins; me.equip = m.equip; }
-  $('coinN').textContent = m.coins;
+  if (me) me.equip = m.equip;
+  setCoins(m.coins);
   const b = m.equip.board; if (b) document.body.dataset.board = b.replace('board-', ''); else document.body.dataset.board = settings.board;
   if (m.kolWorn) { const k = KOL.find((i) => i.id === m.kolWorn); haptic('success'); toast(`✨ ${k?.name || 'Bezak'} kiyildi`); }
   if (m.bought) { const it = m.items.find((i) => i.id === m.bought); toast(`${it?.name || 'Skin'} sizniki! Kiyildi.`); }
@@ -1690,6 +1718,7 @@ const KOL = [
   { id: 'ramka-toj', name: 'Oltin toj ramka', kind: 'Profil ramkasi', need: 'puzzles', n: 50, icon: '👑' },
   { id: 'ot-sakrovchi', name: 'Sakrovchi ot', kind: 'Ot animatsiyasi', need: 'puzzles', n: 100, icon: '🐎' },
   { id: 'doska-yongoq', name: "Yong'oq doska", kind: 'Doska', need: 'wins', n: 10, board: ['#e8c99b', '#9a6a3c'], wear: 1 },
+  { id: 'knight-livo', name: 'LIVO oti', kind: 'Dona', need: 'wins', n: 25, img: '/play/skins/knight-livo-w.svg', wear: 1 },
   { id: 'fil-oltin', name: 'Oltin fil', kind: 'Dona', need: 'wins', n: 50, icon: '♝' },
   { id: 'knight-oltin', name: 'Oltin ot', kind: 'Dona', need: 'wins', n: 100, img: '/play/skins/knight-oltin-w.svg', wear: 1 },
   { id: 'nishon-olov', name: 'Olov nishon', kind: 'Nishon', need: 'streak', n: 7, icon: '🔥', wear: 1 },
@@ -1733,9 +1762,8 @@ const openKolleksiya = () => {
 handlers.kolleksiya = (m) => renderKol(m);
 handlers.gift = (m) => { toast(`🎁 ${m.from} sizga sovg'a qildi: ${m.item}`); sound('notify'); };
 handlers.coins = (m) => {
-  if (me) me.coins = m.coins;
-  $('coinN').textContent = m.coins;
-  toast(`+${m.add} tanga 🪙`);
+  setCoins(m.coins);
+  toast(m.why === 'aniq' ? `Aniq o'yin uchun +${m.add} tanga` : `+${m.add} tanga 🪙`);
 };
 
 // ================= Onlayn o'yinchilar (faqat ega/admin) =================
@@ -1752,11 +1780,10 @@ handlers.onlinelist = (m) => {
 let CONTROLS = [[60, 0], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10]];
 let pickedTc = window.LivoKit.normalizeTc(store.get('tc', [300, 0]));
 handlers.me = (m) => {
-  me = m.player; $('conn').hidden = true; document.body.classList.remove('watch');
-  $('hiName').textContent = (me.name || 'do\'stim').split(' ')[0];
-  $('coinN').textContent = me.coins ?? 0;
-  if (me.equip?.board) document.body.dataset.board = me.equip.board.replace('board-', '');
-  isAdmin = !!m.admin;
+  const birinchi = !me; me = m.player; renderSettings(); $('conn').hidden = true; document.body.classList.remove('watch');
+  setCoins(me.coins ?? 0);
+  if (me.equip?.board && !store.get('boardOwn', false)) document.body.dataset.board = me.equip.board.replace('board-', '');
+  isAdmin = !!m.admin; Q?.onMe();
   $('onlinePill').hidden = !isAdmin;
   if (isAdmin && m.online) $('online').textContent = m.online;
   if (me.livoId) $('myCode').textContent = me.livoId.replace(/(\d{4})(\d{4})/, '$1 $2');
@@ -1766,16 +1793,16 @@ handlers.me = (m) => {
   const q = queue; queue = []; q.forEach(send);
   send({ t: 'mine' }); send({ t: 'top' }); send({ t: 'bots' }); send({ t: 'friends' }); send({ t: 'feed' }); send({ t: 'league' });
   renderToday(); loadTodayTour();
-  if (game.id) send({ t: 'open', id: game.id });
+  if (game.id) send({ t: 'open', id: game.id, look: 1 });
+  else if (birinchi && pane !== 'play') setPane(pane); // havoladan ochilgan bo'lim ulanishdan oldin chizilgan: endi ma'lumoti bilan qayta
 };
 handlers.toast = (m) => toast(m.text);
 
 handlers.error = (m) => {
-  shareOnCreate = 0;
   if (m.code === 'auth') {
     spectator = true; queue = []; document.body.classList.add('mehmon');
     send({ t: 'feed' });
-    if (game.id) { send({ t: 'open', id: game.id }); return; }
+    if (game.id) { send({ t: 'open', id: game.id, look: 1 }); return; }
     connOpenTg();
     return;
   }
@@ -1821,8 +1848,8 @@ const setPane = (p) => {
   pane = p;
   voice.stop(); // boshqa bo'limga o'tilsa eski gap darhol to'xtaydi
   if (PANE_VOICE[p]) voice.once(PANE_VOICE[p]);
-  document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === p));
-  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect', 'road']) $('p-' + id).classList.toggle('on', id === p);
+  document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.pane === (p === 'plan' ? 'profile' : p)));
+  for (const id of ['play', 'tour', 'plan', 'prep', 'friends', 'profile', 'bots', 'top', 'games', 'puzzle', 'rating', 'feed', 'live', 'learn', 'coords', 'collect', 'road', 'rep', 'vaz']) $('p-' + id).classList.toggle('on', id === p);
   if (p === 'puzzle') pz.open();
   if (p === 'play') { renderToday(); loadTodayTour(); }
   if (p === 'rating') openRating();
@@ -1830,6 +1857,8 @@ const setPane = (p) => {
   if (p === 'live') { if (me) send({ t: 'live' }); else loadLiveHttp(); }
   if (p === 'learn') { renderLearn(); send({ t: 'ladder' }); }
   if (p === 'prep') openPrep();
+  if (p === 'rep') Q.openRep();
+  if (p === 'vaz') Q.openVaz();
   if (p === 'collect') cl.open();
   if (p === 'road') rd.open();
   if (p === 'coords') { if (!cg2.fromLearn) cgSetLevel(0); cg2.fromLearn = false; }
@@ -1856,7 +1885,7 @@ const pinTabbar = () => {
 try { tg?.onEvent?.('viewportChanged', pinTabbar); } catch (_) {}
 window.addEventListener('resize', pinTabbar);
 pinTabbar();
-document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { haptic('move'); setPane('play'); }; });
+document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { haptic('move'); setPane(b.dataset.back || 'play'); }; });
 $('tTop').onclick = () => { haptic('move'); setPane('top'); send({ t: 'top' }); };
 $('tGames').onclick = () => { haptic('move'); setPane('games'); send({ t: 'mine' }); };
 $('tTour').onclick = () => { haptic('move'); setPane('tour'); };
@@ -1871,7 +1900,7 @@ const route = () => {
   if (h.get('t')) return openTournament(h.get('t'));
   if (h.get('dm')) return openDm(h.get('dm'));
   if (game.id) { send({ t: 'close', id: game.id }); game.id = null; game.state = null; }
-  dm.with = null;
+  lobClose(); dm.with = null;
   show('home');
   if (me) { send({ t: 'mine' }); send({ t: 'top' }); }
   tg?.BackButton?.hide();
@@ -1879,7 +1908,7 @@ const route = () => {
   if (h.has('musobaqa') || sp === 'musobaqa') { if (typeof setPane === 'function') setPane('tour'); }
   // Botdagi tugmalar: /play/#v=feed yoki startapp=v_feed
   const v = h.get('v') || (sp.startsWith('v_') ? sp.slice(2) : '');
-  if (['feed', 'live', 'learn', 'coords', 'collect', 'road', 'puzzle', 'rating', 'plan', 'tour'].includes(v)) {
+  if (['feed', 'live', 'learn', 'coords', 'collect', 'road', 'puzzle', 'rating', 'plan', 'tour', 'rep', 'vaz', 'profile'].includes(v)) {
     history.replaceState(null, '', location.pathname + location.search);
     setTimeout(() => setPane(v), 0);
   }
@@ -1934,6 +1963,7 @@ const renderControls = () => bindTcPicker($('tcs'), pickedTc, (tc) => {
 });
 renderControls();
 
+let lobbyTimer = null; // ochiq o'yinlar ro'yxatini yangilab turadi
 let seekTimer = null, seekStart = 0, seekView = null;
 const closeSeekView = () => { seekView?.remove(); seekView = null; };
 const stopSeek = (tell = true) => { clearInterval(seekTimer); seekTimer = null; if (tell) send({ t: 'unseek' }); closeSeekView(); };
@@ -1969,23 +1999,104 @@ const startSeek = (base = pickedTc[0], inc = pickedTc[1]) => {
   seekView.querySelector('#seekCancel').onclick = () => stopSeek();
   const inv = seekView.querySelector('#seekBuddy');
   if (inv) inv.onclick = () => { stopSeek(); send({ t: 'botgame', botId: buddy.id, base, inc, color: 'random' }); };
-  send({ t: 'seek', base, inc });
+  send({ t: 'seek', base, inc, rated: store.get('rated', true) });
 };
 handlers.seeking = (m) => { const el = seekView?.querySelector('#seekInfo'); if (el && Date.now() - seekStart < 5000) el.textContent = `Navbatda o'yinchilar: ${m.n}`; };
 handlers.unseeked = () => {};
 $('goSeek').onclick = () => startSeek();
+const drawRtg = () => { const r = store.get('rated', true); $('rtg').querySelectorAll('button').forEach((b) => { const on = (b.dataset.v === '1') === r; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+$('rtg').querySelectorAll('button').forEach((b) => { b.onclick = () => { haptic('move'); store.set('rated', b.dataset.v === '1'); drawRtg(); }; }); drawRtg();
 
-// Karta xonasi: guruhga tashlangan kartani birinchi ochgan ikki kishi bitta doskada o'ynaydi
+// ================= Do'st bilan BITTA doska =================
+// Birinchi odam doska ustida vaqt va rangni belgilaydi, ikkinchisiga faqat "Qo'shilish" chiqadi.
+// Karta tashlanganda, havola yuborilganda va "Do'stni jangga chaqiring" bosilganda yo'l bir xil.
+const lob = { mode: null, card: false, color: 'random', join: null }; // mode: setup | host | guest
+const TC_CHIPS = [[60, 0], [180, 2], [300, 0], [600, 0], [900, 10]];
+const lobClose = () => { lob.mode = null; clearInterval(lobbyTimer); $('lobBox').hidden = true; $('lobLow').hidden = true; $('lobLow').replaceChildren(); $('s-game').classList.remove('lobon'); };
+const lobOpen = (mode, html, low = '') => {
+  lob.mode = mode; $('s-game').classList.add('lobon');
+  $('lobBox').innerHTML = `<div class="lobc">${html}</div>`; $('lobBox').hidden = false;
+  $('lobLow').innerHTML = low; $('lobLow').hidden = !low;
+  requestAnimationFrame(gameLayout);
+};
+const lobPiece = (c) => `<span class="cg-wrap"><piece class="king ${c}"></piece></span>`;
+const openSetup = (card = false) => {
+  if (!me) { toast('Avval Telegram orqali oching'); return; }
+  if (game.id) send({ t: 'close', id: game.id });
+  game.id = null; game.state = null; game.hint = null; game.preq = []; game.free = null; game.lay = null; game.color = null;
+  lob.card = card; lob.color = 'random';
+  show('game'); tg?.BackButton?.show(); needBoard();
+  $('gPlay').hidden = false; $('result').hidden = true; $('gOver').hidden = true; $('offer').hidden = true; $('viewing').hidden = true; $('preChip').hidden = true; setChat(false); $('readyBox')?.remove();
+  $('gTitle').textContent = "Do'st bilan o'yin";
+  const none = { white: [], black: [] };
+  fillPlayer($('pTop'), null, 'black', {}, none); fillPlayer($('pBottom'), me, 'white', {}, none);
+  $('pTop').querySelector('b').textContent = "Do'stingiz"; $('pTop').querySelector('small').textContent = "Shu doskaga qo'shiladi";
+  game.cg.set({ fen: new Chess().fen(), orientation: 'white', lastMove: undefined, check: false, movable: { color: undefined, dests: new Map() }, premovable: { enabled: false } }); game.cg.setAutoShapes([]);
+  const draw = () => {
+    const chip = TC_CHIPS.some(([b, i]) => b === pickedTc[0] && i === pickedTc[1]);
+    $('gTc').textContent = tcName(...pickedTc);
+    for (const el of [$('pTop'), $('pBottom')]) el.querySelector('.clock').textContent = fmtClock(pickedTc[0] * 1000);
+    lobOpen('setup', `<h3>O'yinni belgilang</h3>
+      <div class="lobt">${TC_CHIPS.map(([b, i]) => `<button data-tc="${b},${i}" class="${b === pickedTc[0] && i === pickedTc[1] ? 'on' : ''}">${tcName(b, i)}</button>`).join('')}<button data-tc="x" class="${chip ? '' : 'on'}">${chip ? 'Boshqa' : tcName(...pickedTc)}</button></div>
+      <div class="lobs">${[['white', 'Oq'], ['random', 'Farqsiz'], ['black', 'Qora']].map(([k, n]) => `<button data-c="${k}" class="${lob.color === k ? 'on' : ''}">${k === 'random' ? lobPiece('white') + lobPiece('black') : lobPiece(k)}<span>${n}</span></button>`).join('')}</div>
+      <div class="lobt lobr">${[[true, 'Reytingli'], [false, 'Reytingsiz']].map(([v, n]) => `<button data-rt="${v ? 1 : 0}" class="${store.get('rated', true) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <button class="lobgo" id="lobGo">O'ynash</button>`,
+    card ? `<p class="lobn">Siz vaqtni belgilaysiz. Kartani keyin ochgan odam shu doskaga <b>Qo'shilish</b>ni bosib kiradi, qolganlar tomosha qiladi.</p>`
+      : `<div class="label">Kutayotganlar</div><div class="lobbies" id="lobbyList"><div class="muted" style="padding:10px 2px">Yuklanmoqda…</div></div>`);
+    $('lobBox').querySelectorAll('[data-tc]').forEach((b) => { b.onclick = () => {
+      haptic('move');
+      if (b.dataset.tc !== 'x') { pickedTc = b.dataset.tc.split(',').map(Number); store.set('tc', pickedTc); renderControls(); draw(); return; }
+      const sh = openSheet('<h3>Vaqtni tanlang</h3><div class="tcs tcpick" id="lobTc"></div><button class="btn green block" id="lobTcOk" style="margin-top:14px">Tanlash</button>');
+      let tc = pickedTc; bindTcPicker(sh.querySelector('#lobTc'), tc, (v) => { tc = v; });
+      sh.querySelector('#lobTcOk').onclick = () => { closeSheet(); pickedTc = tc; store.set('tc', tc); renderControls(); draw(); };
+    }; });
+    $('lobBox').querySelectorAll('[data-rt]').forEach((b) => { b.onclick = () => { haptic('move'); store.set('rated', b.dataset.rt === '1'); drawRtg(); draw(); }; });
+    $('lobBox').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { haptic('move'); lob.color = b.dataset.c; draw(); }; });
+    $('lobGo').onclick = () => { haptic('move'); unlockAudio(); $('lobGo').disabled = true; setTimeout(() => { const b = $('lobGo'); if (b) b.disabled = false; }, 4000);
+      send({ t: card ? 'card' : 'create', base: pickedTc[0], inc: pickedTc[1], color: lob.color, rated: store.get('rated', true) }); };
+    clearInterval(lobbyTimer);
+    if (!card) { send({ t: 'lobbies' }); lobbyTimer = setInterval(() => { if (lob.mode === 'setup') send({ t: 'lobbies' }); }, 4000); }
+  };
+  draw();
+};
+// Kutilayotgan o'yin: egasi kutadi, boshqasi qo'shiladi
+const renderLobby = (st, mineColor) => {
+  const hostSide = st.white ? 'white' : 'black'; const host = st[hostSide]; const mySide = mineColor || (hostSide === 'white' ? 'black' : 'white');
+  const none = { white: [], black: [] }; const topSide = mySide === 'white' ? 'black' : 'white';
+  for (const k of ['actions', 'offer', 'viewing', 'preChip', 'result']) $(k).hidden = true;
+  fillPlayer($('pTop'), st[topSide] || null, topSide, st, none); fillPlayer($('pBottom'), mineColor ? st[mySide] : me, mySide, st, none);
+  if (mineColor) { $('pTop').querySelector('b').textContent = "Do'stingiz"; $('pTop').querySelector('small').textContent = 'Kutilmoqda…'; }
+  $('gTitle').textContent = "Do'st bilan o'yin"; $('moves').replaceChildren();
+  game.cg.set({ fen: st.fen || new Chess().fen(), orientation: mySide, lastMove: undefined, check: false, movable: { color: undefined, dests: new Map() }, premovable: { enabled: false } });
+  const t = `${tcName(st.timeBase, st.inc)} · ${KIND[tcKind(st.timeBase)]} · ${st.rated ? 'reytingli' : 'reytingsiz'}`; const rang = (c) => (c === 'white' ? 'Oq' : 'Qora');
+  if (mineColor) {
+    if (lob.mode === 'host' && lob.id === st.id) return;
+    lob.id = st.id;
+    lobOpen('host', `<div class="lobw"><i></i><i></i><i></i></div><h3>Do'stingiz kutilmoqda</h3><p>${t} · siz ${rang(mineColor).toLowerCase()} donalarda</p>
+      ${st.cardRoom ? "<p>Kartani ochgan odam shu doskaga qo'shiladi.</p>" : '<button class="lobgo" id="lobShare">Telegram\'da yuborish</button><button class="lobb" id="lobInv">LIVO\'dagi do\'stni chaqirish</button>'}
+      <button class="lobb no" id="lobCancel">Bekor qilish</button>`);
+    if (!st.cardRoom) { $('lobShare').onclick = () => { haptic('move'); shareLobby(st); }; $('lobInv').onclick = () => inviteSheet(st); }
+    $('lobCancel').onclick = () => { send({ t: 'resign', id: st.id }); if (lob.card || st.cardRoom) openSetup(true); else goHome(); };
+    return;
+  }
+  const join = () => { if (!me) { toast("Qo'shilish uchun botni Telegram orqali oching"); return; } haptic('move'); unlockAudio(); const b = $('lobJoin'); if (b) { b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); } send({ t: 'joingame', id: st.id }); };
+  if (lob.mode !== 'guest' || lob.id !== st.id) {
+    lob.id = st.id;
+    lobOpen('guest', `<div class="loba av" id="lobAv">${esc((host?.name || '?')[0].toUpperCase())}</div><h3>${esc(host?.name || "Do'stingiz")} sizni kutyapti</h3>
+      <div class="lobf"><span>${t}</span><span>Siz: ${rang(mySide).toLowerCase()}</span></div>
+      <button class="lobgo" id="lobJoin">Qo'shilish</button>`, `<p class="lobn">Vaqt va rangni ${esc(host?.name || "do'stingiz")} belgilagan. O'yin Qo'shilishni bosishingiz bilan boshlanadi.</p>`);
+    setAva($('lobAv'), host); $('lobJoin').onclick = join;
+  }
+  if (lob.join === st.id) { lob.join = null; join(); }
+};
+const goGame = (id) => { if (location.hash === '#g=' + id) openGame(id); else location.hash = 'g=' + id; };
 let cardHandled = false;
 handlers.cardroom = (m) => {
-  if (cardHandled) return; cardHandled = true;
-  if (m.state !== 'empty') { send({ t: 'card' }); return; }
-  let tc = pickedTc;
-  const sh = openSheet(`<h3>♞ Bu kartani birinchi bo'lib ochdingiz</h3>
-    <p class="sub">Vaqtni tanlang. Kartani keyingi ochgan odam raqibingiz bo'ladi, qolganlar o'yinni tomosha qiladi.</p>
-    <div class="tcs tcpick" id="cardTc"></div><button class="btn green block" id="cardGo" style="margin-top:12px">✅ Boshlash</button>`);
-  bindTcPicker(sh.querySelector('#cardTc'), tc, (v) => { tc = v; sh.querySelector('#cardGo').textContent = `✅ Boshlash · ${tcName(...v)}`; });
-  sh.querySelector('#cardGo').onclick = () => { closeSheet(); pickedTc = tc; store.set('tc', tc); send({ t: 'card', base: tc[0], inc: tc[1] }); };
+  const first = !cardHandled; cardHandled = true; lob.card = true;
+  if (m.state === 'empty') { if (first || lob.mode === 'guest') openSetup(true); return; }
+  if (m.id === game.id || !(first || lob.mode === 'setup')) return;
+  if (!first && m.host) toast(`${m.host.name} o'yinni belgiladi`);
+  goGame(m.id);
 };
 handlers.created = (m) => { if (seekTimer || seekView) stopSeek(false); closeSheet(); location.hash = 'g=' + m.id; };
 
@@ -1996,7 +2107,7 @@ const introSheet = () => {
     <p class="sub" style="text-align:center">Telegram ichida shaxmat: do'stlar, botlar va reyting</p>
     <div class="intro-cards">
       <div data-go="seek" role="button"><i class="ln"><svg class="i"><use href="#i-play"/></svg></i><span><b>Raqib topish</b><small>Vaqtni tanlang, darajangizga yaqin raqib bilan o'ynang</small></span></div>
-      <div data-go="friend" role="button"><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Ochiq o'yin yarating yoki ro'yxatdagi o'yinga kiring</small></span></div>
+      <div data-go="friend" role="button"><i class="ln"><svg class="i"><use href="#i-users"/></svg></i><span><b>Do'st bilan</b><small>Siz belgilaysiz, do'stingiz shu doskaga qo'shiladi</small></span></div>
       <div data-go="bot" role="button"><i class="ln"><svg class="i"><use href="#i-knight"/></svg></i><span><b>O'quv o'yini</b><small>Maslahat va yurishni qaytarish bilan, reytingsiz</small></span></div>
       <div data-go="profile" role="button"><i class="ln"><svg class="i"><use href="#i-trophy"/></svg></i><span><b>Reyting</b><small>Har g'alaba reytingni oshiradi, profilda grafik bor</small></span></div>
     </div>
@@ -2008,60 +2119,34 @@ const introSheet = () => {
   const GO = { seek: () => startSeek(), friend: () => friendSheet(), bot: () => { setPane('bots'); send({ t: 'bots' }); }, profile: () => setPane('profile') };
   sh.querySelectorAll('[data-go]').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { haptic('move'); closeSheet(); setTimeout(GO[el.dataset.go], 60); }; });
 };
-document.querySelectorAll('.brand').forEach((b) => { b.onclick = introSheet; });
+document.querySelectorAll('.brand').forEach((b) => { b.onclick = () => { closeMenu(); introSheet(); }; });
 
-// ================= Do'st bilan: lobbi / kod / chaqirish =================
-const friendSheet = () => {
-  voice.once('05-oynash-dost');
-  const sh = openSheet(`<h3>Do'st bilan o'ynash</h3><p class="sub">Vaqt: <b>${tcName(...pickedTc)}</b> (O'ynash kartasida o'zgartiriladi)</p>
-    <button class="opt" id="fCreate"><span class="oi ln"><svg class="i"><use href="#i-home"/></svg></span><div><b>Ochiq o'yin yaratish</b><small>Ro'yxatda ko'rinadi, birinchi kirgan odam bilan boshlanadi</small></div></button>
-    <button class="opt" id="fShare"><span class="oi ln"><svg class="i"><use href="#i-send"/></svg></span><div><b>Telegram'da do'stga yuborish</b><small>Do'stingizni tanlaysiz, u bitta bosishda o'yinga kiradi</small></div></button>
-    <button class="opt" id="fInvite"><span class="oi ln"><svg class="i"><use href="#i-userplus"/></svg></span><div><b>Do'stni chaqirish</b><small>LIVO'dagi do'stingizga bir bosishda taklif</small></div></button>
-    <div class="label" style="margin:14px 0 6px">Ochiq o'yinlar</div><div class="lobbies" id="lobbyList"><div class="muted" style="padding:10px 2px">Yuklanmoqda…</div></div>`);
-  sh.querySelector('#fCreate').onclick = () => { closeSheet(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
-  sh.querySelector('#fShare').onclick = () => { closeSheet(); shareOnCreate = Date.now(); send({ t: 'create', base: pickedTc[0], inc: pickedTc[1] }); };
-  sh.querySelector('#fInvite').onclick = inviteSheet;
-  send({ t: 'lobbies' });
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(() => { if (!document.getElementById('lobbyList')) { clearInterval(lobbyTimer); return; } send({ t: 'lobbies' }); }, 4000);
-};
-let lobbyTimer = null;
+// ================= Do'st bilan: havola / chaqirish =================
+const friendSheet = () => { voice.once('05-oynash-dost'); openSetup(false); };
 handlers.lobbies = (m) => {
   const box = document.getElementById('lobbyList'); if (!box) return;
-  if (!m.list?.length) { box.innerHTML = `<div class="muted" style="padding:10px 2px">Hozircha ochiq o'yin yo'q. «Ochiq o'yin yaratish»ni bosing — boshqalar ko'radi.</div>`; return; }
-  box.innerHTML = m.list.map((l) => `<button class="lobby" data-id="${esc(l.id)}"><span class="av">${esc((l.host?.name || '?').trim().charAt(0).toUpperCase())}</span><span class="lb-n"><b>${esc(l.host?.name || "O'yinchi")}</b><small>${l.host?.rating ?? ''} · ${tcName(l.base, l.inc)}${l.rated ? ' · reytingli' : ''}</small></span><span class="go">Kirish</span></button>`).join('');
-  box.querySelectorAll('.lobby').forEach((b) => { b.onclick = () => { haptic('move'); closeSheet(); clearInterval(lobbyTimer); location.hash = 'g=' + b.dataset.id; }; });
+  if (!m.list?.length) { box.innerHTML = `<div class="muted" style="padding:10px 2px">Hozir kutayotgan odam yo'q. O'ynash tugmasini bosing, do'stingiz qo'shiladi.</div>`; return; }
+  box.innerHTML = m.list.map((l) => `<button class="lobby" data-id="${esc(l.id)}"><span class="av">${esc((l.host?.name || '?').trim().charAt(0).toUpperCase())}</span><span class="lb-n"><b>${esc(l.host?.name || "O'yinchi")}</b><small>${l.host?.rating ?? ''} · ${tcName(l.base, l.inc)}${l.rated ? ' · reytingli' : ''}</small></span><span class="go">Qo'shilish</span></button>`).join('');
+  box.querySelectorAll('.lobby').forEach((b) => { b.onclick = () => { haptic('move'); lob.join = b.dataset.id; goGame(b.dataset.id); }; });
 };
 // Lobbi havolasini Telegram'dagi do'stga yuborish (Telegram o'z ro'yxatini ochadi)
-let shareOnCreate = 0; // "do'stga yuborish" bosilgan vaqt: faqat 10 soniya ichida ochilgan o'yin uchun
 const shareLobby = (st) => {
   if (!st?.id) return;
   if (!window.LIVO_BOT) { toast('Bir soniyadan keyin qayta bosing'); return; }
   const link = `https://t.me/${window.LIVO_BOT}?start=g_${st.id}`;
-  const text = `${me?.name || "Do'stingiz"} sizni LIVO Chess'da ${tcName(st.timeBase, st.inc)} o'yinga chaqiryapti — bosing, o'yin darrov ochiladi`;
+  const text = `${me?.name || "Do'stingiz"} sizni LIVO Chess'da ${tcName(st.timeBase, st.inc)} o'yinga chaqiryapti — bosing va shu doskaga qo'shiling`;
   const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
   if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
-const codeSheet = () => {
-  const sh = openSheet(`<h3>Lobbi kodini kiriting</h3><p class="sub">Do'stingiz aytgan 8 ta raqam</p>
-    <input class="codein" id="cIn" inputmode="numeric" maxlength="8" placeholder="00000000" autocomplete="off">
-    <button class="btn green block" id="cGo" style="margin-top:12px">Kirish</button>`);
-  const inp = sh.querySelector('#cIn'); setTimeout(() => inp.focus(), 50);
-  inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 8); };
-  sh.querySelector('#cGo').onclick = () => {
-    if (inp.value.length !== 8) { toast("Kod 8 ta raqamdan iborat"); return; }
-    send({ t: 'joincode', code: inp.value });
-  };
-};
-const inviteSheet = () => {
+const inviteSheet = (st) => {
   const list = friends.filter((f) => f.status === 'accepted');
-  const sh = openSheet(`<h3>Kimni chaqiramiz?</h3><p class="sub">${tcName(...pickedTc)} · do'stingizga ilova ichida taklif boradi</p>
+  const sh = openSheet(`<h3>Kimni chaqiramiz?</h3><p class="sub">${tcName(st.timeBase, st.inc)} · do'stingizga ilova ichida taklif boradi</p>
     <div id="invList">${list.length ? '' : '<div class="empty"><span class="e">🫂</span>Hali do\'stingiz yo\'q. "Do\'stlar" bo\'limida kod orqali qo\'shing.</div>'}</div>`);
   const box = sh.querySelector('#invList');
   for (const f of list) {
     const b = document.createElement('button'); b.className = 'opt';
     b.innerHTML = `<span class="oi" style="background:${avColor(f.player.name)};color:#fff;font-weight:800">${esc(f.player.name[0] || '?')}</span><div><b>${esc(f.player.name)}${f.online ? ' <span class="fr"><span class="on-dot"></span></span>' : ''}</b><small>${f.online ? 'Onlayn' : 'Hozir ilovada emas'}</small></div>`;
-    b.onclick = () => { closeSheet(); send({ t: 'invite', to: f.player.id, base: pickedTc[0], inc: pickedTc[1] }); };
+    b.onclick = () => { closeSheet(); send({ t: 'invite', to: f.player.id, id: st.id }); toast(`${f.player.name} chaqirildi`); };
     box.appendChild(b);
   }
 };
@@ -2083,13 +2168,13 @@ const BOT_LEVELS = [
   { name: 'Kuchli', color: '#ef4444', max: 99999 }
 ];
 const botSheet = (b) => {
-  const auto = b === 'auto';
-  const title = auto ? 'Mening darajamdagi bot' : `${b.name} · ${b.strength}`;
+  const auto = b === 'auto'; const sf = !!b.level;
+  const title = auto ? 'Mening darajamdagi bot' : sf ? `Stockfish 19 · ${b.level}-daraja` : `${b.name} · ${b.strength}`;
   let color = 'random', tc = window.LivoKit.normalizeTc(pickedTc || [300, 0]), casual = store.get('casual', true);
-  const sh = openSheet(`<h3>${esc(title)}</h3><p class="sub">${auto ? `Bot sizning reytingingizda (${me?.rating || '—'}) o'ynaydi.` : 'Bot shu darajada o\'ynaydi.'}</p>
+  const sh = openSheet(`<h3>${esc(title)}</h3><p class="sub">${auto ? `Bot sizning reytingingizda (${me?.rating || '—'}) o'ynaydi.` : sf ? `${b.level === 20 ? 'Cheklovsiz, eng yuqori kuch' : `Taxminan ${b.elo} reyting`}. Reytingingiz o'zgarmaydi, 3 ta maslahat va yurishni qaytarish bor.` : 'Bot shu darajada o\'ynaydi.'}</p>
     <div class="seg" id="bCol"><button data-v="white">♔ Oq</button><button data-v="random" class="on">🎲 Tasodifiy</button><button data-v="black">♚ Qora</button></div>
     <div id="bTc"></div>
-    <button class="switch${casual ? ' on' : ''}" id="bCasual"><div><b>O'quv o'yini</b><small>Reytingsiz: 3 ta maslahat va yurishni qaytarish bor</small></div><span class="tg"></span></button>
+    <button class="switch${casual ? ' on' : ''}" id="bCasual"${sf ? ' hidden' : ''}><div><b>O'quv o'yini</b><small>Reytingsiz: 3 ta maslahat va yurishni qaytarish bor</small></div><span class="tg"></span></button>
     <button class="btn sun block" id="bGo">♟ Boshlash</button>`);
   segPick(sh, '#bCol', (v) => { color = v; });
   bindTcPicker(sh.querySelector('#bTc'), tc, (v) => { tc = v; sh.querySelector('#bGo').textContent = `♟ Boshlash · ${tcName(...v)}`; });
@@ -2097,14 +2182,39 @@ const botSheet = (b) => {
   sh.querySelector('#bGo').onclick = () => {
     const [base, inc] = tc;
     closeSheet(); unlockAudio();
-    send({ t: 'botgame', botId: auto ? 'auto' : b.id, base, inc, color, casual });
+    send({ t: 'botgame', botId: auto ? 'auto' : b.id, base, inc, color, casual: sf || casual });
   };
 };
 $('myLevelBot').onclick = () => botSheet('auto');
 $('tBot').onclick = () => { haptic('move'); setPane('bots'); send({ t: 'bots' }); send({ t: 'ladder' }); };
+// Stockfish 19 ning o'z darajalari (Skill Level): raqamni surib tanlanadi
+const SF_NAMES = [[4, "Boshlovchi", 'e'], [8, 'Havaskor', 'e'], [12, "O'rta", 'm'], [16, 'Kuchli', 'm'], [19, 'Usta', 'h'], [20, "To'liq kuch", 'h']];
+let sfPick = store.get('sfPick', 5);
+const renderSf = (list) => {
+  const box = $('sfBox'); if (!list.length) { box.innerHTML = ''; return; }
+  const max = list.length; sfPick = Math.min(max, Math.max(1, sfPick));
+  box.innerHTML = `<div class="sfc"><div class="sfh"><img id="sfRasm" class="sfp" src="/play/rasm/sf-${sfKiyim(sfPick)}.webp" alt=""><div><b>Stockfish 19</b><small>Dunyodagi eng kuchli shaxmat kompyuteri. Darajani o'zingiz tanlang.</small></div></div>
+    <div class="sfn"><strong id="sfN"></strong><div><b id="sfT"></b><small id="sfE"></small></div></div>
+    <input type="range" id="sfR" min="1" max="${max}" step="1" value="${sfPick}" aria-label="Stockfish darajasi">
+    <div class="sfq">${[3, 5, 7, 10, 15, 19].filter((n) => n <= max).map((n) => `<button data-n="${n}">${n}</button>`).join('')}</div>
+    <button class="lobgo" id="sfGo"></button></div>`;
+  const paint = (n, tick) => {
+    if (tick && n !== sfPick) haptic('move');
+    sfPick = n; store.set('sfPick', n); const l = list[n - 1]; const k = SF_NAMES.find(([m]) => n <= m) || SF_NAMES[SF_NAMES.length - 1];
+    const ry = `/play/rasm/sf-${sfKiyim(n)}.webp`; if (!$('sfRasm').src.endsWith(ry)) $('sfRasm').src = ry; box.firstChild.dataset.k = sfKiyim(n);
+    $('sfN').textContent = n; $('sfT').textContent = k[1]; $('sfE').textContent = n === 20 ? 'cheklovsiz, eng yuqori kuch' : `taxminan ${l.elo} reyting`;
+    $('sfR').value = n; $('sfR').style.setProperty('--p', ((n - 1) / (max - 1) * 100) + '%');
+    $('sfGo').textContent = `${n}-daraja bilan o'ynash`;
+    box.querySelectorAll('[data-n]').forEach((b) => b.classList.toggle('on', +b.dataset.n === n));
+  };
+  $('sfR').oninput = () => paint(+$('sfR').value, true);
+  box.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => paint(+b.dataset.n, true); });
+  $('sfGo').onclick = () => { haptic('move'); botSheet(list[sfPick - 1]); };
+  paint(sfPick);
+};
 let botList = [];
 handlers.bots = (m) => {
-  botList = m.bots || [];
+  botList = m.bots || []; renderSf(m.sf || []);
   const box = $('botGroups');
   if (!m.bots.length) { box.innerHTML = '<div class="muted" style="margin-top:10px">Botlar hozircha yo\'q.</div>'; return; }
   box.replaceChildren();
@@ -2129,7 +2239,8 @@ handlers.bots = (m) => {
 const MEDAL = { gold: '1', silver: '2', bronze: '3' };
 const badges = (p) => (p?.max ? '<span class="tag max">max</span>' : p?.pro ? '<span class="tag pro">pro</span>' : '') + (p?.student ? '<span class="tag stu" title="LIVO o\'quvchisi"><img src="/brand/favicon-64.png" alt="">o\'quvchi</span>' : '') +
   (p?.medal ? `<span class="medal ${p.medal}" title="Reytingda ${MEDAL[p.medal]}-o'rin">${MEDAL[p.medal]}</span>` : '');
-const nameHtml = (p) => esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
+const bayroqHtml = (p) => { const u = p?.davlat && window.LivoKarta.bayroq(p.davlat); return u ? `<img class="byr" src="${u}" alt="${esc(window.LivoKarta.DAVLAT[p.davlat] || '')}">` : ''; };
+const nameHtml = (p) => bayroqHtml(p) + esc(p?.name || '') + (p?.skin?.badge ? `<span class="nbadge">${esc(p.skin.badge)}</span>` : '') + badges(p);
 
 let mineData = [];
 handlers.mine = (m) => {
@@ -2153,6 +2264,7 @@ handlers.mine = (m) => {
   }));
 };
 handlers.top = (m) => {
+  rkTop = (m.players || []).slice(0, 20); if (rkTab === 'top') renderRkMe();
   renderTopInto($('rkTopList'), m);
   const box = $('topList');
   if (!m.players.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
@@ -2429,21 +2541,41 @@ $('dmForm').onsubmit = (e) => { e.preventDefault(); const v = $('dmInput').value
 $('dPlay').onclick = () => { if (dm.with) send({ t: 'invite', to: dm.with, base: pickedTc[0], inc: pickedTc[1] }); };
 
 // ================= Profil va sozlamalar =================
+// Tangalar, o'rinlar, skinlar va kolleksiya bosqichi: o'z profilida ham, birovnikida ham bir xil
+const extraHtml = (x, own) => {
+  if (!x) return '';
+  const o = (n, t) => (n ? `<div class="${n.place <= 3 ? 'p' + n.place : ''}"><b>${n.place}</b><span>${t}</span></div>` : '');
+  const places = o(x.week, 'hafta tangasi') + o(x.month, 'oy tangasi') + o(x.league, 'haftalik liga');
+  const g = x.stage; const pct = g.next == null ? 100 : Math.round((g.have / g.next) * 100);
+  const prev = (i) => (['king', 'queen', 'knight'].includes(i.slot) ? `<img src="${skinSrc(esc(i.id), 'w')}" alt="">` : shopPrev(i));
+  return `${places ? `<div class="pk-pl">${places}</div>` : ''}
+    <div class="pk-row"${own ? ' data-coins role="button"' : ''}><img src="/play/rasm/tanga.webp" alt=""><div><b>${x.coins ? x.coins.jami : 0} tanga</b><small>${x.coins?.maktab != null ? `O'yindan ${x.coins.play}, maktabdan ${x.coins.maktab}` : "O'yinlardan yig'ilgan"}</small></div>${own ? '<span class="go">›</span>' : ''}</div>
+    <div class="pk-st"><div class="h"><b>${g.n}-bosqich · ${esc(g.name)}</b><span>${g.have} skin</span></div><div class="dots">${Array.from({ length: g.of }, (_, i) => `<i class="${i < g.n ? 'on' : ''}"></i>`).join('')}</div>
+      <small>${g.next == null ? "Eng yuqori bosqich" : `Keyingi bosqichga yana ${g.next - g.have} skin`}</small>
+      ${x.skins.length ? `<div class="pk-sk">${x.skins.slice(0, 12).map((i) => `<div class="${i.on ? 'on' : ''}" title="${esc(i.name)}">${prev(i)}</div>`).join('')}</div>` : ''}${own ? '<button class="btn block" data-shop>Do\'konga kirish</button>' : ''}</div>`;
+};
 handlers.profile = (m) => {
   const p = m.player;
   if (me && p && p.id !== me.id) {
     const box = $('peekBox'); if (!box || peekId !== p.id) return;
     const st = m.stats || {}; const pct = st.games ? Math.round(((st.win + st.draw / 2) / st.games) * 100) : 0;
-    box.innerHTML = `<div class="bigav">${esc((p.name || '?')[0].toUpperCase())}</div><h3 style="margin:0">${nameHtml(p)}</h3>
-      <div class="muted" style="font-size:13px;margin-top:4px">${p.bot ? 'LIVO o\'yinchisi (bot)' : (p.since ? `${new Date(p.since).getFullYear()}-yildan LIVO Play'da` : '')}</div>
+    const x = m.extra; const k1 = x?.week?.place === 1;
+    box.className = 'peek' + (p.ring ? ' r-' + p.ring : '');
+    box.innerHTML = `<div class="pk-top">${p.ring === 'oltin' ? '<img class="toj" src="/play/rasm/toj.webp" alt="">' : ''}<div class="bigav av" id="pkAv">${p.bot ? robotAv(p.name) : esc((p.name || '?')[0].toUpperCase())}</div><h3>${nameHtml(p)}</h3>
+      <small>${p.bot ? "LIVO boti (kompyuter)" : k1 ? "Shu haftaning birinchi o'rnida" : p.since ? `${new Date(p.since).getFullYear()}-yildan LIVO Play'da` : ''}</small>${p.unvon || p.viloyat ? `<small class="unv">${esc([p.unvon, p.viloyat].filter(Boolean).join(' · '))}</small>` : ''}</div>
       <div class="st"><div><b>${p.rating}</b>Reyting</div><div><b>${st.win || 0}</b>G'alaba</div><div><b>${st.draw || 0}</b>Durang</div><div><b>${st.loss || 0}</b>Mag'lub</div></div>
-      <div class="muted" style="font-size:13px;margin-bottom:12px">${st.games || 0} ta o'yin · natija ${pct}%</div>
-      <button class="btn block" onclick="this.closest('.sheet-bg').remove()">Yopish</button>`;
+      ${extraHtml(x)}<div class="muted" style="font-size:13.5px;margin:12px 0">${st.games || 0} ta o'yin · natija ${pct}%</div>
+      ${p.bot ? '' : '<button class="btn block" id="pkKarta" style="margin-bottom:10px">Kartasini ko\'rish</button>'}<button class="btn block" onclick="this.closest('.sheet-bg').remove()">Yopish</button>`;
+    if (!p.bot) { setAva($('pkAv'), p); $('pkKarta').onclick = () => { haptic('move'); Q.openKarta(p.id); }; }
     return;
   }
-  $('pAv').textContent = (p.name || '?')[0].toUpperCase();
+  $('pAv').textContent = (p.name || '?')[0].toUpperCase(); $('pAv').classList.add('av'); setAva($('pAv'), p); $('p-profile').dataset.ring = p.ring || '';
+  if (m.extra?.coins && me) { me.school = m.extra.coins.maktab ?? null; setCoins(m.extra.coins.play); }
+  $('pExtra').innerHTML = extraHtml(m.extra, true);
+  const sb = $('pExtra').querySelector('[data-shop]'); if (sb) sb.onclick = () => { haptic('move'); openShop(); };
+  const cb = $('pExtra').querySelector('[data-coins]'); if (cb) cb.onclick = () => { haptic('move'); openCoins(); };
   $('pName').innerHTML = nameHtml(p);
-  $('pSub').textContent = (p.livoId ? `LIVO kod: ${p.livoId}` : '') + (p.since ? ` · ${new Date(p.since).getFullYear()}-yildan` : '');
+  $('pSub').textContent = (p.unvon ? `${p.unvon} · ` : '') + (p.viloyat ? `${p.viloyat} · ` : '') + (p.livoId ? `LIVO kod: ${p.livoId}` : '') + (p.since ? ` · ${new Date(p.since).getFullYear()}-yildan` : '');
   $('stR').textContent = p.rating; $('stW').textContent = m.stats.win; $('stD').textContent = m.stats.draw; $('stL').textContent = m.stats.loss;
   const h = m.history || [];
   if (h.length < 2) { $('graph').innerHTML = '<div class="muted">Reytingli o\'yinlardan keyin chiziq paydo bo\'ladi.</div>'; return; }
@@ -2458,8 +2590,7 @@ handlers.profile = (m) => {
     <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="5" fill="#22c55e"/></svg>`;
 };
 const renderSettings = () => {
-  document.querySelectorAll('#boards button').forEach((b) => b.classList.toggle('on', b.dataset.b === settings.board));
-  $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe);
+  $('setSound').classList.toggle('on', settings.sound); $('setVibe').classList.toggle('on', settings.vibe); $('setEsl').hidden = typeof me?.eslatma !== 'boolean'; $('setEsl').classList.toggle('on', me?.eslatma === true);
   $('setVoice').classList.toggle('on', voice.on);
   $('setPre').classList.toggle('on', settings.multiPre);
 };
@@ -2473,8 +2604,10 @@ document.addEventListener('pointerdown', () => {
   const seen = (() => { try { return JSON.parse(localStorage.getItem('livo_voice_seen') || '{}'); } catch (_) { return {}; } })();
   if (pane && PANE_VOICE[pane] && !seen[PANE_VOICE[pane]]) voice.once(PANE_VOICE[pane]); else voice.greet();
 }, { once: true, capture: true });
-document.querySelectorAll('#boards button').forEach((b) => { b.onclick = () => { settings.board = b.dataset.b; store.set('board', settings.board); document.body.dataset.board = settings.board; if (me?.equip?.board) { me.equip.board = null; send({ t: 'equip', slot: 'board', id: null }); } renderSettings(); }; });
+const setBoard = (b) => { settings.board = b; store.set('board', b); document.body.dataset.board = b; if (me?.equip?.board) { me.equip.board = null; send({ t: 'equip', slot: 'board', id: null }); } };
 $('setSound').onclick = () => { settings.sound = !settings.sound; store.set('sound', settings.sound); unlockAudio(); renderSettings(); sound('move'); };
+$('setEsl').onclick = () => { if (!me) { toast('Avval Telegram orqali oching'); return; } haptic('move'); send({ t: 'eslatma', on: me.eslatma === false }); };
+handlers.eslatma = (m) => { if (me) me.eslatma = m.on; renderSettings(); toast(m.on ? 'Eslatma yoqildi' : "Eslatma o'chirildi"); };
 $('setVibe').onclick = () => { settings.vibe = !settings.vibe; store.set('vibe', settings.vibe); renderSettings(); haptic('move'); };
 renderSettings();
 $('mRules').onclick = () => openSheet(`<h3>Reyting qanday hisoblanadi</h3>
@@ -2491,9 +2624,14 @@ const openGame = (id) => {
   store.set('lastGame', { id, at: Date.now() });
   game.id = id; game.state = null; game.hint = null; game.lastPly = -1; game.unread = 0; game.chatKeys = new Set(); game.view = null; game.lowWarned = false;
   $('msgs').replaceChildren(); $('unread').hidden = true; $('promo').hidden = true;
-  $('gWait').hidden = true; $('gPlay').hidden = true; $('result').hidden = true; $('gOver').hidden = true; setChat(false); game.lay = null;
+  lobClose(); $('gPlay').hidden = true; $('result').hidden = true; $('gOver').hidden = true; setChat(false); game.lay = null;
   show('game'); tg?.BackButton?.show(); requestAnimationFrame(gameLayout);
-  if (!game.cg) {
+  needBoard();
+  send({ t: 'open', id, look: 1 });
+  previewGame(id);
+};
+function needBoard() {
+  if (game.cg) return;
     game.cg = Chessground($('board'), {
       animation: { duration: 200 },
       highlight: { lastMove: true, check: true },
@@ -2505,10 +2643,7 @@ const openGame = (id) => {
       } } },
       draggable: { showGhost: true }
     });
-  }
-  send({ t: 'open', id });
-  previewGame(id);
-};
+}
 // O'yin ochilishi bilan doska ko'rinadi: ro'yxatda ma'lum bo'lgan holat darrov, qolgani server javobi bilan to'ladi.
 // Server javobi ikki yo'ldan kutiladi: jonli ulanish va oddiy so'rov. Jonli ulanish jim bo'lsa, qaytadan ulanamiz.
 const known = (id) => { try { return [...feedData, ...liveData, ...mineData].find((x) => x.id === id) || null; } catch (_) { return null; } }; // sahifa endi yuklanayotgan bo'lsa ro'yxatlar hali yo'q
@@ -2652,13 +2787,13 @@ const setAva = (av, p) => {
   av.classList.remove('ring-oltin', 'ring-kumush', 'ring-bronza');
   if (p?.ring && RING_T[p.ring]) { av.classList.add('ring-' + p.ring); av.title = RING_T[p.ring]; } else av.removeAttribute('title');
   const own = me && p?.id === me.id ? tg?.initDataUnsafe?.user?.photo_url : null;
-  const src = own && /^https:\/\//.test(own) ? own : p?.ava && !p.bot && !avaFail.has(p.id) ? `/api/play/ava/${encodeURIComponent(p.id)}` : null;
+  const src = p?.rasm && !p.bot ? `/api/play/ava/${encodeURIComponent(p.id)}?v=${p.rasm}` : own && /^https:\/\//.test(own) ? own : p?.ava && !p.bot && !avaFail.has(p.id) ? `/api/play/ava/${encodeURIComponent(p.id)}` : null;
   let img = av.querySelector('img.ph');
   if (!src) { img?.remove(); return; }
   if (img && img.dataset.src === src) return;
   img?.remove();
   img = new Image(); img.className = 'ph'; img.alt = ''; img.dataset.src = src; img.decoding = 'async';
-  img.onerror = () => { avaFail.add(p.id); img.remove(); };
+  img.onerror = () => { if (!p.rasm) avaFail.add(p.id); img.remove(); };
   img.onload = () => img.classList.add('in');
   img.src = src; av.appendChild(img);
 };
@@ -2679,7 +2814,7 @@ const fillPlayer = (el, p, side, st, caps) => {
   }
   el.querySelector('b').innerHTML = p ? nameHtml(p) : 'Raqib kutilmoqda';
   const delta = side === 'white' ? st.whiteDelta : st.blackDelta;
-  el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}${p.bot ? ' · LIVO boti' : ''}` : '';
+  el.querySelector('small').textContent = p ? `${p.rating}${delta != null ? `  ${delta >= 0 ? '+' : ''}${delta}` : ''}${p.bot ? ' · LIVO boti' : p.unvon ? ` · ${p.unvon}` : ''}` : '';
   const mine = caps[side]; const theirs = caps[side === 'white' ? 'black' : 'white'];
   const diff = mine.reduce((a, t) => a + VAL[t], 0) - theirs.reduce((a, t) => a + VAL[t], 0);
   const oppColor = side === 'white' ? 'black' : 'white';
@@ -2701,7 +2836,7 @@ const viewPly = (ply) => {
   if (st.status !== 'active') freeAt(fen);
   $('viewing').hidden = false; $('viewing').textContent = ply === 0 ? "Boshlang'ich holat" : `${Math.ceil(ply / 2)}-yurish ko'rilmoqda`;
   markMove(ply - 1);
-  sound(ply > 0 && game.hist[ply - 1].captured ? 'capture' : 'move');
+  sound(ply > 0 ? yurOvoz(game.hist[ply - 1]) : 'move');
 };
 const markMove = (idx) => { document.querySelectorAll('#moves span[data-i]').forEach((s) => s.classList.toggle('cur', Number(s.dataset.i) === idx)); };
 $('nFirst').onclick = () => viewPly(0);
@@ -2718,14 +2853,14 @@ function applyState(st, keepView = false) {
   game.color = mineColor;
 
   $('gTc').textContent = tcName(st.timeBase, st.inc);
+  { const b = st.vsBot && [st.white, st.black].find((p) => p?.bot); const n = b && Number(/^Stockfish (\d+)-/.exec(b.name)?.[1]); Q?.gameLook(!b ? null : n ? sfKiyim(n) : b.rating < 1200 ? 'zumrad' : b.rating < 1700 ? 'samarqand' : 'olov'); }
   $('gTitle').textContent = st.tournamentId ? 'Turnir o\'yini' : st.vsBot ? (st.rated ? 'Bot bilan (reytingli)' : "O'quv o'yini") : st.rated ? 'Reytingli o\'yin' : "O'yin";
   const waiting = st.status === 'waiting';
-  $('gWait').hidden = !waiting; $('gPlay').hidden = waiting;
+  $('gPlay').hidden = false;
+  if (!waiting && lob.mode) { if (lob.mode !== 'setup' && st.status === 'active') { haptic('success'); toast(mineColor ? "O'yin boshlandi!" : "O'yin ketyapti, tomosha qiling"); } lobClose(); }
   requestAnimationFrame(gameLayout);
   if (waiting) {
-    $('gCode').textContent = st.code ? st.code.replace(/(\d{4})(\d{4})/, '$1 $2') : '—';
-    if (shareOnCreate && Date.now() - shareOnCreate < 10000 && me && (st.white?.id === me.id || st.black?.id === me.id)) { shareOnCreate = 0; shareLobby(st); }
-    shareOnCreate = 0;
+    renderLobby(st, mineColor);
     return;
   }
 
@@ -2768,7 +2903,7 @@ function applyState(st, keepView = false) {
   // Ovoz
   if (!first && st.moves.length > game.lastPly && game.lastPly >= 0) {
     const lastM = game.hist[game.hist.length - 1];
-    sound(st.check ? 'check' : lastM?.captured ? 'capture' : /^O-O/.test(lastM?.san || '') ? 'castle' : 'move');
+    sound(yurOvoz(lastM, st.check));
     // Titrash: oddiy yurish yengil, olish o'rtacha, shax kuchliroq
     if (settings.vibe) {
       const lvl = st.check ? 'heavy' : lastM?.captured ? 'medium' : 'light';
@@ -2817,8 +2952,9 @@ function applyState(st, keepView = false) {
   $('aDraw').querySelector('span').textContent = st.drawOffer === mineColor ? 'Taklif qilindi' : 'Durang';
   $('aResign').disabled = !playing || !mineColor;
   $('aResign').querySelector('span').textContent = playing && st.moves.length < 2 && !st.tournamentId ? 'Bekor' : 'Taslim';
-  // Karta o'yinida tomoshabinlar ham chatda izoh yoza oladi
-  const watcherChat = !mineColor && st.cardRoom && st.status !== 'waiting';
+  Q?.drawEye(); $('rVideo').hidden = !(isAdmin && st.status === 'finished' && st.moves.length >= 10);
+  // Tomoshabinlar ham chatda izoh yoza oladi (yurish aytib berishni server to'xtatadi)
+  const watcherChat = !mineColor && !!me && st.status !== 'waiting';
   $('aResign').hidden = !mineColor;
   $('actions').hidden = !(mineColor && playing) && !watcherChat;
   $('aChat').hidden = (!mineColor && !watcherChat) || st.vsBot;
@@ -2861,7 +2997,9 @@ function applyState(st, keepView = false) {
       $('rRematch').querySelector('span').textContent = st.vsBot ? "Qayta o'ynash" : oppAsked && !asked ? "Raqib qayta so'radi — qabul" : asked ? 'So\'rov yuborildi…' : "Qayta o'ynash";
       if (oppAsked && !asked && !first) sound('notify');
     }
-    if (!first && game.lastResult !== st.id) { const won = cls === 'win'; sound(won ? 'win' : 'end'); haptic(won ? 'success' : 'warning'); }
+    if (!first && game.lastResult !== st.id) { const won = cls === 'win'; const oxir = st.result === '1/2-1/2' ? 'draw' : cls === 'loss' ? 'loss' : 'win';
+      // Mat ovozi yoki shohning yiqilishi eshitilib bo'lgach, natija kuyi chalinadi
+      if (st.reason === 'resign') sound('fall'); if (st.status === 'finished') setTimeout(() => { if (game.id === st.id) sound(oxir); }, st.reason === 'mate' ? 750 : st.reason === 'resign' ? 650 : 120); haptic(won ? 'success' : 'warning'); }
     game.lastResult = st.id;
     renderOver(st, mineColor, cls, first);
     if (me) send({ t: 'mine' });
@@ -2911,6 +3049,7 @@ function tick() {
     for (const el of [$('pTop'), $('pBottom')]) { const c = el.querySelector('.clock'); c.textContent = fmtClock((st.timeBase || 0) * 1000); c.classList.remove('run', 'low'); }
     return;
   }
+  if (!st.clock) return;
   const elapsed = performance.now() - game.receivedAt;
   for (const el of [$('pTop'), $('pBottom')]) {
     const side = el.dataset.side;
@@ -2936,7 +3075,6 @@ $('aResign').onclick = () => {
   const go = () => send({ t: 'resign', id: game.id });
   if (tg?.showConfirm) tg.showConfirm(ask, (ok) => ok && go()); else if (confirm(ask)) go();
 };
-$('gCancel').onclick = () => send({ t: 'resign', id: game.id });
 $('rRematch').onclick = () => { send({ t: 'rematch', id: game.id }); };
 
 // ---- O'yin yakuni oynasi: natija, reyting +/-, aniqlik (tahlil tayyor bo'lgach) ----
@@ -3004,6 +3142,7 @@ $('goClose').onclick = () => { $('gOver').hidden = true; };
 $('gOver').onclick = (e) => { if (e.target === $('gOver')) $('gOver').hidden = true; };
 $('goTahlil').onclick = () => { if (window.LivoTahlil) window.LivoTahlil.open(gov.id); };
 $('goRematch').onclick = () => $('rRematch').click();
+$('rVideo').onclick = () => { const st = game.state; const p = game.color ? me : st.result === '0-1' ? st.black : st.white; Q.ega(st.id, p?.bot ? (st.white?.bot ? st.black : st.white)?.id : p?.id); };
 $('goNew').onclick = () => { $('gOver').hidden = true; $('rNew').click(); };
 $('rNew').onclick = () => { const st = game.state; goHome(); startSeek(st.timeBase, st.inc); };
 $('rAnalyse').onclick = () => {
@@ -3015,13 +3154,13 @@ $('rAnalyse').onclick = () => {
   try { sessionStorage.setItem('livo_auth', JSON.stringify({ initData: tg?.initData || '', gt: tg?.initData ? '' : (gameToken || '') })); } catch (_) {}
   location.href = '/review/';
 };
-$('gShare').onclick = () => shareLobby(game.state);
+
 
 
 // O'yin ichidagi chat: tez iboralar, stikerlar, spam cheklovi (play-kit.js)
 const KIT = window.LivoKit;
 const chatLim = KIT.createChatLimiter();
-const stickerEl = (st) => { const i = new Image(); i.className = 'stk-i'; i.src = `/play/stickers/${st.id}.svg`; i.alt = st.t; i.decoding = 'async'; i.draggable = false; return i; };
+const stickerEl = (st) => { const i = new Image(); i.className = 'stk-i'; i.src = `/play/stickers/${st.id}${matchMedia('(prefers-reduced-motion: reduce)').matches ? '-tur.webp' : '.webp'}`; i.alt = st.t; i.decoding = 'async'; i.draggable = false; return i; };
 const chatBusy = (ms = KIT.CHAT_LIMIT.minGapMs) => {
   const btns = [...$('quick').children, ...$('stickers').children];
   btns.forEach((b) => { b.disabled = true; });
@@ -3127,7 +3266,7 @@ function gameLayout() {
   if (wideOn) s.style.setProperty('--side-w', Math.max(260, Math.floor(w - padX - bsz - 16)) + 'px');
   // Telefonda doska ekran o'rtasiga yaqin turadi: pastda bo'sh joy qolsa, yarmini tepaga beramiz
   let ofs = 0;
-  if (!wideOn && !game.chatOpen && !$('gPlay').hidden) {
+  if (!wideOn && !game.chatOpen && !$('gPlay').hidden && !lob.mode) {
     const lowH = [...$('gLow').children].reduce((a, c) => a + (c.offsetHeight ? c.offsetHeight + 8 : 0), 0) + 20;
     ofs = Math.max(0, Math.min(90, Math.floor((H - used - bsz - lowH) / 2)));
   }
@@ -3227,9 +3366,9 @@ drawerBg.onclick = closeMenu;
 $('dProfile').onclick = () => { closeMenu(); setPane('profile'); };
 const helpSheet = () => openSheet(`<h3 style="margin:0 0 8px">Yordam</h3>
   <div class="muted" style="font-size:14px;line-height:1.55">
-  <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan o'ynash uchun ochiq o'yin yarating yoki do'stingizga Telegram'da yuboring.<br><br>
-  <b style="color:var(--text)">Kundalik.</b> Qolgan o'yiningizga qaytish va bugungi vazifalar. Har belgilangan vazifa +1 tanga (kuniga 3 tagacha).<br><br>
-  <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): yutish +3, durang +2, mag'lubiyat +1, kuniga 15 tagacha. Bot bilan o'yin tanga bermaydi, bir raqib bilan kuniga faqat 1 ta o'yin hisoblanadi.<br><br>
+  <b style="color:var(--text)">O'ynash.</b> Vaqtni tanlang va "Raqib topish"ni bosing. Do'st bilan: "Do'stni jangga chaqiring"ni bosing, vaqtni belgilang va havolani yuboring. Do'stingiz shu doskaga "Qo'shilish"ni bosib kiradi.<br><br>
+  <b style="color:var(--text)">Kundalik.</b> Qolgan o'yiningizga qaytish va bugungi vazifalar. Har belgilangan vazifa +1 tanga.<br><br>
+  <b style="color:var(--text)">Tangalar.</b> Odam bilan o'yindan keladi (kamida 20 yurish): g'alaba +1, 90% dan yuqori aniqlik +1. Hammasi bo'lib kuniga 3 tagacha. Bot bilan o'yin tanga bermaydi, bir raqib bilan kuniga faqat 1 ta o'yin hisoblanadi.<br><br>
   <b style="color:var(--text)">Musobaqalar.</b> O'zbekistondagi jonli turnirlar chess-results.com'dan, onlayn turnirlar Lichess'dan avtomatik olinadi. Ustozlar ham e'lon qo'sha oladi.<br><br>
   Savol bo'lsa, ustozga Telegram orqali yozing.</div>`);
 drawer.querySelectorAll('[data-m]').forEach((b) => {
@@ -3507,6 +3646,18 @@ const pzOpenMode = (mode) => {
 };
 
 // ---- Bosh ekran: profil, kunning masalasi, shturm, eng yaqin musobaqa ----
+// Olov kartasi: oxirgi 7 kun, seriyaga kirgan kunlar belgilanadi
+const HAFTA = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
+const renderSeriya = () => {
+  const n = pzDays(); const bugun = store.get('pzDays', { last: '', n: 0 }).last === tkDay();
+  const kun = Array.from({ length: 7 }, (_, i) => {
+    const ago = 6 - i; const ok = bugun ? ago < n : ago >= 1 && ago <= n;
+    const wd = new Date(tkDay(ago * 864e5) + 'T12:00:00Z').getUTCDay();
+    return `<div class="${ok ? 'ok' : ''}${ago ? '' : ' bugun'}"><i></i>${HAFTA[wd]}</div>`;
+  }).join('');
+  const t = bugun ? 'Bugun bajarildi. Ertaga yana keling' : n ? "Bugun 1 ta masala yeching, olov o'chmasin" : 'Bugun boshlang: 1 ta masala yetarli';
+  document.querySelectorAll('[data-seriya]').forEach((el) => { el.innerHTML = `<div class="sh"><img src="/play/rasm/olov.webp" alt=""><div><b>${n} kun</b><small>${t}</small></div></div><div class="kn">${kun}</div>`; });
+};
 let todayLg = null; let todayTour = null; let todayTourAt = 0;
 const renderToday = () => {
   if (!$('todayBox')) return;
@@ -3517,7 +3668,10 @@ const renderToday = () => {
     $('tdSub').textContent = todayLg ? `Haftalik ligada ${todayLg.place}-o'rin · ${todayLg.points} ochko` : "Haftalik liga: odam bilan o'ynab ochko yig'ing";
   }
   const n = pzDays(); const done = store.get('pzDailyDone', '') === tkDay();
-  $('tdDays').textContent = n;
+  $('tdDays').textContent = n; $('stDays').textContent = n; $('stFl').classList.toggle('off', !n);
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', hour12: false }).format(new Date()));
+  $('hiTime').textContent = h >= 5 && h < 11 ? 'Xayrli tong' : h >= 11 && h < 18 ? 'Xayrli kun' : 'Xayrli kech';
+  renderSeriya();
   $('tdDaily').classList.toggle('done', done);
   $('tdDailyS').textContent = done ? 'Bugun yechildi ✓ Ertaga yana keling' : n ? "Bugun yeching, olovcha o'chmasin" : 'Bugun boshlang: 1 ta masala';
   $('tdStormBest').textContent = store.get('stormBest', 0);
@@ -3533,61 +3687,91 @@ const loadTodayTour = async () => {
   } catch (_) { todayTour = null; }
   renderToday();
 };
-$('tdMe').onclick = () => { haptic('move'); setPane('profile'); };
+$('tdMe').onclick = $('tdStrip').onclick = () => { haptic('move'); setPane('profile'); };
 $('tdDaily').onclick = () => { haptic('move'); pzOpenMode('daily'); };
 $('tdStorm').onclick = () => { haptic('move'); pzOpenMode('storm'); };
 $('tdTour').onclick = () => { haptic('move'); if (todayTour) location.hash = 't=' + todayTour.id; };
 renderToday();
 
 // ================= Reyting bo'limi: haftalik liga va eng kuchlilar =================
-const RK_MEDAL = ['🥇', '🥈', '🥉'];
+const RK_MEDAL = [1, 2, 3];
+const lavHtml = (p) => `<span class="lav">${esc((p.name || '?').trim().charAt(0).toUpperCase())}${p.bot ? '' : `<img src="/api/play/ava/${encodeURIComponent(p.id)}${p.rasm ? '?v=' + p.rasm : ''}" alt="" loading="lazy" onload="this.classList.add('in')" onerror="this.remove()">`}</span>`;
+// Tangalar jadvali: haftada va oyda kim ko'p tanga ishlagan. Birinchi uchtasi supada
+const TANGA_IMG = '<img class="tn" src="/play/rasm/tanga.webp" alt="tanga">';
+let rkPer = 'w'; const rkCoin = {}; let rkTab = 'coins'; let rkLg = null; let rkTop = [];
+const renderRkMe = () => {
+  if (rkTab === 'coins') {
+    const m = rkCoin[rkPer]; const x = m?.mine;
+    $('rkMe').innerHTML = x ? `<span class="pl${x.place <= 3 ? ' p' + x.place : ''}">${x.place}</span><span><b>Siz ${x.coins} tanga ishladingiz</b><small>${x.place === 1 ? 'Siz birinchisiz, oltin belgi sizda!' : `${m.rows[x.place - 2] ? `${x.place - 1}-o'ringacha yana ${m.rows[x.place - 2].coins - x.coins + 1} tanga` : ''}`}</small></span>`
+      : `<span class="pl">—</span><span><b>Siz hali ro'yxatda yo'qsiz</b><small>Odam bilan o'ynang yoki darsda tanga ishlang</small></span>`;
+  } else if (rkTab === 'top') {
+    const i = rkTop.findIndex((p) => p.id === me?.id);
+    $('rkMe').innerHTML = `<span class="pl${i >= 0 && i < 3 ? ' p' + (i + 1) : ''}">${i < 0 ? '—' : i + 1}</span><span><b>Reytingingiz ${me?.rating ?? '—'}</b><small>${i < 0 ? "Birinchi 20 talikka kirish uchun odam bilan o'ynang" : "Siz kuchlilar ro'yxatidasiz"}</small></span>`;
+  } else {
+    const m = rkLg; if (!m) return;
+    $('rkMe').innerHTML = m.mine ? `<span class="pl${m.mine.place <= 3 && m.mine.points > 0 ? ' p' + m.mine.place : ''}">${m.mine.place}</span><span><b>Siz: ${m.mine.points} ochko</b><small>${m.mine.games} o'yin, ${m.mine.wins} g'alaba</small></span>`
+      : `<span class="pl">—</span><span><b>Bu hafta hali ochko yo'q</b><small>Odam bilan o'ynab ochko yig'ing</small></span>`;
+  }
+  const e = rkTab === 'coins' ? rkCoin[rkPer]?.ends : rkLg?.ends; const oy = rkTab === 'coins' && rkPer === 'm';
+  $('rkCd').hidden = !e || rkTab === 'top'; $('rkCd').querySelector('span').textContent = oy ? 'Oy tugashiga' : 'Hafta tugashiga';
+  $('rkDates').textContent = rkTab === 'top' ? "Eng yuqori reytingli o'yinchilar" : oy ? 'Shu oyning peshqadamlari' : 'Shu haftaning peshqadamlari';
+  if (e) { rkEnds = new Date(e).getTime(); rkTick(); }
+};
+handlers.tangatop = (m) => {
+  rkCoin[m.p] = m; if (m.p !== rkPer) return;
+  const box = $('rkCoinList'); const r = m.rows; renderRkMe();
+  if (!r.length) { box.innerHTML = `<div class="empty"><img class="bosh" src="/play/rasm/tanga.webp" alt="">${m.p === 'w' ? 'Bu hafta' : 'Bu oy'} hali hech kim tanga ishlamagan. Birinchi bo'ling!</div>`; return; }
+  Q.peshqadam(box, r, { me: me?.id, val: (p) => `${TANGA_IMG}${p.coins}` });
+  box.insertAdjacentHTML('beforeend', `<p class="sub" style="margin-top:14px">O'yin va dars tangalari birga hisoblanadi. Sarflangan tanga ayirilmaydi. Haftaning birinchisiga oltin toj beriladi.</p><button class="btn block" id="rkHow">Tanga qanday ishlanadi?</button>`);
+  $('rkHow').onclick = () => { haptic('move'); openCoins(); };
+};
 const renderTopInto = (box, m) => {
   if (!box) return;
   if (!m.players?.length) { box.innerHTML = '<div class="muted">Reyting birinchi o\'yinlardan keyin paydo bo\'ladi.</div>'; return; }
-  box.innerHTML = m.players.slice(0, 20).map((p, i) => `<div class="item"${me && p.id === me.id ? ' style="color:#4ade80"' : ''}><span class="rank r${i + 1}">${i + 1}</span><b>${nameHtml(p)}</b><span class="r">${p.rating}</span></div>`).join('');
+  Q.peshqadam(box, m.players.slice(0, 20), { me: me?.id, val: (p) => p.rating });
 };
+// Hafta tugashigacha qolgan vaqt (kun, soat, daqiqa)
+let rkEnds = 0;
+const OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const kunOy = (ms) => { const [, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(ms)).split('-').map(Number); return `${d}-${OYLAR[m - 1]}`; };
+const rkTick = () => {
+  if (!rkEnds) return;
+  const left = Math.max(0, Math.floor((rkEnds - Date.now()) / 60e3));
+  [Math.floor(left / 1440), String(Math.floor(left / 60) % 24).padStart(2, '0'), String(left % 60).padStart(2, '0')].forEach((v, i) => { $('rkCd').querySelectorAll('b')[i].textContent = v; });
+};
+setInterval(rkTick, 20e3);
 const renderRatingLeague = (m) => {
   const box = $('rkLeague'); if (!box) return;
-  const left = Math.max(0, Math.ceil((new Date(m.ends) - Date.now()) / 86400e3));
-  const rows = m.rows || [];
-  $('rkMe').innerHTML = m.mine
-    ? `<span class="pl">${m.mine.place <= 3 && m.mine.points > 0 ? RK_MEDAL[m.mine.place - 1] : '#' + m.mine.place}</span><span><b>Siz: ${m.mine.points} ochko</b><small>${m.mine.games} o'yin, ${m.mine.wins} g'alaba · haftaga ${left} kun qoldi</small></span>`
-    : `<span class="pl">—</span><span><b>Bu hafta hali ochko yo'q</b><small>Odam bilan o'ynang · haftaga ${left} kun qoldi</small></span>`;
-  box.innerHTML = (rows.length
-    ? `<div class="card list">${rows.map((r, i) => `<div class="item"${me && r.id === me.id ? ' style="color:#4ade80"' : ''}><span class="rank${i < 3 && r.points > 0 ? ' r' + (i + 1) : ''}">${i < 3 && r.points > 0 ? RK_MEDAL[i] : i + 1}</span><span class="lav">${esc((r.name || '?').trim().charAt(0).toUpperCase())}<img src="/api/play/ava/${encodeURIComponent(r.id)}" alt="" loading="lazy" onload="this.classList.add('in')" onerror="this.remove()"></span><b>${esc(r.name)}<small style="display:block;color:var(--muted);font-weight:700;font-size:11.5px">${r.games} o'yin · ${r.wins} g'alaba</small></b><span class="r">${r.points}</span></div>`).join('')}</div>`
-    : '<div class="empty"><span class="e">🏅</span>Bu hafta hali hech kim ochko olmagan.</div>')
-    + `<p class="sub" style="margin-top:12px">Faqat odam bilan o'yinlar hisoblanadi (kamida 10 yurish, kuniga 10 tagacha). Yutish: 1-2 daqiqa +2, 3-5 daqiqa +3, 10 daqiqa +5, 15 daqiqa va uzunroq +6. Durang shularning yarmicha. Hafta yakshanba kechasi tugaydi.</p>`;
+  rkLg = m; const rows = m.rows || []; if (rkTab === 'league') renderRkMe();
+  const bor = rows.filter((r) => r.points > 0);
+  if (bor.length) Q.peshqadam(box, bor, { me: me?.id, val: (p) => `${p.points} ochko`, sub: (p) => `${p.games} o'yin · ${p.wins} g'alaba` });
+  else box.innerHTML = '<div class="empty"><img class="bosh" src="/play/rasm/kubok.webp" alt="">Bu hafta hali hech kim ochko olmagan.</div>';
+  box.insertAdjacentHTML('beforeend', `<p class="sub" style="margin-top:12px">Faqat odam bilan o'yinlar hisoblanadi (kamida 10 yurish, kuniga 10 tagacha). Yutish: 1-2 daqiqa +2, 3-5 daqiqa +3, 10 daqiqa +5, 15 daqiqa va uzunroq +6. Durang shularning yarmicha. Hafta yakshanba kechasi tugaydi.</p>`);
 };
 const openRating = () => {
-  if (!me) { $('rkLeague').innerHTML = '<div class="muted">Reytingni ko\'rish uchun botni Telegram orqali oching.</div>'; return; }
-  send({ t: 'league' }); send({ t: 'top' });
+  if (!me) { $('rkCoinList').innerHTML = $('rkLeague').innerHTML = '<div class="muted">Reytingni ko\'rish uchun botni Telegram orqali oching.</div>'; return; }
+  send({ t: 'tangatop', p: 'w' }); send({ t: 'tangatop', p: 'm' }); send({ t: 'league' }); send({ t: 'top' });
 };
+document.querySelectorAll('#rkPer button').forEach((b) => { b.onclick = () => { haptic('move'); rkPer = b.dataset.v; document.querySelectorAll('#rkPer button').forEach((x) => x.classList.toggle('on', x === b)); if (rkCoin[rkPer]) handlers.tangatop(rkCoin[rkPer]); }; });
 document.querySelectorAll('#rkSeg button').forEach((b) => { b.onclick = () => {
   document.querySelectorAll('#rkSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  rkTab = b.dataset.v; $('rkCoins').hidden = rkTab !== 'coins'; renderRkMe();
   $('rkLeague').hidden = b.dataset.v !== 'league'; $('rkTop').hidden = b.dataset.v !== 'top';
 }; });
 
 // ================= Tangalar oynasi: qanday yig'iladi va nimaga ishlatiladi =================
 const openCoins = () => {
-  const bal = me ? (me.coins ?? 0) : null;
-  const earn = [
-    ["Yangi o'yinchiga sovg'a", '+20', 'bir marta'],
-    ["G'alaba (odam bilan, kamida 20 yurish)", '+3', 'bir raqib bilan kuniga 1 marta'],
-    ['Durang', '+2', ''],
-    ["Mag'lubiyat (oxirigacha o'ynalsa)", '+1', ''],
-    ['Kundalikdagi ish bajarilsa', '+1', 'kuniga 3 tagacha'],
-    ['Maktab ilovasidagi tangalar alohida', '🪙', "dars, uy vazifa va mavzular uchun"]
-  ];
-  const spend = [['🎨', 'Doskalar', "Marmar, yog'och, oltin, olmos va boshqalar"], ['♞', 'Donalar', "Turli dona to'plamlari"], ['🎁', "Sovg'a", "O'zingizdagi skinni do'stingizga sovg'a qilish"]];
-  const sh = openSheet(`<h3>🪙 Tangalar</h3>
-    <p class="sub">${bal != null ? `Sizda: <b style="color:#ffd54a">${bal} tanga</b>. ` : ''}Tangalar sotib olinmaydi, faqat o'ynab va o'qib yig'iladi.</p>
-    <div class="label">Qanday yig'iladi</div>
-    <div class="card list">${earn.map(([a, n, l]) => `<div class="item"><b>${a}${l ? `<small style="display:block;color:var(--muted);font-size:11.5px">${l}</small>` : ''}</b><span class="r" style="color:var(--lime)">${n}</span></div>`).join('')}</div>
-    <p class="sub" style="margin-top:10px">Odam bilan o'yinlardan kuniga ko'pi bilan 15 tanga. Bot bilan o'yin va 20 yurishdan qisqa o'yinlar tanga bermaydi.</p>
-    <div class="label">Nimaga ishlatiladi</div>
-    <div class="card list">${spend.map(([e, a, d]) => `<div class="item"><span style="font-size:20px">${e}</span><b>${a}<small style="display:block;color:var(--muted);font-size:11.5px">${d}</small></b></div>`).join('')}</div>
-    <button class="btn green block" id="coinShop" style="margin-top:14px">🛍 Do'konga o'tish</button>`);
+  const play = me?.coins ?? 0; const mk = me?.school;
+  const row = ([a, n, l]) => `<div class="item"><b>${a}${l ? `<small style="display:block;color:var(--muted);font-size:12.5px">${l}</small>` : ''}</b><span class="r">${TANGA_IMG}${n}</span></div>`;
+  const oyin = [["Odam bilan g'alaba", '+1', 'kamida 20 yurish'], ["90% dan yuqori aniqlik", '+1', "yutqazsangiz ham, kamida 15 yurish"], ['Kundalik vazifa', '+1', '']];
+  const sh = openSheet(`<div class="tnh"><img src="/play/rasm/tanga.webp" alt=""><strong>${me ? play + (mk || 0) : '—'}</strong><small>umumiy tangangiz</small></div>
+    <div class="tn2"><div><b>${play}</b><span>O'yindan</span><small>skinlarga</small></div><div><b>${mk ?? '—'}</b><span>Maktabdan</span><small>${mk == null ? "LIVO o'quvchilariga" : 'kitobga'}</small></div></div>
+    <div class="label">O'yinda ishlash</div><div class="card list">${oyin.map(row).join('')}</div>
+    <p class="sub" style="margin-top:10px">Hammasi bo'lib kuniga 3 tagacha. Bir raqib bilan kuniga bitta o'yin hisoblanadi. Bot bilan o'yin tanga bermaydi.</p>
+    <div class="label">Maktabda ishlash</div><p class="sub">Dars, uy vazifa, masala va mavzular uchun. Miqdorlari Maktab ilovasidagi tanga oynasida yozilgan.</p>
+    <button class="lobgo" id="coinShop" style="margin-top:14px">Do'konga o'tish</button><button class="btn block" id="coinTop" style="margin-top:10px">Kim ko'p yig'di?</button>`);
   sh.querySelector('#coinShop').onclick = () => { closeSheet(); setTimeout(openShop, 120); };
+  sh.querySelector('#coinTop').onclick = () => { closeSheet(); if (!$('s-home').classList.contains('on')) goHome(); setPane('rating'); };
 };
 
 // ================= Kichik doska (faqat ko'rish uchun) =================
@@ -3595,6 +3779,7 @@ const miniBoard = (el, fen, lastMove, orientation = 'white') => {
   try { Chessground(el, { fen, lastMove: lastMove || undefined, viewOnly: true, coordinates: false, orientation, animation: { enabled: false } }); } catch (_) {}
 };
 const tcLabel = (b, i) => `${Math.round((b || 0) / 60)}+${i || 0}`;
+const rowTap = (box) => box.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => openPeek({ id: el.dataset.p, name: el.dataset.n }); });
 const pName = (p) => `${esc(p?.name || '?')}${p?.bot ? ' <span class="botl">BOT</span>' : ''} <small style="color:var(--muted)">${p?.rating ?? ''}</small>`;
 
 // ================= Eng zo'r partiyalar (lenta) =================
@@ -3676,10 +3861,10 @@ let liveData = [];
 handlers.live = (m) => {
   const list = liveData = m.list || []; const box = $('liveList');
   const mini = $('liveCount'); if (mini) mini.textContent = list.length ? list.length + ' ta o\'yin ketyapti' : 'Tomosha qiling';
-  if (!list.length) { box.innerHTML = '<div class="empty"><span class="e">📡</span>Hozir jonli o\'yin yo\'q. Birozdan keyin yangilang yoki o\'zingiz o\'ynang!</div>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty"><img src="/play/rasm/d-rux.webp" alt="" style="width:84px;display:block;margin:0 auto 10px">Hozir jonli o\'yin yo\'q. Birozdan keyin yangilang yoki o\'zingiz o\'ynang!</div>'; return; }
   box.replaceChildren(...list.map((g) => {
     const el = document.createElement('button'); el.className = 'lvg';
-    el.innerHTML = `<div class="cg-wrap board mb"></div><span><b>${pName(g.white)}</b><b>${pName(g.black)}</b><small>${tcLabel(g.base, g.inc)} · ${Math.ceil(g.plies / 2)}-yurish<span class="ltag">JONLI</span></small></span>`;
+    el.innerHTML = `<div class="cg-wrap board mb"></div><span><b>${pName(g.white)}</b><b>${pName(g.black)}</b><small>${tcLabel(g.base, g.inc)} · ${Math.ceil(g.plies / 2)}-yurish<span class="ltag">JONLI</span>${g.eyes ? `<span class="leye">${g.eyes} tomoshabin</span>` : ''}</small></span>`;
     miniBoard(el.querySelector('.mb'), g.fen, g.lastMove);
     el.onclick = () => { location.hash = 'g=' + g.id; };
     return el;
@@ -3700,7 +3885,7 @@ handlers.ladder = (m) => {
     <div class="lprog" style="margin:0 0 10px"><i style="width:${Math.round((won / ladderSteps.length) * 100)}%"></i></div>`;
   for (const s of ladderSteps) {
     const el = document.createElement('div'); el.className = 'lstep ' + s.state;
-    el.innerHTML = `<div class="n">${s.state === 'beat' ? '✓' : s.step}</div><div><b>${esc(s.bot.name)} <span class="botl">BOT</span></b><small>~${s.bot.strength} · ${botNote(s.bot.strength)}<br>${s.state === 'beat' ? 'Yutilgan' : s.state === 'next' ? 'Navbatdagi raqib' : 'Oldingisini yutsangiz ochiladi'}</small></div>
+    el.innerHTML = `<div class="n">${s.state === 'beat' ? '✓' : s.step}</div><div class="lsa">${robotAv(s.bot.name)}</div><div><b>${esc(s.bot.name)} <span class="botl">BOT</span></b><small>~${s.bot.strength} · ${botNote(s.bot.strength)}<br>${s.state === 'beat' ? 'Yutilgan' : s.state === 'next' ? 'Navbatdagi raqib' : 'Oldingisini yutsangiz ochiladi'}</small></div>
       <div class="act">${s.state === 'lock' ? '🔒' : `<button>${s.state === 'beat' ? 'Yana' : "O'ynash"}</button>`}</div>`;
     const b = el.querySelector('button'); if (b) b.onclick = () => botSheet(s.bot);
     box.appendChild(el);
@@ -3939,12 +4124,13 @@ const renderContinue = () => {
 
 // ================= Reja: kunlik chek-list, oylik maqsad =================
 const PLAN_DEFAULT = [
-  { id: 'puz', t: '5 ta masala yechish' },
-  { id: 'game', t: '1 ta o\'yin o\'ynash' },
-  { id: 'rev', t: 'O\'yinimni tahlil qilish' },
+  { id: 'puz', t: '5 ta masala yechish', go: 'Yechish' },
+  { id: 'game', t: '1 ta o\'yin o\'ynash', go: "O'ynash" },
+  { id: 'rev', t: 'O\'yinimni tahlil qilish', go: "Ko'rish" },
   { id: 'book', t: '20 daqiqa kitob yoki darslik' },
   { id: 'hw', t: 'Uy vazifasini bajarish' }
 ];
+const PLAN_GO = { puz: () => setPane('puzzle'), game: () => { setPane('play'); startSeek(); }, rev: () => $('tGames').click() };
 const PLAN_COIN = 1;
 const dayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
 const planItems = () => [...PLAN_DEFAULT, ...store.get('plan_custom', [])];
@@ -3956,12 +4142,14 @@ const renderPlan = () => {
   $('planTitle').textContent = n === items.length && n ? 'Barakalla! Bugungi reja bajarildi' : n ? 'Yaxshi ketyapsiz!' : 'Boshlaymiz!';
   $('planSub').textContent = n ? `${n} ta bajarildi · +${Math.min(n, 3) * PLAN_COIN} tanga` : 'Bugun hali hech narsa belgilanmagan';
   $('navPlan').hidden = n > 0;
+  $('pPlanS').textContent = `Bugun ${n}/${items.length} bajarildi`; $('tdPlanS').textContent = n === items.length && n ? 'Hammasi bajarildi, barakalla!' : `${n}/${items.length} bajarildi, har biri uchun tanga`;
   const box = $('planList'); box.replaceChildren();
   for (const it of items) {
     const b = document.createElement('button'); b.className = 'chk' + (done.ids.includes(it.id) ? ' done' : '');
-    b.innerHTML = `<span class="box"></span><span class="tx"></span><span class="cn">+${PLAN_COIN} 🪙</span>${it.custom ? '<span class="del" title="O\'chirish">×</span>' : ''}`;
+    b.innerHTML = `<span class="box"></span><span class="tx"></span>${it.go && !done.ids.includes(it.id) ? `<span class="pgo" role="button">${it.go}</span>` : `<span class="cn">+${PLAN_COIN}</span>`}${it.custom ? '<span class="del" title="O\'chirish">×</span>' : ''}`;
     b.querySelector('.tx').textContent = it.t;
     b.onclick = (e) => {
+      if (e.target.classList.contains('pgo')) { haptic('move'); PLAN_GO[it.id](); return; }
       if (e.target.classList.contains('del')) { store.set('plan_custom', store.get('plan_custom', []).filter((x) => x.id !== it.id)); renderPlan(); return; }
       const d = planDone(); const on = !d.ids.includes(it.id);
       d.ids = on ? [...d.ids, it.id] : d.ids.filter((x) => x !== it.id); store.set('plan_done', d);
@@ -3972,12 +4160,13 @@ const renderPlan = () => {
   }
   renderGoal();
 };
+$('pPlan').onclick = $('tdPlan').onclick = () => { haptic('move'); setPane('plan'); };
 $('planAdd').onclick = () => {
   const v = $('planNew').value.trim(); if (!v) return;
   const list = store.get('plan_custom', []); if (list.length >= 5) { toast("Ko'pi bilan 5 ta o'z vazifangiz"); return; }
   list.push({ id: 'c' + Date.now(), t: v.slice(0, 60), custom: true }); store.set('plan_custom', list); $('planNew').value = ''; renderPlan();
 };
-handlers.plancoins = (m) => { if (m.add) { $('coinN').textContent = m.coins; toast(`+${m.add} tanga 🪙`); } };
+handlers.plancoins = (m) => { if (m.add) { setCoins(m.coins); toast(`+${m.add} tanga 🪙`); } };
 const renderGoal = () => {
   const g = store.get('goal', null); const box = $('goalBox'); const r = me?.rating || 1200;
   if (!g) {
@@ -4008,7 +4197,7 @@ const lockSheet = () => {
 $('tPrep').onclick = () => { haptic('move'); if (me?.max) setPane('prep'); else lockSheet(); };
 // Bo'lim birinchi ochilganda yuklanadi: raqib tahlili, tayyor variant, xatolar, egizak bot (public/play/prep.js)
 let prepReady = null;
-const openPrep = () => { prepReady = prepReady || import('/play/prep.js?v=3').then((m) => m.initPrep({ $, Chess, Chessground, esc, toast, haptic, store, segPick, destsOf })).catch(() => { prepReady = null; toast("Bo'lim yuklanmadi, qayta oching"); }); };
+const openPrep = () => { prepReady = prepReady || import('/play/prep.js?v=4').then((m) => m.initPrep({ $, Chess, Chessground, esc, toast, haptic, store, segPick, destsOf })).catch(() => { prepReady = null; toast("Bo'lim yuklanmadi, qayta oching"); }); };
 
 // ================= Reklama joyi =================
 fetch('/api/play/config').then((r) => r.json()).then((c) => {
@@ -4018,6 +4207,7 @@ fetch('/api/play/config').then((r) => r.json()).then((c) => {
   $('promoSlot').hidden = false;
 }).catch(() => {});
 
+Q = initQoshma({ $, esc, send, handlers, toast, haptic, store, settings, openSheet, closeSheet, Chess, Chessground, destsOf, setAva, segPick, sound, game, lavHtml, nameHtml, rowTap, setPane, setBoard, unlockAudio, evHead, OYLAR, me: () => me, isAdmin: () => isAdmin });
 connect();
 route();
 </script>

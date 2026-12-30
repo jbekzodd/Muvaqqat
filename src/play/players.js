@@ -5,6 +5,7 @@ const tiers = require('../services/tiers');
  * O'yinchilar — Telegram foydalanuvchisi bilan bog'langan.
  */
 
+const prof = () => require('./profil');
 const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username || "O'yinchi";
 
 // Telegram foydalanuvchisini topadi yoki yaratadi; ismi o'zgargan bo'lsa yangilaydi
@@ -20,8 +21,11 @@ const ensurePlayer = async (tgUser) => {
     .from('players').select('*').eq('telegram_id', tgUser.id).maybeSingle();
   if (error) throw error;
   if (existing) {
-    if (existing.name !== name || existing.username !== username) {
-      const { data } = await supabase.from('players').update({ name, username }).eq('id', existing.id).select('*').single();
+    // O'zi yozgan ismi bo'lsa, Telegramdagi ism uning ustiga yozilmaydi
+    await prof().load([existing.id]);
+    const keep = prof().peek(existing.id).ism ? existing.name : name;
+    if (existing.name !== keep || existing.username !== username) {
+      const { data } = await supabase.from('players').update({ name: keep, username }).eq('id', existing.id).select('*').single();
       return data || existing;
     }
     return existing;
@@ -38,6 +42,7 @@ const getPlayers = async (ids) => {
   if (!list.length) return new Map();
   const { data, error } = await supabase.from('players').select('*').in('id', list);
   if (error) throw error;
+  await prof().load(data.filter((p) => !p.is_bot).map((p) => p.id));
   return new Map(data.map((p) => [p.id, p]));
 };
 
@@ -89,7 +94,7 @@ const isMax = (p) => tierOfPlayer(p).max;
 
 // Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
 const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
-const SKIN_RE = /^(king|queen|knight)-(oltin|gul|zumrad|olmos)$/;
+const SKIN_RE = /^(king|queen|knight)-(oltin|gul|zumrad|olmos|livo)$/;
 const skinOf = (p) => {
   const e = p?.equip || {}; const out = {};
   for (const s of ['king', 'queen', 'knight']) { const m = SKIN_RE.exec(e[s] || ''); if (m && m[1] === s) out[s] = m[2]; }
@@ -98,12 +103,17 @@ const skinOf = (p) => {
 };
 
 // Haftalik liga halqasi (league.js); xato bo'lsa halqasiz
-const weekRing = (id) => { try { return require('./league').ringOf(id); } catch (_) { return null; } };
+// va haftada eng ko'p tanga yig'ganlar halqasi (hamyon.js): ikkalasidan yaxshirog'i ko'rinadi
+const RING_ORDER = ['oltin', 'kumush', 'bronza'];
+const weekRing = (id) => {
+  const got = ['./league', './hamyon'].map((m) => { try { return RING_ORDER.indexOf(require(m).ringOf(id)); } catch (_) { return -1; } }).filter((i) => i >= 0);
+  return got.length ? RING_ORDER[Math.min(...got)] : null;
+};
 
 const publicPlayer = (p) => (p ? {
   id: p.id, name: p.name, username: p.username, rating: p.rating,
   bot: !!p.is_bot, pro: isPro(p), max: isMax(p), student: isStudent(p), medal: p.is_bot ? null : medalOf(p.id), skin: skinOf(p),
-  ring: p.is_bot ? null : weekRing(p.id), ava: !p.is_bot && !!p.telegram_id
+  ring: p.is_bot ? null : weekRing(p.id), ava: !p.is_bot && (!!p.telegram_id || !!prof().peek(p.id).rasm), ...prof().pub(p)
 } : null);
 
 const topPlayers = async (limit = 20) => {
@@ -112,6 +122,7 @@ const topPlayers = async (limit = 20) => {
     .from('players').select('*').gt('games', 0).eq('is_bot', false).order('rating', { ascending: false }).limit(limit + 10);
   if (error) throw error;
   data = require('./hidden').visible(data).slice(0, limit);
+  await prof().load(data.map((p) => p.id));
   podium = { at: Date.now(), ids: data.slice(0, 3).map((p) => p.id) };
   return data;
 };

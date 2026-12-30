@@ -215,7 +215,7 @@
     </div>
     <div class="kbd">Klaviatura: ← → yurishlar, Home / End boshi va oxiri</div>
    </div><div class="right">
-    <div class="card lines" id="lines"><div class="hd">Dvigatel variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
+    <div class="card lines" id="lines"><div class="hd">Kompyuter variantlari <button class="sw on" id="linesSw" aria-label="Variantlarni yoqish yoki o'chirish"></button></div><div id="linesBody"></div></div>
 
     <div class="voicebar" id="vBar" hidden><button class="btn" id="vBtn">🔊 Ovozli tahlil</button><small id="vNote">O'zbekcha ovoz o'yinning eng muhim lahzalarini aytib beradi</small></div>
     <div class="card coach" id="coach"><h3>Boshlang'ich holat</h3><p>Yurishlarni oldinga suring yoki muhim lahzalardan birini tanlang.</p></div>
@@ -293,7 +293,7 @@ const playedAt = (at) => { const d = new Date(at || NaN); if (Number.isNaN(d.get
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.day}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][p.month - 1]} ${p.year}, ${p.hour}:${p.minute}`; };
 $('played').textContent = [input.site, input.tc, playedAt(input.at)].filter(Boolean).join(' · '); $('played').hidden = !$('played').textContent;
-$('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Dvigatel: Stockfish 19';
+$('meta').textContent = [input.opening || header.Opening, input.url].filter(Boolean).join(' · ') + (input.opening || input.url ? ' · ' : '') + 'Kompyuter: Stockfish 19';
 
 // ---------------- Baholash formulalari (Lichess bilan bir xil) ----------------
 // Baho — oqlar nuqtai nazaridan santipeshkada; mat ±10000
@@ -372,7 +372,7 @@ const waitReady = (eng = engine) => new Promise((resolve, reject) => {
 });
 
 const run = async () => {
-  if (!engine) { hideSplash(); return $('status').textContent = "Bu qurilmada dvigatel ishlamadi."; }
+  if (!engine) { hideSplash(); return $('status').textContent = "Bu qurilmada kompyuter tahlili ishlamadi."; }
   try { await waitReady(); } catch (_) { hideSplash(); return $('status').textContent = "Stockfish yuklanmadi. Internetni tekshirib, sahifani qayta oching."; }
   engine.postMessage('ucinewgame');
   for (let i = 0; i < fens.length; i++) {
@@ -562,8 +562,8 @@ const showPly = (p, animate = true) => {
     // So'z bilan izoh: nima yutqazildi yoki nima o'tkazib yuborildi
     let words = ''; try { words = window.LivoExplain?.explain(Chess, { fen: fens[ply - 1], move: last.from + last.to + (last.promotion || ''), prev: moves[ply - 2], kind: v.kind, best: prevBest, reply: evals[ply]?.best, pv: evals[ply - 1]?.pv, pvR: evals[ply]?.pv, before: evals[ply - 1]?.cp || 0, after: evals[ply]?.cp || 0 }).text || ''; } catch (_) {}
     if (words && !['inaccuracy', 'mistake', 'blunder'].includes(v.kind)) text = esc(words);
-    else if (v.kind === 'best') text = 'Dvigatel ham aynan shu yurishni tanlagan bo\'lardi.';
-    else if (v.kind === 'good') text = 'Yaxshi yurish — vaziyat deyarli o\'zgarmadi.' + (prevBest ? ` Dvigatel varianti: ${esc(sanOf(fens[ply - 1], prevBest))}.` : '');
+    else if (v.kind === 'best') text = 'Kompyuter ham aynan shu yurishni tanlagan bo\'lardi.';
+    else if (v.kind === 'good') text = 'Yaxshi yurish — vaziyat deyarli o\'zgarmadi.' + (prevBest ? ` Kompyuter varianti: ${esc(sanOf(fens[ply - 1], prevBest))}.` : '');
     else {
       const bestSan = prevBest ? sanOf(fens[ply - 1], prevBest) : null;
       const line = (evals[ply - 1]?.pv || []).slice(0, 5);

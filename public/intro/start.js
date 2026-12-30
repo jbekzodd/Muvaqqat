@@ -5,8 +5,8 @@
   const KEY = 'livo_start_v2';
   const CSS = `
   #livoStart { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: #eef3ef; opacity: 0; transition: opacity .45s;
-    background: radial-gradient(90% 60% at 50% 62%, #0f2a15 0%, #06100a 58%, #020503 100%);
-    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    background: radial-gradient(90% 60% at 50% 62%, #2a3a78 0%, #171f42 58%, #0d1226 100%);
+    font-family: "Nunito", "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #livoStart.on { opacity: 1; } #livoStart.out { opacity: 0; pointer-events: none; }
   #livoStart .floor { position: absolute; left: -10%; right: -10%; bottom: 0; height: 46%; opacity: .16;
     background-image: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0); background-size: 64px 64px;
@@ -19,14 +19,14 @@
   #livoStart .pt { position: absolute; left: 0; top: 0; width: 12px; height: 5px; border-radius: 6px 0 6px 0; z-index: 3; pointer-events: none; }
   #livoStart .ui { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); padding: 0 20px; display: grid; gap: 10px; max-width: 440px; margin: 0 auto; z-index: 8; }
   #livoStart .ui button { opacity: 0; transform: translateY(18px); transition: opacity .45s, transform .45s; border-radius: 16px; padding: 16px; font: inherit; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer;
-    background: #12201a; border: 1px solid #23402a; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
-  #livoStart .ui button.main { background: linear-gradient(140deg, #3fd12a, #16a828 45%, #0a5c19); border: 0; box-shadow: 0 10px 30px rgba(22,168,40,.35); }
+    background: #262f57; border: 2px solid #333d6b; box-shadow: 0 4px 0 #090d1d; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
+  #livoStart .ui button.main { background: #f6bf4b; color: #2b1d06; border: 0; box-shadow: 0 5px 0 #b5811f; font-weight: 900; font-size: 18px; }
   #livoStart .ui button.on { opacity: 1; transform: none; pointer-events: auto; }
   #livoStart .title { position: absolute; left: 0; right: 0; top: calc(14% + env(safe-area-inset-top)); text-align: center; z-index: 8; opacity: 0; transform: translateY(-10px); transition: opacity .6s, transform .6s; }
   #livoStart .title.on { opacity: 1; transform: none; }
   #livoStart .title b { display: block; font-size: clamp(28px, 8vw, 40px); letter-spacing: -.5px; } #livoStart .title b em { font-style: normal; color: #5bea3a; }
-  #livoStart .title small { color: #9fb8a6; font-size: 15px; }
-  #livoStart .skip { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); z-index: 9; background: rgba(255,255,255,.08); color: #cfe; border: 0; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  #livoStart .title small { color: #8f9cc9; font-size: 15px; }
+  #livoStart .skip { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); z-index: 9; background: rgba(255,255,255,.08); color: #f4f6f8; border: 0; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { #livoStart .pt { display: none; } }`;
 
   const GLYPHS = ['♟', '♝', '♜', '♛', '♚'];

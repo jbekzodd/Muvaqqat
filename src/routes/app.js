@@ -286,7 +286,7 @@ const external = require('../services/external');
 router.get('/profile', async (req, res) => {
   const s = req.student;
   const [coins, games, coinInfo] = await Promise.all([req.staffView ? [] : school.coinHistory(s.id, 30), school.todayGames(s.telegram_id), tanga.view(req.staffView ? null : s.id)]);
-  res.json({ success: true, coins, games, coinInfo, coinsNow: req.staffView ? 0 : await tanga.balance(s.id), levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
+  res.json({ success: true, coins, games, coinInfo, coinsNow: req.staffView ? 0 : await tanga.balance(s.id), playCoins: req.staffView ? null : await require('../play/hamyon').playCoins(s.telegram_id).catch(() => null), levels: school.LEVELS.map(({ rating, name, icon }) => ({ rating, name, icon })) });
 });
 
 // Ulangan Lichess / Chess.com profili (reyting va statistika)

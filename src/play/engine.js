@@ -157,10 +157,11 @@ const scoreOf = (line) => {
 /**
  * Pozitsiyada yurish tanlaydi. elo — botning kuchi.
  * O'ylash vaqti soatga bog'liq emas: har bot doim bir xil kuchda o'ynaydi.
+ * skill berilsa (1-20): elo emas, Stockfish'ning o'z darajasi ishlaydi.
  * Qaytaradi: UCI yurish ("e2e4") yoki null.
  */
-const bestMove = (fen, elo) => {
-  const human = elo < HUMAN_MAX;
+const bestMove = (fen, elo, { skill = null } = {}) => {
+  const human = skill == null && elo < HUMAN_MAX;
   let legal = [];
   if (human) {
     try { legal = new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')); } catch (_) {}
@@ -191,6 +192,10 @@ const bestMove = (fen, elo) => {
         'setoption name UCI_LimitStrength value false',
         'setoption name Skill Level value 20',
         `setoption name MultiPV value ${Math.min(8, Math.max(1, legal.length))}`
+      ] : skill != null ? [ // Stockfish'ning o'z darajasi (Skill Level 1-20)
+        'setoption name UCI_LimitStrength value false',
+        'setoption name MultiPV value 1',
+        `setoption name Skill Level value ${skill}`
       ] : [
         'setoption name MultiPV value 1',
         'setoption name Skill Level value 20',
