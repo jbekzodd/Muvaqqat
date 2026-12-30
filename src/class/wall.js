@@ -32,6 +32,8 @@ const now = () => Date.now();
 
 const isHost = (pid) => pid === 'host';
 const isStudent = (pid) => typeof pid === 'string' && pid.startsWith('s:');
+// Mehmon: havola orqali kirgan, bazada yo'q odam. Darsda o'quvchi kabi qatnashadi, lekin bazaga hech narsasi yozilmaydi
+const isGuest = (pid) => typeof pid === 'string' && pid.startsWith('s:m-');
 const isStaff = (pid) => isHost(pid) || (typeof pid === 'string' && pid.startsWith('w:'));
 
 const uciOf = (m) => m.from + m.to + (m.promotion || '');
@@ -458,5 +460,5 @@ module.exports = {
   answer, review, look, showAnswer, showNames,
   start, stop, ensureBoard, studentMove, hostMove, retry, mark, note, setShapes, offline, handEvent,
   staffView, studentView, cell, log, parseSolution,
-  isHost, isStudent, isStaff
+  isHost, isStudent, isGuest, isStaff
 };

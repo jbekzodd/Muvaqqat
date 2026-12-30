@@ -11,6 +11,7 @@ const F = require('./fen');
  * Ishtirokchi "pid" bilan tanilad:
  *   'host'       — darsni ochgan ustoz
  *   's:<id>'     — o'quvchi (students jadvalidagi id)
+ *   's:m-<...>'  — mehmon: ustoz bergan havola orqali ismini yozib kirgan odam (bazada yo'q)
  *   'w:<id>'     — ega/xodim, darsni kuzatadi (doska devorini ko'radi, o'zgartirmaydi)
  */
 
@@ -72,10 +73,39 @@ const hostKey = (room) => sign({
 });
 const studentKey = (room, student) => sign({ c: room.code, p: `s:${student.id}`, name: student.name, t: student.telegram_id || null, n: room.nonce, exp: now() + KEY_TTL });
 const watchKey = (room, staff) => sign({ c: room.code, p: `w:${staff.id}`, name: staff.name, n: room.nonce, exp: now() + KEY_TTL });
+
+// ---------------- Mehmon havolasi ----------------
+// Ustoz havolani istagan odamiga tashlaydi: /class/?r=KOD&m=BELGI. Belgi shu darsga bog'langan, dars tugasa ishlamaydi.
+// Ustoz havolani yangilasa (ver) yoki o'chirsa (on), eski havoladan yangi odam kira olmaydi.
+const GUESTS_MAX = 15;
+const guestToken = (room) => crypto.createHmac('sha256', SECRET).update(`mehmon.${room.code}.${room.nonce}.${room.guest.ver}`).digest('base64url').slice(0, 16);
+const guestLink = (room) => (room.prep || !room.guest.on ? null : `/class/?r=${room.code}&m=${guestToken(room)}`);
+const guestName = (name) => String(name || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
+const guestJoin = (room, token, rawName) => {
+  if (room.prep) fail('Bu dars hali boshlanmagan.');
+  const good = guestToken(room);
+  if (!room.guest.on || typeof token !== 'string' || token.length !== good.length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(token.replace(/[^\w-]/g, '_')))) fail("Bu havola endi ishlamaydi. Ustozdan yangi havola so'rang.");
+  const name = guestName(rawName);
+  if (name.length < 2) fail('Ismingizni yozing.');
+  if ([...room.people.keys()].filter(W.isGuest).length >= GUESTS_MAX) fail("Darsda mehmonlar soni to'lgan.");
+  const pid = `s:m-${crypto.randomBytes(6).toString('hex')}`; const shown = `${name} (mehmon)`;
+  return { pid, name: shown, key: sign({ c: room.code, p: pid, name: shown, n: room.nonce, exp: now() + KEY_TTL }) };
+};
+const setGuest = (room, { on, fresh } = {}) => {
+  if (fresh) { room.guest.ver += 1; room.guest.on = true; }
+  if (typeof on === 'boolean') room.guest.on = on;
+};
+// Ustoz mehmonni darsdan chiqaradi: shu kalit bilan qaytib kira olmaydi
+const kick = (room, pid, target) => {
+  if (pid !== 'host') fail('Bu faqat ustoz uchun.');
+  if (!W.isGuest(target)) fail('Faqat mehmonni chiqarish mumkin.');
+  room.kicked.add(target);
+  return room.people.get(target) || null;
+};
 // Kalit faqat shu xona uchun va xona qayta ochilsa eskiradi
 const checkKey = (room, key) => {
   const p = verify(key);
-  return p && p.c === room.code && p.n === room.nonce ? p : null;
+  return p && p.c === room.code && p.n === room.nonce && !room.kicked.has(p.p) ? p : null;
 };
 
 // ---------------- Xona ----------------
@@ -111,6 +141,8 @@ const create = ({ staff, title, group = null, code = null, nonce = null, prep = 
     turn: 'host',
     people: new Map(), // pid -> { pid, name, role, sockets: Set, hand, cam, mic, telegramId }
     away: new Map(),   // pid -> { hand, turn, at }: aloqasi uzilgan o'quvchining holati
+    guest: { on: true, ver: 0 }, // mehmon havolasi
+    kicked: new Set(),           // ustoz chiqargan mehmonlar
     files: [],
     filesSize: 0,
     chat: [],
@@ -165,6 +197,7 @@ const revive = (key, state = {}) => {
   const { t, h, hn, g, gn, pr } = p.r;
   if ([...rooms.values()].some((r) => r.hostId === h && r.prep === !!pr)) return null; // ustoz boshqa dars ochib bo'lgan
   const room = create({ staff: { id: h, name: hn }, title: t, group: g ? { id: g, name: gn, memberIds: [] } : null, code: p.c, nonce: p.n, prep: !!pr });
+  if (state?.guest) { room.guest.on = state.guest.on !== false; room.guest.ver = Math.max(0, Math.min(1e6, Number(state.guest.ver) || 0)); }
   try { if (state?.fen) setFen(room, 'host', String(state.fen).slice(0, 100)); } catch (_) { /* doska boshidan */ }
   return room;
 };
@@ -368,6 +401,7 @@ module.exports = {
   canMove, board, move, undo, setFen, setShapes, giveTurn, setFlags, lowerHand, say,
   addFile, publicFile, snapshot, summary,
   hostKey, studentKey, watchKey, checkKey, verify,
+  guestLink, guestJoin, setGuest, kick,
   FILE_TYPES, FILE_MAX,
   _rooms: rooms
 };

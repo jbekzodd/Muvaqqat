@@ -33,7 +33,7 @@ router.use((req, res, next) => (teaches(req.staff) ? next() : fail(res, 403, "Jo
 router.get('/', (req, res) => {
   // Tayyorgarlik xonasi faqat uni ochgan ustozga ko'rinadi
   const list = [...R._rooms.values()].filter((r) => !r.closed && (!r.prep || r.hostId === req.staff.id));
-  res.json({ success: true, rooms: list.map((r) => ({ ...R.summary(r), host: r.hostName, mine: r.hostId === req.staff.id })) });
+  res.json({ success: true, rooms: list.map((r) => ({ ...R.summary(r), host: r.hostName, mine: r.hostId === req.staff.id, guest: r.hostId === req.staff.id || req.staff.role === 'owner' ? R.guestLink(r) : null })) });
 });
 
 router.post('/', async (req, res) => {

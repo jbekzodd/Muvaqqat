@@ -10,7 +10,7 @@ const K = require('../services/kitoblar');
 
 const fail = (message, status = 400) => { const e = new Error(message); e.expose = true; e.status = status; throw e; };
 const sidOf = (pid) => pid.slice(2);
-const isStudent = (pid) => String(pid).startsWith('s:');
+const isStudent = (pid) => /^s:(?!m-)/.test(String(pid)); // mehmonning (s:m-…) bazada yozuvi yo'q
 
 const start = async (room, { book, no, pages } = {}) => {
   if (room.prep) fail("Tayyorgarlikda o'quvchi yo'q. Bu tugma jonli darsda ishlaydi.");
@@ -53,6 +53,7 @@ const studentView = (room) => (room.bet ? { title: room.bet.title, at: room.bet.
 
 const rowOf = async (room, pid) => {
   if (!room.bet) fail("Ustoz bu mashqlarni yopdi.", 409);
+  if (!isStudent(pid)) fail("Bu mashqlar maktab o'quvchilari uchun.", 403);
   if (!room.bet.rows.has(pid)) await fill(room);
   return room.bet?.rows.get(pid) || fail("Avval darsga kiring.", 403);
 };

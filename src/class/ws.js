@@ -14,7 +14,7 @@ const activity = require('../services/activity');
  *    berilgan kalit bilan brauzerda) kiradi.
  * Video to'g'ridan-to'g'ri ustoz ↔ o'quvchi o'rtasida yuradi (WebRTC),
  * server faqat ularni bir-biriga tanishtiradi va video o'tmaydi.
- * Mobil internet bunga yo'l qo'ymasa, faqat ovoz shu ulanishning o'zidan o'tadi (ovoz.js, siqilgan: 8 KB/s).
+ * Mobil internet bunga yo'l qo'ymasa, ovoz (ovoz.js, 8 KB/s) va kamera (kadr.js, 20 KB/s atrofida) shu ulanishning o'zidan o'tadi.
  */
 
 const PATH = '/class/ws';
@@ -81,7 +81,7 @@ const studyOut = (room) => {
 // Darsda yechish: ustozga hamma qatorlar, o'quvchiga faqat "ochiq yoki yopiq"
 const betOut = (room) => {
   const staff = B.staffView(room); const students = B.studentView(room);
-  for (const p of room.people.values()) for (const s of p.sockets) send(s, { t: 'bet', bet: W.isStaff(p.pid) ? staff : students });
+  for (const p of room.people.values()) for (const s of p.sockets) send(s, { t: 'bet', bet: W.isStaff(p.pid) ? staff : W.isGuest(p.pid) ? null : students });
 };
 const betRow = (room, pid) => { const row = B.rowView(room, pid); if (row) toStaff(room, { t: 'brow', row }); };
 const recOut = (room) => toRoom(room, { t: 'rec', on: !!room.rec });
@@ -89,7 +89,7 @@ const peopleMsg = (room) => ({ t: 'people', list: R.people(room), hostOnline: ro
 
 // Xabarlar chegarasi. Video tanishtiruv (sig) alohida hisoblanadi: to'la guruh birdan ulanganda
 // ustozdan sekundiga yuzlab "sig" chiqadi, ular tashlab yuborilsa ba'zi o'quvchilarning videosi ulanmay qolardi.
-const LIMITS = { sig: { burst: 3000, rate: 600 }, voice: { burst: 60, rate: 25 }, other: { burst: 120, rate: 40 } };
+const LIMITS = { sig: { burst: 3000, rate: 600 }, voice: { burst: 60, rate: 25 }, frame: { burst: 12, rate: 8 }, other: { burst: 120, rate: 40 } };
 const limited = (ws, kind) => {
   const { burst, rate } = LIMITS[kind];
   const t = Date.now();
@@ -129,14 +129,21 @@ const freshMembers = async (room) => {
 // ---------------- Ovozning zaxira yo'li ----------------
 // Ustozga: qaysi o'quvchilarga ovoz shu yo'ldan ketishi kerak
 const voiceNeed = (room) => toPid(room, 'host', { t: 'vneed', list: [...room.people.values()].filter((p) => p.voice).map((p) => p.pid) });
+const FRAME_MAX = 40 * 1024; const FRAME_LAG = 12 * 1024;
 const VOICE_MAX = 1200; const VOICE_LAG = 48 * 1024; // orqada qolgan telefonga eski ovoz yig'ilmaydi
 const voice = (ws, data) => {
-  const room = ws.room; if (!room || room.closed || data.length < 8 || data.length > VOICE_MAX || limited(ws, 'voice')) return;
+  const room = ws.room; if (!room || room.closed || data.length < 8) return;
+  // Ovoz bo'lagi doim 483 bayt. Kamera kadri (JPEG) "LVID" belgisi bilan boshlanadi
+  const frame = data.length !== 483 && data.toString('latin1', 0, 4) === 'LVID';
+  if (data.length > (frame ? FRAME_MAX : VOICE_MAX) || limited(ws, frame ? 'frame' : 'voice')) return;
+  const lag = frame ? FRAME_LAG : VOICE_LAG; // internet sust bo'lsa avval kadr tashlanadi, ovoz emas
   const host = ws.pid === 'host'; if (!host && !room.people.get(ws.pid)?.voice) return;
   const pid = Buffer.from(ws.pid, 'latin1'); if (pid.length > 120) return;
   const out = Buffer.concat([Buffer.from([pid.length]), pid, data]);
-  for (const p of host ? [...room.people.values()].filter((x) => x.voice) : [room.people.get('host')]) for (const s of p?.sockets || []) if (s.readyState === 1 && s.bufferedAmount < VOICE_LAG) s.send(out, { binary: true });
+  for (const p of host ? [...room.people.values()].filter((x) => x.voice) : [room.people.get('host')]) for (const s of p?.sockets || []) if (s.readyState === 1 && s.bufferedAmount < lag) s.send(out, { binary: true });
 };
+
+const guestInfo = (room) => ({ link: R.guestLink(room), on: room.guest.on, ver: room.guest.ver });
 
 const handlers = {
   async auth(ws, m) {
@@ -165,6 +172,11 @@ const handlers = {
       const p = R.checkKey(room, m.key);
       if (!p || !p.p.startsWith('s:')) fail("Havola eskirgan. Darsni Telegram'dan qayta oching.");
       who = { pid: p.p, name: p.name, role: 'student', telegramId: p.t || null };
+    } else if (m.guest) {
+      const g = R.guestJoin(room, m.guest, m.name);
+      who = { pid: g.pid, name: g.name, role: 'student' };
+      key = g.key;
+      logger.info(`Jonli darsga mehmon kirdi: ${room.title}`);
     } else {
       const user = verifyInitData(m.initData) || devUser(m.dev);
       if (!user) fail("Darsni maktab botidagi tugma orqali oching.");
@@ -190,8 +202,8 @@ const handlers = {
     const turn = room.turn;
     R.enter(room, who, ws);
     const wall = W.isStaff(who.pid) ? W.staffView(room) : W.studentView(room, who.pid);
-    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room, W.isStaff(who.pid)), wall, bet: W.isStaff(who.pid) ? B.staffView(room) : B.studentView(room) });
-    if (room.bet && W.isStudent(who.pid)) B.fill(room).then(() => betRow(room, who.pid)).catch((e) => logger.warn(`Darsda yechish: ${e.message}`));
+    send(ws, { t: 'hello', me: { pid: who.pid, name: who.name, role: who.role }, key, ice: iceServers(), room: R.snapshot(room, W.isStaff(who.pid)), wall, bet: W.isStaff(who.pid) ? B.staffView(room) : W.isGuest(who.pid) ? null : B.studentView(room), ...(who.pid === 'host' ? { guest: guestInfo(room) } : {}) });
+    if (room.bet && W.isStudent(who.pid) && !W.isGuest(who.pid)) B.fill(room).then(() => betRow(room, who.pid)).catch((e) => logger.warn(`Darsda yechish: ${e.message}`));
     if (room.turn !== turn) toRoom(room, boardMsg(room), ws); // uzilib qaytgan o'quvchining navbati tiklandi
     if (fresh || took) toRoom(room, peopleMsg(room), ws);
     if (took && W.isStudent(who.pid)) toPid(room, 'host', { t: 'peer', pid: who.pid }); // ustoz videoni qaytadan ulaydi
@@ -227,6 +239,16 @@ const handlers = {
 
   flags(ws, m) {
     if (R.setFlags(ws.room, ws.pid, m)) toRoom(ws.room, peopleMsg(ws.room));
+  },
+  // Mehmon havolasi: yangilash (fresh), o'chirish yoki yoqish (on)
+  guest(ws, m) {
+    hostOnly(ws);
+    R.setGuest(ws.room, { on: m.on, fresh: m.fresh === true });
+    send(ws, { t: 'guest', guest: guestInfo(ws.room) });
+  },
+  kick(ws, m) {
+    const p = R.kick(ws.room, ws.pid, String(m.pid || ''));
+    for (const s of [...(p?.sockets || [])]) { send(s, { t: 'kicked' }); s.close(4002, 'kicked'); onClose(s); }
   },
   // Ustoz o'quvchining qo'lini tushiradi
   lower(ws, m) {
@@ -389,7 +411,7 @@ const attach = (server) => {
     const t = Date.now();
     for (const ws of wss.clients) {
       if (ws.room && t - ws.seen > (ws.hiddenTab ? GONE_HIDDEN : GONE)) { ws.terminate(); continue; }
-      const room = ws.room; if (!room?.groupId || room.prep || !W.isStudent(ws.pid) || !room.people.has('host')) continue;
+      const room = ws.room; if (!room?.groupId || room.prep || !W.isStudent(ws.pid) || W.isGuest(ws.pid) || !room.people.has('host')) continue;
       room.sat = room.sat || new Map(); const ms = (room.sat.get(ws.pid) || 0) + PRESENT_EVERY; room.sat.set(ws.pid, ms);
       if (ms >= SIT && ms - PRESENT_EVERY < SIT) require('../services/tanga').lesson(ws.pid.slice(2), { id: room.groupId, name: room.groupName || 'Jonli dars' }).then((n) => { if (n) send(ws, { t: 'coin', n }); });
     }

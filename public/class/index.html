@@ -9,21 +9,26 @@
 <title>LIVO — Jonli dars</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+// Telegram kutubxonasi faqat Telegram ichida kerak: brauzerdagi ustoz va mehmon uni kutib o'tirmaydi
+(function () { var k = ''; try { k = sessionStorage.getItem('__telegram__initParams') || ''; } catch (_) {}
+  if (/tgWebApp/.test(location.hash + k) || window.TelegramWebviewProxy || (window.external && 'notify' in window.external)) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>'); })();
+</script>
 <script src="/intro/desktop.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
-<link href="/class/study.css?v=3" rel="stylesheet">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
+<link href="/class/study.css?v=4" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("livo_mavzu"))||"yashil";document.documentElement.dataset.taxta=JSON.parse(localStorage.getItem("livo_board"))||"green"}catch(_){}</script>
 </head>
 <body>
 <div id="gate"><h1>Jonli dars</h1><p class="muted" id="gateText">Ulanmoqda…</p>
   <form class="gateForm hidden" id="codeForm"><input id="codeIn" inputmode="numeric" maxlength="8" placeholder="Dars kodi" autocomplete="off" aria-label="Dars kodi"><button class="on">Kirish</button></form>
+  <form class="gateForm hidden" id="guestForm"><input id="guestIn" maxlength="28" placeholder="Ismingiz" autocomplete="name" aria-label="Ismingiz"><button class="on">Darsga kirish</button></form>
   <button id="gateAgain" class="on hidden">Qayta urinish</button>
 </div>
 <button id="bSound" class="hidden">🔊 Ovozni yoqish</button>
+<button id="bBrowser" class="hidden">Kamera va mikrofon uchun brauzerda ochish</button>
+<div id="ovozlar" hidden></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <!-- Strelka uchi: sahifada bir nechta doska bor, birinchisi yashirin bo'lsa ham uchi chizilsin -->
@@ -36,6 +41,7 @@
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.500 1.500 0 0 1 3 0v5V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-1.500-3a1.500 1.500 0 0 1 2.500-1.500z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.500 3.500 5.500"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500"/></symbol>
   <symbol id="i-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 7.500h8M12 12h9M12 16.500h8"/></symbol>
   <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14.500A6 6 0 1 1 16 14.500c-.7.700-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol>
@@ -57,6 +63,7 @@
     <button id="bCam" title="Kamera" aria-label="Kamera" aria-pressed="false"><svg class="i"><use href="#i-cam"/></svg><span class="lbl">Kamera</span></button>
     <button id="bHand" class="hidden" title="Qo'l ko'tarish" aria-label="Qo'l ko'tarish"><svg class="i"><use href="#i-hand"/></svg><span class="lbl">Qo'l ko'tarish</span></button>
     <button id="bWall" class="hidden" title="Hamma o'quvchining doskasi bir ekranda" aria-label="Doska devori"><svg class="i"><use href="#i-grid"/></svg><span class="lbl">Devor</span></button>
+    <button id="bGuest" class="hidden" title="Mehmon havolasi" aria-label="Mehmon havolasi"><svg class="i"><use href="#i-link"/></svg><span class="lbl">Havola</span></button>
     <button id="bRec" class="hidden" title="Darsni yozib olish" aria-label="Darsni yozib olish" aria-pressed="false"><span class="recdot"></span><span id="recLbl">Yozib olish</span></button>
     <span id="recOn" class="recon hidden" role="img" title="Dars yozib olinyapti" aria-label="Dars yozib olinyapti"><span class="recdot"></span></span>
     <button id="bSide" title="O'ng panel" aria-label="O'ng panelni ochish yoki yopish"><svg class="i"><use href="#i-people"/></svg></button>
@@ -200,11 +207,12 @@
 
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { initStudy, loadFen } from '/class/study.js?v=3';
 import { initYechish } from '/class/yechish.js?v=1';
 import { createRecorder, mimeOf } from '/class/yozuv.js?v=1';
 import { createVoice } from '/class/ovoz.js?v=1';
+import { frameOf, createSender, createScreen } from '/class/kadr.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -229,6 +237,7 @@ if (hash.get('k')) sessionStorage.setItem(storeKey, studentKey); // sahifa yangi
 if (hostKey || watchKey || hash.get('k')) history.replaceState(null, '', location.pathname + location.search); // kalit manzilda ko'rinib qolmasin
 // again: tugma yozuvi (masalan, "Qayta urinish"), bosilsa sahifa qayta ochiladi
 const gate = (t, again = '') => {
+  $('guestForm').classList.add('hidden'); $('bBrowser').classList.add('hidden');
   $('gateText').textContent = t; $('gate').classList.remove('hidden'); $('room').classList.add('hidden'); $('bSound').classList.add('hidden');
   $('gateAgain').textContent = again; $('gateAgain').classList.toggle('hidden', !again);
 };
@@ -237,6 +246,18 @@ $('codeForm').onsubmit = (e) => {
   e.preventDefault();
   const c = $('codeIn').value.replace(/\s/g, '');
   if (c) location.href = '/class/?r=' + encodeURIComponent(c);
+};
+// Mehmon: ustoz tashlagan havola (?r=KOD&m=BELGI). Ismini yozib kiradi, Telegram va ro'yxat kerak emas
+const guestToken = qs.get('m') || ''; let guestAs = '';
+const guestGate = (text = 'Sizni jonli darsga taklif qilishdi. Ismingizni yozing va kiring.') => {
+  gate(text); $('guestForm').classList.remove('hidden');
+  try { $('guestIn').value = $('guestIn').value || localStorage.getItem('livo_mehmon') || ''; } catch (_) { /* xotira yopiq */ }
+};
+$('guestForm').onsubmit = (e) => {
+  e.preventDefault(); const name = $('guestIn').value.trim(); if (name.length < 2) { $('gateText').textContent = 'Ismingizni yozing (kamida 2 harf).'; return; }
+  try { localStorage.setItem('livo_mehmon', name); } catch (_) { /* xotira yopiq */ }
+  guestAs = name; closed = false; voice.resume(); // shu bosish bilan ovozga ham ruxsat olinadi
+  $('guestForm').classList.add('hidden'); $('gateText').textContent = 'Ulanmoqda…'; connect();
 };
 if (!code) { gate('Ustoz aytgan dars kodini yozing.'); $('codeForm').classList.remove('hidden'); }
 
@@ -628,8 +649,9 @@ const tileFor = (pid, name) => {
   let t = tiles.get(pid);
   if (!t) {
     t = el('div', 'tile');
-    const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; if (pid === 'me') v.muted = true;
-    t.append(v, el('div', 'off', 'Kamera o\'chiq'), el('div', 'nm', name));
+    const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = true; // ovoz alohida <audio> da (pastda)
+    t.screen = createScreen();
+    t.append(v, t.screen.el, el('div', 'off', 'Kamera o\'chiq'), el('div', 'nm', name));
     tiles.set(pid, t);
     if (pid === 'me') $('vids').prepend(t); else $('vids').append(t);
   }
@@ -641,37 +663,63 @@ const showStream = (pid, name, stream, on) => {
   const v = t.querySelector('video');
   if (v.srcObject !== stream) v.srcObject = stream;
   t.querySelector('.off').classList.toggle('hidden', !!on);
-  playEl(pid, v);
+  v.play?.()?.catch(() => {});
+  if (pid !== 'me') playAudio(pid, stream);
 };
+// Ovoz kameradan alohida <audio> da yuradi. Bitta <video> da bo'lganda, kamera o'chiq bo'lsa, brauzer birinchi kadrni
+// kutib turib qolardi va ovoz ulangan bo'lsa ham umuman eshitilmasdi.
+const sounds = new Map(); // pid -> <audio>
+const playAudio = (pid, stream) => {
+  const t = stream.getAudioTracks()[0]; if (!t) return; let a = sounds.get(pid);
+  if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); sounds.set(pid, a); $('ovozlar').append(a); }
+  if (a.srcObject?.getAudioTracks()[0] !== t) a.srcObject = new MediaStream([t]);
+  if (a.paused) playEl(pid, a);
+};
+const dropAudio = (pid) => { const a = sounds.get(pid); if (a) { a.srcObject = null; a.remove(); sounds.delete(pid); } };
 // Brauzer ovozni bosishsiz ijro etmasa (telefonda ko'p uchraydi), katta "Ovozni yoqish" tugmasi chiqadi
 const playEl = (pid, v) => {
   v.play?.()?.catch((e) => { if (pid !== 'me' && e?.name === 'NotAllowedError' && !closed) $('bSound').classList.remove('hidden'); });
 };
-const soundOn = () => { $('bSound').classList.add('hidden'); if (need.size) voice.resume(); for (const [pid, t] of tiles) playEl(pid, t.querySelector('video')); };
+const soundOn = () => { $('bSound').classList.add('hidden'); if (need.size) voice.resume(); for (const [pid, a] of sounds) playEl(pid, a); for (const t of tiles.values()) t.querySelector('video').play?.()?.catch(() => {}); };
 $('bSound').onclick = soundOn;
 // Tugmani ko'rmay doskaga bossa ham ovoz yoqiladi
 addEventListener('pointerdown', () => { if (!$('bSound').classList.contains('hidden')) soundOn(); }, true);
 
-// ---------- Ovozning zaxira yo'li (ovoz.js): telefonlar to'g'ridan-to'g'ri ulanolmasa, ovoz dars ulanishidan o'tadi ----------
-const need = new Set(); // kimlar bilan ovoz shu yo'ldan: o'quvchida 'host', ustozda o'quvchilar
-const voice = createVoice({ send: (b) => { if (ws?.readyState === 1 && ready && ws.bufferedAmount < 48000) ws.send(b); }, blocked: () => { if (!closed) $('bSound').classList.remove('hidden'); }, running: () => $('bSound').classList.add('hidden') });
-const voiceMic = () => voice.mic(need.size && micOn ? localTrack('audio') : null).catch(() => {});
-const NO_CAM = "Kamera ulanmadi, ovoz ishlayapti";
+// ---------- Zaxira yo'l: telefonlar to'g'ridan-to'g'ri ulanolmasa, ovoz (ovoz.js) va kamera (kadr.js) dars ulanishidan o'tadi ----------
+const need = new Set(); // kimlar bilan aloqa shu yo'ldan: o'quvchida 'host', ustozda o'quvchilar
+const wsFree = (max) => ws?.readyState === 1 && ready && ws.bufferedAmount < max;
+const voice = createVoice({ send: (b) => { if (wsFree(48000)) ws.send(b); }, blocked: () => { if (!closed) $('bSound').classList.remove('hidden'); }, running: () => { if ([...sounds.values()].every((a) => !a.paused)) $('bSound').classList.add('hidden'); } });
+const camOut = createSender({ video: () => tiles.get('me')?.querySelector('video'), free: () => wsFree(12000), send: (b) => ws.send(b) });
+const relay = () => {
+  camOut.set(!closed && need.size > 0 && camOn);
+  voice.mic(!closed && need.size && micOn ? localTrack('audio') : null).catch(() => toast("Ovoz ulanmadi. Darsni Chrome yoki Safari brauzerida oching."));
+};
+const camOf = (pid) => !!people.find((p) => p.pid === pid)?.cam;
+// Katakdagi yozuv va kadr: kim qaysi yo'lda bo'lsa ham bitta joyda hal qilinadi
+const tileState = (pid) => {
+  const t = tiles.get(pid); if (!t || pid === 'me') return;
+  const st = pcs.get(pid)?.pc.connectionState; const live = st === 'connected' && pcs.get(pid).stream.getVideoTracks().some((x) => !x.muted);
+  const shown = need.has(pid) && camOf(pid) && Date.now() - t.screen.at < 6000;
+  if (!shown) t.screen.hide();
+  const o = t.querySelector('.off'); o.classList.toggle('hidden', shown || (live && camOf(pid)));
+  o.textContent = camOf(pid) ? 'Kamera ulanmoqda…' : "Kamera o'chiq";
+};
+const onFrame = (f) => { if (!need.has(f.pid) || !camOf(f.pid)) return; const t = tileFor(f.pid, nameOf(f.pid)); t.screen.draw(f.blob).then(() => tileState(f.pid)); };
 let offAt = 0;
 setInterval(() => {
-  if (closed || !ready || isStaffView() || !people.some((p) => p.pid === 'host')) { offAt = 0; return; }
+  if (closed || !ready) { offAt = 0; return; }
+  for (const pid of tiles.keys()) tileState(pid);
+  if (isStaffView() || !people.some((p) => p.pid === 'host')) { offAt = 0; return; }
   const ok = pcs.get('host')?.pc.connectionState === 'connected'; if (!ok) offAt = offAt || Date.now(); else offAt = 0;
-  if (!ok && !need.has('host') && Date.now() - offAt > 6000) { need.add('host'); send({ t: 'voice', on: true }); voice.resume().then((r) => { if (!r) $('bSound').classList.remove('hidden'); }); voiceMic(); toast("Internet kamerani o'tkazmayapti. Ovoz ulandi, dars davom etadi."); }
-  else if (ok && need.has('host')) { need.delete('host'); send({ t: 'voice', on: false }); voiceMic(); voice.drop('host'); tileNote('host', "Kamera o'chiq"); pcs.get('host')?.refresh?.(); }
-  if (need.has('host')) { tileFor('host', nameOf('host')); tileNote('host', NO_CAM); }
-}, 1500);
+  if (!ok && !need.has('host') && Date.now() - offAt > 3500) { need.add('host'); send({ t: 'voice', on: true }); voice.resume().then((r) => { if (!r) $('bSound').classList.remove('hidden'); }); relay(); tileFor('host', nameOf('host')); }
+  else if (ok && need.has('host')) { need.delete('host'); send({ t: 'voice', on: false }); relay(); voice.drop('host'); pcs.get('host')?.refresh?.(); }
+}, 1000);
 const onNeed = (list) => {
-  const now = new Set(list); for (const pid of [...need]) if (!now.has(pid)) { need.delete(pid); voice.drop(pid); }
-  for (const pid of now) if (!need.has(pid)) { need.add(pid); toast(`${nameOf(pid)}: kamera ulanmadi, ovoz ulandi.`); voice.resume(); tileFor(pid, nameOf(pid)); tileNote(pid, NO_CAM); }
-  voiceMic();
+  const now = new Set(list); for (const pid of [...need]) if (!now.has(pid)) { need.delete(pid); voice.drop(pid); tileState(pid); }
+  for (const pid of now) if (!need.has(pid)) { need.add(pid); voice.resume(); tileFor(pid, nameOf(pid)); tileState(pid); }
+  relay();
 };
-const tileNote = (pid, text) => { const o = tiles.get(pid)?.querySelector('.off'); if (o) { o.textContent = text; if (text !== "Kamera o'chiq") o.classList.remove('hidden'); } };
-const dropTile = (pid) => { tiles.get(pid)?.remove(); tiles.delete(pid); };
+const dropTile = (pid) => { dropAudio(pid); tiles.get(pid)?.remove(); tiles.delete(pid); };
 
 const localTrack = (kind) => (local ? local.getTracks().find((t) => t.kind === kind && t.readyState === 'live') : null) || null;
 const applyTracks = (pc) => {
@@ -682,10 +730,25 @@ const applyTracks = (pc) => {
     if (tr.sender.track !== want) tr.sender.replaceTrack(want).catch(() => {});
   }
 };
+const openMedia = async (kind) => {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('yo\'q'), { name: 'NoMedia' });
+  const want = kind === 'audio' ? { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } } : { video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15 }, facingMode: 'user' } };
+  try { return await navigator.mediaDevices.getUserMedia(want); }
+  catch (e) { if (e.name === 'NotAllowedError' || e.name === 'NotFoundError') throw e; return navigator.mediaDevices.getUserMedia({ [kind]: true }); } // talab to'g'ri kelmadi: oddiysi bilan
+};
+const mediaFail = (kind, e) => {
+  const what = kind === 'audio' ? 'Mikrofon' : 'Kamera';
+  toast(e.name === 'NotFoundError' ? `${what} topilmadi. Ulanganini tekshiring.`
+    : e.name === 'NotReadableError' || e.name === 'AbortError' ? `${what} band: uni ishlatayotgan boshqa dasturni yoping va qayta bosing.`
+      : `${what}ga ruxsat berilmagan. Brauzer sozlamasidan ruxsat bering va qayta bosing.`);
+  // Ba'zi telefonlarda Telegram oynasi kamera va mikrofonni umuman bermaydi: o'sha dars brauzerda ochiladi
+  if (tg?.initData && studentKey && !isStaffView() && e.name !== 'NotFoundError') $('bBrowser').classList.remove('hidden');
+};
+$('bBrowser').onclick = () => { $('bBrowser').classList.add('hidden'); tg.openLink(`${location.origin}/class/?r=${encodeURIComponent(code)}#k=${studentKey}`); };
 const ensureLocal = async (kind) => {
   if (localTrack(kind)) return true;
   try {
-    const s = await navigator.mediaDevices.getUserMedia(kind === 'audio' ? { audio: { echoCancellation: true, noiseSuppression: true } } : { video: { width: 320, height: 240, frameRate: 15 } });
+    const s = await openMedia(kind);
     if (!local) local = new MediaStream();
     for (const t of s.getTracks()) {
       local.addTrack(t);
@@ -696,7 +759,7 @@ const ensureLocal = async (kind) => {
       };
     }
     return true;
-  } catch (_) { toast(kind === 'audio' ? 'Mikrofonga ruxsat berilmadi.' : 'Kameraga ruxsat berilmadi.'); return false; }
+  } catch (e) { mediaFail(kind, e); return false; }
 };
 const setMic = async (on) => {
   if (on && !(await ensureLocal('audio'))) return;
@@ -704,7 +767,7 @@ const setMic = async (on) => {
   const t = localTrack('audio'); if (t) t.enabled = on;
   $('bMic').setAttribute('aria-pressed', on); $('bMic').classList.toggle('on', on);
   for (const p of pcs.values()) applyTracks(p.pc);
-  voiceMic();
+  relay();
   send({ t: 'flags', mic: on });
 };
 const setCam = async (on) => {
@@ -715,6 +778,7 @@ const setCam = async (on) => {
   $('bCam').setAttribute('aria-pressed', on); $('bCam').classList.toggle('on', on);
   showStream('me', 'Siz', local, on);
   for (const p of pcs.values()) applyTracks(p.pc);
+  relay();
   send({ t: 'flags', cam: on });
 };
 
@@ -726,7 +790,7 @@ const makePc = (pid) => {
   pc.onicecandidate = (e) => { if (e.candidate) send({ t: 'sig', to: pid, data: { cand: e.candidate } }); };
   pc.ontrack = (e) => {
     entry.stream.addTrack(e.track);
-    const refresh = () => { const camLive = entry.stream.getVideoTracks().some((t) => !t.muted); showStream(pid, nameOf(pid), entry.stream, camLive); };
+    const refresh = () => { const camLive = entry.stream.getVideoTracks().some((t) => !t.muted); showStream(pid, nameOf(pid), entry.stream, camLive); tileState(pid); };
     entry.refresh = refresh; e.track.onmute = refresh; e.track.onunmute = refresh; refresh();
   };
   pc.onnegotiationneeded = async () => {
@@ -736,13 +800,13 @@ const makePc = (pid) => {
   pc.onconnectionstatechange = () => {
     const st = pc.connectionState;
     clearTimeout(entry.slow);
-    if (st === 'connected') { entry.fails = 0; tileNote(pid, "Kamera o'chiq"); entry.refresh?.(); }
+    if (st === 'connected') { entry.fails = 0; entry.refresh?.(); }
     // Internet almashsa (Wi-Fi ↔ mobil) ulanish "disconnected" bo'lib qoladi: ustoz tomoni qayta ulaydi
     else if (st === 'disconnected' && isHost()) entry.slow = setTimeout(() => { if (pc.connectionState === 'disconnected') pc.restartIce?.(); }, 4000);
     else if (st === 'failed') {
       entry.fails = (entry.fails || 0) + 1;
       if (entry.fails < 4) pc.restartIce?.();
-      tileNote(pid, need.has(pid) ? NO_CAM : 'Ulanmoqda…');
+      tileState(pid);
     }
   };
   return entry;
@@ -795,6 +859,7 @@ const renderPeople = () => {
       give.onclick = () => send({ t: 'turn', to: boardState?.turn === p.pid ? 'host' : p.pid });
       const mute = el('button', '', '🔇'); mute.title = "Mikrofonini o'chirish"; mute.onclick = () => send({ t: 'mute', pid: p.pid });
       row.append(give, mute);
+      if (p.pid.startsWith('s:m-')) { const out = el('button', 'red', 'Chiqarish'); out.onclick = () => { if (confirm(`${p.name} darsdan chiqarilsinmi?`)) send({ t: 'kick', pid: p.pid }); }; row.append(out); }
     }
     box.append(row);
   }
@@ -804,7 +869,7 @@ const renderPeople = () => {
     for (const pid of ids) hostConnect(pid);
     for (const pid of [...pcs.keys()]) if (!ids.has(pid)) dropPc(pid);
   } else if (!people.some((p) => p.pid === 'host')) dropPc('host');
-  for (const [pid, t] of tiles) if (pid !== 'me') t.querySelector('.nm').textContent = nameOf(pid);
+  for (const [pid, t] of tiles) if (pid !== 'me') { t.querySelector('.nm').textContent = nameOf(pid); tileState(pid); }
   const mine = people.find((p) => p.pid === me?.pid);
   if (mine && me.role === 'student') setHand(!!mine.hand, false);
   if (wallMode) renderWall();
@@ -827,6 +892,14 @@ const addChat = (m) => {
 };
 
 // ---------- Aloqa ----------
+let guest = null; let paintGuest = null; // ustozda: { link, on, ver }
+// Telegram imzosi: kutubxona yuklanmagan bo'lsa ham manzilda yoki xotirada bor
+const initData = () => {
+  if (tg?.initData) return tg.initData; if (hash.get('tgWebAppData')) return hash.get('tgWebAppData');
+  try { return JSON.parse(sessionStorage.getItem('__telegram__initParams') || '{}').tgWebAppData || ''; } catch (_) { return ''; }
+};
+// Mehmon kirolmadi: aloqa to'xtaydi, ism yozish oynasi sababi bilan qaytadi
+const lostGuest = (text) => { closed = true; clearTimeout(retryT); if (ws) { ws.onclose = null; ws.close(); } for (const pid of [...pcs.keys()]) dropPc(pid); guestGate(text); };
 let ready = false; // shu ulanish darsga kirdimi (hello keldimi)
 const send = (m) => { if (ws?.readyState === 1 && (ready || m.t === 'auth')) ws.send(JSON.stringify(m)); };
 let retry = 0; let seen = 0; let pingAt = 0; let retryT = null; let waitSince = 0;
@@ -840,16 +913,17 @@ const connect = () => {
   ws.onopen = () => {
     const auth = { t: 'auth', code };
     // state: server dars o'rtasida qayta yongan bo'lsa, xona shu holatdan tiklanadi
-    if (hostKey) { auth.host = hostKey; if (boardState) auth.state = { fen: boardState.fen, ...(YE.state() ? { bet: YE.state() } : {}) }; }
+    if (hostKey) { auth.host = hostKey; if (boardState) auth.state = { fen: boardState.fen, ...(guest ? { guest: { on: guest.on, ver: guest.ver } } : {}), ...(YE.state() ? { bet: YE.state() } : {}) }; }
     else if (watchKey) auth.watch = watchKey;
     else if (studentKey) auth.key = studentKey;
-    else auth.initData = tg?.initData || '';
+    else if (guestToken) { auth.guest = guestToken; auth.name = guestAs; }
+    else auth.initData = initData();
     send(auth);
   };
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => {
     seen = Date.now();
-    if (typeof e.data !== 'string') { voice.play(e.data); return; }
+    if (typeof e.data !== 'string') { const f = frameOf(e.data); if (f) onFrame(f); else voice.play(e.data); return; }
     let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.t === 'pong') return;
     if (m.t === 'hello') {
@@ -869,6 +943,7 @@ const connect = () => {
       $('bMic').classList.toggle('hidden', isWatcher()); $('bCam').classList.toggle('hidden', isWatcher());
       document.querySelectorAll('.hostOnly').forEach((x) => x.classList.toggle('hidden', !isHost()));
       $('upWrap').classList.toggle('hidden', !isHost());
+      guest = m.guest || null; $('bGuest').classList.toggle('hidden', !isHost() || !!r.prep);
       $('studentTools').classList.toggle('hidden', isStaffView());
       if (!roleShown) cg.redrawAll(); // sahifa yashirin turganda doska o'lchami nol edi
       ST.onStudy(r.study);
@@ -894,6 +969,8 @@ const connect = () => {
     else if (m.t === 'shapes') {
       boardState.shapes = m.shapes; if (!(myWall && !isStaffView()) && !ST.editing() && ST.view()?.live !== false) { cg.setShapes(m.shapes); ST.autoShapes(); if (isHost()) ST.marksChanged(); }
     } else if (m.t === 'people') { people = m.list; renderPeople(); renderTurn(); }
+    else if (m.t === 'guest') { guest = m.guest; paintGuest?.(); }
+    else if (m.t === 'kicked') { stopAll(); sessionStorage.removeItem(storeKey); studentKey = ''; gate('Ustoz sizni darsdan chiqardi.'); }
     else if (m.t === 'file') { files.push(m.file); renderFiles(); if (!isHost()) toast('Ustoz fayl yubordi: ' + m.file.name); }
     else if (m.t === 'chat') addChat(m.msg);
     else if (m.t === 'sig') onSig(m.from, m.data);
@@ -902,7 +979,7 @@ const connect = () => {
     else if (m.t === 'rec') showRec(m.on);
     else if (m.t === 'mute') { if (micOn) { setMic(false); toast("Ustoz mikrofoningizni o'chirdi."); } }
     // Ustoz qayta kirdi yoki chiqdi: eski video ulanishi yopiladi, yangisini ustoz tomoni boshlaydi
-    else if (m.t === 'host') { dropPc('host'); if (!isHost()) { need.delete('host'); offAt = 0; send({ t: 'voice', on: false }); voiceMic(); voice.drop('host'); } if (!m.on) toast('Ustoz vaqtincha chiqib ketdi.'); }
+    else if (m.t === 'host') { dropPc('host'); if (!isHost()) { need.delete('host'); offAt = 0; send({ t: 'voice', on: false }); relay(); voice.drop('host'); } if (!m.on) toast('Ustoz vaqtincha chiqib ketdi.'); }
     else if (m.t === 'peer') { if (isHost()) { dropPc(m.pid); hostConnect(m.pid); } }
     else if (m.t === 'wait') {
       waitSince = waitSince || Date.now();
@@ -920,6 +997,7 @@ const connect = () => {
       if (m.code === 'auth') {
         if (m.retry) { lost(); return; } // vaqtinchalik xato: o'zi qayta urinadi
         if (studentKey && !hostKey) { sessionStorage.removeItem(storeKey); studentKey = ''; }
+        if (guestToken && !hostKey && !watchKey) { lostGuest(m.message); return; }
         stopAll(); gate(m.message, 'Qayta urinish'); return;
       }
       toast(m.message);
@@ -932,7 +1010,7 @@ const connect = () => {
 // Aloqa uzildi: videolar yopiladi, birozdan keyin qayta ulanadi
 const lost = () => {
   if (closed) return;
-  ready = false; pingAt = 0; for (const pid of need) voice.drop(pid); need.clear(); offAt = 0; voiceMic();
+  ready = false; pingAt = 0; for (const pid of need) voice.drop(pid); need.clear(); offAt = 0; relay();
   for (const pid of [...pcs.keys()]) dropPc(pid);
   if (me) { $('net').textContent = 'Aloqa uzildi, qayta ulanmoqda…'; $('net').classList.remove('hidden'); }
   clearTimeout(retryT);
@@ -940,11 +1018,11 @@ const lost = () => {
 };
 // Dars shu sahifada tugadi: qayta ulanish yo'q, kamera va mikrofon o'chadi
 const stopAll = () => {
-  closed = true; clearTimeout(retryT); need.clear(); voice.close();
+  closed = true; clearTimeout(retryT); need.clear(); camOut.set(false); voice.close();
   for (const pid of [...pcs.keys()]) dropPc(pid);
   local?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
 };
-connect();
+if (guestToken && !studentKey && !hostKey && !watchKey) { closed = true; guestGate(); } else connect();
 // Telefon jim uzilsa brauzer buni bir necha daqiqa sezmaydi: har 12 soniyada so'raymiz, 20 soniyada javob bo'lmasa
 // qayta ulanamiz. (Orqa fondagi oynada taymer sekinlashadi, shuning uchun vaqt javobsiz so'rovdan sanaladi.)
 const ping = () => { if (!pingAt || seen >= pingAt) pingAt = Date.now(); send({ t: 'ping', h: document.visibilityState === 'hidden' }); };
@@ -958,7 +1036,7 @@ setInterval(() => {
 // Oldin ilova orqada ulanib turaverardi va chiqib ketgan o'quvchi darsda ko'rinardi
 const PHONE = matchMedia('(pointer: coarse)').matches; let away = false; let awayT = null;
 const goAway = () => {
-  if (closed || document.visibilityState !== 'hidden') return; away = true; clearTimeout(retryT); send({ t: 'bye' }); ready = false; need.clear(); voiceMic();
+  if (closed || document.visibilityState !== 'hidden') return; away = true; clearTimeout(retryT); send({ t: 'bye' }); ready = false; need.clear(); relay();
   for (const pid of [...pcs.keys()]) dropPc(pid);
   if (ws) { ws.onclose = null; try { ws.close(); } catch (_) { /* yopilgan */ } }
 };
@@ -986,6 +1064,22 @@ async function keepAwake() {
 
 // ---------- Tugmalar ----------
 $('bMic').onclick = () => setMic(!micOn);
+$('bGuest').onclick = () => {
+  const dlg = $('dlg'); const h = el('div', 'dh'); const x = el('button', 'quiet sq', '✕'); x.ariaLabel = 'Yopish'; x.onclick = () => dlg.close(); h.append(el('h2', '', 'Mehmon havolasi'), x);
+  const b = el('div', 'db'); dlg.replaceChildren(h, b);
+  paintGuest = () => {
+    b.replaceChildren(); if (!guest) return;
+    if (!guest.link) { const on = el('button', 'on', 'Havolani yoqish'); on.onclick = () => send({ t: 'guest', on: true }); b.append(el('p', '', "Havola o'chirilgan. Yangi mehmon kira olmaydi, darsdagilar qoladi."), on); return; }
+    const url = location.origin + guest.link; const inp = el('input'); inp.value = url; inp.readOnly = true; inp.id = 'guestUrl'; inp.ariaLabel = 'Havola'; inp.onfocus = () => inp.select();
+    const copy = el('button', 'on', 'Nusxalash'); copy.onclick = async () => { try { await navigator.clipboard.writeText(url); } catch (_) { inp.select(); document.execCommand('copy'); } copy.textContent = 'Nusxalandi'; setTimeout(() => { copy.textContent = 'Nusxalash'; }, 2000); };
+    const share = el('button', '', "Telegram'da yuborish"); share.onclick = () => window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("Jonli shaxmat darsiga taklif. Havolani bosing va ismingizni yozing.")}`, '_blank', 'noopener');
+    const fresh = el('button', '', 'Yangilash'); fresh.onclick = () => { if (confirm("Yangi havola beriladi, eskisi ishlamay qoladi. Davom etamizmi?")) send({ t: 'guest', fresh: true }); };
+    const off = el('button', 'red', "O'chirish"); off.onclick = () => send({ t: 'guest', on: false });
+    const r1 = el('div', 'row'); r1.append(copy, share); const r2 = el('div', 'row'); r2.append(fresh, off);
+    b.append(el('p', '', "Bu havola bilan maktab o'quvchisi bo'lmagan odam ham shu darsga kiradi: ismini yozadi, xolos. Dars tugasa havola ishlamaydi."), inp, r1, r2);
+  };
+  paintGuest(); dlg.onclose = () => { paintGuest = null; }; dlg.showModal();
+};
 $('bCam').onclick = () => setCam(!camOn);
 $('bSide').onclick = () => { $('side').classList.toggle('closed'); $('bSide').classList.toggle('on', !$('side').classList.contains('closed')); };
 $('bSide').classList.add('on');
@@ -1042,13 +1136,13 @@ $('fShow').onclick = () => {
   if (c && confirm(`${c.name}ning doskasi hammaga ko'rsatilsinmi? Vazifa tugaydi va hamma umumiy doskaga qaytadi.`)) { showPending = true; send({ t: 'wshow', pid: focus }); }
 };
 // Telefonda tepadagi qatorga sig'maydi: yozuvi bilan fayllar qatoriga o'tadi
-if (matchMedia('(max-width: 760px)').matches) $('files').prepend($('bRec'));
+if (matchMedia('(max-width: 760px)').matches) $('files').prepend($('bRec'), $('bGuest'));
 // ---------- Dars yozuvi (yozuv.js): tugma faqat ustozda, hamma o'quvchi yoziladi ----------
 let recorder = null; let recTick = null;
 let recShown = false;
 const showRec = (on) => { if (on && !recShown && !isHost()) toast('Darsingiz yozib olinyapti'); recShown = on; $('recOn').classList.toggle('hidden', !on || isHost()); };
 const recPeople = () => [{ pid: 'me', name: `Ustoz ${people.find((p) => p.pid === 'host')?.name || ''}`.trim(), stream: micOn || camOn ? new MediaStream([...(micOn ? [localTrack('audio')] : []), ...(camOn ? [localTrack('video')] : [])].filter(Boolean)) : null, video: tiles.get('me')?.querySelector('video'), camOn },
-  ...people.filter((p) => p.role === 'student' && pcs.has(p.pid)).map((p) => ({ pid: p.pid, name: p.name, stream: (need.has(p.pid) && voice.stream(p.pid)) || pcs.get(p.pid).stream, video: tiles.get(p.pid)?.querySelector('video'), camOn: p.cam }))];
+  ...people.filter((p) => p.role === 'student' && pcs.has(p.pid)).map((p) => ({ pid: p.pid, name: p.name, stream: (need.has(p.pid) && voice.stream(p.pid)) || pcs.get(p.pid).stream, video: need.has(p.pid) ? tiles.get(p.pid)?.screen.el : tiles.get(p.pid)?.querySelector('video'), camOn: p.cam }))];
 // Yozuvga o'quvchilar ekranidagi holat tushadi: ustozning o'ziga ko'rinib turgan qoralama belgi va yurishlar emas
 const recScene = () => {
   const ch = ST.study?.chapter?.title; const top = $('title').textContent; const title = ch && ch !== top ? `${top} · ${ch}` : top; const b = boardState || {};

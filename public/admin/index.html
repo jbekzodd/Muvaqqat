@@ -1275,6 +1275,7 @@ Ikkalasi ham ha bo'lsa, ${x.inviter}ga Max kunlari beriladi.`)) return;
         const boss = room.mine || me?.role === 'owner';
         if (!boss) { it.append(acts); box.append(it); continue; }
         if (room.groupId) b("O'quvchilarga botda taklif", '', async () => { try { const x = await api('POST', `/class/${room.code}/invite`); alert(`${x.sent} / ${x.total} o'quvchiga yuborildi.`); } catch (e) { alert(e.message); } });
+        if (room.guest) b('Mehmon havolasi', '', async () => { const u = location.origin + room.guest; try { await navigator.clipboard.writeText(u); alert(`Havola nusxalandi. Istagan odamingizga tashlang:\n\n${u}`); } catch (_) { prompt('Havolani nusxalang:', u); } });
         b('Yopish', 'danger', async () => { if (!confirm('Dars yopilsinmi? Hamma chiqariladi.')) return; try { await api('DELETE', '/class/' + room.code); loadClass(); } catch (e) { alert(e.message); } });
         it.append(acts); box.append(it);
       }

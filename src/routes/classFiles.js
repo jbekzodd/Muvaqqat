@@ -41,7 +41,7 @@ router.post('/:code/files', express.raw({ type: () => true, limit: R.FILE_MAX + 
   let telegram = 0;
   if (req.query.tg === '1') {
     const { supabase } = require('../config/database');
-    const ids = [...ctx.room.people.keys()].filter((p) => p.startsWith('s:')).map((p) => p.slice(2));
+    const ids = [...ctx.room.people.keys()].filter((p) => /^s:(?!m-)/.test(p)).map((p) => p.slice(2));
     if (ids.length) {
       const { data } = await supabase.from('students').select('id, telegram_id').in('id', ids);
       for (const s of data || []) {
@@ -199,7 +199,7 @@ router.post('/:code/yozuv', async (req, res, next) => {
   if (!h) { req.resume(); return; }
   if (Number(req.get('content-length')) > Y.PART_MAX) { req.resume(); return fail(res, 413, "Bo'lak juda katta."); }
   const room = R.get(req.params.code);
-  const people = room ? [...room.people.keys()].filter((x) => x.startsWith('s:')).map((x) => x.slice(2)) : [];
+  const people = room ? [...room.people.keys()].filter((x) => /^s:(?!m-)/.test(x)).map((x) => x.slice(2)) : [];
   if (room) room.touched = Date.now();
   try { res.json({ success: true, ...await Y.part(req, h, { id: String(req.query.id || ''), no: Number(req.query.no), dur: Number(req.query.dur) || 0, aac: req.query.aac === '1', people }) }); }
   catch (e) { if (!e.expose) logger.error(`Dars yozuvi: ${e.message}`); if (!res.headersSent) fail(res, e.status || 500, e.expose ? e.message : 'Yuborilmadi. Qayta urinib ko\'ring.'); else next(e); }

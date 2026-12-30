@@ -60,6 +60,7 @@ app.use('/board', express.static(path.join(__dirname, '..', 'public', 'board'), 
 app.use('/intro', express.static(path.join(__dirname, '..', 'public', 'intro'), { maxAge: '1h' }));
 // Jonli dars xonasi: sahifa /class, fayllar /api/class/..., aloqa /class/ws
 app.use('/api/class', require('./routes/classFiles'));
+app.use('/lib', express.static(path.join(__dirname, '..', 'public', 'lib'), { maxAge: '365d', immutable: true })); // shaxmat kutubxonasi va shriftlar o'zimizdan
 app.use('/class', express.static(path.join(__dirname, '..', 'public', 'class'), fresh));
 
 // O'yin boti: onlayn o'yin va turnirlar (Mini App + ochiq jadval)

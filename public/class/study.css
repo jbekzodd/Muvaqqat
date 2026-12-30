@@ -38,6 +38,7 @@ svg.i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-widt
 #gate h1 { font-size: 22px; margin: 0 0 8px; }
 .gateForm { display: flex; gap: 8px; margin-top: 14px; }
 .gateForm input { flex: 1; min-width: 0; font-size: 18px; text-align: center; letter-spacing: 3px; }
+#guestForm { flex-wrap: wrap; } #guestForm input { letter-spacing: 0; flex: 1 1 220px; min-height: 46px; } #guestForm button { flex: 1 1 140px; min-height: 46px; }
 #gateAgain { margin-top: 14px; }
 
 /* ---------- Tepa ---------- */
@@ -238,6 +239,9 @@ dialog .row { display: flex; gap: 8px; flex-wrap: wrap; } dialog .row > button {
 #promo .row { display: flex; gap: 8px; margin-top: 10px; } #promo button { width: 66px; height: 66px; padding: 4px; }
 #promo .cg-wrap { display: block; position: relative; width: 100%; height: 100%; } #promo piece { position: absolute; inset: 0; width: 100%; height: 100%; background-size: contain; }
 #bSound { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 8; background: var(--gold); color: var(--gold-ink); padding: 11px 18px; font-size: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+#bBrowser { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 9; background: var(--gold); color: var(--gold-ink); padding: 11px 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); max-width: 92vw; }
+.tile .kadr { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+#guestUrl { width: 100%; box-sizing: border-box; font-size: 14px; }
 #net { background: var(--gold); color: var(--gold-ink); text-align: center; padding: 5px 10px; font-size: 13.5px; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1b1d1c; color: #fff; padding: 10px 15px; border-radius: 10px; z-index: 30; max-width: 90vw; }
 
