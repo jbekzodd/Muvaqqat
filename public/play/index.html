@@ -965,30 +965,30 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
     <!-- O'YNASH -->
     <div class="pane on" id="p-play">
-      <button class="strip" id="tdStrip"><span class="rt" id="tdRating">—</span><span class="tx" id="tdSub">Haftalik liga</span><span class="fl off" id="stFl"><img src="/play/rasm/olov.webp" alt="Ketma-ket kunlar"><span id="stDays">0</span></span></button>
+      <button class="strip" id="tdStrip"><span class="rt" id="tdRating">—</span><span class="tx" id="tdSub">Haftalik liga</span><span class="fl off" id="stFl"><img loading="lazy" src="/play/rasm/olov.webp" alt="Ketma-ket kunlar"><span id="stDays">0</span></span></button>
 
       <div class="news" id="news" hidden></div>
       <!-- Reklama joyi: /api/play/config banner bersa ko'rinadi (hozircha o'chiq) -->
-      <a class="promo-slot" id="promoSlot" hidden target="_blank" rel="noopener"><img src="/brand/favicon-64.png" alt=""><div><b id="promoT"></b><small id="promoS"></small></div><span class="go">›</span></a>
+      <a class="promo-slot" id="promoSlot" hidden target="_blank" rel="noopener"><img loading="lazy" src="/brand/favicon-64.png" alt=""><div><b id="promoT"></b><small id="promoS"></small></div><span class="go">›</span></a>
 
-      <button class="big3 asosiy" id="goSeek"><span class="t" id="goTc"></span><b>Raqib topish</b><small>Darajangizga yaqin raqib bilan o'ynang</small><img class="art" src="/play/donalar/samarqand-knight-w.svg" alt=""></button>
+      <button class="big3 asosiy" id="goSeek"><span class="t" id="goTc"></span><b>Raqib topish</b><small>Darajangizga yaqin raqib bilan o'ynang</small><img loading="lazy" class="art" src="/play/donalar/samarqand-knight-w.svg" alt=""></button>
       <div class="vaqt"><div class="tcs" id="tcs"></div><div class="seg rtg" id="rtg" role="group" aria-label="O'yin turi"><button data-v="1">Reytingli</button><button data-v="0">Reytingsiz</button></div></div>
 
-      <button class="rowc qizil" id="tFriend"><img src="/play/rasm/qilich.webp" alt=""><span><b>Do'stni jangga chaqiring</b><small>Siz belgilaysiz, do'stingiz shu doskaga qo'shiladi</small></span><span class="go">›</span></button>
+      <button class="rowc qizil" id="tFriend"><img loading="lazy" src="/play/rasm/qilich.webp" alt=""><span><b>Do'stni jangga chaqiring</b><small>Siz belgilaysiz, do'stingiz shu doskaga qo'shiladi</small></span><span class="go">›</span></button>
       <button class="hotb" id="hotBanner" hidden></button>
       <div id="todayBox">
-        <button class="big3 kok" id="tdDaily"><span class="t"><img src="/play/rasm/olov.webp" alt=""><span><span id="tdDays">0</span> kun ketma-ket</span></span><b>Kunning masalasi</b><small id="tdDailyS">Bugun boshlang: 1 ta masala</small><img class="art" src="/play/rasm/shoh.webp" alt=""></button>
-        <button class="big3 bin" id="tdStorm"><span class="t">Rekord: <span id="tdStormBest">0</span></span><b>Shturm</b><small>3 daqiqada nechta masala yechasiz?</small><img class="art" src="/play/rasm/shturm.webp" alt=""></button>
+        <button class="big3 kok" id="tdDaily"><span class="t"><img loading="lazy" src="/play/rasm/olov.webp" alt=""><span><span id="tdDays">0</span> kun ketma-ket</span></span><b>Kunning masalasi</b><small id="tdDailyS">Bugun boshlang: 1 ta masala</small><img loading="lazy" class="art" src="/play/rasm/shoh.webp" alt=""></button>
+        <button class="big3 bin" id="tdStorm"><span class="t">Rekord: <span id="tdStormBest">0</span></span><b>Shturm</b><small>3 daqiqada nechta masala yechasiz?</small><img loading="lazy" class="art" src="/play/rasm/shturm.webp" alt=""></button>
       </div>
       <div class="tiles duo">
-        <button class="tile yash" id="tBot"><picture class="art"><source media="(prefers-reduced-motion: reduce)" srcset="/play/rasm/bot.webp"><img src="/play/rasm/bot-jonli.webp" alt=""></picture><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
-        <button class="tile kul" id="tPrep"><img class="art" src="/play/rasm/nishon.webp" alt=""><span class="lock" id="prepLock">MAX</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik</p></button>
+        <button class="tile yash" id="tBot"><picture class="art"><source media="(prefers-reduced-motion: reduce)" srcset="/play/rasm/bot.webp"><img id="botJonli" src="/play/rasm/bot.webp" data-jonli="/play/rasm/bot-jonli.webp" alt=""></picture><h4>Bot bilan</h4><p>Kompyuter raqibni tanlang</p></button>
+        <button class="tile kul" id="tPrep"><img loading="lazy" class="art" src="/play/rasm/nishon.webp" alt=""><span class="lock" id="prepLock">MAX</span><h4>Musobaqa repertuari</h4><p>Raqibga tayyorgarlik</p></button>
       </div>
-      <button class="rowc" id="tRep"><img src="/play/rasm/d-fil.webp" alt=""><span><b>Debyut repertuarlarim</b><small id="tRepS">O'z debyutlaringizni yig'ing</small></span><span class="go">›</span></button>
-      <button class="rowc" id="tVaz"><img src="/play/rasm/d-rux.webp" alt=""><span><b>Vaziyatni davom ettirish</b><small>O'zingiz tering, kompyuterga qarshi o'ynang</small></span><span class="go">›</span></button>
-      <button class="rowc" id="tdPlan"><img src="/play/rasm/reja.webp" alt=""><span><b>Bugungi vazifalar</b><small id="tdPlanS">Bajaring va tanga oling</small></span><span class="go">›</span></button>
-      <button class="rowc" id="tdTour" hidden><img src="/play/rasm/kubok.webp" alt=""><span><b id="tdTourT">Musobaqa</b><small id="tdTourS"></small></span><span class="go">›</span></button>
-      <a class="rowc tdschool" href="/kurs" target="_blank" rel="noopener"><img src="/play/rasm/maktab.webp" alt=""><span><b>LIVO Chess Maktab</b><small>Ustoz bilan online darslar, 5 yoshdan. Bepul diagnostika darsi</small></span><span class="go">›</span></a>
+      <button class="rowc" id="tRep"><img loading="lazy" src="/play/rasm/d-fil.webp" alt=""><span><b>Debyut repertuarlarim</b><small id="tRepS">O'z debyutlaringizni yig'ing</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tVaz"><img loading="lazy" src="/play/rasm/d-rux.webp" alt=""><span><b>Vaziyatni davom ettirish</b><small>O'zingiz tering, kompyuterga qarshi o'ynang</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tdPlan"><img loading="lazy" src="/play/rasm/reja.webp" alt=""><span><b>Bugungi vazifalar</b><small id="tdPlanS">Bajaring va tanga oling</small></span><span class="go">›</span></button>
+      <button class="rowc" id="tdTour" hidden><img loading="lazy" src="/play/rasm/kubok.webp" alt=""><span><b id="tdTourT">Musobaqa</b><small id="tdTourS"></small></span><span class="go">›</span></button>
+      <a class="rowc tdschool" href="/kurs" target="_blank" rel="noopener"><img loading="lazy" src="/play/rasm/maktab.webp" alt=""><span><b>LIVO Chess Maktab</b><small>Ustoz bilan online darslar, 5 yoshdan. Bepul diagnostika darsi</small></span><span class="go">›</span></a>
       <!-- Bu ikki qator menyuda va pastki panelda bor, bosh ekranda takrorlanmasin (tugmalar JS uchun qoladi) -->
       <div class="tiles three" hidden>
         <button class="tile" id="tTop"><span class="ic"><svg><use href="#i-trophy"/></svg></span><h4>Eng kuchlilar</h4></button>
@@ -1178,7 +1178,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
     <!-- REYTING: o'rnim, haftalik liga, eng kuchlilar -->
     <div class="pane" id="p-rating">
-      <div class="rkhero"><div class="sh"><img src="/play/rasm/kubok.webp" alt=""><div><h1>Reyting</h1><small id="rkDates">Peshqadamlar</small></div></div>
+      <div class="rkhero"><div class="sh"><img loading="lazy" src="/play/rasm/kubok.webp" alt=""><div><h1>Reyting</h1><small id="rkDates">Peshqadamlar</small></div></div>
         <div class="cd" id="rkCd" hidden><span>Hafta tugashiga</span><div><b>0</b>kun</div><div><b>00</b>soat</div><div><b>00</b>daq</div></div></div>
       <div class="rkme" id="rkMe"><span class="pl">—</span><span><b>Haftalik liga</b><small>Odam bilan o'ynab ochko yig'ing</small></span></div>
       <div class="seg three" id="rkSeg"><button data-v="coins" class="on">Tangalar</button><button data-v="league">Liga</button><button data-v="top">Kuchlilar</button></div>
@@ -1223,9 +1223,9 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
         <div class="stat"><b id="stD">0</b><span>Durang</span></div>
         <div class="stat l"><b id="stL">0</b><span>Mag'lub.</span></div>
       </div>
-      <div class="p3"><button id="pKarta"><img src="/play/rasm/toj.webp" alt=""><b>Kartam</b></button><button id="pLook"><img src="/play/donalar/samarqand-knight-w.svg" alt=""><b>Ko'rinish</b></button><button id="pEdit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><b>Tahrirlash</b></button></div>
+      <div class="p3"><button id="pKarta"><img loading="lazy" src="/play/rasm/toj.webp" alt=""><b>Kartam</b></button><button id="pLook"><img loading="lazy" src="/play/donalar/samarqand-knight-w.svg" alt=""><b>Ko'rinish</b></button><button id="pEdit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><b>Tahrirlash</b></button></div>
       <div id="pExtra"></div>
-      <button class="rowc" id="pPlan"><img src="/play/rasm/reja.webp" alt=""><span><b>Kundalik vazifalar</b><small id="pPlanS">Bugungi ishlar va oylik maqsad</small></span><span class="go">›</span></button>
+      <button class="rowc" id="pPlan"><img loading="lazy" src="/play/rasm/reja.webp" alt=""><span><b>Kundalik vazifalar</b><small id="pPlanS">Bugungi ishlar va oylik maqsad</small></span><span class="go">›</span></button>
       <div class="seriya" data-seriya style="margin-top:20px"></div>
       <div class="label">Reyting o'zgarishi</div>
       <div class="card graph" id="graph"><div class="muted">Reytingli o'yinlardan keyin chiziq paydo bo'ladi.</div></div>
@@ -1253,7 +1253,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <div class="top">
       <button class="back" id="gBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
       <div style="font-weight:800" id="gTitle">O'yin</div>
-      <img class="ghorse" id="gHorse" src="/brand/livo-ot.webp" alt="">
+      <img loading="lazy" class="ghorse" id="gHorse" src="/brand/livo-ot.webp" alt="">
       <button class="pill geye" id="gEye" hidden><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>0</span></button>
       <div class="pill" id="gTc" style="font-size:13px">—</div>
     </div>
@@ -1339,7 +1339,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <section class="screen" id="s-tour">
     <div class="top">
       <button class="back" id="tBack" aria-label="Orqaga"><svg class="i"><use href="#i-left"/></svg></button>
-      <div class="brand"><img src="/brand/logo-156.webp" alt=""><div>LIVO Chess<small>Musobaqa</small></div></div>
+      <div class="brand"><img loading="lazy" src="/brand/logo-156.webp" alt=""><div>LIVO Chess<small>Musobaqa</small></div></div>
     </div>
     <div class="t-head"><h2 id="tTitle">Yuklanmoqda…</h2><p id="tInfo"></p><span class="status-chip" id="tStatus"></span></div>
     <button class="btn green block" id="tJoin" style="margin-top:12px" hidden>✅ Ro'yxatdan o'tish</button>
@@ -1374,7 +1374,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 
 <div class="drawer-bg" id="drawerBg"></div>
 <aside class="drawer" id="drawer" aria-label="Menyu">
-  <div class="brand"><img src="/brand/logo-play.png" alt=""><div>LIVO Chess<small>Play</small></div></div>
+  <div class="brand"><img loading="lazy" src="/brand/logo-156.webp" alt=""><div>LIVO Chess<small>Play</small></div></div>
   <button class="pcard" id="dProfile"><div class="av" id="mnAv">L</div><div><b id="mnName">O'yinchi</b><small id="dSub">Profilni ochish</small></div></button>
   <div class="pstats"><div><b id="dRating">—</b>Reyting</div><div><b id="dCoins">0</b>Tanga</div><div><b id="dGames">—</b>O'yinlar</div></div>
   <!-- Menyu guruhlarga bo'lingan. O'ynash, Masala, Reyting, Profil pastki panelda bor, shuning uchun bu yerda takrorlanmaydi. -->
@@ -1403,6 +1403,10 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
   <button class="mi" data-m="help"><span class="ic">❓</span>Yordam</button>
 </aside>
 <div class="toast" id="toast"></div>
+<script>
+// Harakatlanadigan bot rasmi og'ir (400 KB): sahifa ochilib bo'lgach yuklanadi, ungacha shu botning oddiy rasmi turadi
+addEventListener('load', () => setTimeout(() => { const i = document.getElementById('botJonli'); if (!i || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const n = new Image(); n.onload = () => { i.src = n.src; }; n.src = i.dataset.jonli; }, 2500), { once: true });
+</script>
 <script type="module">
 import { Chessground } from '/play/doska.js';
 import { Chess } from '/lib/chess-1.0.0.js';
@@ -3168,7 +3172,7 @@ $('rAnalyse').onclick = () => {
 // O'yin ichidagi chat: tez iboralar, stikerlar, spam cheklovi (play-kit.js)
 const KIT = window.LivoKit;
 const chatLim = KIT.createChatLimiter();
-const stickerEl = (st) => { const i = new Image(); i.className = 'stk-i'; i.src = `/play/stickers/${st.id}${matchMedia('(prefers-reduced-motion: reduce)').matches ? '-tur.webp' : '.webp'}`; i.alt = st.t; i.decoding = 'async'; i.draggable = false; return i; };
+const stickerEl = (st) => { const i = new Image(); i.loading = 'lazy'; i.className = 'stk-i'; i.src = `/play/stickers/${st.id}${matchMedia('(prefers-reduced-motion: reduce)').matches ? '-tur.webp' : '.webp'}`; i.alt = st.t; i.decoding = 'async'; i.draggable = false; return i; };
 const chatBusy = (ms = KIT.CHAT_LIMIT.minGapMs) => {
   const btns = [...$('quick').children, ...$('stickers').children];
   btns.forEach((b) => { b.disabled = true; });
