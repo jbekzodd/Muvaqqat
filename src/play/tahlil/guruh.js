@@ -14,7 +14,7 @@ const logger = require('../../utils/logger');
  * Avval aylanib turgan qum soat keladi, tahlil bitgach o'rniga izohli video. Pro va Max uchun ovozli, qolganlarga ovozsiz.
  */
 const n = (k, d) => { const v = Number(process.env[k]); return Number.isFinite(v) && process.env[k] ? v : d; };
-const LIMIT = { free: () => n('LIVO_CMD_FREE', 1), pro: () => n('LIVO_CMD_PRO', 3), max: () => n('LIVO_CMD_MAX', 10) };
+const LIMIT = { free: () => n('LIVO_CMD_FREE', 1), pro: () => n('LIVO_CMD_PRO', 3), max: () => n('LIVO_CMD_MAX', 10), own: () => n('LIVO_CMD_STUDENT', 2) }; // own: ustozning o'z o'quvchisi
 const CHAT_MAX = () => n('LIVO_CMD_CHAT', 30); // bitta guruhga kuniga
 const WAIT_MAX = 6;                            // /livo navbati: bepul server band bo'lib qolmasin
 const FILE_MAX = 200 * 1024;
@@ -95,9 +95,10 @@ const caption = (record, { more = '' } = {}) => {
 const key = (id) => `livo:${id}`;
 const quota = async (me) => {
   const ent = await D.entitled(me); const max = await D.isMax(me);
-  const cap = ent.unlimited ? Infinity : max ? LIMIT.max() : ent.pro ? LIMIT.pro() : LIMIT.free();
+  const own = !ent.unlimited && !max && !!D.isOwn?.(me);
+  const cap = ent.unlimited ? Infinity : max ? LIMIT.max() : own ? LIMIT.own() : ent.pro ? LIMIT.pro() : LIMIT.free();
   const used = store.usedToday(key(me.id));
-  return { cap, used, left: cap - used, voiced: !!(ent.unlimited || max || ent.pro) };
+  return { cap, used, left: cap - used, own, voiced: !!(ent.unlimited || max || ent.pro) };
 };
 
 // ---------------- Ish ----------------
@@ -181,7 +182,7 @@ const handle = async (ctx, msg, extraText = '') => {
       const again = await (done.video ? D.tg().sendVideo(chatId, done.id, o) : D.tg().sendAnimation(chatId, done.id, o)).catch(() => null);
       if (again) return again;
     }
-    if (q.left <= 0) return await say(`⏳ Bugungi ${q.cap} ta video tahlilingiz ishlatildi, ertaga yana ochiladi.${q.cap < LIMIT.pro() ? ` LIVO Pro'da kuniga ${LIMIT.pro()} ta, ovozli.` : ''}`);
+    if (q.left <= 0) return await say(`⏳ Bugungi ${q.cap} ta video tahlilingiz ishlatildi, ertaga yana ochiladi.${!q.own && q.cap < LIMIT.pro() ? ` LIVO Pro'da kuniga ${LIMIT.pro()} ta, ovozli.` : ''}`);
     if (group && store.usedToday(key(chatId)) >= CHAT_MAX()) return await say("⏳ Bu guruhning bugungi video tahlillari tugadi, ertaga yana ochiladi.");
     if (pending.size > WAIT_MAX) return await say("⏳ Hozir navbat to'la. Bir necha daqiqadan keyin qayta yozing.");
 

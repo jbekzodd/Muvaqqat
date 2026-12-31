@@ -29,7 +29,7 @@ const access = async (ctx, id, bet) => {
   if (!p) return { why: "Bu QR kod topilmadi. Kitobning shu betidagi kodni qayta skanerlab ko'ring." };
   if (ctx.staff) return { b, p, sid: null };
   const s = await Student.findByTelegramId(ctx.from.id);
-  if (!s) return { why: `📖 <b>${esc(b.short)}, ${bet}-bet</b>\n\nUyga vazifa faqat LIVO Chess Maktab o'quvchilariga ochiladi. Avval /start bosib, ro'yxatdan o'ting. Ustozingiz tasdiqlagach, kod ishlaydi.` };
+  if (!s) return { why: `📖 <b>${K.stageOf(b)}-bosqich, ${esc(b.short)}, ${bet}-bet</b>\n\nUyga vazifa faqat LIVO Chess Maktab o'quvchilariga ochiladi. Avval /start bosib, ro'yxatdan o'ting. Ustozingiz tasdiqlagach, kod ishlaydi.` };
   if (!school.isApproved(s)) return { why: "⏳ Ustozingiz sizni hali tasdiqlamagan. Tasdiqlagach, shu kodni qayta skanerlang." };
   const ids = (await G.groupsOfStudent(s.id)).map((g) => g.id);
   if (!(await K.homeworkOf(s.id, ids)).some((x) => x.id === id && x.bet === Number(bet))) return { why: `🔒 <b>${esc(b.short)}, ${bet}-bet</b> hali ochilmagan. Ustozingiz bu mavzuni darsda o'tgandan keyin ochiladi.` };
@@ -41,7 +41,7 @@ const card = async (ctx, id, bet) => {
   if (x.why) return ctx.reply(x.why, html());
   pending.set(ctx.from.id, { id, bet: Number(bet), until: Date.now() + WAIT_MS });
   const photo = ai.enabled() ? "Kitobda yechib bo'lgan bo'lsangiz, <b>betning rasmini shu yerga yuboring</b>: yorug' joyda, bet to'liq ko'rinsin. Yoki telefonda yeching." : "Pastdagi tugmani bosib, javoblaringizni doskada kiriting.";
-  return ctx.reply(`📖 <b>${esc(x.b.short)}, ${bet}-bet: ${esc(x.p.title)}</b>\n${x.p.ex.length} ta mashq.\n\n${photo}\n\nBot javoblarni o'zi tekshiradi.`, html(phoneBtn(id, bet)));
+  return ctx.reply(`📖 <b>${K.stageOf(x.b)}-bosqich, ${esc(x.b.short)}, ${bet}-bet: ${esc(x.p.title)}</b>\n${x.p.ex.length} ta mashq.\n\n${photo}\n\nBot javoblarni o'zi tekshiradi.`, html(phoneBtn(id, bet)));
 };
 
 const startMiddleware = async (ctx, next) => {
@@ -102,7 +102,7 @@ const report = (b, p, r, unsure) => {
     : `Qayta o'ylab ko'ring: ${bad.join(', ')}. Tuzatib, yana rasm yuboring yoki telefonda yeching.${r.left ? ` To'g'ri javoblar yana ${r.left} urinishdan keyin ochiladi.` : " To'g'ri javoblar hamma mashqqa javob yozganingizdan keyin ochiladi."}`;
   const q = unsure.length ? `\n\n❔ belgili javobni o'qiy olmadim: ${unsure.join(', ')}. Aniqroq yozing yoki telefonda kiriting.` : '';
   const WHY = { vazifa: 'uy vazifa topshirildi', alo: "a'lo bajarildi", mavzu: "mavzu to'liq yechildi" }; const coins = (r.coins || []).map((c) => `\n🪙 <b>+${c.n} tanga</b>: ${WHY[c.reason] || c.reason}`).join('');
-  return `📖 <b>${esc(b.short)}, ${p.bet}-bet: ${r.n} / ${r.total}</b>${coins}\n\n${rows.join('\n')}\n\n${tail}${q}`.slice(0, 4000);
+  return `📖 <b>${K.stageOf(b)}-bosqich, ${esc(b.short)}, ${p.bet}-bet: ${r.n} / ${r.total}</b>${coins}\n\n${rows.join('\n')}\n\n${tail}${q}`.slice(0, 4000);
 };
 
 const download = async (ctx, fileId) => {

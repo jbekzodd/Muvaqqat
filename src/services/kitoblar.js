@@ -20,6 +20,9 @@ const F = require('../class/fen'); // 1-bosqichda taxtada shoh bo'lmasligi mumki
  *                    k — hamma katak (tartibsiz), p — kataklar ketma-ket (from dan boshlab).
  * Ekran uchun: flip — qora tomondan, nocoord — harf-raqamsiz, star — yulduzcha turgan kataklar.
  *
+ * Kitobning yangi nashri: replaces — eski kitob id'si. Eski nashr ro'yxatda ko'rinmaydi, lekin undan berilgan uy vazifalar,
+ * natijalar va qog'ozdagi QR kodlar o'z holicha ishlayveradi. Mavzudagi org — O'rganish bo'limidagi mavzu raqami.
+ *
  * QR havolasi: https://t.me/<maktab boti>?start=bet_<kitob>_<bet>   masalan ...?start=bet_b2-plus_12
  */
 
@@ -47,13 +50,15 @@ const read = async () => {
 const stageOf = (b) => Number(String(b.stage || b.id).match(/^b(\d)/)?.[1]) || 9;
 // Nazorat betlari ham kitobdagi o'z joyida tursin (masalan, 7-mavzudan keyin)
 const order = (b) => ({ ...b, topics: [...b.topics].sort((x, y) => Math.min(...x.pages) - Math.min(...y.pages)) });
-const ORDER = (id) => { const i = ['daftar', 'plus', 'qoshimcha', 'aralash', 'hisob'].findIndex((x) => id.endsWith(x)); return i < 0 ? 9 : i; };
+const ORDER = (id) => { const i = ['daftar', 'qoshimcha', 'plus', 'aralash', 'hisob'].findIndex((x) => id.endsWith(x)); return i < 0 ? 9 : i; };
 const books = async () => {
   if (cache && Date.now() - at < TTL) return cache;
   loading = loading || read().then((m) => { cache = m; at = Date.now(); }).catch((e) => { logger.warn(`LIVO kitoblari o'qilmadi: ${e.message}`); if (!cache) throw e; at = Date.now() - TTL + 60000; }).finally(() => { loading = null; });
   try { await loading; } catch (_) { return new Map(); }
   return cache;
 };
+// Yangi nashri chiqmagan kitoblar
+const current = (all) => { const old = new Set([...all.values()].map((b) => b.replaces).filter(Boolean)); return [...all.values()].filter((b) => !old.has(b.id)); };
 const topicOf = (b, no) => b?.topics.find((t) => t.no === Number(no)) || null;
 const get = async (id) => (await books()).get(String(id || '')) || null;
 
@@ -162,7 +167,7 @@ const nextOf = (b, p) => {
 // Mavzuga tegishli betlar: shu kitobniki va boshqa kitobdagi xuddi shu nomli mavzuniki
 const pagesOf = (all, b, t) => {
   const out = [];
-  for (const x of [b, ...[...all.values()].filter((y) => y !== b && y.stage === b.stage)]) {
+  for (const x of [b, ...current(all).filter((y) => y !== b && y.stage === b.stage)]) {
     const tt = x === b ? t : x.topics.find((y) => y.no === t.no && y.title === t.title);
     for (const bet of tt?.pages || []) out.push({ id: `${x.id}:${bet}`, book: x.short, bet, title: x.pages[bet].title, own: x === b });
   }
@@ -173,7 +178,7 @@ const overview = async (groupId) => {
   const all = await books(); const p = groupId ? await progress(groupId) : { t: {} };
   return {
     last: p.last || null,
-    books: [...all.values()].map((b) => ({
+    books: current(all).map((b) => ({
       id: b.id, stage: stageOf(b), short: b.short, title: b.title, about: b.about || '', next: nextOf(b, p)?.no || null,
       topics: b.topics.map((t) => { const x = p.t[key(b.id, t.no)] || {}; return { no: t.no, title: t.title, n: t.pages.reduce((a, q) => a + b.pages[q].ex.length, 0), o: x.o || null, d: x.d || null, pages: x.p || null, students: x.s || null, all: pagesOf(all, b, t) }; })
     }))
@@ -201,8 +206,11 @@ const homeworkOf = async (sid, groupIds) => {
 };
 // O'rganish bo'limida ochiladigan mavzular: guruhda ochilgan yoki o'tilganlari
 const openTopics = async (groupIds) => {
-  const out = new Set(); if (!groupIds.length) return [];
-  for (const g of await groupsWay(groupIds)) for (const [k, x] of Object.entries(g.t)) { const m = k.match(/^b2-(?:daftar|plus|qoshimcha):(\d+)$/); if (m && Number(m[1]) <= 16 && (x.o || x.d)) out.add(`t2_${Number(m[1])}`); }
+  const out = new Set(); if (!groupIds.length) return []; const all = await books();
+  for (const g of await groupsWay(groupIds)) for (const [k, x] of Object.entries(g.t)) {
+    const [id, no] = k.split(':'); if (!(x.o || x.d) || !/^b2n?-(?:daftar|plus|qoshimcha)$/.test(id)) continue;
+    for (const n of [].concat(topicOf(all.get(id), no)?.org || no).map(Number)) if (n >= 1 && n <= 16) out.add(`t2_${n}`);
+  }
   return [...out];
 };
 
@@ -325,7 +333,9 @@ const SHORT = { plus: 'plus', qosh: 'qoshimcha', aral: 'aralash', hisob: 'hisob'
 const resolve = async (s) => {
   const p = readPayload(s); if (p) return p;
   const m = String(s || '').match(/^hw_m(\d)_([a-z]+)_([a-z0-9_]{1,12})$/); if (!m || !SHORT[m[2]]) return null;
-  const id = `b${m[1]}-${SHORT[m[2]]}`; const page = Object.values((await get(id))?.pages || {}).find((x) => x.kod === m[3]); return { id, bet: page ? page.bet : 0 };
+  const all = await books(); const id = `b${m[1]}-${SHORT[m[2]]}`; const now = [...all.values()].filter((b) => b.replaces === id);
+  for (const b of [...now, all.get(id)].filter(Boolean)) { const page = Object.values(b.pages).find((x) => x.kod === m[3]); if (page) return { id: b.id, bet: page.bet }; }
+  return { id, bet: 0 };
 };
 const readPayload = (s) => { const m = String(s || '').match(/^bet_([a-z0-9-]{2,20})_(\d{1,3})$/); return m ? { id: m[1], bet: Number(m[2]) } : null; };
 const _reset = () => { cache = null; at = 0; mem.clear(); locks.clear(); };

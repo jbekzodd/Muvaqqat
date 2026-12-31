@@ -91,6 +91,8 @@ const tierOfPlayer = (p) => {
 const hasPro = (p) => tierOfPlayer(p).pro;
 // Max: faqat Max o'quvchi (ega/adminlar uchun ws.js alohida belgilaydi). Play Pro kunlari Max bermaydi.
 const isMax = (p) => tierOfPlayer(p).max;
+// Raqib repertuari: Max va ustozning o'z o'quvchilari (29-dekabr ustoz qarori)
+const canPrep = (p) => isMax(p) || isStudent(p);
 
 // Do'kondan olingan, hammaga ko'rinadigan bezaklar (shoh, farzin, nishon)
 const BADGE_ICON = { 'badge-yulduz': '⭐', 'badge-olov': '🔥', 'badge-chaqmoq': '⚡', 'badge-toj': '👑' };
@@ -168,5 +170,5 @@ const applyRating = async (white, black, result) => {
 
 module.exports = { ANON_IDS,
   ensurePlayer, getPlayer, getPlayers, byTelegram, publicPlayer, topPlayers, applyRating, fullName,
-  isPro, hasPro, isMax, tierOfPlayer, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
+  isPro, hasPro, isMax, canPrep, tierOfPlayer, isStudent, refreshStudents, grantPro, findByUsername, refreshPodium, medalOf
 };

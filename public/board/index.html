@@ -10,12 +10,14 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root {
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
@@ -286,7 +288,7 @@
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13"/></symbol>
 </svg>
 
-<div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
+<div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.webp" alt="">
   <div class="word"><span style="animation-delay:1.85s">L</span><span style="animation-delay:1.95s">I</span><span style="animation-delay:2.05s">V</span><span style="animation-delay:2.15s">O</span>&nbsp;<span class="g" style="animation-delay:2.3s">C</span><span class="g" style="animation-delay:2.37s">H</span><span class="g" style="animation-delay:2.44s">E</span><span class="g" style="animation-delay:2.51s">S</span><span class="g" style="animation-delay:2.58s">S</span></div>
   <div class="sub">Tahlil doskasi tayyorlanmoqda…</div></div></div>
 
@@ -351,7 +353,7 @@
     <div class="label">Partiya tahlili</div>
     <div class="sum" id="sum" hidden></div>
     <svg class="graph" id="graph" viewBox="0 0 300 72" preserveAspectRatio="none" hidden></svg>
-    <div class="progress" id="progBox" hidden><div id="prog"></div><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
+    <div class="progress" id="progBox" hidden><div id="prog"></div><img class="run" id="progRun" src="/brand/livo-ot.webp" alt=""></div>
     <div class="acts">
       <button class="btn primary" id="fullBtn">Butun partiyani tahlil qilish</button>
       <button class="btn" id="newBtn">Yangi doska</button>
@@ -393,7 +395,7 @@
 <script src="/review/accuracy.js"></script>
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { START_FEN, epdOf, winChance, fmtScore, createTree, parsePgn, toPgn, classify, accuracy, parseInfo } from './tree.js';
 
 const $ = (id) => document.getElementById(id);

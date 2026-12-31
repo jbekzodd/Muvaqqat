@@ -10,12 +10,16 @@
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
 <script src="/brand/tg-oyna.js?v=1"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/tg/telegram-web-app.js"></script>
 <script src="/intro/desktop.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.base.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/chessground@9.1.1/assets/chessground.cburnett.css" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link rel="modulepreload" href="/play/voice.js">
+<link rel="modulepreload" href="/review/clock.js">
+<link href="/lib/shrift-1.css" rel="stylesheet">
+<link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <style>
   :root {
     --bg: #07110a; --surface: #0e1a12; --surface-2: #15241a; --line: #213426;
@@ -185,7 +189,7 @@
   <symbol id="i-last" viewBox="0 0 24 24"><path d="M6 18l6-6-6-6M17 6v12"/></symbol>
 </svg>
 
-<div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.png" alt="">
+<div id="splash" aria-hidden="true"><div class="stage"><div class="play"></div><div class="floor"></div><img class="horse" src="/brand/livo-ot.webp" alt="">
   <div class="word"><span style="animation-delay:1.85s">L</span><span style="animation-delay:1.95s">I</span><span style="animation-delay:2.05s">V</span><span style="animation-delay:2.15s">O</span>&nbsp;<span class="g" style="animation-delay:2.3s">C</span><span class="g" style="animation-delay:2.37s">H</span><span class="g" style="animation-delay:2.44s">E</span><span class="g" style="animation-delay:2.51s">S</span><span class="g" style="animation-delay:2.58s">S</span></div>
   <div class="sub">Stockfish 19 tayyorlanmoqda…</div></div></div>
 
@@ -201,7 +205,7 @@
       <div class="card pl" id="plW"></div>
       <div class="card pl" id="plB"></div>
     </div>
-    <div class="progress" id="progBox"><div id="prog"></div><span class="dust" id="progDust"><i></i><i></i><i></i></span><img class="run" id="progRun" src="/brand/livo-ot.png" alt=""></div>
+    <div class="progress" id="progBox"><div id="prog"></div><span class="dust" id="progDust"><i></i><i></i><i></i></span><img class="run" id="progRun" src="/brand/livo-ot.webp" alt=""></div>
     <p class="muted" id="played" style="margin:0 0 8px;font-size:14px;font-weight:700" hidden></p>
     <div class="status" id="status">Stockfish 19 yuklanmoqda…</div>
 
@@ -243,7 +247,7 @@
 <script src="/review/accuracy.js"></script>
 <script type="module">
 import { Chessground } from '/play/doska.js';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import { Chess } from '/lib/chess-1.0.0.js';
 import { voice, openingKey } from '/play/voice.js';
 import { readClocks, fromLeft, paceOf, paceText, fmtTime } from '/review/clock.js';
 

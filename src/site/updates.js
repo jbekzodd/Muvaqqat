@@ -4,6 +4,18 @@
  */
 
 const UPDATES = [
+  { date: '2026-12-31', title: "Raqib repertuari va video tahlil o'quvchilarga ochiq", items: [
+    "Maktab o'quvchilari Play'da raqibining debyutlari, uslubi va xatolarini ko'ra oladi.",
+    "Maktab o'quvchisi kuniga 2 ta partiyasiga ovozli video tahlil oladi: botga partiya havolasini yoki yozuvini yuborsa bo'ldi.",
+  ] },
+  { date: '2026-12-31', title: "Kitob topshiriqlari: bet raqami va yangi mashqlar", items: [
+    "Har topshiriqda kitobning nechanchi beti ekani va sarlavhasi ko'rinadi.",
+    "Plus kitobi yangilandi: har mavzuga bir nechta bet, mashqlari qiyinroq, matdan himoya mashqlari almashtirildi.",
+  ] },
+  { date: '2026-12-31', title: "Sahifalar tezroq ochiladi", items: [
+    "Play, Maktab va jonli dars sahifalari yengillashdi: ikkinchi marta ochganda deyarli kutilmaydi.",
+    "\"Eng zo'r partiyalar\" ro'yxati darrov chiqadi.",
+  ] },
   { date: '2026-12-29', title: "Tangalar tartibi va barqaror jonli dars", items: [
     "Tanga ustiga bosilsa, nima uchun nechta tanga berilishi, bugun nechta yig'ilgani va qayerdan olingani ko'rinadi.",
     "Tanga darsga qatnashish, uy vazifa, to'liq yechilgan mavzu, dars videosi va masalalar uchun beriladi. Reytingda shu oyda yig'ilgan tangalar turadi.",

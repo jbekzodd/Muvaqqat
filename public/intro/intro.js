@@ -49,7 +49,7 @@
       <button class="skip" type="button">O'tkazib yuborish ›</button>
       <div class="stage"><div class="floor"></div><div class="shadow"></div>
         <div class="word">${letters.map((c, i) => c === ' ' ? '<span class="gap"></span>' : `<span class="${i > 4 ? 'g' : ''}">${c}</span>`).join('')}</div>
-        <img class="horse" src="/brand/livo-ot.png" alt="">
+        <img class="horse" src="/brand/livo-ot.webp" alt="">
         <div class="tag">O'ynab o'rganing</div></div>
       <button class="cont" type="button">Davom etish</button><div class="bar"></div>`;
     document.body.appendChild(el);

@@ -215,7 +215,7 @@ const handlers = {
     ws.isAdmin = await isAdmin(user);
     // Ega va adminlar doim Pro (muddati tugagan bo'lsa, 100 yilga yangilanadi)
     if (ws.isAdmin && !P.isPro(ws.player)) ws.player = await P.grantPro(ws.player, 36500).catch(() => ws.player);
-    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), profil: require('./profil').own(ws.player.id), ...(await require('./eslatma').seen(ws.player).catch(() => null).then((x) => (require('./eslatma').yoqilgan() ? { eslatma: !x?.off, yoq: x?.yoq || 0 } : { eslatma: null }))), proUntil: ws.player.pro_until || null, max: ws.isAdmin || P.isMax(ws.player), tier: ws.isAdmin ? 'max' : P.tierOfPlayer(ws.player).tier, livoId, games: ws.player.games, coins: ws.player.coins ?? 0, school: (await require('./hamyon').wallet(ws.player).catch(() => null))?.maktab ?? null, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
+    send(ws, { t: 'me', player: { ...publicPlayer(ws.player), profil: require('./profil').own(ws.player.id), ...(await require('./eslatma').seen(ws.player).catch(() => null).then((x) => (require('./eslatma').yoqilgan() ? { eslatma: !x?.off, yoq: x?.yoq || 0 } : { eslatma: null }))), proUntil: ws.player.pro_until || null, max: ws.isAdmin || P.isMax(ws.player), prep: ws.isAdmin || P.canPrep(ws.player), tier: ws.isAdmin ? 'max' : P.tierOfPlayer(ws.player).tier, livoId, games: ws.player.games, coins: ws.player.coins ?? 0, school: (await require('./hamyon').wallet(ws.player).catch(() => null))?.maktab ?? null, equip: ws.player.equip || {} }, controls: games.TIME_CONTROLS,
       ...(ws.isAdmin ? { admin: true, online: online.size } : {}) });
     if (ws.cardKey) {
       if (!cardWatch.has(ws.cardKey)) cardWatch.set(ws.cardKey, new Set());

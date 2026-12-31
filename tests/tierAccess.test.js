@@ -30,6 +30,10 @@ describe('Play: o\'quvchi darajasi', () => {
     expect(P.isMax(player(5))).toBe(true);
     expect(P.publicPlayer(player(2)).max).toBe(true);
   });
+  test('raqib repertuari: o\'quvchi va Max ga ochiq, begonaga yopiq', () => {
+    for (const id of [1, 2, 3, 5]) expect(P.canPrep(player(id))).toBe(true);
+    for (const id of [4, 99]) expect(P.canPrep(player(id))).toBe(false);
+  });
   test('Max muddati tugagan — yana Pro', () => {
     expect(P.isMax(player(3))).toBe(false);
     expect(P.hasPro(player(3))).toBe(true);

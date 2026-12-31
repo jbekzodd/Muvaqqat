@@ -7,8 +7,8 @@
 <title>LIVO Chess — Ustoz paneli</title>
 <link rel="icon" href="/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link href="/lib/shrift-1.css" rel="stylesheet">
 <style>
   :root {
     --bg: #f4f5f7; --card: #fff; --card-2: #f0f2f5; --text: #15171c; --muted: #6b7280; --line: #e3e6eb;
@@ -139,7 +139,7 @@
 
   <!-- ============ KIRISH ============ -->
   <section id="login" class="card login hidden">
-    <div class="brand" style="margin-bottom:8px"><img src="/brand/logo.png" alt="">LIVO <small>Chess v1</small></div>
+    <div class="brand" style="margin-bottom:8px"><img src="/brand/logo-156.webp" alt="">LIVO <small>Chess v1</small></div>
     <p class="muted">Boshqaruv paneli. Kirish kodi Telegram botga keladi — parol kerak emas.</p>
     <div class="field"><label for="lPhone">Telefon raqamingiz</label><input id="lPhone" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
       <p class="muted" style="font-size:12px;margin:4px 0 0">Ega bo'lsangiz — bo'sh qoldirishingiz mumkin.</p></div>
@@ -157,7 +157,7 @@
   <!-- ============ PANEL ============ -->
   <section id="panel" class="hidden">
     <header>
-      <div class="brand"><img src="/brand/logo.png" alt="">LIVO <small>Chess v1</small></div>
+      <div class="brand"><img src="/brand/logo-156.webp" alt="">LIVO <small>Chess v1</small></div>
       <div class="sp"></div>
       <div class="who"><b id="meName">—</b><span id="meRole"></span></div>
       <button id="logout" class="link">Chiqish</button>

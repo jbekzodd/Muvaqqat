@@ -12,9 +12,17 @@
 <script>
 // Telegram kutubxonasi faqat Telegram ichida kerak: brauzerdagi ustoz va mehmon uni kutib o'tirmaydi
 (function () { var k = ''; try { k = sessionStorage.getItem('__telegram__initParams') || ''; } catch (_) {}
-  if (/tgWebApp/.test(location.hash + k) || window.TelegramWebviewProxy || (window.external && 'notify' in window.external)) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>'); })();
+  if (/tgWebApp/.test(location.hash + k) || window.TelegramWebviewProxy || (window.external && 'notify' in window.external)) document.write('<script src="/tg/telegram-web-app.js"><\/script>'); })();
 </script>
 <script src="/intro/desktop.js" defer></script>
+<link rel="preload" href="/lib/shrift/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/play/doska.js">
+<link rel="modulepreload" href="/lib/chessground-9.1.1.js">
+<link rel="modulepreload" href="/lib/chess-1.0.0.js">
+<link rel="modulepreload" href="/class/study.js">
+<link rel="modulepreload" href="/class/yechish.js">
+<link rel="modulepreload" href="/class/yozuv.js">
+<link rel="modulepreload" href="/class/ovoz.js">
 <link href="/lib/shrift-1.css" rel="stylesheet">
 <link href="/lib/doska-9.1.1.css" rel="stylesheet">
 <link href="/class/study.css?v=4" rel="stylesheet">
