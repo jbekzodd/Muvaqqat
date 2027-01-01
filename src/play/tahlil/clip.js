@@ -210,7 +210,7 @@ const write = (s, buf) => new Promise((resolve, reject) => {
 });
 
 /** record: saqlangan tahlil; card: tahlil kartasi (JPEG). Qaytadi: { mp4, thumb, duration, width, height, sound } */
-const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000, neutral = false, notes = null, maxScale = Infinity } = {}) => {
+const render = async (full, { viewer = 'w', card = null, plain = false, sound = process.env.TAHLIL_CLIP_SOUND !== 'off', outDir, name = 'clip', timeout = 90000, neutral = false, notes = null, maxScale = Infinity, lite = false } = {}) => {
   // plain: kunlik limit tugagan, faqat partiyaning o'zi ko'rinadi (belgi, strelka va baho yo'q)
   const record = plain ? { ...full, plies: full.plies.map((p) => ({ ...p, cls: 'good', best: null })), evals: full.evals.map(() => 0) } : notes ? { ...full, notes } : full;
   const bin = V.ffmpegPath(); if (!bin) throw new Error('ffmpeg topilmadi');
@@ -235,8 +235,16 @@ const render = async (full, { viewer = 'w', card = null, plain = false, sound = 
     const cp = (i) => record.evals[i] ?? 20; let T = 0; let last = null;
     const put = async (buf, d) => { await write(ff.stdin, mkvFrame(Math.round(T * 1000), buf.length)); await write(ff.stdin, buf); T += d; last = buf; };
     await write(ff.stdin, mkvHead(P.PW, P.PH));
-    for (const f of tl.frames) {
-      const q = pos[f.i + 1]; if (!f.card && !q) continue;
+    // Server sust bo'lsa oraliq kadrlar siyraklashadi (oldingi kadr uzoqroq turadi): harakat soddaroq, lekin video vaqtida tayyor bo'ladi, ovoz siljimaydi
+    const L = tl.frames; const must = L.map((f, j) => !j || !L[j + 1] || f.d > F * 1.5 || L[j + 1].i !== f.i || !!L[j + 1].card !== !!f.card);
+    let rest = must.filter((v) => !v).length; let mustLeft = L.length - rest; let drawn = 0; let acc = 0; const t1 = Date.now();
+    for (let j = 0; j < L.length; j++) {
+      const f = L[j]; const q = pos[f.i + 1]; if (!f.card && !q) continue;
+      if (must[j]) mustLeft--; else {
+        const cost = drawn >= 5 ? (Date.now() - t1) / drawn : 0; const room = cost ? (t0 + timeout * 0.6 - Date.now()) / cost - mustLeft : Infinity;
+        acc += lite ? 0 : Math.max(0, Math.min(1, room / rest)); rest--; if (acc < 0.999) { T += f.d; continue; } acc -= 1;
+      }
+      drawn++;
       const buf = f.card ? P.picture(f.c ?? null) : P.frame({ ...f, before: pos[f.i]?.board, board: q.board, mv: q.mv || null, cp: cp(f.t < 1 ? f.i : f.i + 1), to: f.t < 1 ? cp(f.i + 1) : null, chk: q.chk, kd: f.m == null ? null : loser(q.board), mate: chess.isCheckmate() });
       await put(buf, f.d); await new Promise((r) => setImmediate(r)); // server boshqa ishlarni ham qilsin
     }

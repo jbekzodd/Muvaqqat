@@ -66,3 +66,16 @@ test('video alohida jarayonda tayyorlanadi: server band bo\'lmaydi, xato bo\'lsa
   expect(v.width).toBe(720); expect(fs.statSync(v.mp4).size).toBeGreaterThan(3000); expect((c.user + c.system) / 1000).toBeLessThan((Date.now() - t) * 0.5);
   await expect(ish.render({ ...an, plies: [] }, { outDir: dir, name: 'b' })).rejects.toThrow("yurish yo'q");
 }, 30000);
+test('server sust bo\'lsa: kadrlar siyraklashadi, video baribir chiqadi va davomiyligi o\'zgarmaydi', async () => {
+  const cp = require('child_process'); const V = require('../src/play/tahlil/video'); const c = new Chess();
+  const plies = moves.map((m, i) => { const v = c.move(m); return { ply: i, san: v.san, from: v.from, to: v.to, color: v.color, cls: i % 5 === 3 ? 'blunder' : 'good' }; });
+  const rec = { gameId: 'sust', plies, evals: moves.map(() => 20).concat(20), names: { w: { name: 'Ali' }, b: { name: 'Vali' } }, result: '1-0', reason: 'resign' };
+  const count = (f) => Number(/frame=\s*(\d+)(?![\s\S]*frame=)/.exec(cp.spawnSync(V.ffmpegPath(), ['-i', f, '-map', '0:v', '-vsync', 'passthrough', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1]);
+  const o = { outDir: process.env.TAHLIL_DIR, maxScale: 0.9 }; const full = await clip.render(rec, { ...o, name: 'toliq' }); const lite = await clip.render(rec, { ...o, name: 'yengil', lite: true });
+  expect(count(lite.mp4)).toBeLessThan(count(full.mp4) / 2); expect(lite.duration).toBe(full.duration); expect(count(lite.mp4)).toBeGreaterThanOrEqual(moves.length);
+}, 60000);
+test('birinchi urinish yiqilsa, rasm emas, yengil video ketadi', async () => {
+  const I = require('../src/play/tahlil/clipIsh'); const real = I.render; const opts = [];
+  const spy = jest.spyOn(I, 'render').mockImplementation((r, o) => { opts.push(o); return opts.length === 1 ? Promise.reject(new Error('video juda uzoq tayyorlandi')) : real(r, o); });
+  await run('dddd1111'); spy.mockRestore(); expect(opts.map((o) => !!o.lite)).toEqual([false, true]); expect(sent.map((s) => s.k)).toEqual(['clip']);
+}, 60000);

@@ -28,7 +28,7 @@ if (process.argv[2] === 'klip-ishchi' && process.send) {
     const env = { ...process.env }; for (const k of Object.keys(env)) if (/TOKEN|SECRET|KEY|PASSWORD/i.test(k)) delete env[k]; // videoga kalitlar kerak emas
     const p = fork(__filename, ['klip-ishchi'], { serialization: 'advanced', env, execArgv: ['--max-old-space-size=160'], stdio: ['ignore', 'ignore', 'inherit', 'ipc'], detached: true, windowsHide: true });
     let done = false; const stop = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch (_) { p.kill('SIGKILL'); } }; // ffmpeg bilan birga
-    const t = setTimeout(() => end(new Error('video juda uzoq tayyorlandi')), (opt.timeout || 90000) + 20000);
+    const t = setTimeout(() => end(new Error('video juda uzoq tayyorlandi')), (opt.timeout || 90000) + 40000);
     const end = (err, v) => { if (done) return; done = true; clearTimeout(t); if (err) { stop(); reject(err); } else resolve(v); };
     p.on('error', end); p.on('exit', (c, s) => end(new Error(`video jarayoni yopildi (${s || c})`)));
     p.once('message', (m) => { if (m.scale) limit = m.scale; if (m.ok) end(null, m.ok); else end(new Error(m.err)); });
