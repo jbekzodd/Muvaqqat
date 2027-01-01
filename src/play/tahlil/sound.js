@@ -74,8 +74,11 @@ const sounds = () => {
     start: [join(0.9, [place(1, 0.8, 11), 0, 0.8], [place(1.07, 0.8, 29), 0.12, 0.8], [glass(84, 0.7, 0.13), 0.24, 1], [glass(91, 0.6, 0.1), 0.32, 1])],
     pop: [join(0.4, [glass(88, 0.3, 0.16), 0, 1], [glass(93, 0.3, 0.13), 0.05, 1])],
   };
+  // Foiz sanalishi: har qadamda sal balandroq "ting", oxirida uzun jarang (ikkinchisi balandroq)
+  bank.tick = Array.from({ length: 16 }, (_, i) => glass(76 + i, 0.16, 0.2));
+  bank.ding = [0, 5].map((u) => join(1.5, [glass(88 + u, 1.4, 0.2), 0, 1], [glass(95 + u, 1.3, 0.14), 0.05, 1], [glass(100 + u, 1.2, 0.1), 0.1, 1]));
   // Balandliklar tenglanadi: yurish kuyga nisbatan yo'qolib ketmasin
-  const peak = { move: 0.62, heavy: 0.68, capture: 0.8, castle: 0.72, check: 0.72, mate: 0.86, fall: 0.7, mistake: 0.5, blunder: 0.8, brilliant: 0.6, win: 0.78, loss: 0.62, draw: 0.58, start: 0.6, pop: 0.45 };
+  const peak = { move: 0.62, heavy: 0.68, capture: 0.8, castle: 0.72, check: 0.72, mate: 0.86, fall: 0.7, mistake: 0.5, blunder: 0.8, brilliant: 0.6, win: 0.78, loss: 0.62, draw: 0.58, start: 0.6, pop: 0.45, tick: 0.3, ding: 0.62 };
   for (const [k, list] of Object.entries(bank)) for (const s of list) { let m = 0; for (const v of s) m = Math.max(m, Math.abs(v)); const g = peak[k] / m; for (let i = 0; i < s.length; i++) s[i] *= g; }
   return bank;
 };
@@ -93,7 +96,7 @@ const mix = async (total, events) => {
   const vol = { move: 1, capture: 1, castle: 1, check: 1, mate: 1, mistake: 0.75, blunder: 0.8, brilliant: 0.85, resign: 1, win: 0.95, loss: 0.95, draw: 0.95 };
   for (const e of events) {
     const list = B[e.kind === 'resign' ? 'fall' : e.kind === 'move' && e.big ? 'heavy' : e.kind]; if (!list) continue;
-    const s = list[k % list.length]; const p = ['move', 'capture'].includes(e.kind) ? (k++ % 2 ? 0.12 : -0.12) : 0; const v = vol[e.kind] ?? 1; const a = Math.round((e.t + (['mistake', 'blunder', 'brilliant'].includes(e.kind) ? 0.05 : 0)) * RATE);
+    const s = list[(e.n ?? k) % list.length]; const p = ['move', 'capture'].includes(e.kind) ? (k++ % 2 ? 0.12 : -0.12) : 0; const v = vol[e.kind] ?? 1; const a = Math.round((e.t + (['mistake', 'blunder', 'brilliant'].includes(e.kind) ? 0.05 : 0)) * RATE);
     const l = v * (1 - Math.max(0, p)); const r = v * (1 + Math.min(0, p)); for (let i = 0; i < s.length && a + i < n; i++) { L[a + i] += s[i] * l; R[a + i] += s[i] * r; }
   }
   return wavOf(L, R);

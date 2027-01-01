@@ -24,6 +24,9 @@ const MARKED = ['brilliant', 'inaccuracy', 'mistake', 'blunder']; const POP = ['
 
 const fmtLeft = (ms) => { if (ms == null) return ''; const s = Math.max(0, ms / 1000); return s < 20 ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 
+const COUNT_S = 1.5; // bitta foiz shuncha soniyada sanab chiqadi
+const accOf = (record, viewer) => { const S = { w: record.white, b: record.black }; const l = (viewer === 'b' ? ['b', 'w'] : ['w', 'b']).map((c) => ({ c, acc: S[c]?.acc })); return l.every((p) => Number.isFinite(p.acc)) ? l : null; };
+
 // Har yurishga necha soniya: oddiy yurish, xato (to'xtab turadi)
 const plan = (plies, notes = false) => {
   const key = (p) => POP.includes(p.cls);
@@ -50,7 +53,22 @@ const timeline = (record, { viewer = 'w', card = false, neutral = false } = {}) 
   const mine = record.result === '1/2-1/2' ? 'draw' : neutral || (record.result === '1-0') === (viewer === 'w') ? 'win' : 'loss'; const over = /^(1-0|0-1|1\/2-1\/2)$/.test(record.result || '');
   const end = record.plies.length - 1; const resign = over && !mated && record.reason === 'resign';
   if (resign) { add({ i: end, t: 1, s: 1, d: 0.3 }); ev.push({ t: T + 0.32, kind: 'resign' }); for (let k = 0; k <= 22; k++) add({ i: end, t: 1, s: 1, m: k / 22, d: F }); add({ i: end, t: 1, s: 1, m: 1, d: 0.7 }); } else add({ i: end, t: 1, s: 1, m: mated ? 1 : null, d: mated ? 0.2 : 1 });
+  // Aniqlik foizlari: avval tomoshabinniki, keyin raqibniki 0 dan sanab chiqadi, har birining oxirida jaranglaydi
+  const shown = card && accOf(record, viewer);
+  if (shown) {
+    for (let k = 1; k <= 7; k++) add({ card: true, r: { o: k / 7, v: [0, 0], e: [null, null] }, d: 1 / 24 });
+    add({ card: true, r: { o: 1, v: [0, 0], e: [null, null] }, d: 0.2 });
+    shown.forEach(({ acc }, s) => {
+      const st = (v, e) => ({ o: 1, v: s ? [1, v] : [v, 0], e: s ? [null, e] : [e, null] }); const t0 = T; const n = Math.round(COUNT_S * 24); const ticks = Math.max(3, Math.round(acc / 5)); let was = -1;
+      for (let j = 1; j < ticks; j++) { const t = t0 + COUNT_S * (1 - Math.sqrt(1 - j / ticks)); if (t - was >= 0.04) { ev.push({ t, kind: 'tick', n: Math.round(j / ticks * acc / 100 * 15) }); was = t; } }
+      for (let k = 0; k < n; k++) add({ card: true, must: k % 5 === 4, r: st(1 - (1 - k / n) ** 2, null), d: 1 / 24 });
+      ev.push({ t: T, kind: 'ding', n: s });
+      for (let k = 0; k < 10; k++) add({ card: true, r: st(1, k / 10), d: 1 / 24 });
+      add({ card: true, r: st(1, null), d: s ? 1 : 0.25 });
+    });
+  }
   if (over) ev.push({ t: T, kind: mine });
+  if (shown) for (let k = 1; k <= 7; k++) add({ card: true, up: k / 7, must: k === 7, d: 1 / 24 });
   if (card) { const c = over && mine === 'win' ? 60 : 0; for (let k = 0; k < c; k++) add({ card: true, c: k / c, d: 1 / 24 }); add({ card: true, d: CARD_S - c / 24 }); } else if (over) add({ i: end, t: 1, s: 1, m: mated || resign ? 1 : null, d: 3.6 });
   return { frames: fr, events: ev, total: T };
 };
@@ -194,12 +212,31 @@ const makePainter = async (record, viewer, k = K) => {
   // Natija kartasi, g'alabada ustidan rangli qog'ozchalar yog'iladi
   let cardImg = null; const setCard = async (jpeg) => { cardImg = await loadImage(jpeg); };
   const bits = Array.from({ length: 70 }, (_, k) => { const q = (n) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return { x: q(1) * W, v: 0.75 + q(2) * 0.75, w: 6 + q(3) * 7, h: 9 + q(4) * 8, a: q(5) * 6, s: 3 + q(6) * 9, d: q(7) * 0.25, c: [COL.lime, '#ffd23f', '#3ad1ff', '#ff6b6b', '#ffffff'][k % 5] }; });
-  const picture = (c = null) => {
+  // Foizlar sahnasi: orqada xira tortgan oxirgi holat, oldida ikki halqa. v: 0..1 to'lgani, e: jaranglash effekti, o: paydo bo'lishi
+  let scene = null; const accs = accOf(record, viewer);
+  const reveal = ({ o, v, e }, neutral) => {
+    if (!scene) { scene = createCanvas(PW, PH); scene.getContext('2d').drawImage(cv, 0, 0); }
+    x.drawImage(scene, 0, 0, W, H); x.fillStyle = `rgba(9,13,40,${0.96 * o})`; x.fillRect(0, 0, W, H);
+    x.save(); x.globalAlpha = o; x.translate(0, (1 - out3(o)) * 40); text("Kim qanchalik aniq o'ynadi?", W / 2, 168, '800 32px LivoX', COL.text, 'center');
+    accs.forEach(({ c, acc }, i) => {
+      const cx = W / 2 + (i ? 142 : -142); const cy = 372; const R = 104; const now = acc * v[i]; const col = now >= 80 ? COL.lime : now >= 60 ? COL.gold : '#f08a24'; const z = e[i] == null ? 1 : 1 + 0.13 * Math.sin(Math.PI * e[i]); const p = record.names[c] || {};
+      x.save(); x.translate(cx, cy);
+      if (e[i] != null) { x.globalAlpha = 1 - e[i]; x.strokeStyle = col; x.lineWidth = 8 * (1 - e[i]) + 1; x.beginPath(); x.arc(0, 0, R + 10 + e[i] * 46, 0, Math.PI * 2); x.stroke(); x.fillStyle = '#fff'; for (let j = 0; j < 12; j++) { const an = j * Math.PI / 6; const d = R + 14 + e[i] * (j % 2 ? 58 : 36); x.beginPath(); x.arc(Math.cos(an) * d, Math.sin(an) * d, 5 * (1 - e[i]) + 0.5, 0, 7); x.fill(); } x.globalAlpha = 1; }
+      x.scale(z, z); x.lineCap = 'round'; x.lineWidth = 18; x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fillStyle = '#131a3f'; x.fill(); x.strokeStyle = 'rgba(255,255,255,0.10)'; x.stroke();
+      if (v[i] > 0) { x.strokeStyle = col; x.beginPath(); x.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * now / 100); x.stroke(); }
+      text(v[i] > 0 ? `${now.toFixed(1)}%` : '?', 0, 2, `800 ${v[i] > 0 ? 46 : 60}px LivoX`, v[i] > 0 ? '#fff' : COL.muted, 'center'); x.restore();
+      x.font = '800 25px LivoX'; text(V.fit(x, V.cleanName(p.name), 250), cx, cy + 158, '800 25px LivoX', COL.text, 'center');
+      text([neutral ? (c === 'w' ? 'oq' : 'qora') : i ? 'raqib' : 'siz', p.rating].filter(Boolean).join(' · '), cx, cy + 190, '700 18px LivoB', COL.muted, 'center');
+    });
+    x.restore(); return cv.data();
+  };
+  const picture = (c = null, up = null) => {
+    if (up != null) { const q = out3(up); x.drawImage(scene, 0, 0, W, H); x.fillStyle = 'rgba(9,13,40,0.96)'; x.fillRect(0, 0, W, H); x.drawImage(cardImg, 0, (1 - q) * H, W, H); return cv.data(); }
     x.drawImage(cardImg, 0, 0, W, H);
     if (c != null) for (const o of bits) { const t = Math.max(0, c - o.d); const y = -30 + t * o.v * H * 1.5; if (!t || y > H + 20) continue; x.save(); x.globalAlpha = Math.min(1, (1 - c) * 4); x.translate(o.x + Math.sin(t * o.s + o.a) * 22, y); x.rotate(t * o.s + o.a); x.scale(1, Math.abs(Math.cos(t * o.s * 1.7 + o.a)) * 0.8 + 0.2); x.fillStyle = o.c; x.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); x.restore(); }
     return cv.data();
   };
-  return { frame, picture, setCard, PW, PH, thumb: async () => { const c = createCanvas(240, 320); c.getContext('2d').drawImage(cv, 0, 0, 240, 320); return c.encode('jpeg', 82); } };
+  return { frame, picture, reveal, setCard, PW, PH, thumb: async () => { const c = createCanvas(240, 320); c.getContext('2d').drawImage(cv, 0, 0, 240, 320); return c.encode('jpeg', 82); } };
 };
 
 const write = (s, buf) => new Promise((resolve, reject) => {
@@ -236,7 +273,7 @@ const render = async (full, { viewer = 'w', card = null, plain = false, sound = 
     const put = async (buf, d) => { await write(ff.stdin, mkvFrame(Math.round(T * 1000), buf.length)); await write(ff.stdin, buf); T += d; last = buf; };
     await write(ff.stdin, mkvHead(P.PW, P.PH));
     // Server sust bo'lsa oraliq kadrlar siyraklashadi (oldingi kadr uzoqroq turadi): harakat soddaroq, lekin video vaqtida tayyor bo'ladi, ovoz siljimaydi
-    const L = tl.frames; const must = L.map((f, j) => !j || !L[j + 1] || f.d > F * 1.5 || L[j + 1].i !== f.i || !!L[j + 1].card !== !!f.card);
+    const L = tl.frames; const must = L.map((f, j) => !j || f.must || !L[j + 1] || f.d > F * 1.5 || L[j + 1].i !== f.i || !!L[j + 1].card !== !!f.card);
     let rest = must.filter((v) => !v).length; let mustLeft = L.length - rest; let drawn = 0; let acc = 0; const t1 = Date.now();
     for (let j = 0; j < L.length; j++) {
       const f = L[j]; const q = pos[f.i + 1]; if (!f.card && !q) continue;
@@ -245,7 +282,7 @@ const render = async (full, { viewer = 'w', card = null, plain = false, sound = 
         acc += lite ? 0 : Math.max(0, Math.min(1, room / rest)); rest--; if (acc < 0.999) { T += f.d; continue; } acc -= 1;
       }
       drawn++;
-      const buf = f.card ? P.picture(f.c ?? null) : P.frame({ ...f, before: pos[f.i]?.board, board: q.board, mv: q.mv || null, cp: cp(f.t < 1 ? f.i : f.i + 1), to: f.t < 1 ? cp(f.i + 1) : null, chk: q.chk, kd: f.m == null ? null : loser(q.board), mate: chess.isCheckmate() });
+      const buf = f.r ? P.reveal(f.r, neutral) : f.card ? P.picture(f.c ?? null, f.up ?? null) : P.frame({ ...f, before: pos[f.i]?.board, board: q.board, mv: q.mv || null, cp: cp(f.t < 1 ? f.i : f.i + 1), to: f.t < 1 ? cp(f.i + 1) : null, chk: q.chk, kd: f.m == null ? null : loser(q.board), mate: chess.isCheckmate() });
       await put(buf, f.d); await new Promise((r) => setImmediate(r)); // server boshqa ishlarni ham qilsin
     }
     await put(last, 0); ff.stdin.end(); await done;

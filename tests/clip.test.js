@@ -79,3 +79,11 @@ test('birinchi urinish yiqilsa, rasm emas, yengil video ketadi', async () => {
   const spy = jest.spyOn(I, 'render').mockImplementation((r, o) => { opts.push(o); return opts.length === 1 ? Promise.reject(new Error('video juda uzoq tayyorlandi')) : real(r, o); });
   await run('dddd1111'); spy.mockRestore(); expect(opts.map((o) => !!o.lite)).toEqual([false, true]); expect(sent.map((s) => s.k)).toEqual(['clip']);
 }, 60000);
+test('oxirida foizlar sanab chiqadi: avval o\'ziniki, keyin raqibniki, har biri "ting-ting" va jarang bilan, natija kuyi undan keyin', () => {
+  const rec = { plies: [{ san: 'e4', cls: 'good' }], evals: [], result: '1-0', reason: 'timeout', white: { acc: 91.2 }, black: { acc: 40 } };
+  const t = clip.timeline(rec, { viewer: 'b', card: true }); const kinds = t.events.map((e) => e.kind).filter((k, i, l) => k !== l[i - 1]);
+  expect(kinds).toEqual(['move', 'tick', 'ding', 'tick', 'ding', 'loss']); expect(t.events.every((e, i, l) => e.t < t.total && (!i || e.t >= l[i - 1].t))).toBe(true);
+  expect(t.frames.filter((f) => f.up === 1 && f.must)).toHaveLength(1); // sust serverda ham karta kuy bilan birga chiqadi
+  const r = t.frames.filter((f) => f.r).map((f) => f.r.v); expect(r[0]).toEqual([0, 0]); expect(r[r.length - 1]).toEqual([1, 1]); expect(r.every(([a, b]) => b === 0 || a === 1)).toBe(true);
+  expect(clip.timeline({ ...rec, white: {} }, { card: true }).frames.some((f) => f.r)).toBe(false); expect(clip.timeline(rec, {}).frames.some((f) => f.r)).toBe(false);
+});
