@@ -908,7 +908,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
 .botav img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .botav i { position: absolute; left: 0; right: 0; bottom: 0; font: 800 7px/11px "Manrope", sans-serif; font-style: normal; letter-spacing: .6px; text-align: center; color: #fff; background: rgba(8, 20, 12, .72); }
 </style>
-<link href="/play/yangi.css?v=7" rel="stylesheet">
+<link href="/play/yangi.css?v=8" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1199,6 +1199,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <div class="pane" id="p-friends">
       <h1 class="big">Xabarlar <em>va do'stlar</em></h1>
       <p class="sub">Do'stingiz kodingizni kiritsa, bir bosishda o'yinga chaqira olasiz.</p>
+      <button class="tkc" id="frTaklif"><span>🤝</span><div><b>Do'stingizni chaqiring</b><small>Ikkalangizga 2 kun Pro</small></div><i>›</i></button>
       <div class="idcard">
         <small>Mening LIVO kodim</small>
         <div class="code" id="myCode">— — — —</div>
@@ -1396,6 +1397,7 @@ cg-board square.premove-dest { background: radial-gradient(rgba(64, 132, 214, .5
     <button class="mt" data-m="plan"><span class="ic">✅</span>Kundalik vazifalar</button>
     <button class="mt" data-m="games"><span class="ic">📜</span>O'yinlarim</button>
     <button class="mt" data-m="friends"><span class="ic">💬</span>Do'stlar</button>
+    <button class="mt" data-m="taklif"><span class="ic">🤝</span>Do'st chaqirish</button>
     <button class="mt" data-m="shop"><span class="ic">🪙</span>Do'kon</button>
     <button class="mt" data-m="kolleksiya"><span class="ic">🎁</span>Kolleksiya<span class="soonb newb">Yangi</span></button>
   </div>
@@ -3147,6 +3149,9 @@ const renderOver = (st, mine, cls, first) => {
     : `<span>Reyting</span><b>${myR}</b><em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d}</em>`;
   $('goNote').textContent = long ? "📨 To'liq tahlil va video Telegram'dagi botga ham yuboriladi" : "Partiya juda qisqa bo'lgani uchun tahlil qilinmaydi";
   $('goTahlil').hidden = !long;
+  // G'alabadan keyin: do'stni chaqirish taklifi
+  $('goSlot').hidden = kind !== 'win' || !long;
+  if (!$('goSlot').hidden && !$('goSlot').firstChild) { $('goSlot').innerHTML = `<button class="tkc"><span>🤝</span><div><b>Do'stingizni ham chaqiring</b><small>Ikkalangizga 2 kun Pro</small></div><i>›</i></button>`; $('goSlot').firstChild.onclick = () => { $('gOver').hidden = true; openTaklif(); }; }
   $('goRematch').hidden = $('rRematch').hidden; $('goRematch').disabled = $('rRematch').disabled;
   const rt = $('rRematch').querySelector('span').textContent; $('goRematch').textContent = rt === "Qayta o'ynash" ? 'Revansh' : rt;
 };
@@ -3390,6 +3395,7 @@ drawer.querySelectorAll('[data-m]').forEach((b) => {
     setTimeout(() => {
       if (m === 'shop') openShop();
       else if (m === 'help') helpSheet();
+      else if (m === 'taklif') openTaklif();
       else if (m === 'kolleksiya') openKolleksiya();
       else if (m === 'league') openLeague();
       else if (m === 'top') $('tTop').click();
@@ -3784,6 +3790,19 @@ const openCoins = () => {
     <button class="lobgo" id="coinShop" style="margin-top:14px">Do'konga o'tish</button><button class="btn block" id="coinTop" style="margin-top:10px">Kim ko'p yig'di?</button>`);
   sh.querySelector('#coinShop').onclick = () => { closeSheet(); setTimeout(openShop, 120); };
   sh.querySelector('#coinTop').onclick = () => { closeSheet(); if (!$('s-home').classList.contains('on')) goHome(); setPane('rating'); };
+};
+
+// ================= Do'st taklifi: ikkalasiga Pro kunlari =================
+const openTaklif = () => { haptic('move'); send({ t: 'taklif' }); };
+$('frTaklif').onclick = openTaklif;
+handlers.taklif = (m) => {
+  const row = (n, t, on) => `<div class="tkr${on ? ' on' : ''}"><i>${on ? '✓' : n}</i><b>${n}-do'st</b><span>${t}</span></div>`;
+  const sh = openSheet(`<div class="tkh"><h3>Do'stingizni chaqiring</h3><p>U bitta o'yinni oxirigacha o'ynasa, <b>ikkalangizga ${m.days} kun Pro</b></p></div>
+    <div class="tks">${row(1, `+${m.days} kun`, m.n >= 1)}${Object.entries(m.bonus).map(([k, d]) => row(k, `+${m.days + d} kun`, m.n >= Number(k))).join('')}</div>
+    <p class="tkn">${m.n || m.kut ? `O'ynagan do'stlar: <b>${m.n}</b>${m.kut ? `, hali o'ynamagani: <b>${m.kut}</b>` : ''}${m.kun ? `. Yig'ilgan Pro: <b>${m.kun} kun</b>` : ''}` : "Har bir do'st uchun alohida hisoblanadi"}</p>
+    <button class="lobgo" id="tkShare">Do'stimga yuborish</button><button class="btn block" id="tkCopy" style="margin-top:10px">Havolani nusxalash</button>`);
+  sh.querySelector('#tkShare').onclick = () => { haptic('move'); if (tg?.openTelegramLink) tg.openTelegramLink(m.share); else window.open(m.share, '_blank'); };
+  sh.querySelector('#tkCopy').onclick = async () => { try { await navigator.clipboard.writeText(m.link); toast('Havola nusxalandi'); } catch (_) { toast(m.link); } };
 };
 
 // ================= Kichik doska (faqat ko'rish uchun) =================

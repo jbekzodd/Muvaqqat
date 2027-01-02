@@ -136,8 +136,18 @@ const refreshPodium = async () => {
 };
 
 // Pro berish: muddat tugamagan bo'lsa ustiga qo'shiladi (days = 0 — o'chirish)
-const grantPro = async (player, days) => {
-  const from = isPro(player) ? new Date(player.pro_until) : new Date();
+// Navbat bilan va bazadagi yangi muddat ustiga: bir paytda ikki mukofot kelsa (bot o'yini va do'st taklifi) biri yo'qolmaydi
+const proLocks = new Map();
+const grantPro = (player, days) => {
+  const run = (proLocks.get(player.id) || Promise.resolve()).catch(() => {}).then(() => grantNow(player, days));
+  proLocks.set(player.id, run);
+  run.catch(() => {}).finally(() => { if (proLocks.get(player.id) === run) proLocks.delete(player.id); });
+  return run;
+};
+const grantNow = async (player, days) => {
+  const { data: now, error: e0 } = await supabase.from('players').select('pro_until').eq('id', player.id).single();
+  if (e0) throw e0;
+  const from = isPro(now) ? new Date(now.pro_until) : new Date();
   const until = days > 0 ? new Date(from.getTime() + days * 864e5).toISOString() : null;
   const { data, error } = await supabase.from('players').update({ pro_until: until }).eq('id', player.id).select('*').single();
   if (error) throw error;

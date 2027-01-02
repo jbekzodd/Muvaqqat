@@ -315,6 +315,9 @@ const handlers = {
     send(ws, { t: 'mine', games: await games.listForPlayer(ws.player.id) });
   },
 
+  // ----- Do'st taklifi -----
+  async taklif(ws) { send(ws, { t: 'taklif', ...(await require('./taklif').state(ws.player.id)) }); },
+
   // ----- Promo kod -----
   async promo(ws, m) {
     const promo = require('./promo');

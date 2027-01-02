@@ -1,7 +1,8 @@
 const promo = require('./promo');
+const taklif = require('./taklif');
 const { Telegraf, Markup } = require('telegraf');
 const logger = require('../utils/logger');
-const { ensurePlayer, topPlayers, findByUsername, grantPro, refreshPodium } = require('./players');
+const { ensurePlayer, byTelegram, topPlayers, findByUsername, grantPro, refreshPodium } = require('./players');
 const games = require('./games');
 const T = require('./tournaments');
 const M = require('./matches');
@@ -133,8 +134,17 @@ const GROUP_HELLO =
 
 const startHandler = async (ctx) => {
   if (isGroup(ctx)) return ctx.reply(GROUP_HELLO, { parse_mode: 'HTML' });
-  await ensurePlayer(ctx.from);
   const payload = ctx.payload || '';
+  // Yangi odammi: do'st taklifi faqat botga birinchi marta kirganlarga yoziladi
+  const invited = /^[dgm]_[\w-]{4,40}$/.test(payload);
+  const isNew = invited && !(await byTelegram(ctx.from.id));
+  const player = await ensurePlayer(ctx.from);
+  const invitedBy = async (hostId) => {
+    const host = isNew && hostId ? await taklif.register(player, hostId) : null;
+    if (host) await ctx.reply(`🤝 Sizni <b>${esc(host.name)}</b> taklif qildi.\nBitta o'yinni oxirigacha o'ynang: ikkalangizga <b>${taklif.DAYS} kun LIVO Pro</b> beriladi.`, { parse_mode: 'HTML' }).catch(() => {});
+  };
+
+  if (payload.startsWith('d_')) { await invitedBy(payload.slice(2)); return welcome(ctx); }
 
   // Kitobdagi QR kod adashib shu botni ochsa: uyga vazifa va ro'yxatdan o'tish Maktab botida
   if (/^(bet_|hw_m\d|reg_m\d)/.test(payload)) {
@@ -145,6 +155,7 @@ const startHandler = async (ctx) => {
   if (payload.startsWith('g_')) {
     const g = await games.get(payload.slice(2));
     if (!g) return ctx.reply("❗ O'yin topilmadi yoki eskirgan.");
+    if (g.status === 'waiting') await invitedBy(g.creatorId);
     const v = await games.view(g);
     const host = v.white?.name || v.black?.name || "Do'stingiz";
     const text = g.status === 'waiting'
@@ -173,7 +184,8 @@ const startHandler = async (ctx) => {
   if (payload.startsWith('m_')) {
     const m = await M.get(payload.slice(2));
     if (!m) return ctx.reply('❗ Taklif topilmadi.');
-    const me = await ensurePlayer(ctx.from);
+    const me = player;
+    if (m.status === 'proposed') await invitedBy(m.challenger_id);
     const { getPlayer } = require('./players');
     const host = await getPlayer(m.challenger_id);
     if (m.challenger_id === me.id) {
@@ -580,6 +592,11 @@ if (bot) {
   }));
   bot.command('promo', safe(promoCommand));
   bot.command('kod', safe(kodCommand));
+  bot.command('taklif', safe(async (ctx) => {
+    if (isGroup(ctx)) return ctx.reply("Do'st taklifi shaxsiy chatda: botga /taklif deb yozing.");
+    const s = await taklif.state((await ensurePlayer(ctx.from)).id);
+    return ctx.reply(taklif.text(s), { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[paint({ text: "🤝 Do'stimni chaqirish", url: s.share }, 'success')]] } });
+  }));
 
   // Platforma tasdig'i (turnir)
   bot.action(/^pa:(.+)$/, safe(async (ctx) => {
@@ -662,6 +679,7 @@ const startPlayBot = async () => {
   await bot.telegram.setMyCommands([
     { command: 'start', description: "♟ O'ynash va yo'riqnoma" },
     { command: 'top', description: "🏆 Eng kuchli o'yinchilar" },
+    { command: 'taklif', description: "🤝 Do'st chaqirish: ikkalangizga 2 kun Pro" },
     { command: 'game', description: "🎮 O'yin kartasi: do'stlarga ulashish" },
     { command: 'ulash', description: '🌐 Chess.com / Lichess hisobini ulash' }
   ]).catch(() => {});
@@ -683,6 +701,7 @@ const startPlayBot = async () => {
   T.startScheduler();
   M.init({ telegram: bot.telegram, username: bot.botInfo.username, publicUrl: baseUrl() });
   await bots.init({ telegram: bot.telegram });
+  taklif.init({ telegram: bot.telegram, username: bot.botInfo.username });
   gamecard.init(bot.telegram);
   require('./eslatma').start({ telegram: bot.telegram, base: baseUrl() });
   require('./tahlil').init({ telegram: bot.telegram, username: bot.botInfo.username, url: baseUrl() });

@@ -426,15 +426,16 @@ const renderFor = async (record, viewer) => {
   return V.render(spec, { outDir, name: `${record.gameId}-${viewer}`, busy: () => active.size > 0 || queue.length > 0 });
 };
 
-const shareUrl = () => {
-  const link = botUsername ? `https://t.me/${botUsername}?start=tahlil` : '';
+// Havola o'yinchining o'ziniki: undan kelgan do'st uchun ikkalasiga Pro kunlari (taklif.js)
+const shareUrl = (playerId) => {
+  const link = botUsername ? `https://t.me/${botUsername}?start=${playerId ? `d_${playerId}` : 'tahlil'}` : '';
   return `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Men LIVO Chess Play'da o'ynadim — partiyam tahlili. Siz ham sinab ko'ring!")}`;
 };
 
-const buttons = (gameId) => ({
+const buttons = (gameId, playerId) => ({
   inline_keyboard: [
     [openBtn(gameId)],
-    ...(botUsername ? [[{ text: "👥 Do'stlarga yuborish", url: shareUrl() }]] : [])
+    ...(botUsername ? [[{ text: "👥 Do'stlarga yuborish", url: shareUrl(playerId) }]] : [])
   ]
 });
 
@@ -446,17 +447,17 @@ const sendAll = async (job, record, ps, humans) => {
     const viewer = id === job.whiteId ? 'w' : 'b';
     const ent = await entitled(p);
     if (!ent.full) {
-      const short = CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }); const opt = { parse_mode: 'HTML', reply_markup: buttons(job.id) };
+      const short = CAP.shortCaption({ an: record, names: record.names, result: record.result, reason: record.reason, viewer }); const opt = { parse_mode: 'HTML', reply_markup: buttons(job.id, id) };
       if (!(await sendClip(p.telegram_id, record, { viewer, plain: true, extra: { ...opt, caption: short } }))) await telegram.sendMessage(p.telegram_id, short, opt).catch(() => {});
       continue;
     }
     if (!ent.unlimited) store.useOne(id);
     record.full = [...new Set([...(record.full || []), id])];
     store.saveAnalysis(job.id, record);
-    const sent = await sendReport(p.telegram_id, record, { viewer, kb: buttons(job.id) })
+    const sent = await sendReport(p.telegram_id, record, { viewer, kb: buttons(job.id, id) })
       .catch((e) => { logger.warn(`Tahlil yuborilmadi (${p.name}): ${e.message}`); return null; });
     if (sent) logger.info(`📨 Tahlil yuborildi: ${job.id} → ${p.name}`);
-    queueVideo({ record, chatId: p.telegram_id, viewer, replyTo: sent?.message_id, kb: buttons(job.id) });
+    queueVideo({ record, chatId: p.telegram_id, viewer, replyTo: sent?.message_id, kb: buttons(job.id, id) });
   }
 };
 
